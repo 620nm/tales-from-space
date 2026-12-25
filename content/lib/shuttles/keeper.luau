@@ -326,12 +326,36 @@ function keeper.send_home(panel: Handle, actor: Handle): boolean
     return true
 end
 
+-- In the air it takes off like any ship, and at the end of that it is on its way
+-- to a landing people are warned of. The engine knows where its berth is.
+local function left(landing: Landing, base: MapInstance, sky: MapInstance): ()
+    local lies = berths.lies(sky, landing.placement)
+    local over = sim.chart.landing({
+        instance = sky,
+        placement = landing.placement,
+        target = { map = base, site = landing.home },
+    })
+    if lies and over then
+        local x, y, turns = berths.over(lies, over)
+        landing.pad = { x = x, y = y, z = (over.height + lies.gate.z + 0.5) // 1, turns = turns }
+        landing.home_pad = landing.pad
+    end
+    landing.leaving, landing.down = nil, nil
+    course.takeoff(sky)
+    arm(landing, timings.CUE_SECONDS + timings.TAKEOFF_SECONDS)
+end
+
 -- One look at the doors, and after the last one the launch.
 local function leave(landing: Landing, look: number, gate: TileAddress): ()
     local lies = berths.lies(gate.instance, landing.placement)
     local sky = ship_maps.of(landing.letter)
     if not lies then
-        kept[landing.letter] = nil
+        -- Gone though no answer came: it is up there, and flies home.
+        if sky and berths.lies(sky, landing.placement) then
+            left(landing, gate.instance, sky)
+        else
+            kept[landing.letter] = nil
+        end
         return
     elseif not sky then
         ship_maps.install(landing.letter, gate)
@@ -354,25 +378,6 @@ local function leave(landing: Landing, look: number, gate: TileAddress): ()
     asked[landing.letter] = { request = request, landing = landing, lay = lies }
 end
 
--- In the air it takes off like any ship, and at the end of that it is on its way
--- to a landing people are warned of. The engine knows where its berth is.
-local function left(landing: Landing, base: MapInstance, sky: MapInstance): ()
-    local lies = berths.lies(sky, landing.placement)
-    local over = sim.chart.landing({
-        instance = sky,
-        placement = landing.placement,
-        target = { map = base, site = landing.home },
-    })
-    if lies and over then
-        local x, y, turns = berths.over(lies, over)
-        landing.pad = { x = x, y = y, z = (over.height + lies.gate.z + 0.5) // 1, turns = turns }
-        landing.home_pad = landing.pad
-    end
-    landing.leaving, landing.down = nil, nil
-    course.takeoff(sky)
-    arm(landing, timings.CUE_SECONDS + timings.TAKEOFF_SECONDS)
-end
-
 function keeper.fire(ev: TimerFirePayload): ()
     local landing = if ev.key then kept[ev.key] else nil
     if not landing then
@@ -385,14 +390,19 @@ function keeper.fire(ev: TimerFirePayload): ()
         end
         return
     end
-    local sky, base = aloft(landing)
-    if not sky or not base then
-        kept[landing.letter] = nil
-        return
-    end
-    local route = berths.serving(base, landing.placement)
+    local sky, over = aloft(landing)
+    local base = over or berths.home(landing.home)
+    local route = if base then berths.serving(base, landing.placement) else nil
     local flight = if route then berths.flight(route) else nil
-    if route and flight then
+    if not sky or not base then
+        -- It is down. Without a console nobody but the keeper lets the people out,
+        -- and the answer that says so can be lost.
+        kept[landing.letter] = nil
+        if base and not flight then
+            landed(landing, base)
+        end
+        return
+    elseif route and flight then
         keeper.keep(route, flight, false, timings.RETRY_SECONDS)
     elseif not landing.warned then
         warn(landing, sky, base)
