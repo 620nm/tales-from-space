@@ -227,7 +227,8 @@ end
 -- Lends a ship on its way to somebody at its helm. The clocks of the trip lapse
 -- by their serial, and it keeps its destination.
 function dispatch.borrow(route: Route, flight: Flight, actor: Handle): boolean
-    if berths.stop(route, flight) ~= "transit" or flight.phase ~= "flying" then
+    -- A landing already ordered is still answered, so it is too late then.
+    if berths.stop(route, flight) ~= "transit" or flight.phase ~= "flying" or flight.move_from then
         return false
     end
     local mind = actor.mind
