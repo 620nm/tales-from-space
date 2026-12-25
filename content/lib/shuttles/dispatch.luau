@@ -117,8 +117,9 @@ local function announce(route: Route, flight: Flight, clock: number): ()
     if flight.target == "spot" then
         keeper.keep(route, flight, true, clock)
     else
-        keeper.keep(route, flight, false, clock + timings.RETRY_SECONDS)
-        wake(route.ground, flight.serial, clock - timings.LANDING_WARNING_SECONDS, dispatch.COMMIT)
+        local until_warned = clock - timings.LANDING_WARNING_SECONDS
+        keeper.keep(route, flight, false, until_warned)
+        wake(route.ground, flight.serial, until_warned, dispatch.COMMIT)
     end
 end
 

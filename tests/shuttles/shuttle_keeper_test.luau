@@ -94,8 +94,43 @@ for _, losses in { { "console" }, { "panel" }, { "console", "panel" } } :: { { L
     assert(not assert(t.door_at(7, 21)).latches.bolted, name .. ": whoever is aboard can leave")
 end
 
--- With everything gone and a wall across the spot, the ship goes to its berth. It
--- pushes people aside there: nobody has warned them.
+-- Lost before the ten seconds, the console takes nothing away either: people are
+-- warned in full, see the marks, and the ship comes on the same tick as ever.
+local on_time: number? = nil
+for _, lost in { false, true } do
+    local caller = bench.world("b", 9, 13)
+    bench.use(caller, 8, 20, "berth_console")
+    spot.until_rows("region_moved", 2, 40)
+    t.run_seconds(3)
+    bench.use(caller, 8, 20, "berth_console")
+    local before = #spot.rows("lunatic/tfs:landing_warned")
+    local up = spot.until_rows("region_moved", 3, 10)
+    local victim = t.join()
+    bench.stand(victim, 7, 27)
+    t.messages(victim)
+    t.run_seconds(1)
+    if lost then
+        lose("console", caller, 0, nil)
+    end
+    local warned = spot.until_rows("lunatic/tfs:landing_warned", before + 1, 12)
+    assert(tonumber(warned.fields.on_pad) == 1, `{warned.fields.on_pad} on the pad`)
+    t.run_ticks(4)
+    local said = table.concat(t.messages(victim), " ")
+    assert(string.find(said, "right on top of you", 1, true), said)
+    -- A lost console's part is called from the pad itself.
+    assert(not lost or string.find(said, "Berth B", 1, true), said)
+    local home = spot.until_rows("region_moved", 4, 14)
+    hit(if lost then "unkept" else "kept", home, warned, "apron_b")
+    -- A blast that never began cannot be stopped, and that is all that is refused.
+    for _, row in t.ledger_rows("script_effect_refused") :: any do
+        assert(row.effect == "wind.stop", `{row.effect}: {row.why}`)
+    end
+    on_time = on_time or home.tick - up.tick
+    assert(home.tick - up.tick == on_time, `{home.tick - up.tick} ticks in the air, not {on_time}`)
+end
+
+-- With everything gone and a wall across the spot, the ship goes to its berth, and
+-- people are warned there, too.
 local witness, last = spot.aloft()
 local panel = panel_of(last)
 spot.land(last)
@@ -104,6 +139,14 @@ for _, loss in { "console", "panel", "beacon", "pilot" } :: { Loss } do
     lose(loss, witness, last, panel)
 end
 assert(t.set_composition(5, 42, "wall", 0))
-local away = spot.until_rows("region_moved", 2, 20)
+local waiter = t.join()
+t.staff_edit({ Move = { target = t.body_id(waiter), pos = { x = 7, y = 12, z = 2 } } })
+local away = spot.until_rows("region_moved", 2, 30)
 assert(away.target_site == "terminal_b", tostring(away.target_site))
-assert(#spot.rows("lunatic/tfs:crushed") == 0 and #t.script_errors() == 0)
+local warnings = spot.rows("lunatic/tfs:landing_warned")
+assert(#warnings == 2 and warnings[2].fields.site == "terminal_b")
+assert(away.tick - warnings[2].tick == timings.LANDING_WARNING_SECONDS * t.tick_hz())
+t.run_ticks(4)
+local dead = spot.rows("lunatic/tfs:crushed")
+assert(#dead == 1 and dead[1].fields.site == "terminal_b", `{#dead} dead at the berth`)
+assert(#t.script_errors() == 0)

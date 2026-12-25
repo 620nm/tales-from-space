@@ -6,6 +6,7 @@
 local berths = require("@lib/shuttles/berths")
 local dispatch = require("@lib/shuttles/dispatch")
 local helm = require("@lib/shuttles/helm")
+local keeper = require("@lib/shuttles/keeper")
 local landing_site = require("@lib/shuttles/landing_site")
 local timings = require("@lib/shuttles/timings")
 local warning = require("@lib/shuttles/warning")
@@ -148,7 +149,7 @@ function set_down.laid(ev: EntitySpawnDonePayload): ()
     local route = if at and type(ev.token) == "string" then berths.serving(at.instance, ev.token) else nil
     local flight = if route then berths.flight(route) else nil
     local pad = if route and flight then berths.pad(route, flight, "spot") else nil
-    if not beacon then
+    if not beacon or (type(ev.token) == "string" and keeper.laid(beacon, ev.token)) then
         return
     elseif not route or not flight or not pad or flight.target ~= "spot" or berths.voice(route, flight, "spot") then
         sim.entity.despawn({ entity = beacon })
