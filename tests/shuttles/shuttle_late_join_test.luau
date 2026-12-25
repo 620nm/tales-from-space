@@ -39,7 +39,7 @@ local function plane_of(player: number): unknown
     error("no row for the body")
 end
 
--- The courier's four places are in one row, five tiles aft of the gate.
+-- The courier's four places are the seats of its first row, four tiles aft of the gate.
 local PLACES = { [-2] = true, [-1] = true, [1] = true, [2] = true }
 
 start("a")
@@ -50,7 +50,7 @@ for _ = 1, 4 do
     local player, x, y = arrive()
     local gate_x, gate_y = bench.aloft(7, 21)
     local across = x - gate_x
-    assert(y == gate_y + 5 and PLACES[across], `aboard in flight, not at ({x}, {y})`)
+    assert(y == gate_y + 4 and PLACES[across], `aboard in flight, not at ({x}, {y})`)
     assert(not taken[across], "each has a tile to themselves")
     taken[across] = true
     first = first or player
@@ -75,7 +75,20 @@ assert(health.oxy == 0 and health.burn == 0, `the cabin has air and warmth: {hea
 t.run_seconds(bench.FLIGHT_SECONDS)
 bench.clean()
 local x, y = t.pos(rider)
-assert(#t.ledger_rows("region_moved") == 2 and y == 26 and x >= 5 and x <= 9, `they land with it, at ({x}, {y})`)
+assert(#t.ledger_rows("region_moved") == 2 and y == 25 and x >= 5 and x <= 9, `they land with it, at ({x}, {y})`)
+
+-- At the upper terminal it is the same ship. A place whose floor is gone takes nobody.
+start("a")
+t.run_seconds(1)
+local _, docked_x, docked_y = arrive()
+assert(docked_y == 10 and PLACES[docked_x - 7], `aboard at the berth, not at ({docked_x}, {docked_y})`)
+for across in PLACES do
+    if 7 + across ~= docked_x then
+        assert(t.set_composition(7 + across, 10, "bare", 2))
+    end
+end
+local _, spared_x, spared_y = arrive()
+assert(spared_x == GROUND_X and spared_y == GROUND_Y, `not over a hole at ({spared_x}, {spared_y})`)
 
 -- Ship B stands at its berth with the same markers aboard.
 start("b")
