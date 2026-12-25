@@ -32,7 +32,9 @@ export function helmBody(
       camera: state.camera,
       fit: true,
       label: S.tfs("ui.helm.outside"),
-      style: { width: "100%", height: 290 },
+      // A camera sees 19 rows at most: 16 pixels each, and the border. Any less
+      // and the picture changes its scale with the rows in sight.
+      style: { width: "100%", height: 306 },
     })]
     : [];
   return [

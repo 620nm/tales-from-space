@@ -248,51 +248,44 @@ function helm.let_go(panel: Handle, reason: Reason): ()
     wake(panel, STEP_SECONDS)
 end
 
--- The lowest tile of a column, `level` or higher, that somebody out in the air
--- could be at: with no floor, wall or roof between it and the sky.
-local function open_air(ground: TileAddress, x: number, y: number, level: number, top: number): TileAddress?
-    local found: TileAddress? = nil
-    for z = top, level, -1 do
-        local tile = sim.map_tile(ground, x, y, z)
-        local state = if tile then sim.tile_state(tile) else nil
-        if not tile or not state or not state.exposed then
-            break
-        end
-        found = tile
-        if state.walkable or state.occupied then
-            break
-        end
-    end
-    return found
+-- Whether a column is open to the sky at the top of the map. The engine takes no
+-- picture in one that is not.
+local function open_air(ground: TileAddress, x: number, y: number, top: number): boolean
+    local tile = sim.map_tile(ground, x, y, top)
+    local state = if tile then sim.tile_state(tile) else nil
+    return state ~= nil and state.exposed
 end
 
--- Where the outside picture is taken: in the air the ship itself fills, toward the
--- side it flies to. A flight on its timetable passes through whatever stands in its
--- way, so inside a building this is its roof, or else the open air nearest to it.
-local function below(hull: berths.Hull, deck: berths.Frame, pose: ChartPoseRead, x_speed: number, y_speed: number): TileAddress?
-    local middle = berths.middle(hull, deck)
+-- The tile of the ship's map the outside picture rides over: the middle of the ship
+-- at rest, and nearer to the side it is flown to. A flight on its timetable passes
+-- through whatever stands in its way. The engine takes the picture from the roof
+-- then, and where there is open air beside the building only, it is taken there.
+local function outside(hull: berths.Hull, deck: berths.Frame, pose: ChartPoseRead, want_x: number, want_y: number): TileAddress?
     local ground = pose.base:tile(0, 0)
     local extent = if ground then sim.map_extent(ground) else nil
-    if not middle or not ground or not extent then
+    if not ground or not extent then
         return nil
     end
-    local x, y = middle.x + 0.5, middle.y + 0.5
-    -- Clear of the cut corners at the bow.
-    local ahead_x, ahead_y = hull.half_width - 1, hull.length // 2 - 2
-    for _ = 1, (pose.heading / 90 + 0.5) // 1 do
-        x, y = -y, x
-        ahead_x, ahead_y = ahead_y, ahead_x
+    local turns = (pose.heading / 90 + 0.5) // 1
+    for _ = 1, turns do
+        want_x, want_y = want_y, -want_x
     end
-    x += x_speed / SPEED * ahead_x
-    y += y_speed / SPEED * ahead_y
+    local middle = hull.length // 2
+    -- Clear of the cut corners at the bow.
+    local across = (want_x * deck.aft_y - want_y * deck.aft_x) * (hull.half_width - 1)
+    local along = middle + (want_x * deck.aft_x + want_y * deck.aft_y) * (middle - 2)
     local top = extent.lowest + extent.depth - 1
-    local level = if pose.height < top then pose.height // 1 else top
-    local at_x, at_y = (pose.x + x) // 1, (pose.y + y) // 1
     for away = 0, PICTURE_TILES do
         for _, way in if away == 0 then { DIRECTIONS.north } else SIDES do
-            local tile = open_air(ground, at_x + way.x * away, at_y + way.y * away, level, top)
-            if tile then
-                return tile
+            local over = berths.at(deck, across + way.x * away, along + way.y * away)
+            if over then
+                local x, y = over.x + 0.5, over.y + 0.5
+                for _ = 1, turns do
+                    x, y = -y, x
+                end
+                if open_air(ground, (pose.x + x) // 1, (pose.y + y) // 1, top) then
+                    return over
+                end
             end
         end
     end
@@ -318,12 +311,23 @@ end
 local next_look = 0
 local looks: { [number]: EntityRef } = {}
 
--- Moves the outside picture along. The answer comes to `looked`.
-local function look(panel: Handle, pilot: Handle, at: TileAddress?): ()
+-- Aims the outside picture, which rides along by itself, and asks whether it is
+-- still open. The answer comes to `looked`.
+local function look(panel: Handle, pilot: Handle, state: Helm, over: TileAddress?): ()
     local player = if pilot.mind then pilot.mind.player else nil
-    if player and at then
+    if player and over then
+        local flown = state.want_x ~= 0 or state.want_y ~= 0
         next_look += 1
-        if not sim.camera.move({ participant = player, key = CAMERA, at = at, token = next_look }) then
+        if
+            not sim.camera.move({
+                participant = player,
+                key = CAMERA,
+                over = over,
+                -- As long as the ship takes to its full speed, or to rest.
+                ease_seconds = SPEED / (if flown then GAIN else LOSS),
+                token = next_look,
+            })
+        then
             looks[next_look] = panel:ref()
         end
     end
@@ -379,7 +383,7 @@ function helm.step(panel: Handle): ()
     if state.pilot then
         local why: Reason? = lost(panel, pilot)
         if not why and pilot then
-            look(panel, pilot, below(hull, deck, pose, state.x, state.y))
+            look(panel, pilot, state, outside(hull, deck, pose, state.want_x, state.want_y))
         elseif why then
             helm.let_go(panel, why)
             state = helm.read(panel) or state
@@ -540,14 +544,14 @@ function helm.take(panel: Handle, route: berths.Route, flight: berths.Flight, ac
     local player = if mind then mind.player else nil
     local deck = berths.deck(route, flight)
     local pose = if deck then sim.chart.pose({ guest = deck.gate.instance }) else nil
-    local outside = if deck and pose then below(berths.hull(flight), deck, pose, 0, 0) else nil
+    local over = if deck and pose then outside(berths.hull(flight), deck, pose, 0, 0) else nil
     if state and state.pilot then
         tell(actor, if state.pilot == actor:ref() then "at_helm" else "taken")
         return
     elseif not sim.is_powered(panel) then
         tell(actor, "off_power")
         return
-    elseif not mind or not player or not deck or not pose or not outside then
+    elseif not mind or not player or not deck or not pose or not over then
         tell(actor, "not_now")
         return
     elseif flight.phase ~= dispatch.HELM and beyond(berths.hull(flight), deck, pose) then
@@ -578,7 +582,7 @@ function helm.take(panel: Handle, route: berths.Route, flight: berths.Flight, ac
     sim.camera.open({
         participant = player,
         key = CAMERA,
-        at = outside,
+        over = over,
         -- The bow is up in the picture as it is in the cabin.
         turns = (pose.heading / 90 + 0.5) // 1,
         custody_anchor = panel,

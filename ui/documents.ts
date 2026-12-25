@@ -550,7 +550,7 @@ export function documents(
       title: tool?.name || doc.title || module?.name || scriptTitle(doc.state ?? {}),
       close: `${id}/close`,
       ...(scope.inViewport ? {} : { document: doc.id, generation: doc.generation }),
-      height: cameraWindow ? cameraWindow.height : plainScript ? scriptHeight(script) : 520,
+      height: cameraWindow ? cameraWindow.height : plainScript ? scriptHeight(script) : helmScript(script.data) ? 592 : 520,
       width: cameraWindow ? cameraWindow.width : Number(node.style?.width) || 520 } };
   });
   });
