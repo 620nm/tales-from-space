@@ -172,6 +172,7 @@
                 }
               }
             ],
+            "back": "west",
             "bay_open": false,
             "draw_w": 100,
             "fault": false,

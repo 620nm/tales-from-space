@@ -173,6 +173,7 @@
                 }
               }
             ],
+            "back": "west",
             "kind": "tank"
           },
           "document": "script",

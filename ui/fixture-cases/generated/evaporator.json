@@ -159,6 +159,7 @@
                 }
               }
             ],
+            "back": "west",
             "kind": "dock",
             "mode": "flow_dock",
             "on": false,
