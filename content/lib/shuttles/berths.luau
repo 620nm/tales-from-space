@@ -318,6 +318,12 @@ function berths.destination(route: Route, stop: Stop): string
     return stop .. "_" .. route.letter
 end
 
+-- Both berths of a service. What people build onto its ship in the air must fit
+-- them, or it would never come down.
+function berths.ends(letter: string, map: MapInstance): { RegionSite }
+    return { { map = map, site = "apron_" .. letter }, { map = map, site = "terminal_" .. letter } }
+end
+
 function berths.hull_of(ship: string, grown: boolean?): Hull
     return (if grown then GROWN else HULLS)[ship] or LINER
 end
@@ -425,7 +431,8 @@ function berths.deck(route: Route, flight: Flight): Frame?
     return if instance then frame_of(instance, route.placement, berths.hull(flight)) else nil
 end
 
-local function outgrown(instance: MapInstance, placement: string, hull: Hull): boolean
+-- Whether people have built onto the ship past the outline it was drawn with.
+function berths.outgrown(instance: MapInstance, placement: string, hull: Hull): boolean
     for along = 0, LINER.length - 1 do
         for across = -LINER.half_width, LINER.half_width do
             if along < hull.length and across >= -hull.half_width and across <= hull.half_width then
@@ -445,7 +452,7 @@ end
 -- was built onto it stays with it, so a grown ship is not looked at again.
 function berths.measure(route: Route, flight: Flight): ()
     local instance = berths.aboard(route, flight)
-    if flight.grown or not instance or not outgrown(instance, route.placement, berths.hull(flight)) then
+    if flight.grown or not instance or not berths.outgrown(instance, route.placement, berths.hull(flight)) then
         return
     end
     flight.grown = true

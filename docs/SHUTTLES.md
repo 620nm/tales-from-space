@@ -150,8 +150,7 @@ is room there, and loose things may be gone. Each fall is an `overboard` row (`c
 
 What you build onto a ship **in flight** belongs to it from then on. Rods bridge
 the open air, as they close a hole in the hull. A ship can grow as far as both its
-berths have room, up to 9 × 13 tiles on two levels. In the shuttle yard that is a
-tile more on either side of the courier and two at its stern.
+berths have room, up to 9 × 13 tiles on two levels.
 You are told when a build would go past that, and keep your material.
 
 What is built beside a ship on the ground stays on the ground. If it is under the

@@ -404,16 +404,10 @@ local function move(route: Route, flight: Flight, stop: Stop): ()
     local spot = if landing and flight.target == "spot" then berths.pad(route, flight, "spot") else nil
     flight.move_from = stop
     advance(route, flight, flight.phase, timings.RETRY_SECONDS, flight.reason)
-    -- What people build onto it up there must fit both berths, or it would never
-    -- come down.
-    local berth_sites: { RegionSite } = {
-        { map = at.instance, site = berths.destination(route, "apron") },
-        { map = at.instance, site = berths.destination(route, "terminal") },
-    }
     local request = if spot
         then landing_move.to_spot(instance, route.placement, spot.gate, berths.turns(spot), flight.clearing)
         elseif landing or not sky then landing_move.to_site(instance, route.placement, at.instance, berths.destination(route, flight.target))
-        else landing_move.to_site(instance, route.placement, sky, ship_maps.SITE, berth_sites)
+        else landing_move.to_site(instance, route.placement, sky, ship_maps.SITE, berths.ends(route.letter, at.instance))
     receipts.expect_move(route, flight, request, berths.deck(route, flight))
 end
 

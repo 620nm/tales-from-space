@@ -126,10 +126,11 @@ end
 local function warn(landing: Landing, sky: MapInstance, base: MapInstance): ()
     local pad, lies = pad_of(landing, base), berths.lies(sky, landing.placement, landing.ship)
     landing.warned = true
+    landing.grown = landing.grown or berths.outgrown(sky, landing.placement, berths.hull_of(landing.ship))
     arm(landing, timings.LANDING_WARNING_SECONDS)
     if pad and lies then
         course.landing(lies, pad)
-        warning.record(nil, landing.placement, landing.site, pad, berths.hull_of(landing.ship))
+        warning.record(nil, landing.placement, landing.site, pad, berths.hull_of(landing.ship, landing.grown))
         sim.body.spawn({ plan = berths.BEACON, at = pad.gate, token = LAID .. landing.letter })
     end
 end
@@ -147,7 +148,7 @@ function keeper.laid(beacon: Handle, token: string): boolean
         return true
     end
     local left = sim.timer.remaining({ scope = "round", id = keeper.TIMER, key = letter })
-    warning.speak(pad, berths.hull_of(landing.ship), letter, left or timings.LANDING_WARNING_SECONDS)
+    warning.speak(pad, berths.hull_of(landing.ship, landing.grown), letter, left or timings.LANDING_WARNING_SECONDS)
     return true
 end
 
@@ -264,7 +265,8 @@ local function leave(landing: Landing, look: number, gate: TileAddress): ()
     end
     landing.leaving = 1
     arm(landing, timings.RETRY_SECONDS)
-    local request = landing_move.to_site(gate.instance, landing.placement, sky, ship_maps.site(landing.ship))
+    local fits = berths.ends(landing.letter, gate.instance)
+    local request = landing_move.to_site(gate.instance, landing.placement, sky, ship_maps.SITE, fits)
     asked[landing.letter] = { request = request, landing = landing, lay = lies }
 end
 
@@ -334,7 +336,7 @@ function keeper.moved(ev: MapsMoveRegionDonePayload): ()
         local map, gate = ev.map, landing.down
         local to = if map then berths.lies(map.instance, landing.placement, landing.ship) else nil
         if to and lay then
-            aboard.carry(berths.hull_of(landing.ship), lay, to)
+            aboard.carry(berths.hull_of(landing.ship, landing.grown), lay, to)
         end
         if map and landing.leaving and gate then
             left(landing, gate.instance, map.instance)
