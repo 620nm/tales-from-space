@@ -84,6 +84,11 @@ function spot.aloft(setup: bench.Setup?): (number, number)
     return caller, pilot
 end
 
+-- All that the panel shows its pilot.
+function spot.panel(pilot: number): any
+    return ui_controls.state(pilot, "helm").data
+end
+
 -- What the panel says of the ground below, and on which side something is.
 function spot.below(pilot: number): (string?, string?)
     local view: any = ui_controls.state(pilot, "helm").data

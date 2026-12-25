@@ -118,7 +118,7 @@ assert(string.find(told, "steering the ship by hand", 1, true) and string.find(t
 t.messages(pilot)
 ui_controls.press(pilot, "/act/descend")
 t.run_seconds(10)
-heard(pilot, "A wall is in the way")
+heard(pilot, "There is a roof below")
 ui_controls.press(pilot, "/act/climb")
 t.run_seconds(4)
 t.hold_direction(pilot, "south")

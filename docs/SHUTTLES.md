@@ -121,7 +121,7 @@ the full warning (`content/lib/shuttles/helm.luau`).
 1. Bring the ship to rest over level, open ground: not over a roof, another ship,
    the edge of the map or any landing pad, its own included. The panel then says
    whether there is room below, or what is in the way and on which side.
-2. Press **Set down**. The ship slides onto the nearest whole tile, and the
+2. Press **Set down**. A ship in motion stops first. It slides onto the nearest whole tile, and the
    ground gets the same ten seconds of warning and the same landing as a pad.
 3. People, loose things and furniture below are crushed or cleared away, bolted
    down or not. Walls and floors that people have laid, the map's own ground and

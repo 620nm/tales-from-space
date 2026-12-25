@@ -548,6 +548,12 @@ export interface HelmState {
   /** At rest: `free` to set down below, or the first thing against it. */
   site?: string;
   site_side?: string;
+  /** Levels over the ground, in halves. */
+  level?: number;
+  /** While it comes down on a tile. */
+  landing_seconds?: number;
+  /** It stops, and then sets down. */
+  waits?: boolean;
 }
 /** One pack-declared button or bounded text input attached to a native module
  *  panel (`content/lib/native_panel.luau`). */

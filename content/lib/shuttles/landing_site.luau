@@ -97,7 +97,8 @@ function landing_site.look(route: berths.Route, flight: berths.Flight): (berths.
     local function fault_at(across: number, along: number): Fault?
         local x = gate_x + across * aft_y + along * aft_x
         local y = gate_y - across * aft_x + along * aft_y
-        if x < 0 or y < 0 or x >= extent.width or y >= extent.height then
+        -- The outermost tiles have no ground beyond them to land beside.
+        if x < 1 or y < 1 or x >= extent.width - 1 or y >= extent.height - 1 then
             return "edge"
         end
         local top, blocked = surface(corner, x, y, extent)

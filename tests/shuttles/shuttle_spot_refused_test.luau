@@ -15,10 +15,17 @@ assert(spot.below(pilot) == "free", tostring((spot.below(pilot))))
 t.hold_direction(pilot, "north")
 t.run_seconds(0.5)
 assert(spot.below(pilot) == nil, "nothing is said of it in motion")
+-- Pressed in motion the order waits for the ship to stop, and flying on takes it back.
 spot.land(pilot)
-spot.heard(pilot, "Bring the ship to rest")
+spot.heard(pilot, "stops first")
+assert(spot.panel(pilot).waits, "and the panel shows it")
 t.hold_direction(pilot)
-t.run_seconds(3)
+t.hold_direction(pilot, "south")
+t.run_seconds(0.5)
+t.hold_direction(pilot)
+assert(not spot.panel(pilot).waits)
+t.run_seconds(6)
+assert(warnings() == 0, "nothing comes down")
 -- Its own berth is a pad too, and the one above it.
 for _, y in { 14, 23 } do
     spot.fly_to(pilot, y)
@@ -61,6 +68,19 @@ call_courier()
 t.run_seconds(35)
 assert(courier().target_site == "apron_a", "the courier has its pad")
 assert(#spot.rows("region_move_refused") == 0)
+
+-- The helm stops a ship on the outermost row, where nothing can land.
+local _, far = spot.aloft()
+t.hold_direction(far, "south")
+t.run_seconds(8)
+t.hold_direction(far)
+t.run_seconds(3)
+local reached, end_of_it = spot.below(far)
+assert(reached == "edge" and end_of_it == "stern", `{reached} {end_of_it}`)
+spot.land(far)
+spot.heard(far, "beyond the charted ground")
+t.run_seconds(3)
+assert(warnings() == 0, "and nobody is warned")
 
 -- What stands loose or bolted on open ground goes. A wall built there in the
 -- ten seconds stays, and so does a floor: the ship climbs back and says why.

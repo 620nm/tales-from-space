@@ -27,7 +27,7 @@ controls.LABELS = table.freeze({
     "waiting", "stalled", "unsafe", "power", "loaded", "returning",
     "landed_a", "landed_b", "landed_c", "clear_pad", "access_denied",
     "no_sky", "no_aloft", "blocked_site", "blocked_ground", "blocked_ship", "blocked_busy", "blocked_heap", "turn_back",
-    "diverted", "helm", "steer", "stopped_ship", "stopped_wall", "stopped_edge", "stopped_power",
+    "diverted", "helm", "steer", "stopped_ship", "stopped_wall", "stopped_roof", "stopped_edge", "stopped_power",
     "resting", "landing", "landed_spot", "unkept", "homeward", "in_way_a", "in_way_b", "in_way_c",
     "stopped_built", "stopped_cables", "stopped_ground", "stopped_other", "hull_open", "hull_leaves",
 })
@@ -88,6 +88,9 @@ function controls.timer(ev: TimerFirePayload): ()
         return
     elseif ev.key == dispatch.BROKE then
         set_down.broke(ev)
+        return
+    elseif ev.key == set_down.WAIT then
+        set_down.wait(ev)
         return
     elseif ev.key == set_down.TEND then
         set_down.tend(ev)

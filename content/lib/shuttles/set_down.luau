@@ -15,6 +15,9 @@ local set_down = {}
 set_down.ACTION = "land"
 -- Runs at the console that keeps the trip: lays the beacon, and looks after it.
 set_down.TEND = "spot_beacon"
+-- Runs there while a ship that is to land still glides.
+set_down.WAIT = "spot_wait"
+local WAIT_SECONDS = 0.25
 -- How often a beacon is laid before the ship gives the spot up.
 local LAY_TRIES = 3
 local LAY_SECONDS = 0.5
@@ -41,7 +44,29 @@ local function tend_after(route: berths.Route, flight: berths.Flight, seconds: n
     dispatch.wake(route.ground, flight.serial, seconds, set_down.TEND)
 end
 
--- The pilot's order, from the panel.
+-- The ship is at rest and its pilot wants it down.
+local function begin(panel: Handle, route: berths.Route, flight: berths.Flight, pilot: Handle): ()
+    local pad, fault, side = landing_site.look(route, flight)
+    if not pad then
+        local found: landing_site.Fault = if fault then fault else "edge"
+        say(pilot, "land_" .. found)
+        helm.told_site(panel, found, side)
+        return
+    end
+    local home = route.ground.tile
+    local at = if home then sim.map_tile(home, pad.x, pad.y, pad.z) else nil
+    if not at or helm.ease(panel, { at = at, turns = pad.turns }) then
+        say(pilot, "not_now")
+        return
+    end
+    say(pilot, "landing")
+    dispatch.bind(route, flight, pad, pilot)
+    helm.keep_watch(route, flight)
+    -- A body is spawned by nobody's hand, so the console lays the beacon.
+    tend_after(route, flight, timings.CUE_SECONDS)
+end
+
+-- The pilot's order, from the panel. A ship that still glides stops first.
 function set_down.act(ev: InteractionActPayload): boolean | { replaced: boolean }
     if ev.action ~= set_down.ACTION then
         return helm.act(ev)
@@ -53,28 +78,33 @@ function set_down.act(ev: InteractionActPayload): boolean | { replaced: boolean 
     if not state or state.pilot ~= ev.actor:ref() or not route or not flight or flight.phase ~= dispatch.HELM or flight.descent then
         return true
     elseif state.x ~= 0 or state.y ~= 0 or state.height ~= 0 then
-        say(ev.actor, "land_moving")
+        say(ev.actor, "land_waits")
+        helm.stop_to_land(panel)
+        dispatch.wake(route.ground, flight.serial, WAIT_SECONDS, set_down.WAIT)
         return true
     end
-    local pad, fault, side = landing_site.look(route, flight)
-    if not pad then
-        local found: landing_site.Fault = if fault then fault else "edge"
-        say(ev.actor, "land_" .. found)
-        helm.told_site(panel, found, side)
-        return true
-    end
-    local home = route.ground.tile
-    local at = if home then sim.map_tile(home, pad.x, pad.y, pad.z) else nil
-    if not at or helm.ease(panel, { at = at, turns = pad.turns }) then
-        say(ev.actor, "not_now")
-        return true
-    end
-    say(ev.actor, "landing")
-    dispatch.bind(route, flight, pad, ev.actor)
-    helm.keep_watch(route, flight)
-    -- A body is spawned by nobody's hand, so the console lays the beacon.
-    tend_after(route, flight, timings.CUE_SECONDS)
+    begin(panel, route, flight, ev.actor)
     return true
+end
+
+-- Runs at the console that keeps the trip, until the ship has stopped or its pilot
+-- wants something else.
+function set_down.wait(ev: TimerFirePayload): ()
+    local route = if ev.scope_entity then berths.route(ev.scope_entity) else nil
+    local flight = if route then berths.flight(route) else nil
+    local panel = if flight then sim.resolve(flight.panel) else nil
+    local state = if panel then helm.read(panel) else nil
+    if not route or not flight or not panel or not state or not state.waits or flight.serial ~= ev.payload.serial then
+        return
+    elseif state.x ~= 0 or state.y ~= 0 or state.height ~= 0 then
+        dispatch.wake(route.ground, flight.serial, WAIT_SECONDS, set_down.WAIT)
+        return
+    end
+    local pilot = if state.pilot then sim.resolve(state.pilot) else nil
+    helm.waited(panel)
+    if pilot then
+        begin(panel, route, flight, pilot)
+    end
 end
 
 -- Runs at the console that keeps the trip, from the order until the ship is down.

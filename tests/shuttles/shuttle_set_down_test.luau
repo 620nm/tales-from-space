@@ -61,6 +61,35 @@ t.run_ticks(4)
 assert(#spot.rows("lunatic/tfs:crushed") == 1, "it lies where its warning was")
 bench.clean()
 
+-- "Set down" in the middle of a glide stops the ship and then brings it down. The
+-- panel counts the levels and the seconds.
+local _, glider = spot.aloft()
+t.hold_direction(glider, "south")
+t.run_seconds(0.5)
+spot.land(glider)
+t.hold_direction(glider)
+local seen: { [number]: boolean } = {}
+local high = spot.panel(glider).level
+assert(high >= 5, `{high} levels up`)
+local lowest = high
+for _ = 1, 20 * t.tick_hz() do
+    if #spot.rows("region_moved") == 2 then
+        break
+    end
+    local view = spot.panel(glider)
+    if view.landing_seconds then
+        seen[view.landing_seconds] = true
+    end
+    lowest = math.min(lowest, view.level)
+    t.run_ticks(1)
+end
+assert(#spot.rows("region_moved") == 2, "it lands")
+for second = 1, 9 do
+    assert(seen[second], `{second} is shown`)
+end
+assert(lowest <= 0.5, `the height goes down with the ship, to {lowest}`)
+bench.clean()
+
 -- In the shipped yard, with the courier at rest on its pad: the dead are the liner's.
 local _, flier = yard.aloft()
 local bystander = t.join()

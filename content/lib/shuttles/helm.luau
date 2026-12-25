@@ -22,8 +22,8 @@ helm.PROTOTYPE = "flight_panel"
 helm.LABELS = table.freeze({
     "taken_up", "at_helm", "taken", "not_now", "beyond",
     "off_power", "off_left", "off_body", "off_screen", "off_released", "off_landed",
-    "stopped_ship", "stopped_wall",
-    "landing", "land_moving", "land_edge", "land_roof", "land_rough", "land_void", "land_ship", "land_pad", "land_built", "land_cables", "land_other",
+    "stopped_ship", "stopped_wall", "stopped_roof",
+    "landing", "land_waits", "land_edge", "land_roof", "land_rough", "land_void", "land_ship", "land_pad", "land_built", "land_cables", "land_other",
     "broke_beacon", "broke_built", "broke_cables", "broke_ground", "broke_ship", "broke_other",
 })
 
@@ -68,7 +68,7 @@ local SIDES = table.freeze({ DIRECTIONS.north, DIRECTIONS.east, DIRECTIONS.south
 local PICTURE_TILES = 12
 
 -- Why the ship stopped or the hands came off, in the words of the panel.
-export type Reason = "ship" | "wall" | "edge" | "power" | "left" | "body" | "screen" | "released" | "landed" | "built" | "cables" | "ground" | "other"
+export type Reason = "ship" | "wall" | "edge" | "power" | "left" | "body" | "screen" | "released" | "landed" | "roof" | "built" | "cables" | "ground" | "other"
 -- A tile for the gate to come to rest on, and the quarter turns the ship lies at.
 export type Spot = { at: TileAddress, turns: number }
 
@@ -98,6 +98,12 @@ export type Helm = {
     -- against it and where that is (landing_site.luau).
     site: ("free" | landing_site.Fault)?,
     site_side: landing_site.Side?,
+    -- What the panel shows of the way down: levels over the ground, and the whole
+    -- seconds until a landing.
+    level: number?,
+    landing_seconds: number?,
+    -- "Set down" was pressed while the ship still glided. It begins at rest.
+    waits: boolean?,
 }
 
 function helm.read(panel: Handle): Helm?
@@ -134,6 +140,9 @@ function helm.view(state: Helm?): { [string]: any }
         reason = state.reason,
         site = state.site,
         site_side = state.site_side,
+        level = state.level,
+        landing_seconds = if state.down_tick then state.landing_seconds else nil,
+        waits = state.waits,
     }
 end
 
@@ -347,6 +356,29 @@ function helm.looked(ev: CameraMoveDonePayload): ()
     end
 end
 
+-- Stops the ship for a landing that begins once it is at rest (set_down.luau). Any
+-- other order takes that back.
+function helm.stop_to_land(panel: Handle): ()
+    local state = helm.read(panel)
+    if state then
+        state.want_x, state.want_y, state.want_height = 0, 0, 0
+        state.climb_to = nil
+        state.reason = nil
+        state.waits = true
+        save(panel, state)
+        show(panel, if state.pilot then sim.resolve(state.pilot) else nil, state)
+    end
+end
+
+function helm.waited(panel: Handle): ()
+    local state = helm.read(panel)
+    if state then
+        state.waits = nil
+        save(panel, state)
+        show(panel, if state.pilot then sim.resolve(state.pilot) else nil, state)
+    end
+end
+
 -- What a look at the ground answered the pilot who pressed "Set down".
 function helm.told_site(panel: Handle, fault: landing_site.Fault, side: landing_site.Side?): ()
     local state = helm.read(panel)
@@ -389,6 +421,19 @@ function helm.step(panel: Handle): ()
             state = helm.read(panel) or state
             pilot = nil
         end
+    end
+    local level = round_to(pose.height, 0.5)
+    local news = level ~= state.level
+    state.level = level
+    if state.down_tick then
+        local left = math.max((state.down_tick - sim.tick()) / sim.ticks(1), 0)
+        local seconds = -(-left // 1)
+        news = news or seconds ~= state.landing_seconds
+        state.landing_seconds = seconds
+    end
+    if news and (state.ease_tick or state.down_tick) then
+        save(panel, state)
+        show(panel, pilot, state)
     end
     if state.ease_tick then
         if sim.tick() > state.ease_tick + sim.ticks(1) then
@@ -497,7 +542,7 @@ function helm.step(panel: Handle): ()
         end
     end
     save(panel, state)
-    if changed or asked or state.reason ~= was_reason then
+    if changed or asked or news or state.reason ~= was_reason then
         show(panel, pilot, state)
     end
     wake(panel, STEP_SECONDS)
@@ -617,6 +662,7 @@ function helm.direction(ev: ControlDirectionPayload): ()
     state.want_x, state.want_y = x, y
     if held then
         state.reason = nil
+        state.waits = nil
     end
     save(panel, state)
 end
@@ -634,6 +680,7 @@ function helm.act(ev: InteractionActPayload): boolean | { replaced: boolean }
     elseif state.ease_tick or state.down_tick then
         return true
     end
+    state.waits = nil
     if ev.action == "stop" then
         state.want_x, state.want_y = 0, 0
     end
@@ -788,11 +835,12 @@ function helm.drive_ended(ev: ChartDriveEndedPayload): ()
         local state = helm.read(panel)
         local pose = sim.chart.pose({ guest = ev.map.instance })
         if state and pose then
+            local sank = state.height < 0 and state.x == 0 and state.y == 0
             state.x, state.y, state.height = 0, 0, 0
             state.want_x, state.want_y, state.want_height = 0, 0, 0
             state.ease_tick, state.climb_to = nil, nil
             state.idle_seconds = 0
-            local obstacle: Reason = if met and met.other.instance == pose.base then "wall" else "ship"
+            local obstacle: Reason = if not met or met.other.instance ~= pose.base then "ship" elseif sank then "roof" else "wall"
             state.reason = obstacle
             save(panel, state)
             local pilot = if state.pilot then sim.resolve(state.pilot) else nil
