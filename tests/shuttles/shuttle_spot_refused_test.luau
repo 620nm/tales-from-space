@@ -110,9 +110,20 @@ for index, case in cases do
     t.run_seconds(3)
     case.act()
     t.messages(hand)
+    local watcher = t.join()
+    bench.stand(watcher, 11, 42)
+    t.received(watcher)
     t.run_seconds(timings.LANDING_WARNING_SECONDS - 2)
     spot.heard(hand, case.words)
     assert(#spot.rows("region_moved") == 1, case.name .. ": it does not come down")
+    local shown, stands = 0, 0
+    for _, frame in t.received(watcher) :: any do
+        local text = if frame.kind == "VisualEmitEvent" then frame.value.layers[1].Text else nil
+        if text then
+            shown, stands = shown + 1, text.duration_ms
+        end
+    end
+    assert(shown > 1 and stands == 0, `{shown} texts, the last for {stands} ms: the time goes with the ship`)
     local told = bench.read(caller)
     assert(string.find(told, "Walls or floors kept it from setting down", 1, true), told)
     -- It climbs back to where it was, and its pilot flies it on.

@@ -262,6 +262,10 @@ end
 
 -- What is aboard is looked at here, on the ground, never in the air.
 local function docked(route: Route, flight: Flight, stop: Stop): ()
+    local pad = berths.pad(route, flight, stop)
+    if pad then
+        warning.unmark(pad, berths.hull(flight))
+    end
     flight.at = stop
     flight.target = stop
     berths.learn(route, flight, stop)
@@ -443,9 +447,6 @@ local function refused(route: Route, flight: Flight, stop: Stop, reason: string)
             divert(route, flight)
         else
             advance(route, flight, "blocked", timings.RETRY_SECONDS, reason)
-            if pad then
-                warning.mark(pad, berths.hull(flight), timings.MARKING_PULSE_SECONDS, timings.RETRY_SECONDS)
-            end
         end
         return
     end

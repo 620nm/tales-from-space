@@ -74,7 +74,7 @@ its deck and also shut in a locker. Ten seconds before:
   comes down;
 - a striped outline of the hull with the word DANGER and a tone appear at the
   pad, and stay until the ship is down. The seconds below the word count down to
-  the landing, and after a refused one to the next try.
+  the landing.
 
 In the open you see the ship's shadow first and the hull once it is low.
 

@@ -16,24 +16,28 @@ local function said(player: number, words: string): boolean
     return false
 end
 
--- The outlines a viewer was sent, and the seconds each text beside them gave.
-local function markings(player: number): (number, { number })
-    local outlines, left = 0, {}
+-- The outlines a viewer was sent, the seconds each text beside them gave, and
+-- whether the last one has been taken away.
+local function markings(player: number): (number, { number }, boolean)
+    local outlines, left, ended = 0, {}, false
     for _, frame in t.received(player) do
         if (frame :: any).kind == "VisualEmitEvent" then
             local event = (frame :: any).value
             local text = event.layers[1].Text
-            if text then
-                assert(event.texts[1] == "DANGER\n\u{FFFC}s", event.texts[1])
+            if text and text.duration_ms == 0 then
+                ended = true
+            elseif text then
+                assert(event.texts[1].words == "DANGER\n\u{FFFC}s", event.texts[1].words)
                 assert(text.countdown.step_ms == 100 and text.countdown.decimals == 1)
                 assert(text.overhead, "the ship does not hide it")
                 left[#left + 1] = text.countdown.left_ms / 1000
+                ended = false
             else
                 outlines += 1
             end
         end
     end
-    return outlines, left
+    return outlines, left, ended
 end
 
 local function full_warning(landing: SpecLedgerRow, warning: SpecLedgerRow): boolean
@@ -72,15 +76,24 @@ assert(not said(player, "final approach"))
 -- Called back, it is announced here, with its outline and tone until touchdown.
 bench.use(player, 8, 20, "berth_console")
 t.received(player)
-t.run_seconds(22)
-bench.clean()
 local back = t.ledger_rows("region_moved")
+for _ = 1, 22 * t.tick_hz() do
+    if #back == 4 then
+        break
+    end
+    t.run_ticks(1)
+    back = t.ledger_rows("region_moved")
+end
+-- Read in the very tick in which the ship's tiles come.
+local outlines, left, ended = markings(player)
+assert(ended, "the time goes with the landing, not after it")
+t.run_seconds(2)
+bench.clean()
 assert(#back == 4 and #warned() == 2 and full_warning(back[4], warned()[2]), bench.read(player))
 assert(said(player, "Landing in 10 s."), "the notice says how long is left")
 local heard = t.sounds(player)
 assert(table.find(heard, "twobeep_high"), "the pad sounds its tone")
 assert(table.find(heard, "shuttle_arrive") and not table.find(heard, "shuttle_arrive_far"), "the ship is heard arriving")
-local outlines, left = markings(player)
 assert(outlines == timings.LANDING_WARNING_SECONDS // timings.MARKING_PULSE_SECONDS)
 assert(#left == outlines, "the countdown stands wherever the outline does")
 for index, seconds in left do
