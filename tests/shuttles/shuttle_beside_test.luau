@@ -5,6 +5,8 @@ local ui_controls = require("@helpers/ui_controls")
 local timings = t.content_module("shuttles/timings") :: any
 local LAND_SECONDS = timings.LANDING_SECONDS + 4
 local GAP, ROW = 16, 50
+-- The liner points south, its hatch in the bow.
+local HATCH_X, HATCH_Y = 11, 56
 
 -- One over the other, both pilots order the landing. The second to come down
 -- finds a ship there, and climbs back up.
@@ -31,14 +33,25 @@ t.run_seconds(LAND_SECONDS)
 assert(#pair.moves("a") == flown, "nor is it let down on a ship that lies there")
 assert(#pair.rows("lunatic/tfs:crushed") == 0)
 
--- Beside it there is room, also for somebody in between.
-local between, aboard = t.join(), t.join()
+-- Beside it there is room, also for somebody in between, and while somebody
+-- boards the liner by its hatch.
+local between, aboard, boarder = t.join(), t.join(), t.join()
 pair.stand(between, GAP, 52)
 pair.stand(aboard, 11, 49)
 pair.fly_to(pilots.a, "a", { x = pair.COURIER.x + 1, y = pair.COURIER.y })
 pair.land(pilots.a)
-t.run_seconds(LAND_SECONDS)
+pair.stand(boarder, HATCH_X, HATCH_Y + 1)
+for _ = 1, LAND_SECONDS * t.tick_hz() do
+    -- From a second before the touchdown the boarder walks north through the hatch.
+    local warned = pair.rows("lunatic/tfs:landing_warned")
+    local since = t.now() - warned[#warned].tick
+    if since >= (timings.LANDING_WARNING_SECONDS - 1) * t.tick_hz() and since % 5 == 0 then
+        t.move(boarder, "north")
+    end
+    t.run_ticks(1)
+end
 assert(#pair.moves("a") == flown + 1, "the courier is down")
+assert(select(2, t.pos(boarder)) < HATCH_Y and assert(t.body(boarder)).animate, "the boarder is aboard the liner")
 local x, y = t.pos(between)
 assert(x == GAP and y == 52 and assert(t.body(between)).animate, `untouched, not at {x},{y}`)
 
@@ -90,7 +103,9 @@ assert(t.conduit_instance(GAP, ROW, "pipe", "l3", 0), "the length in between sta
 -- Everybody is where they belong, and both ships land at home.
 t.run_seconds(timings.TAKEOFF_SECONDS)
 assert(assert(t.body(later)).animate and select(2, t.pos(later)) > 40, "whoever stood between is still there")
-assert(select(2, t.pos(aboard)) < 30, "whoever was aboard has left")
+for _, player in { aboard, boarder } do
+    assert(assert(t.body(player)).animate and select(2, t.pos(player)) < 30, "whoever was aboard has left")
+end
 t.run_seconds(LAND_SECONDS)
 for _, letter in { "a", "b" } :: { pair.Letter } do
     local moves = pair.moves(letter)
