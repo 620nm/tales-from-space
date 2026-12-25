@@ -40,7 +40,7 @@ local function snow_on(column: number, row: number): boolean
     return false
 end
 assert(snow_on(15, 32), "snow lies between the pads from the start")
-assert(not assert(t.door_at(23, 35)).latches.bolted, "the liner waits at B with its hatch free")
+assert(not assert(t.door_at(30, 43)).latches.bolted, "the liner waits at B with its hatch free")
 
 local function walk(direction: "north" | "south" | "east" | "west", steps: number): ()
     for _ = 1, steps do
@@ -61,8 +61,9 @@ assert(#moves == 2 and moves[2].target_site == "apron_a", "the courier lands on 
 -- The other service answers its console.
 walk("north", 1)
 walk("east", 11)
-walk("south", 6)
-t.click(player, 22, 34, (assert(t.target_at(player, 22, 34, "berth_console"))))
+walk("south", 18)
+walk("east", 8)
+t.click(player, 29, 44, (assert(t.target_at(player, 29, 44, "berth_console"))))
 t.run_seconds(8)
 moves = t.ledger_rows("region_moved")
 assert(#moves == 3 and moves[3].placement == "departures", "the liner takes off from pad B")

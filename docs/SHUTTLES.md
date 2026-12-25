@@ -26,12 +26,13 @@ and lets nearby viewers know when boarding or loading can begin.
 You start in the ground hall, facing both pads through its glass wall. The
 courier leaves the upper terminal by itself and lands on A within twenty
 seconds. The liner waits at B for its console or cabin panel.
-B lies sideways: its ship points west, at a pier that runs south from the hall.
-So the liner turns as it docks there, and the view of whoever is aboard with it.
+B lies the other way round: its ship points south, at a room at the end of the
+pier. The liner turns as it docks there, and the view of whoever is aboard with it.
 The pads are open ground in the snow, and anyone outside can walk across them.
 To stand outside, take an EVA suit and an oxygen tank from the racks at
 the east end, open the tank's valve and use the glass lock beside them.
-Edit `tools/maps/shuttle-yard.mjs` and run it with node to change the map.
+Edit `tools/maps/shuttle-yard.mjs` and run it with node to change the map. It
+refuses pads whose ships could meet in the air (`tools/maps/flight-lanes.mjs`).
 
 ## Riding a shuttle
 

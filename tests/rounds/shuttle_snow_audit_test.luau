@@ -21,7 +21,7 @@ t.world_file("shuttle_yard.ron", 0, "free_build")
 assert(t.environment().id == "cryo_hydrocarbon")
 local pilot = t.join()
 t.run_seconds(1)
-t.staff_edit({ Move = { target = t.body_id(pilot), pos = { x = 21, y = 34, z = 0 } } })
+t.staff_edit({ Move = { target = t.body_id(pilot), pos = { x = 29, y = 45, z = 0 } } })
 
 local function snow_at(x: number, y: number, z: number): number
     local solid, gas = t.room_solid(x, y, z), t.room_gas(x, y, z)
@@ -89,7 +89,7 @@ local function liner_moves(): number
 end
 
 local function fly(moves: number): ()
-    t.click(pilot, 22, 34, (assert(t.target_at(pilot, 22, 34, "berth_console"))))
+    t.click(pilot, 29, 44, (assert(t.target_at(pilot, 29, 44, "berth_console"))))
     for _ = 1, 40 * t.tick_hz() do
         if liner_moves() == moves then
             return
@@ -114,8 +114,8 @@ local down = weigh()
 check_books(away, down, "the landing")
 -- The hull came down on snow and has none in its cabin.
 local cabin = 0
-for x = 23, 35 do
-    for y = 31, 39 do
+for x = 26, 34 do
+    for y = 31, 43 do
         if t.exposed(x, y) == false and t.room_gas(x, y) then
             cabin += 1
             assert(snow_at(x, y, 0) == 0, `no snow aboard at ({x}, {y})`)
