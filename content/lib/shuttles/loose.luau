@@ -23,10 +23,14 @@ end
 
 -- One line for each place, however much comes loose there. A length parted from
 -- the next one, `pipe` or `riser`, is no thing that a timer could follow aboard:
--- the end that stays is heard, and at once.
+-- the end that stays is heard, and at once. Two doors that no longer cycle
+-- together tear nothing.
 function loose.moved(ev: MapsMoveRegionDonePayload): ()
     local told: { TileAddress } = {}
     for _, cut in ev.cut do
+        if cut.kind == "cycle_link" then
+            continue
+        end
         local thing = cut.entity
         if not thing then
             if #told >= MAX_PLACES then
