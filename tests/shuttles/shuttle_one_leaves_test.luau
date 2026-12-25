@@ -43,10 +43,39 @@ pair.stand(boards, LINER, ROW)
 pair.stand(leaves, COURIER, NEXT_ROW)
 pair.stand(edge, 14, NEXT_ROW)
 
+-- Whoever is aboard reads that it leaves, and with an open hull, and so does the
+-- next cabin through the hole. A room of its own on the snow does not.
+local apart, aslant = t.join(), t.join()
+for x = 24, 26 do
+    for y = 49, 51 do
+        if x ~= 25 or y ~= 50 then
+            assert(t.set_composition(x, y, "wall", 0))
+        end
+    end
+end
+pair.stand(apart, 25, 50)
+pair.stand(aslant, 10, 55)
+for _, player in { stays, edge, goes, boards, leaves, apart, aslant } do
+    t.messages(player)
+end
 local before = #pair.moves("a")
 pair.call(caller, "a")
 t.run_ticks(timings.IGNITION_SECONDS * t.tick_hz() - STEP_TICKS_BEFORE)
 assert(#pair.moves("a") == before)
+local LINES: { [number]: string } = {
+    [goes] = "The ship leaves in 5 s with a hole in its hull",
+    [leaves] = "The ship leaves in 5 s with a hole in its hull",
+    [boards] = "The ship beside you leaves in 5 s with a hole in its hull",
+    [edge] = "The ship beside you leaves in 5 s with a hole in its hull",
+    [stays] = "The ship beside you leaves in 5 s with a hole in its hull",
+    [aslant] = "The ship beside you leaves in 5 s with a hole in its hull",
+}
+for player, line in LINES do
+    local read = table.concat(t.messages(player), " ")
+    local _, times = string.gsub(read, "leaves in", "")
+    assert(times == 1 and string.find(read, line, 1, true), `{line}: {read}`)
+end
+assert(not string.find(table.concat(t.messages(apart), " "), "leaves in", 1, true), "a closed room reads nothing")
 local was = oxygen(12)
 t.move(boards, "east")
 t.move(leaves, "west")

@@ -4,6 +4,7 @@
 local aboard = require("@lib/shuttles/aboard")
 local berths = require("@lib/shuttles/berths")
 local blast = require("@lib/shuttles/blast")
+local call = require("@lib/shuttles/call")
 local cargo = require("@lib/shuttles/cargo")
 local course = require("@lib/shuttles/course")
 local doors = require("@lib/shuttles/doors")
@@ -28,6 +29,8 @@ dispatch.DOORS = "doors"
 -- People are warned of the landing from here on: it comes, whatever is broken.
 dispatch.COMMIT = "commit"
 dispatch.SKY = "sky"
+-- People aboard hear that it leaves or lands, and before a launch those beside it.
+dispatch.CALL = "call"
 dispatch.APPROACH = "approach"
 -- A ship on its way home from elsewhere has climbed, and crosses.
 dispatch.CROSS = "cross"
@@ -92,13 +95,9 @@ local function depart(route: Route, flight: Flight, stop: Stop, delay: number): 
     flight.crushed = {}
     flight.tries = 0
     if advance(route, flight, "boarding", delay - timings.SEAL_SECONDS, nil) then
-        local start = delay - timings.BEGIN_SOUND_SECONDS
-        wake(
-            berths.voice(route, flight, stop),
-            flight.serial,
-            if start > timings.CUE_SECONDS then start else timings.CUE_SECONDS,
-            engines.BEGIN
-        )
+        local start = math.max(delay - timings.BEGIN_SOUND_SECONDS, timings.CUE_SECONDS)
+        wake(berths.voice(route, flight, stop), flight.serial, start, engines.BEGIN)
+        wake(route.ground, flight.serial, start, dispatch.CALL)
     end
 end
 
@@ -107,6 +106,7 @@ end
 local function announce(route: Route, flight: Flight, clock: number): ()
     local voice = berths.voice(route, flight, flight.target)
     wake(voice, flight.serial, clock - timings.LANDING_WARNING_SECONDS, warning.START)
+    wake(route.ground, flight.serial, clock - timings.LANDING_WARNING_SECONDS, dispatch.CALL)
     wake(route.ground, flight.serial, clock - timings.LANDING_BLAST_SECONDS, blast.LANDING)
     -- The people aboard are on another map and hear their own copy.
     local arrival = clock - timings.ARRIVE_SOUND_SECONDS
@@ -120,6 +120,21 @@ local function announce(route: Route, flight: Flight, clock: number): ()
         local until_warned = clock - timings.LANDING_WARNING_SECONDS
         keeper.keep(route, flight, false, until_warned)
         wake(route.ground, flight.serial, until_warned, dispatch.COMMIT)
+    end
+end
+
+-- Runs at the console that keeps the trip, wherever the ship is.
+function dispatch.call(ev: TimerFirePayload): ()
+    local route = if ev.scope_entity then berths.route(ev.scope_entity) else nil
+    local flight = if route then berths.flight(route) else nil
+    if not route or not flight or flight.serial ~= ev.payload.serial then
+        return
+    end
+    local leaving = berths.stop(route, flight) ~= "transit"
+    local deck = berths.deck(route, flight)
+    if deck then
+        local seconds = if leaving then timings.BEGIN_SOUND_SECONDS else timings.LANDING_WARNING_SECONDS
+        call.give(berths.hull(flight), deck, route.placement, leaving, seconds)
     end
 end
 

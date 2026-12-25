@@ -7,6 +7,7 @@
 local aboard = require("@lib/shuttles/aboard")
 local berths = require("@lib/shuttles/berths")
 local blast = require("@lib/shuttles/blast")
+local call = require("@lib/shuttles/call")
 local course = require("@lib/shuttles/course")
 local crush = require("@lib/shuttles/crush")
 local doors = require("@lib/shuttles/doors")
@@ -128,6 +129,7 @@ local function warn(landing: Landing, sky: MapInstance, base: MapInstance): ()
     arm(landing, timings.LANDING_WARNING_SECONDS)
     if pad and lies then
         course.landing(lies, pad)
+        call.give(berths.hull_of(landing.ship, landing.grown), lies, landing.placement, false, timings.LANDING_WARNING_SECONDS)
         warning.record(nil, landing.placement, landing.site, pad, berths.hull_of(landing.ship, landing.grown))
         sim.body.spawn({ plan = berths.BEACON, at = pad.gate, token = LAID .. landing.letter })
     end
@@ -219,6 +221,7 @@ function keeper.send_home(panel: Handle, actor: Handle): boolean
         return false
     end
     engines.play(engines.BEGIN, at)
+    call.give(hull, lies, placement, true, timings.IGNITION_SECONDS)
     arm({
         letter = letter,
         placement = placement,

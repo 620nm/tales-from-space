@@ -35,7 +35,9 @@ an ID.
 ## Riding
 
 1. Go through the glass gangway door and the titanium hatch, and clear both.
-   From the order you have 5.5 seconds. The engines start up at once.
+   From the order you have 5.5 seconds. The engines start up at once. Everybody
+   aboard and in sight beside the hull reads that the ship leaves, and if its hull
+   has a hole. People aboard also read it ten seconds before a landing.
 2. In the last second and a half both doors shut, **on whoever stands in them**:
    20 brute to the chest and ten seconds on the floor. You end up on the side you
    were nearer to. The ship leaves on time, however often a door is opened again.
@@ -59,10 +61,9 @@ across the edge of the hull is torn down. Whoever stands in a hole in the deck
 stays on the ground (`content/lib/shuttles/loose.luau`).
 
 Should a launch be refused all the same, the doors unlock and the ship tries again
-every few seconds. The console says why.
-
-Somebody who joins the crew late starts in the cabin of ship A, in flight or
-docked, while a place there is free ([map markers](MAP-MARKERS.md)).
+every few seconds. The console says why. Somebody who joins the crew late starts
+in the cabin of ship A, wherever it is, while a place there is free
+([map markers](MAP-MARKERS.md)).
 
 ## Under a landing ship
 
@@ -77,7 +78,6 @@ its deck and also shut in a locker. Ten seconds before:
   paint. The seconds below the word count down to the landing.
 
 In the open you see the ship's shadow first and the hull once it is low.
-
 A landing stops for nothing on the pad. Lockers, machines, floors, walls and
 cables there are destroyed. Remains, gear and up to 250 loose items end up beside
 the hull; the rest of a larger heap is destroyed.
@@ -96,7 +96,7 @@ A click at a console or at the panel sends it there at once.
 ## Steering
 
 Click the cabin panel in flight to take the helm. It needs power, which the
-ship's own generator gives, and the whole ship over the map. The panel shows the ship and the ground from above,
+ship's own generator gives, and the whole ship over the map. The panel shows it from above,
 with the bow up as in the cabin.
 
 | To | Do |

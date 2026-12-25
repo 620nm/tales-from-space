@@ -150,7 +150,8 @@ for _, when in { "at rest", "on its way down", "as it comes to rest" } do
     assert(string.find(told, "can still send the ship home", 1, true), told)
     t.click(pilot, x - 1, y - 1, panel)
     t.run_ticks(2)
-    spot.heard(pilot, "flies home by its own panel")
+    local answer = table.concat(t.messages(pilot), " ")
+    assert(string.find(answer, "flies home by its own panel", 1, true) and string.find(answer, "The ship leaves in 5 s", 1, true), answer)
     local lies = spot.rows("region_moved")[2].target_tile
     t.run_seconds(timings.IGNITION_SECONDS - 0.4)
     assert(assert(t.door_at(lies.x, lies.y)).latches.bolted, when .. ": the hatch is bolted for the launch")
@@ -159,6 +160,8 @@ for _, when in { "at rest", "on its way down", "as it comes to rest" } do
     local waiter = t.join()
     t.staff_edit({ Move = { target = t.body_id(waiter), pos = { x = 7, y = 12, z = 2 } } })
     local warned = spot.until_rows("lunatic/tfs:landing_warned", before + 1, 10)
+    t.run_ticks(2)
+    spot.heard(pilot, "The ship lands in 10 s")
     local home = spot.until_rows("region_moved", 4, 14)
     assert(home.target_site == "terminal_b", tostring(home.target_site))
     hit(when, home, warned, "terminal_b")

@@ -1,4 +1,5 @@
 local berths = require("@lib/shuttles/berths")
+local call = require("@lib/shuttles/call")
 local controls = require("@lib/shuttles/controls")
 local crush = require("@lib/shuttles/crush")
 local dispatch = require("@lib/shuttles/dispatch")
@@ -20,6 +21,9 @@ if sim ~= nil then
     end
     for _, letter in { "a", "b", "c", "courier", "liner", "tanker" } do
         sim.define("message", warning.MESSAGES .. letter, { placeholders = { "time" } })
+    end
+    for _, line in call.LINES do
+        sim.define("message", call.MESSAGES .. line, { placeholders = { "time" } })
     end
     for _, ship in crush.SHIPS do
         sim.define("message", crush.MESSAGES .. ship, { placeholders = { "name" } })
