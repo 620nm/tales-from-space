@@ -1,5 +1,6 @@
 local bench = require("@helpers/shuttle_bench")
 local spot = require("@helpers/shuttle_spot")
+local yard = require("@helpers/shuttle_yard_spot")
 local helm = t.content_module("shuttles/helm") :: any
 local timings = t.content_module("shuttles/timings") :: any
 local HOME_SECONDS = timings.TAKEOFF_SECONDS + timings.LANDING_SECONDS + 5
@@ -8,7 +9,7 @@ local function warnings(): number
     return #spot.rows("lunatic/tfs:landing_warned")
 end
 
--- Not in motion, not on a building. Nobody below hears a thing of it.
+-- Not in motion, not on a pad. Nobody below hears a thing of it.
 local _, pilot = spot.aloft()
 t.hold_direction(pilot, "north")
 t.run_seconds(0.5)
@@ -16,12 +17,44 @@ spot.land(pilot)
 spot.heard(pilot, "Bring the ship to rest")
 t.hold_direction(pilot)
 t.run_seconds(3)
-spot.fly_to(pilot, 14)
-t.messages(pilot)
-spot.land(pilot)
-spot.heard(pilot, "there is a building below")
+-- Its own berth is a pad too, and the one above it.
+for _, y in { 14, 23 } do
+    spot.fly_to(pilot, y)
+    t.messages(pilot)
+    spot.land(pilot)
+    spot.heard(pilot, "That is a landing pad")
+end
 t.run_seconds(3)
 assert(warnings() == 0, "and nobody is warned")
+
+-- Nor on the courier's pad while the courier is away, nor on the covered way.
+local clerk, flier = yard.aloft()
+local function courier(): any
+    local last: any = nil
+    for _, row in spot.rows("region_moved") do
+        last = if row.placement == "arrivals" then row else last
+    end
+    return last
+end
+local function call_courier(): ()
+    t.click(clerk, 11, 29, assert(t.target_at(clerk, 11, 29, "berth_console")))
+end
+yard.fly_to(flier, 21, yard.Y)
+spot.land(flier)
+spot.heard(flier, "there is a building below")
+call_courier()
+t.run_seconds(30)
+assert(courier().target_site == "terminal_a", tostring(courier().target_site))
+yard.fly_to(flier, 10, 36)
+local quiet = warnings()
+spot.land(flier)
+spot.heard(flier, "That is a landing pad")
+t.run_seconds(3)
+assert(warnings() == quiet, "nobody is warned of it")
+call_courier()
+t.run_seconds(35)
+assert(courier().target_site == "apron_a", "the courier has its pad")
+assert(#spot.rows("region_move_refused") == 0)
 
 -- What stands loose or bolted on open ground goes. A wall built there in the
 -- ten seconds stays, and so does a floor: the ship climbs back and says why.

@@ -83,6 +83,10 @@ export type Hull = {
     read ship: string,
 }
 
+-- The columns a hull covers, on whatever level.
+export type Ground = { read west: number, read east: number, read north: number, read south: number }
+export type Taken = { read letter: string, read ship: boolean, read ground: Ground }
+
 berths.FIELD = "lunatic/tfs:berth_flight"
 berths.TIMER = "lunatic/tfs:berth_wake"
 -- On the panel and the terminal's console: the console that keeps the trip, and
@@ -441,18 +445,6 @@ function berths.struck(at: TileAddress): (Route?, Flight?)
     return nil, nil
 end
 
--- Whether a ship lies on this tile, at a berth or anywhere else.
-function berths.resting_on(at: TileAddress): boolean
-    for _, route in kept_on(at.instance) do
-        local flight = berths.flight(route)
-        local pad = if flight and flight.at ~= "transit" then berths.pad(route, flight, flight.at) else nil
-        if flight and pad and berths.carry(berths.hull(flight), pad, pad, at) then
-            return true
-        end
-    end
-    return false
-end
-
 function berths.tank(route: Route, flight: Flight, stop: Stop): Handle?
     local pad = berths.pad(route, flight, stop)
     return if pad then fixture(berths.at(pad, 0, -1), "stationary_tank") else nil
@@ -478,6 +470,69 @@ local function survey(console: Handle): Frame?
         end
     end
     return found
+end
+
+-- The largest ship a berth of this service may be given.
+local function largest(letter: string): Hull
+    local found: Hull? = nil
+    for _, hull in if letter == "c" then OIL else PASSENGER do
+        if not found or hull.half_width * hull.length > found.half_width * found.length then
+            found = hull
+        end
+    end
+    return found or LINER
+end
+
+function berths.ground_of(hull: Hull, frame: Frame): Ground
+    local gate, x, y = frame.gate, frame.aft_x, frame.aft_y
+    local stern_x, stern_y = gate.x + (hull.length - 1) * x, gate.y + (hull.length - 1) * y
+    local side_x, side_y = hull.half_width * math.abs(y), hull.half_width * math.abs(x)
+    return {
+        west = math.min(gate.x, stern_x) - side_x,
+        east = math.max(gate.x, stern_x) + side_x,
+        north = math.min(gate.y, stern_y) - side_y,
+        south = math.max(gate.y, stern_y) + side_y,
+    }
+end
+
+function berths.meet(one: Ground, other: Ground): boolean
+    return one.west <= other.east and other.west <= one.east and one.north <= other.south and other.north <= one.south
+end
+
+-- What is taken on this map: every berth of every service, whether or not a ship
+-- is there, and every ship that lies somewhere, by the letter of its service.
+function berths.taken(instance: MapInstance): { Taken }
+    local found: { Taken } = {}
+    for _, route in kept_on(instance) do
+        local flight = berths.flight(route)
+        local pads = if flight
+            then { berths.pad(route, flight, "apron"), berths.pad(route, flight, "terminal") } :: { Frame }
+            else { survey(route.ground) } :: { Frame }
+        for _, pad in pads do
+            found[#found + 1] = { letter = route.letter, ship = false, ground = berths.ground_of(largest(route.letter), pad) }
+        end
+        local lies = if flight and flight.at ~= "transit" then berths.pad(route, flight, flight.at) else nil
+        if flight and lies then
+            found[#found + 1] = { letter = route.letter, ship = true, ground = berths.ground_of(berths.hull(flight), lies) }
+        end
+    end
+    return found
+end
+
+-- The service whose ship lies on a berth of `route`, where it keeps others out.
+function berths.squatter(route: Route): string?
+    local at = route.ground.tile
+    local all = if at then berths.taken(at.instance) else {}
+    for _, pad in all do
+        if not pad.ship and pad.letter == route.letter then
+            for _, other in all do
+                if other.ship and other.letter ~= route.letter and berths.meet(pad.ground, other.ground) then
+                    return other.letter
+                end
+            end
+        end
+    end
+    return nil
 end
 
 -- Whether a ship lying like this has the console at its side.

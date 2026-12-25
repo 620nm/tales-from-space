@@ -72,7 +72,7 @@ to its berth: straight up, across to where its landing begins, and down with
 the whole warning (`content/lib/shuttles/helm.luau`, `course.luau`).
 
 "Set down" lands a ship at rest right where it hovers, on level open ground,
-never on a roof. The ground gets the warning, the crush and the blast of a
+never on a roof and never on a landing pad, its own included. The ground gets the warning, the crush and the blast of a
 pad; a beacon nobody can see or take speaks for the place. People, loose
 things and furniture make way. Walls, floors, the map's own ground and other
 ships do not: if one is there when the ten seconds are over, the ship climbs

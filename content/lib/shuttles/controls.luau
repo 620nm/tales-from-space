@@ -23,7 +23,7 @@ controls.LABELS = table.freeze({
     "landed_a", "landed_b", "landed_c", "clear_pad", "access_denied",
     "no_sky", "blocked_site", "blocked_ground", "blocked_ship", "blocked_busy", "blocked_heap", "turn_back",
     "diverted", "helm", "steer", "stopped_ship", "stopped_wall", "stopped_edge", "stopped_power",
-    "resting", "landing", "landed_spot",
+    "resting", "landing", "landed_spot", "in_way_a", "in_way_b", "in_way_c",
     "stopped_built", "stopped_ground", "stopped_other",
 })
 
@@ -176,6 +176,10 @@ function controls.use(ev: InteractionUsePayload): boolean | { refused: string }
     local berth: berths.Stop? = if ev.subject == route.ground then "apron" elseif ev.subject == route.upper then "terminal" else nil
     dispatch.operate(route, flight, ev.actor, berth)
     sim.message.send({ recipient = ev.actor, message = status(flight) })
+    local other = berths.squatter(route)
+    if other then
+        sim.message.send({ recipient = ev.actor, message = sim.msg(STATUS .. "in_way_" .. other, {}) })
+    end
     if flight.hold then
         sim.message.send({ recipient = ev.actor, message = gauge(flight, flight.hold) })
     end
@@ -192,6 +196,10 @@ function controls.examine(ev: ExamineLinesPayload): { lines: { ExamineLineRow } 
     end
     lines[#lines + 1] = { key = STATUS .. "route", message = sim.msg(STATUS .. route.letter, {}) }
     lines[#lines + 1] = { key = STATUS .. "schedule", message = status(flight) }
+    local other = berths.squatter(route)
+    if other then
+        lines[#lines + 1] = { key = STATUS .. "in_way", message = sim.msg(STATUS .. "in_way_" .. other, {}) }
+    end
     local away = if flight.at == "spot" then berths.pad(route, flight, "spot") else nil
     local here = route.ground.tile
     if away and here then

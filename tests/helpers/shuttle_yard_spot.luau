@@ -34,6 +34,14 @@ local function glide(pilot: number, along: "x" | "y", to: number): ()
     error(`never at {along} {to}`)
 end
 
+-- Flies the liner until its middle is over a tile.
+function yard.fly_to(pilot: number, x: number, y: number): ()
+    glide(pilot, "x", x)
+    glide(pilot, "y", y)
+    t.run_seconds(2)
+    t.messages(pilot)
+end
+
 function yard.stand(player: number, x: number, y: number): ()
     t.staff_edit({ Move = { target = t.body_id(player), pos = { x = x, y = y, z = 0 } } })
     t.run_ticks(2)
@@ -61,10 +69,7 @@ function yard.aloft(): (number, number)
                 t.run_seconds(4)
                 ui_controls.press(pilot, "/act/climb")
                 t.run_seconds(9)
-                glide(pilot, "x", yard.X)
-                glide(pilot, "y", yard.Y)
-                t.run_seconds(2)
-                t.messages(pilot)
+                yard.fly_to(pilot, yard.X, yard.Y)
                 return caller, pilot
             end
         end

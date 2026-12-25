@@ -6,8 +6,8 @@ local berths = require("@lib/shuttles/berths")
 local landing_site = {}
 
 -- Why not, in the words of the panel: outside the charted ground, a roof or a
--- deck below, no level ground, no ground at all, another ship.
-export type Fault = "edge" | "roof" | "rough" | "void" | "ship"
+-- deck below, no level ground, no ground at all, another ship, a berth.
+export type Fault = "edge" | "roof" | "rough" | "void" | "ship" | "pad"
 
 -- The tile a hovering ship's gate is over, and how it lies there. It counts
 -- from the ship's own map, where every ship points north.
@@ -59,10 +59,28 @@ function landing_site.look(route: berths.Route, flight: berths.Flight): (berths.
     if not gate_x or not gate_y or not turns or not corner or not extent then
         return nil, "edge"
     end
+    local gate = sim.map_tile(corner, gate_x, gate_y, corner.z)
+    if not gate then
+        return nil, "edge"
+    end
     local hull = berths.hull(flight)
     local aft_x, aft_y = 0, 1
     for _ = 1, turns do
         aft_x, aft_y = -aft_y, aft_x
+    end
+    -- A berth is kept for its own service, even while it is empty.
+    local mine = berths.ground_of(hull, { gate = gate, aft_x = aft_x, aft_y = aft_y })
+    local ship = false
+    for _, other in berths.taken(corner.instance) do
+        if berths.meet(mine, other.ground) then
+            if not other.ship then
+                return nil, "pad"
+            end
+            ship = true
+        end
+    end
+    if ship then
+        return nil, "ship"
     end
     local level: number? = nil
     for along = 0, hull.length - 1 do
@@ -75,8 +93,6 @@ function landing_site.look(route: berths.Route, flight: berths.Flight): (berths.
             local top, blocked = surface(corner, x, y, extent)
             if not top then
                 return nil, "void"
-            elseif berths.resting_on(top) then
-                return nil, "ship"
             end
             local below = sim.map_tile(top, top.x, top.y, top.z - 1)
             if not below or not sim.ground.block(below) then

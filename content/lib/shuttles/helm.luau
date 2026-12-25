@@ -22,7 +22,7 @@ helm.LABELS = table.freeze({
     "taken_up", "at_helm", "taken", "not_now",
     "off_power", "off_left", "off_body", "off_screen", "off_released", "off_landed",
     "stopped_ship", "stopped_wall",
-    "landing", "land_moving", "land_edge", "land_roof", "land_rough", "land_void", "land_ship",
+    "landing", "land_moving", "land_edge", "land_roof", "land_rough", "land_void", "land_ship", "land_pad",
     "broke_beacon", "broke_built", "broke_ground", "broke_ship", "broke_other",
 })
 
