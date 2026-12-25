@@ -44,9 +44,9 @@ type Setup = {
     -- cable rows for the ground level, each ending in a comma.
     shore: number?,
     cables: string?,
-    -- A walled room east of a pad nine tiles wide, wall to wall with the ship
-    -- there. Its air is thin.
-    room_beside: boolean?,
+    -- The first row of a walled room of five rows on open ground, wall to wall with a
+    -- liner that lies there in the pad's columns. Its air is thin.
+    room_beside: number?,
     -- The terminal's bow points east, its hall beyond it.
     terminal_faces_east: boolean?,
     -- Another mode than free build, whose round has not started yet: the player
@@ -196,9 +196,10 @@ function bench.world(letter: string, width: number, height: number, options: Set
             extras = apron(letter, berth, setup)
             if z == 0 and setup.room_beside then
                 local thin = ""
-                for y = 28, 32 do
+                local room = setup.room_beside
+                for y = room, room + 4 do
                     for x = 12, 17 do
-                        local inside = y > 28 and y < 32 and x > 12 and x < 17
+                        local inside = y > room and y < room + 4 and x > 12 and x < 17
                         plot(z, x, y, if inside then "-" else "#")
                         plot(z + 1, x, y, "-")
                         thin ..= if inside then string.format('(%d,%d,"thin_air"),', x, y) else ""

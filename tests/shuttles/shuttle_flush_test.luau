@@ -2,11 +2,12 @@
 -- walls and walks in, with a player's tools and no door. Then the ship leaves
 -- with one person in each half of the hole.
 local bench = require("@helpers/shuttle_bench")
+local spot = require("@helpers/shuttle_spot")
 
 -- The liner's east wall, and the room's west wall right beside it.
-local HULL, WALL, ROW = 11, 12, 30
+local HULL, WALL, ROW = 11, 12, 45
 
-local caller = bench.world("b", 9, 13, { room_beside = true, ground = '(16,29,"floodlight"),' })
+local caller = bench.world("b", 9, 13, { room_beside = ROW - 2, ground = '(16,44,"floodlight"),' })
 local ada, bo = t.join(), t.join()
 
 local function moves(): number
@@ -24,13 +25,15 @@ local function until_moved(count: number, limit_seconds: number): ()
     assert(moves() == count, `{moves()} moves, not {count}`)
 end
 
--- Brings the ship down beside the room: here from the terminal, by the console.
+-- Ada flies the ship out and sets it down beside the room, on bare ground.
 local function set_down(): ()
-    for trip = 1, 2 do
-        bench.use(caller, 8, 20, "berth_console")
-        until_moved(2 * trip, 60)
-        t.run_seconds(5)
-    end
+    bench.use(caller, 8, 20, "berth_console")
+    until_moved(1, 10)
+    t.run_seconds(2)
+    spot.steer(ada)
+    spot.land(ada)
+    until_moved(2, 20)
+    t.run_seconds(5)
 end
 
 local function lift_off(): ()
@@ -62,7 +65,7 @@ local function sees(player: number, x: number): boolean
 end
 
 local function pressures(): (number, number)
-    return assert(t.room_pressure(9, 29, 0)), assert(t.room_pressure(14, ROW, 0))
+    return assert(t.room_pressure(9, ROW - 1, 0)), assert(t.room_pressure(14, ROW, 0))
 end
 
 -- Ten seconds for the plating, four for the girder behind it.
@@ -75,9 +78,10 @@ local function cut_through(player: number, x: number, component: string): ()
     assert(not t.target_at(player, x, ROW, "girder"), "the girder is gone")
 end
 
-bench.stand(ada, 9, 29)
+bench.stand(ada, 7, 25)
 bench.stand(bo, 13, ROW)
 set_down()
+bench.stand(ada, 9, ROW - 1)
 local cabin, room = pressures()
 assert(cabin > 95 and room < 55, `two airs behind two walls, {cabin} and {room}`)
 
@@ -116,23 +120,23 @@ t.run_ticks(3)
 assert(t.hands(ada).held == "wrench", "and is in her hand")
 walk(ada, 9, ROW)
 t.give(bo, "water_bottle")
-t.throw(bo, 8, 29)
+t.throw(bo, 8, ROW - 1)
 t.run_seconds(1)
 local flown = false
 for x = 7, 10 do
-    for y = 28, 31 do
+    for y = ROW - 2, ROW + 1 do
         flown = flown or table.find(t.items_at(x, y, 0), "water_bottle") ~= nil
     end
 end
 assert(flown, "the bottle lands in the cabin")
-walk(bo, 13, 31)
+walk(bo, 13, ROW + 1)
 walk(ada, 14, ROW)
 
 -- One in each half as the ship leaves: nobody is halved, and nobody changes sides.
-walk(ada, 14, 29)
+walk(ada, 14, ROW - 1)
 walk(bo, 13, ROW)
 walk(bo, HULL, ROW)
-walk(ada, 13, 29)
+walk(ada, 13, ROW - 1)
 walk(ada, 13, ROW)
 walk(ada, WALL, ROW)
 t.messages(ada)
@@ -140,7 +144,7 @@ t.messages(bo)
 lift_off()
 local at_x, at_y = t.pos(ada)
 assert(at_x == WALL and at_y == ROW, `she stays in the room's wall, not at {at_x},{at_y}`)
-local sky_x, sky_y = bench.aloft(HULL, ROW)
+local sky_x, sky_y = bench.aloft(HULL, ROW - spot.Y + 21)
 at_x, at_y = t.pos(bo)
 assert(at_x == sky_x and at_y == sky_y, `he flies in the ship's, not at {at_x},{at_y}`)
 -- The air of this world is thicker than theirs, so it comes in at both halves and
@@ -151,10 +155,10 @@ heard(bo, "The rushing air drags you")
 assert(assert(t.room_pressure(14, ROW, 0)) > 110, "the room lies open to the world")
 at_x, at_y = t.pos(ada)
 assert(at_x > WALL and at_x < 17, `she is still in the room, not at {at_x},{at_y}`)
-until_moved(6, 60)
+until_moved(4, 60)
 t.run_seconds(1)
 at_x, at_y = t.pos(bo)
-assert(at_x > 3 and at_x < HULL and at_y > 6 and at_y < 18, `he comes down in the cabin, not at {at_x},{at_y}`)
+assert(at_x > 3 and at_x < HULL and at_y > 21 and at_y < 33, `he comes down in the cabin, not at {at_x},{at_y}`)
 assert(#t.ledger_rows("lunatic/tfs:overboard") == 0, "nobody was blown out")
 for _, player in { ada, bo } do
     assert(t.health(player).health > 80, `{player} is well: {t.health(player).health}`)
