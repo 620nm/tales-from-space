@@ -655,7 +655,7 @@ function helm.set_down(panel: Handle, spot: Spot, seconds: number): Refusal?
         guest = guest,
         seconds = (if ticks > 2 then ticks - 1 else 1) / sim.ticks(1),
         height = target.height,
-        overlap = "allow",
+        contact = "pass",
     })
     state.want_x, state.want_y, state.want_height = 0, 0, 0
     state.down_tick = sim.tick() + ticks
@@ -694,7 +694,7 @@ end
 -- what stopped it. Only a ship somebody steers has an order to give.
 function helm.drive_ended(ev: ChartDriveEndedPayload): ()
     if ev.arrived then
-        for _, panel in sim.query.entities({ prototype = helm.PROTOTYPE, instance = ev.guest.instance, limit = 4 }).entities do
+        for _, panel in sim.query.entities({ prototype = helm.PROTOTYPE, instance = ev.map.instance, limit = 4 }).entities do
             local state = helm.read(panel)
             if state and state.ease_tick then
                 state.ease_tick = nil
@@ -704,9 +704,9 @@ function helm.drive_ended(ev: ChartDriveEndedPayload): ()
         return
     end
     local met = ev.cells[1]
-    for _, panel in sim.query.entities({ prototype = helm.PROTOTYPE, instance = ev.guest.instance, limit = 4 }).entities do
+    for _, panel in sim.query.entities({ prototype = helm.PROTOTYPE, instance = ev.map.instance, limit = 4 }).entities do
         local state = helm.read(panel)
-        local pose = sim.chart.pose({ guest = ev.guest.instance })
+        local pose = sim.chart.pose({ guest = ev.map.instance })
         if state and pose then
             state.x, state.y, state.height = 0, 0, 0
             state.want_x, state.want_y, state.want_height = 0, 0, 0

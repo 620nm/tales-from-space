@@ -24,7 +24,7 @@ local CLIMB_SPEED = 2
 local CROSSING_SPEED = 12
 
 local function fly(flight_map: MapInstance, seconds: number, path: string): ()
-    sim.chart.drive({ guest = flight_map, seconds = seconds, path = path, overlap = "allow" })
+    sim.chart.drive({ guest = flight_map, seconds = seconds, path = path, contact = "pass" })
 end
 
 -- Where a tile of the ship lies from the corner of its map, turned with it. A map
@@ -104,7 +104,7 @@ end
 function course.climb(ship: berths.Frame, pad: berths.Frame, seconds: number): ()
     local start = pose_at(ship, pad, LANDING_ASTERN, LANDING_LEVELS)
     if seconds > 0 then
-        sim.chart.drive({ guest = ship.gate.instance, seconds = seconds, height = start.height, overlap = "allow" })
+        sim.chart.drive({ guest = ship.gate.instance, seconds = seconds, height = start.height, contact = "pass" })
     end
     sim.maps.set_drift({ instance = ship.gate.instance, x = 0, y = 0, ease_seconds = 1 })
 end
@@ -122,7 +122,7 @@ function course.cross(hull: berths.Hull, ship: berths.Frame, pad: berths.Frame, 
     if from.heading ~= now.heading then
         place(ship, from)
     end
-    sim.chart.drive({ guest = guest, seconds = seconds, x = start.x, y = start.y, height = start.height, overlap = "allow" })
+    sim.chart.drive({ guest = guest, seconds = seconds, x = start.x, y = start.y, height = start.height, contact = "pass" })
     -- The sky slides the other way, along the cabin's axes.
     local x, y = (from.x - start.x) / seconds, (from.y - start.y) / seconds
     for _ = 1, (4 - berths.turns(pad)) % 4 do

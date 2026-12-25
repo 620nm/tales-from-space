@@ -57,9 +57,19 @@ local caller, fitter = breached()
 lay(fitter, 1, ROW, 0)
 wait_ashore(fitter)
 assert(t.conduit_joined(3, ROW, "pipe", "l3") ~= 0, "the two lengths meet")
+local witness = t.join()
+t.staff_edit({ Move = { target = t.body_id(witness), pos = { x = 0, y = ROW, z = 0 } } })
 bench.use(caller, 8, 20, "berth_console")
 assert(until_moved(1, 10) == on_time, "the ship leaves on its tick")
 bench.clean()
+t.run_seconds(1)
+local heard = 0
+for _, message in t.messages(witness) do
+    if message == "Metal shears with a loud crack!" then
+        heard += 1
+    end
+end
+assert(heard == 1, `{heard} lines beside the torn pipe`)
 local rows = t.ledger_rows("region_connections_cut") :: any
 assert(#rows == 1 and #rows[1].cut == 1, "one row names one cut")
 local cut = rows[1].cut[1]

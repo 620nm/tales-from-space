@@ -1190,6 +1190,7 @@
   "lunatic/tfs:lib.shuttle.loaded": "Hold full. The tanker is about to depart for the refinery.",
   "lunatic/tfs:lib.shuttle.loading": "Loading crude oil. The tanker launches when full.",
   "lunatic/tfs:lib.shuttle.loose_cable": "A cable tears loose with a sharp crack!",
+  "lunatic/tfs:lib.shuttle.loose_pipe": "Metal shears with a loud crack!",
   "lunatic/tfs:lib.shuttle.loose_plug": "A plug is yanked loose!",
   "lunatic/tfs:lib.shuttle.no_sky": "No flight path yet. The ship leaves by itself as soon as there is one.",
   "lunatic/tfs:lib.shuttle.offline": "Flight controls offline. Check both consoles and the ship’s panel.",

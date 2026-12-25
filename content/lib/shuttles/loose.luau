@@ -1,23 +1,41 @@
--- What people read when a launch or a landing pulls a plug or tears a cable.
--- The engine cuts them and names the things they joined. Each end speaks for
--- itself a moment later, only to whoever has it in sight.
+-- What people read when a launch or a landing pulls a plug or tears a cable or
+-- a pipe. The engine cuts them and names the things they joined. Each end speaks
+-- for itself a moment later, only to whoever has it in sight.
 local timings = require("@lib/shuttles/timings")
 
 local loose = {}
 loose.TIMER = "lunatic/tfs:shuttle_loose"
 loose.MESSAGES = "lunatic/tfs:lib.shuttle.loose_"
-loose.LINES = table.freeze({ "plug", "cable" })
+loose.LINES = table.freeze({ "plug", "cable", "pipe" })
 local SEEN_TILES = 7
 -- One person may read ten lines at once, and a landing's dead come first.
 local MAX_PLACES = 6
 
--- One line for each place, however much comes loose there.
+-- The line names nothing: a socket or a device can be hidden from someone who
+-- sees its tile.
+local function tell(at: TileAddress, line: string): ()
+    sim.message.broadcast({ at = at, radius = SEEN_TILES, message = sim.msg(loose.MESSAGES .. line, {}) })
+end
+
+-- One line for each place, however much comes loose there. A length parted from
+-- the next one, `pipe` or `riser`, is no thing that a timer could follow aboard:
+-- the end that stays is heard, and at once.
 function loose.moved(ev: MapsMoveRegionDonePayload): ()
     local told: { TileAddress } = {}
     for _, cut in ev.cut do
+        local thing = cut.entity
+        if not thing then
+            if #told >= MAX_PLACES then
+                return
+            elseif not table.find(told, cut.at) then
+                told[#told + 1] = cut.at
+                tell(cut.at, "pipe")
+            end
+            continue
+        end
         local line = if cut.kind == "cord" then "plug" else "cable"
-        for _, thing in { cut.entity, cut.other or cut.entity } do
-            local at = thing.tile
+        for _, joined in { thing, cut.other or thing } do
+            local at = joined.tile
             if not at or table.find(told, at) then
                 continue
             elseif #told >= MAX_PLACES then
@@ -25,7 +43,7 @@ function loose.moved(ev: MapsMoveRegionDonePayload): ()
             end
             told[#told + 1] = at
             sim.timer.schedule({
-                scope = thing,
+                scope = joined,
                 id = loose.TIMER,
                 key = line,
                 delay_seconds = timings.CUE_SECONDS,
@@ -34,13 +52,11 @@ function loose.moved(ev: MapsMoveRegionDonePayload): ()
     end
 end
 
--- The line names nothing: a socket or a device can be hidden from someone who
--- sees its tile.
 function loose.fire(ev: TimerFirePayload): ()
     local thing = ev.scope_entity
     local at = if thing then thing.tile else nil
     if at and ev.key then
-        sim.message.broadcast({ at = at, radius = SEEN_TILES, message = sim.msg(loose.MESSAGES .. ev.key, {}) })
+        tell(at, ev.key)
     end
 end
 
