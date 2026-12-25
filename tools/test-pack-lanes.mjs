@@ -275,8 +275,9 @@ spawn_stop
   }
 });
 
-test("committed live browser lanes run functional checks concurrently and isolate push-motion", () => {
-  for (const lane of ["world-pointer", "lobby-live", "staff-round-live", "storage-live", "perspectives-live", "push-motion"]) {
+test("live browser lanes batch selected checks by host and isolate push-motion", () => {
+  const lanes = ["world-pointer", "lobby-live", "staff-round-live", "storage-live", "perspectives-live"];
+  for (const lane of [...lanes, "push-motion"]) {
     assert(listed.includes(lane), `PACK_LANES includes ${lane}`);
   }
   for (const lane of ["lobby-live", "staff-round-live", "storage-live", "perspectives-live"]) {
@@ -287,8 +288,36 @@ test("committed live browser lanes run functional checks concurrently and isolat
   assert.match(
     gate,
     /LIVE_PAIR_SKIP=\$\(live_pair_skip\)[\s\S]*?for lane in world-pointer lobby-live staff-round-live storage-live perspectives-live;\s*do[\s\S]*?spawn live_lane_run "\$lane"[\s\S]*?done\s*join_spawned\s*stage_stop_if_failed\s*live_lane_run push-motion/,
-    "functional live lanes spawn concurrently behind live_pair_skip and join before isolated push-motion",
+    "functional live lanes spawn behind live_pair_skip and join before isolated push-motion",
   );
+
+  const schedule = gate.match(/^\s*live_jobs=[\s\S]*?live_lane_run push-motion/m)?.[0];
+  assert(schedule, "extracted live lane scheduling block");
+  const script = `
+uname() { echo "$HOST_NAME"; }
+want() { [ "$1" != "\${SKIP_LANE:-}" ]; }
+spawn() { printf '%s ' "$2"; }
+join_spawned() { echo; }
+stage_stop_if_failed() { echo stop; }
+live_lane_run() { echo "$1"; }
+${schedule}
+`;
+  for (const [host, jobs, skip, batches] of [
+    ["Linux", "", "", [lanes.join(" ")]],
+    ["MINGW64_NT-10.0", "", "", lanes],
+    ["MSYS_NT-10.0", "", "", lanes],
+    ["CYGWIN_NT-10.0", "", "", lanes],
+    ["MINGW64_NT-10.0", "2", "", ["world-pointer lobby-live", "staff-round-live storage-live", "perspectives-live"]],
+    ["Linux", "2", "lobby-live", ["world-pointer staff-round-live", "storage-live perspectives-live"]],
+  ]) {
+    const run = spawnSync("sh", ["-eu", "-c", script], {
+      cwd: packRoot, encoding: "utf8",
+      env: { ...process.env, HOST_NAME: host, GATE_LIVE_JOBS: jobs, SKIP_LANE: skip },
+    });
+    assert.equal(run.status, 0, run.stderr);
+    const lines = run.stdout.split("\n").map((line) => line.trim()).filter(Boolean);
+    assert.deepEqual(lines, [...batches, "stop", "push-motion"], `${host} GATE_LIVE_JOBS=${jobs}`);
+  }
 });
 
 test("ui_shot builds into target/gate/gui, uses --no-png for checks, and pack-node defers layout lint when ui-shots runs", async () => {

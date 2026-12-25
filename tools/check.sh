@@ -67,8 +67,8 @@
 # roster then placeable, pack-node, ui-fixture-drift (serialized by
 # target/ui-fixture.lock) and specs run side by side, each spawned
 # command writing its own bookkeeping files, merged when it is joined.
-# From ui-shots on, ui-shots runs next, then the functional live browser
-# lanes run concurrently before timing-sensitive push-motion runs alone.
+# After ui-shots, GATE_LIVE_JOBS bounds the functional browser lanes.
+# Timing-sensitive push-motion runs alone last.
 # VERBOSE=1 runs all of it one at a time, so the streamed output stays
 # readable. Once `build` passed, lanes invoke the built engine binaries directly.
 set -e
@@ -1440,9 +1440,7 @@ if want ui-shots; then
 fi
 stage_stop_if_failed
 
-# Functional live browser lanes run concurrently with isolated scratch dirs
-# and ephemeral loopback ports; timing-sensitive `push-motion` runs alone after
-# they join so browser GPU/CPU load never starves its hitch/latency bounds.
+# Each live browser lane has its own scratch directory and loopback ports.
 live_lane_run() {
   ll_lane=$1
   want "$ll_lane" || return 0
@@ -1488,9 +1486,24 @@ if [ ! -f "$STOP" ] && [ -z "$UI_BUILT" ]; then
   done
 fi
 
+# On Windows, competing Chrome sessions can miss the frames of a short throw.
+live_jobs=${GATE_LIVE_JOBS:-}
+if ! [ "$live_jobs" -ge 0 ] 2>/dev/null; then
+  case "$(uname -s 2>/dev/null)" in
+    MINGW* | MSYS* | CYGWIN*) live_jobs=1 ;;
+    *) live_jobs=5 ;;
+  esac
+fi
+[ "$live_jobs" -gt 0 ] || live_jobs=1
+live_count=0
 for lane in world-pointer lobby-live staff-round-live storage-live perspectives-live; do
   want "$lane" || continue
+  if [ "$live_count" -ge "$live_jobs" ]; then
+    join_spawned
+    live_count=0
+  fi
   spawn live_lane_run "$lane"
+  live_count=$((live_count + 1))
 done
 join_spawned
 stage_stop_if_failed

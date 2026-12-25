@@ -136,9 +136,12 @@ Lanes run concurrently where nothing orders them: the eight lints beside
 waits for `roster`), `ui-fixture-drift` (serialized by
 `target/ui-fixture.lock`) and `specs` run side by side. Then `ui-shots` runs
 windowless GPUI shots, followed by the functional live browser lanes
-(`world-pointer`, `lobby-live`, `staff-round-live`, `storage-live`, `perspectives-live`)
-concurrently, and timing-sensitive `push-motion` alone last. `VERBOSE=1` runs
-every lane one at a time. Lanes run the engine binaries `build` produced
+(`world-pointer`, `lobby-live`, `staff-round-live`, `storage-live`, `perspectives-live`).
+`GATE_LIVE_JOBS` sets the maximum number of these lanes per batch. Windows
+defaults to one so that other browsers do not compete for frame captures.
+Other hosts default to all five. The timing-sensitive `push-motion` lane runs
+alone last. `VERBOSE=1` runs every lane one at a time.
+Lanes run the engine binaries `build` produced
 (`lunatic-server`, `lunatic-gateway` and `xtask` in one cargo selection,
 so their dependency features match, plus `ui_shot` under `target/gate/gui`)
 straight from the engine's cargo target directories (`cargo metadata`); a run
