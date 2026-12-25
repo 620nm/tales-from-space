@@ -193,26 +193,30 @@ function berths.keeps_trip(console: Handle): boolean
 end
 
 -- A panel or a console can only operate the service that commissioned it.
-function berths.route(subject: Handle): Route?
+-- Read the validated flight in place. Clone it before changing it.
+local function read_trip(subject: Handle?): (Route?, Flight?)
+    if not subject then
+        return nil, nil
+    end
     local ground = subject
     if subject.prototype ~= "berth_console" or not berths.keeps_trip(subject) then
         local service: { ground: EntityRef }? = sim.field.get(subject, berths.SERVICE)
         local keeper = if service then sim.resolve(service.ground) else nil
         if not keeper then
-            return nil
+            return nil, nil
         end
         ground = keeper
     end
     local _, letter = split(ground.state)
     local placement = if letter then PLACEMENTS[letter] else nil
     if not letter or not placement then
-        return nil
+        return nil, nil
     end
     local flight: Flight? = sim.field.get(ground, berths.FIELD)
     if ground ~= subject then
         local ref = subject:ref()
         if not flight or (flight.panel ~= ref and flight.upper ~= ref and flight.beacon ~= ref) then
-            return nil
+            return nil, nil
         end
     end
     return {
@@ -220,7 +224,19 @@ function berths.route(subject: Handle): Route?
         upper = if flight and flight.upper then sim.resolve(flight.upper) else nil,
         letter = letter,
         placement = placement,
-    }
+    }, flight
+end
+
+berths.route_and_flight = read_trip
+
+function berths.editable_trip(subject: Handle?): (Route?, Flight?)
+    local route, flight = read_trip(subject)
+    return route, if flight then table.clone(flight) else nil
+end
+
+function berths.route(subject: Handle): Route?
+    local route = read_trip(subject)
+    return route
 end
 
 -- Lets the panel and the other console find the trip. The panel also knows by

@@ -20,15 +20,21 @@ end
 
 -- The highest tile in a column at or below `top` that would stop a fall. A
 -- floor with something solid on it is not walkable, but nobody falls past it.
-local function ground(map: TileAddress, x: number, y: number, top: number, lowest: number): TileAddress?
+local function ground(
+    map: TileAddress,
+    x: number,
+    y: number,
+    top: number,
+    lowest: number
+): (TileAddress?, TileState?)
     for z = top, lowest, -1 do
         local tile = sim.map_tile(map, x, y, z)
         local state = if tile then sim.tile_state(tile) else nil
         if tile and state and (state.walkable or state.occupied or blocks(tile)) then
-            return tile
+            return tile, state
         end
     end
-    return nil
+    return nil, nil
 end
 
 local function open_space(at: TileAddress, x: number, y: number): boolean
@@ -90,8 +96,7 @@ function spots.nearest(map: TileAddress, column: Column, from: number, count: nu
     local top = math.clamp(column.top // 1, extent.lowest, extent.lowest + extent.depth - 1)
     for step = from, from + count - 1 do
         local dx, dy = winding(step)
-        local tile = ground(map, column.x + dx, column.y + dy, top, lowest)
-        local state = if tile then sim.tile_state(tile) else nil
+        local tile, state = ground(map, column.x + dx, column.y + dy, top, lowest)
         if
             tile
             and state

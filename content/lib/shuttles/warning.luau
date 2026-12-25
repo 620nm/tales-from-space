@@ -101,8 +101,7 @@ end
 function warning.fire(ev: TimerFirePayload): ()
     local console = ev.scope_entity
     local tile = if console then console.tile else nil
-    local route = if console then berths.route(console) else nil
-    local flight = if route then berths.flight(route) else nil
+    local route, flight = berths.editable_trip(console)
     if not console or not tile or not route or not flight or berths.voice(route, flight, flight.target) ~= console then
         return
     end

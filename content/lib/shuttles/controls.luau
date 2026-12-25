@@ -123,8 +123,7 @@ function controls.timer(ev: TimerFirePayload): ()
     end
     local console = ev.scope_entity
     local tile = if console then console.tile else nil
-    local route = if console then berths.route(console) else nil
-    local flight = if route then berths.flight(route) else nil
+    local route, flight = berths.route_and_flight(console)
     if not route or not tile or not flight or flight.serial ~= ev.payload.serial or berths.voice(route, flight, flight.target) ~= console then
         return
     end
@@ -192,8 +191,7 @@ function controls.use(ev: InteractionUsePayload): boolean | { refused: string }
     elseif not sim.access.check({ actor = ev.actor, requires = LAUNCH_ACCESS }).allowed then
         return { refused = STATUS .. "access_denied" }
     end
-    local route = berths.route(ev.subject)
-    local flight = if route then berths.flight(route) else nil
+    local route, flight = berths.editable_trip(ev.subject)
     if not route or not flight then
         local sent = ev.subject.prototype == helm.PROTOTYPE and keeper.send_home(ev.subject, ev.actor)
         sim.message.send({ recipient = ev.actor, message = if sent then sim.msg(STATUS .. "homeward", {}) else offline(ev.subject) })
@@ -223,8 +221,7 @@ end
 
 function controls.examine(ev: ExamineLinesPayload): { lines: { ExamineLineRow } }
     local lines = table.clone(ev.lines)
-    local route = if ev.subject then berths.route(ev.subject) else nil
-    local flight = if route then berths.flight(route) else nil
+    local route, flight = berths.route_and_flight(ev.subject)
     if not route or not flight then
         lines[#lines + 1] = { key = STATUS .. "offline", message = offline(ev.subject) }
         return { lines = lines }

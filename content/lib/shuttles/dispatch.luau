@@ -128,8 +128,7 @@ end
 
 -- Runs at the console that keeps the trip, wherever the ship is.
 function dispatch.call(ev: TimerFirePayload): ()
-    local route = if ev.scope_entity then berths.route(ev.scope_entity) else nil
-    local flight = if route then berths.flight(route) else nil
+    local route, flight = berths.route_and_flight(ev.scope_entity)
     if not route or not flight or flight.serial ~= ev.payload.serial then
         return
     end
@@ -142,8 +141,7 @@ function dispatch.call(ev: TimerFirePayload): ()
 end
 
 function dispatch.commit(ev: TimerFirePayload): ()
-    local route = if ev.scope_entity then berths.route(ev.scope_entity) else nil
-    local flight = if route then berths.flight(route) else nil
+    local route, flight = berths.editable_trip(ev.scope_entity)
     if route and flight and flight.serial == ev.payload.serial then
         keeper.keep(route, flight, true, timings.LANDING_WARNING_SECONDS)
     end
@@ -304,8 +302,7 @@ end
 
 -- The map the ship came down from goes, and the next one is asked for.
 function dispatch.shed(ev: TimerFirePayload): ()
-    local route = if ev.scope_entity then berths.route(ev.scope_entity) else nil
-    local flight = if route then berths.flight(route) else nil
+    local route, flight = berths.route_and_flight(ev.scope_entity)
     if route and flight and flight.at ~= "transit" then
         ship_maps.retire(route.letter)
         wake(route.ground, 0, timings.SKY_SECONDS, dispatch.SKY)
@@ -503,8 +500,7 @@ end
 
 function dispatch.cross(ev: TimerFirePayload): ()
     local ground = ev.scope_entity
-    local route = if ground then berths.route(ground) else nil
-    local flight = if route then berths.flight(route) else nil
+    local route, flight = berths.route_and_flight(ground)
     if not route or not flight or flight.serial ~= ev.payload.serial then
         return
     end
@@ -517,8 +513,7 @@ end
 -- The second leg of a flight. The berth may have changed since the first.
 function dispatch.approach(ev: TimerFirePayload): ()
     local ground = ev.scope_entity
-    local route = if ground then berths.route(ground) else nil
-    local flight = if route then berths.flight(route) else nil
+    local route, flight = berths.route_and_flight(ground)
     if not route or not flight or flight.serial ~= ev.payload.serial then
         return
     end
@@ -608,8 +603,7 @@ end
 -- held them at the launch.
 function dispatch.doors(ev: TimerFirePayload): ()
     local ground = ev.scope_entity
-    local route = if ground then berths.route(ground) else nil
-    local flight = if route then berths.flight(route) else nil
+    local route, flight = berths.editable_trip(ground)
     if not route or not flight or flight.serial ~= ev.payload.serial or berths.stop(route, flight) ~= "transit" then
         return
     end

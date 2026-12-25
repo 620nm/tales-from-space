@@ -195,11 +195,19 @@ end
 
 type Span = { low: number, high: number }
 
+local function map_extent(pose: ChartPoseRead): (TileAddress?, MapExtent?)
+    local ground = pose.base:tile(0, 0)
+    return ground, if ground then sim.map_extent(ground) else nil
+end
+
 -- Where the corner of the ship's map may be so that the whole hull is over the map
 -- below.
-local function over_ground(hull: berths.Hull, deck: berths.Frame, pose: ChartPoseRead): (Span?, Span?)
-    local ground = pose.base:tile(0, 0)
-    local extent = if ground then sim.map_extent(ground) else nil
+local function over_ground(
+    hull: berths.Hull,
+    deck: berths.Frame,
+    pose: ChartPoseRead,
+    extent: MapExtent?
+): (Span?, Span?)
     if not extent then
         return nil, nil
     end
@@ -222,8 +230,13 @@ end
 
 -- The same for a ship that is steered. One that is outside already may only come
 -- nearer.
-local function bounds(hull: berths.Hull, deck: berths.Frame, pose: ChartPoseRead): (Span?, Span?)
-    local x, y = over_ground(hull, deck, pose)
+local function bounds(
+    hull: berths.Hull,
+    deck: berths.Frame,
+    pose: ChartPoseRead,
+    extent: MapExtent?
+): (Span?, Span?)
+    local x, y = over_ground(hull, deck, pose, extent)
     if not x or not y then
         return nil, nil
     end
@@ -234,7 +247,8 @@ end
 -- The timetable takes a ship past the edge of the map, where a pilot would look
 -- out at nothing and could only fly back.
 local function beyond(hull: berths.Hull, deck: berths.Frame, pose: ChartPoseRead): boolean
-    local x, y = over_ground(hull, deck, pose)
+    local _, extent = map_extent(pose)
+    local x, y = over_ground(hull, deck, pose, extent)
     return x ~= nil and y ~= nil and (
         pose.x < x.low - NEAR or pose.x > x.high + NEAR or pose.y < y.low - NEAR or pose.y > y.high + NEAR
     )
@@ -250,8 +264,7 @@ end
 
 -- The ship a panel steers now, the pose of its map, and how it lies there.
 local function steered(panel: Handle): (berths.Route?, ChartPoseRead?, berths.Frame?)
-    local route = berths.route(panel)
-    local flight = if route then berths.flight(route) else nil
+    local route, flight = berths.route_and_flight(panel)
     if not route or not flight or flight.phase ~= dispatch.HELM then
         return nil, nil, nil
     end
@@ -292,9 +305,15 @@ end
 -- at rest, and nearer to the side it is flown to. A flight on its timetable passes
 -- through whatever stands in its way. The engine takes the picture from the roof
 -- then, and where there is open air beside the building only, it is taken there.
-local function outside(hull: berths.Hull, deck: berths.Frame, pose: ChartPoseRead, want_x: number, want_y: number): TileAddress?
-    local ground = pose.base:tile(0, 0)
-    local extent = if ground then sim.map_extent(ground) else nil
+local function outside(
+    hull: berths.Hull,
+    deck: berths.Frame,
+    pose: ChartPoseRead,
+    ground: TileAddress?,
+    extent: MapExtent?,
+    want_x: number,
+    want_y: number
+): TileAddress?
     if not ground or not extent then
         return nil
     end
@@ -325,17 +344,21 @@ local function outside(hull: berths.Hull, deck: berths.Frame, pose: ChartPoseRea
 end
 
 -- Why nobody can steer from here now, or nil when `pilot` can go on.
-local function lost(panel: Handle, pilot: Handle?): Reason?
+local function pilot_player(panel: Handle, pilot: Handle?): (Player?, Reason?)
     local read = if pilot then sim.body.read(pilot) else nil
     local mind = if pilot then pilot.mind else nil
-    if not pilot or not read or not read.controllable or not read.animate or not mind or not mind.player then
-        return "body"
-    elseif not actor_context.adjacent(pilot, panel) then
-        return "left"
-    elseif not sim.is_powered(panel) then
-        return "power"
+    if not pilot or not read or not read.controllable or not read.animate or not mind then
+        return nil, "body"
     end
-    return nil
+    local player = mind.player
+    if not player then
+        return nil, "body"
+    elseif not actor_context.adjacent(pilot, panel) then
+        return nil, "left"
+    elseif not sim.is_powered(panel) then
+        return nil, "power"
+    end
+    return player, nil
 end
 
 -- Which panel each unanswered move of a picture is for. A token holds no
@@ -345,9 +368,8 @@ local looks: { [number]: EntityRef } = {}
 
 -- Aims the outside picture, which rides along by itself, and asks whether it is
 -- still open. The answer comes to `looked`.
-local function look(panel: Handle, pilot: Handle, state: Helm, over: TileAddress?): ()
-    local player = if pilot.mind then pilot.mind.player else nil
-    if player and over then
+local function look(panel: Handle, player: Player, state: Helm, over: TileAddress?): ()
+    if over then
         local flown = state.want_x ~= 0 or state.want_y ~= 0
         next_look += 1
         if
@@ -409,11 +431,11 @@ end
 -- One look at the pilot and one change of speed.
 function helm.step(panel: Handle): ()
     local state = helm.read(panel)
-    local route = berths.route(panel)
-    local flight = if route then berths.flight(route) else nil
     if not state then
         return
-    elseif not route or not flight or flight.phase ~= dispatch.HELM then
+    end
+    local route, flight = berths.route_and_flight(panel)
+    if not route or not flight or flight.phase ~= dispatch.HELM then
         helm.let_go(panel, "landed")
         sim.field.clear({ entity = panel, key = helm.FIELD })
         return
@@ -424,15 +446,20 @@ function helm.step(panel: Handle): ()
     if not deck or not guest or not pose then
         helm.let_go(panel, "released")
         sim.field.clear({ entity = panel, key = helm.FIELD })
-        dispatch.give_back(route, flight)
+        dispatch.give_back(route, table.clone(flight))
         return
     end
     local hull = berths.hull(flight)
     local pilot = if state.pilot then sim.resolve(state.pilot) else nil
+    local ground: TileAddress? = nil
+    local extent: MapExtent? = nil
+    local extent_read = false
     if state.pilot then
-        local why: Reason? = lost(panel, pilot)
-        if not why and pilot then
-            look(panel, pilot, state, outside(hull, deck, pose, state.want_x, state.want_y))
+        local player, why = pilot_player(panel, pilot)
+        if player then
+            ground, extent = map_extent(pose)
+            extent_read = true
+            look(panel, player, state, outside(hull, deck, pose, ground, extent, state.want_x, state.want_y))
         elseif why then
             helm.let_go(panel, why)
             state = helm.read(panel) or state
@@ -440,12 +467,14 @@ function helm.step(panel: Handle): ()
         end
     end
     local level = round_to(pose.height, 0.5)
-    local beat = sim.tick() // sim.ticks(1) % 2 == 0
+    local tick = sim.tick()
+    local ticks_per_second = sim.ticks(1)
+    local beat = tick // ticks_per_second % 2 == 0
     local news = level ~= state.level or beat ~= state.beat
     state.beat = beat
     state.level = level
     if state.down_tick then
-        local left = math.max((state.down_tick - sim.tick()) / sim.ticks(1), 0)
+        local left = math.max((state.down_tick - tick) / ticks_per_second, 0)
         local seconds = -(-left // 1)
         news = news or seconds ~= state.landing_seconds
         state.landing_seconds = seconds
@@ -455,14 +484,14 @@ function helm.step(panel: Handle): ()
         show(panel, pilot, state)
     end
     if state.ease_tick then
-        if sim.tick() > state.ease_tick + sim.ticks(1) then
+        if tick > state.ease_tick + ticks_per_second then
             state.ease_tick = nil
             save(panel, state)
         end
         wake(panel, STEP_SECONDS)
         return
     elseif state.down_tick then
-        if sim.tick() > state.down_tick + sim.ticks(TAKEN_SECONDS) then
+        if tick > state.down_tick + sim.ticks(TAKEN_SECONDS) then
             helm.break_off(panel, nil)
         end
         wake(panel, STEP_SECONDS)
@@ -485,7 +514,11 @@ function helm.step(panel: Handle): ()
     state.y = ease(state.y, state.want_y * SPEED, GAIN, LOSS)
     state.height = ease(state.height, state.want_height * CLIMB_SPEED, CLIMB_GAIN, CLIMB_LOSS)
 
-    local span_x, span_y = bounds(hull, deck, pose)
+    if not extent_read then
+        local _, current_extent = map_extent(pose)
+        extent = current_extent
+    end
+    local span_x, span_y = bounds(hull, deck, pose, extent)
     if span_x and span_y then
         if state.x ~= 0 and until_end(pose.x, state.x, span_x) * math.abs(state.x) < NEAR then
             state.x, state.want_x, state.reason = 0, 0, "edge"
@@ -509,7 +542,7 @@ function helm.step(panel: Handle): ()
         if state.pad then
             see(state, deck.gate, landing_site.ask(route, flight, state.pad))
         else
-            local look = landing_site.walk(route, flight)
+            local look = landing_site.walk(route, table.clone(flight))
             state.deck = landing_site.areas(look.deck, deck.gate)
             if look.pad then
                 state.pad, state.ground_level = look.pad, look.pad.z
@@ -532,7 +565,7 @@ function helm.step(panel: Handle): ()
         if span_x and span_y then
             seconds = math.min(seconds, until_end(pose.x, state.x, span_x), until_end(pose.y, state.y, span_y))
         end
-        seconds = math.max(math.min(seconds, until_end(pose.height, state.height, levels)), 1 / sim.ticks(1))
+        seconds = math.max(math.min(seconds, until_end(pose.height, state.height, levels)), 1 / ticks_per_second)
         state.drive_seconds = seconds
         sim.chart.drive({
             guest = guest,
@@ -565,7 +598,7 @@ function helm.step(panel: Handle): ()
         state.idle_seconds += STEP_SECONDS
         if state.idle_seconds >= helm.IDLE_SECONDS then
             sim.field.clear({ entity = panel, key = helm.FIELD })
-            dispatch.give_back(route, flight)
+            dispatch.give_back(route, table.clone(flight))
             return
         end
     end
@@ -584,9 +617,7 @@ end
 
 -- Runs at the console that keeps the trip while a ship is borrowed.
 function helm.watch(ev: TimerFirePayload): ()
-    local ground = ev.scope_entity
-    local route = if ground then berths.route(ground) else nil
-    local flight = if route then berths.flight(route) else nil
+    local route, flight = berths.route_and_flight(ev.scope_entity)
     -- A ship on its way down is landed by the trip's own clock (set_down.luau), even
     -- when its panel is gone.
     if not route or not flight or flight.phase ~= dispatch.HELM or flight.descent == "down" then
@@ -594,7 +625,7 @@ function helm.watch(ev: TimerFirePayload): ()
     end
     local panel = sim.resolve(flight.panel)
     if not panel or not helm.read(panel) then
-        dispatch.give_back(route, flight)
+        dispatch.give_back(route, table.clone(flight))
         return
     end
     helm.keep_watch(route, flight)
@@ -617,7 +648,11 @@ function helm.take(panel: Handle, route: berths.Route, flight: berths.Flight, ac
     local player = if mind then mind.player else nil
     local deck = berths.deck(route, flight)
     local pose = if deck then sim.chart.pose({ guest = deck.gate.instance }) else nil
-    local over = if deck and pose then outside(berths.hull(flight), deck, pose, 0, 0) else nil
+    local over: TileAddress? = nil
+    if deck and pose then
+        local ground, extent = map_extent(pose)
+        over = outside(berths.hull(flight), deck, pose, ground, extent, 0, 0)
+    end
     if state and state.pilot then
         tell(actor, if state.pilot == actor:ref() then "at_helm" else "taken")
         return
@@ -750,8 +785,11 @@ end
 type Refusal = "not_now" | "moving" | "turned"
 
 -- The pose over `spot`, for a ship that hangs still and already lies that way.
-local function goal(panel: Handle, spot: Spot): (ChartPoseRead?, MapInstance?, ChartPoseRead?, Refusal?)
-    local state = helm.read(panel)
+local function goal(
+    panel: Handle,
+    spot: Spot,
+    state: Helm?
+): (ChartPoseRead?, MapInstance?, ChartPoseRead?, Refusal?)
     local route, pose, deck = steered(panel)
     if not state or state.ease_tick or state.down_tick or not route or not pose or not deck then
         return nil, nil, nil, "not_now"
@@ -780,8 +818,8 @@ end
 -- Slides a ship that hangs in the air sideways over a whole tile, before anything
 -- is announced below. What it meets on the way stops it, as in any flight.
 function helm.ease(panel: Handle, spot: Spot): Refusal?
-    local target, guest, pose, refusal = goal(panel, spot)
     local state = helm.read(panel)
+    local target, guest, pose, refusal = goal(panel, spot, state)
     if not target or not guest or not pose or not state then
         return refusal
     elseif target.x == pose.x and target.y == pose.y then
@@ -798,7 +836,7 @@ end
 
 -- Whether the ship hangs still exactly over the tile.
 function helm.over(panel: Handle, spot: Spot): boolean
-    local target, _, pose = goal(panel, spot)
+    local target, _, pose = goal(panel, spot, helm.read(panel))
     return target ~= nil and pose ~= nil and target.x == pose.x and target.y == pose.y
 end
 
@@ -806,8 +844,8 @@ end
 -- it: only the move at the end may refuse. It stands there one tick before
 -- `seconds` are over.
 function helm.set_down(panel: Handle, spot: Spot, seconds: number): Refusal?
-    local target, guest, pose, refusal = goal(panel, spot)
     local state = helm.read(panel)
+    local target, guest, pose, refusal = goal(panel, spot, state)
     if not target or not guest or not pose or not state then
         return refusal
     elseif target.x ~= pose.x or target.y ~= pose.y then
@@ -845,8 +883,7 @@ function helm.break_off(panel: Handle, reason: Reason?): ()
     state.reason = reason
     state.idle_seconds = 0
     show_all(panel, state)
-    local route = berths.route(panel)
-    local flight = if route then berths.flight(route) else nil
+    local route, flight = berths.route_and_flight(panel)
     if route and flight then
         helm.keep_watch(route, flight)
     end

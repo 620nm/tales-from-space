@@ -75,8 +75,7 @@ function set_down.act(ev: InteractionActPayload): boolean | { replaced: boolean 
     end
     local panel = ev.subject
     local state = helm.read(panel)
-    local route = berths.route(panel)
-    local flight = if route then berths.flight(route) else nil
+    local route, flight = berths.editable_trip(panel)
     if not state or state.pilot ~= ev.actor:ref() or not route or not flight or flight.phase ~= dispatch.HELM or flight.descent then
         return true
     end
@@ -91,8 +90,7 @@ end
 -- Runs at the console that keeps the trip, until the ship has stopped and the ground
 -- has answered, or its pilot wants something else.
 function set_down.wait(ev: TimerFirePayload): ()
-    local route = if ev.scope_entity then berths.route(ev.scope_entity) else nil
-    local flight = if route then berths.flight(route) else nil
+    local route, flight = berths.editable_trip(ev.scope_entity)
     local panel = if flight then sim.resolve(flight.panel) else nil
     local state = if panel then helm.read(panel) else nil
     if not route or not flight or not panel or not state or not state.waits or flight.serial ~= ev.payload.serial then
@@ -111,8 +109,7 @@ end
 
 -- Runs at the console that keeps the trip, from the order until the ship is down.
 function set_down.tend(ev: TimerFirePayload): ()
-    local route = if ev.scope_entity then berths.route(ev.scope_entity) else nil
-    local flight = if route then berths.flight(route) else nil
+    local route, flight = berths.editable_trip(ev.scope_entity)
     local pad = if route and flight then berths.pad(route, flight, "spot") else nil
     if not route or not flight or not pad or flight.target ~= "spot" or flight.serial ~= ev.payload.serial then
         return
@@ -153,8 +150,7 @@ end
 -- then at the panel, which alone can be heard in the cabin.
 function set_down.broke(ev: TimerFirePayload): ()
     local speaker = ev.scope_entity
-    local route = if speaker then berths.route(speaker) else nil
-    local flight = if route then berths.flight(route) else nil
+    local route, flight = berths.editable_trip(speaker)
     if not speaker or not route or not flight or flight.serial ~= ev.payload.serial then
         return
     end

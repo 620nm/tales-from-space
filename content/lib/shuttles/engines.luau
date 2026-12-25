@@ -33,8 +33,7 @@ engines.play = play
 function engines.fire(ev: TimerFirePayload): ()
     local source = ev.scope_entity
     local at = if source then source.tile else nil
-    local route = if source then berths.route(source) else nil
-    local flight = if route then berths.flight(route) else nil
+    local _, flight = berths.route_and_flight(source)
     local key = ev.key
     if not at or not flight or not key or not engines.owns(key) or flight.serial ~= ev.payload.serial then
         return

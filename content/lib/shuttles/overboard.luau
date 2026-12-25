@@ -249,7 +249,9 @@ local function try(thing: Handle): ()
         -- Picked up, back on the deck or already below.
         done(thing)
         return
-    elseif sim.tick() - drop.asked < ANSWER_TICKS then
+    end
+    local tick = sim.tick()
+    if tick - drop.asked < ANSWER_TICKS then
         return
     end
     local ending = drop.tries % 2 == 1
@@ -262,7 +264,7 @@ local function try(thing: Handle): ()
     sim.field.patch({
         entity = thing,
         key = overboard.FIELD,
-        fields = { tries = drop.tries + 1, asked = sim.tick() },
+        fields = { tries = drop.tries + 1, asked = tick },
     })
     if to then
         sim.entity.transfer({ entity = thing, to = to, reason = "overboard", token = fate })

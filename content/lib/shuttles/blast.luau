@@ -34,8 +34,7 @@ end
 -- Runs at the console that keeps the trip, and blows until the ship is down.
 function blast.fire(ev: TimerFirePayload): ()
     local console = ev.scope_entity
-    local route = if console then berths.route(console) else nil
-    local flight = if route then berths.flight(route) else nil
+    local route, flight = berths.editable_trip(console)
     if not console or not route or not flight or route.ground ~= console then
         return
     end

@@ -46,8 +46,7 @@ end
 
 local function resume(entry: Attempt): (Route?, Flight?)
     local ground = sim.resolve(entry.ground)
-    local route = if ground then berths.route(ground) else nil
-    local flight = if route then berths.flight(route) else nil
+    local route, flight = berths.editable_trip(ground)
     if flight and flight.serial == entry.serial then
         return route, flight
     end

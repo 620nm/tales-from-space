@@ -16,8 +16,7 @@ local ROW = 65536 -- Wider than any map, so a tile is one number.
 function jolt.fire(ev: TimerFirePayload): ()
     local panel = ev.scope_entity
     local at = if panel then panel.tile else nil
-    local route = if panel then berths.route(panel) else nil
-    local flight = if route then berths.flight(route) else nil
+    local route, flight = berths.route_and_flight(panel)
     if not panel or not at or not route or not flight then
         return
     end
