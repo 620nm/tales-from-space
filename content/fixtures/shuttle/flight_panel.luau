@@ -41,6 +41,7 @@ if sim ~= nil then
                 deck = areas,
                 blocked = areas,
                 ground_level = "int?",
+                pad = { kind = "optional", inner = { kind = "record", fields = { x = "int", y = "int", z = "int", turns = "int" } } },
                 beat = "bool?",
                 idle_seconds = "float",
             },

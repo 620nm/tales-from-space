@@ -106,7 +106,7 @@ export function helmBody(
       { label: S.tfs("ui.helm.height"), value: S.tfs("ui.helm.levels", { levels: (state.level ?? 0).toFixed(1) }) },
       {
         label: S.tfs("ui.helm.site"),
-        value: S.tfs(site ? `ui.helm.site_${site}` : "ui.helm.site_unknown"),
+        value: S.tfs(site ? `ui.helm.site_${site}` : state.speed || state.climbing ? "ui.helm.site_unknown" : "ui.helm.site_looking"),
         ...(site ? { tone: site === "free" ? "on" as const : "off" as const } : {}),
       },
       ...(side ? [{ label: S.tfs("ui.helm.side"), value: S.tfs(`ui.helm.side_${side}`) }] : []),

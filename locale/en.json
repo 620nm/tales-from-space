@@ -2165,6 +2165,7 @@
   "lunatic/tfs:ui.helm.levels": "{levels} levels up",
   "lunatic/tfs:ui.helm.setting_down": "Setting down",
   "lunatic/tfs:ui.helm.site": "Below",
+  "lunatic/tfs:ui.helm.site_looking": "Looking",
   "lunatic/tfs:ui.helm.site_unknown": "Bring the ship to rest to see",
   "lunatic/tfs:ui.helm.site_free": "Room to set down",
   "lunatic/tfs:ui.helm.site_built": "No. Walls or floors",

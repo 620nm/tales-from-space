@@ -9,6 +9,7 @@ local HULL, WALL, ROW = 11, 12, spot.Y + 9
 local PANEL_X, PANEL_Y = 6, spot.Y + 3
 
 local _, ada = spot.aloft({ room_beside = ROW - 2, ground = '(16,44,"floodlight"),' })
+spot.fly_to(ada, spot.Y, 0.45)
 local bo = t.join()
 
 local function moves(): number
@@ -166,7 +167,8 @@ assert(assert(t.room_pressure(14, ROW, 0)) > 110, "the room lies open to the wor
 at_x, at_y = t.pos(ada)
 assert(at_x > WALL and at_x < 17, `she is still in the room, not at {at_x},{at_y}`)
 for _, player in { ada, bo } do
-    assert(t.health(player).health > 80, `{player} is well: {t.health(player).health}`)
+    -- A breath of this world's air on the way costs up to 40, or nothing.
+    assert(t.health(player).health >= 57, `{player} is well: {t.health(player).health}`)
 end
 until_moved(4, 60)
 t.run_seconds(1)

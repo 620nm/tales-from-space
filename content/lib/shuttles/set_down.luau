@@ -7,7 +7,6 @@ local berths = require("@lib/shuttles/berths")
 local dispatch = require("@lib/shuttles/dispatch")
 local helm = require("@lib/shuttles/helm")
 local keeper = require("@lib/shuttles/keeper")
-local landing_site = require("@lib/shuttles/landing_site")
 local timings = require("@lib/shuttles/timings")
 local warning = require("@lib/shuttles/warning")
 
@@ -17,7 +16,7 @@ set_down.ACTION = "land"
 set_down.TEND = "spot_beacon"
 -- Runs there while a ship that is to land still glides.
 set_down.WAIT = "spot_wait"
-local WAIT_SECONDS = 0.25
+local WAIT_SECONDS = 0.1
 -- How often a beacon is laid before the ship gives the spot up.
 local LAY_TRIES = 3
 local LAY_SECONDS = 0.5
@@ -44,14 +43,11 @@ local function tend_after(route: berths.Route, flight: berths.Flight, seconds: n
     dispatch.wake(route.ground, flight.serial, seconds, set_down.TEND)
 end
 
--- The ship is at rest and its pilot wants it down.
-local function begin(panel: Handle, route: berths.Route, flight: berths.Flight, pilot: Handle): ()
-    local look = landing_site.look(route, flight)
-    local pad = look.pad
-    if not pad then
-        local found: landing_site.Fault = if look.fault then look.fault else "edge"
-        say(pilot, "land_" .. found)
-        helm.told_site(panel, route, flight, look)
+-- The ship is at rest, and `state` has the answer of the ground below.
+local function begin(panel: Handle, route: berths.Route, flight: berths.Flight, state: helm.Helm, pilot: Handle): ()
+    local pad = state.pad
+    if state.site ~= "free" or not pad then
+        say(pilot, "land_" .. tostring(state.site))
         return
     end
     local home = route.ground.tile
@@ -67,7 +63,12 @@ local function begin(panel: Handle, route: berths.Route, flight: berths.Flight, 
     tend_after(route, flight, timings.CUE_SECONDS)
 end
 
--- The pilot's order, from the panel. A ship that still glides stops first.
+local function gliding(state: helm.Helm): boolean
+    return state.x ~= 0 or state.y ~= 0 or state.height ~= 0
+end
+
+-- The pilot's order, from the panel. A ship that still glides stops first, and the
+-- ground is looked at anew before anything is said below.
 function set_down.act(ev: InteractionActPayload): boolean | { replaced: boolean }
     if ev.action ~= set_down.ACTION then
         return helm.act(ev)
@@ -78,18 +79,17 @@ function set_down.act(ev: InteractionActPayload): boolean | { replaced: boolean 
     local flight = if route then berths.flight(route) else nil
     if not state or state.pilot ~= ev.actor:ref() or not route or not flight or flight.phase ~= dispatch.HELM or flight.descent then
         return true
-    elseif state.x ~= 0 or state.y ~= 0 or state.height ~= 0 then
-        say(ev.actor, "land_waits")
-        helm.stop_to_land(panel)
-        dispatch.wake(route.ground, flight.serial, WAIT_SECONDS, set_down.WAIT)
-        return true
     end
-    begin(panel, route, flight, ev.actor)
+    if gliding(state) then
+        say(ev.actor, "land_waits")
+    end
+    helm.stop_to_land(panel)
+    dispatch.wake(route.ground, flight.serial, WAIT_SECONDS, set_down.WAIT)
     return true
 end
 
--- Runs at the console that keeps the trip, until the ship has stopped or its pilot
--- wants something else.
+-- Runs at the console that keeps the trip, until the ship has stopped and the ground
+-- has answered, or its pilot wants something else.
 function set_down.wait(ev: TimerFirePayload): ()
     local route = if ev.scope_entity then berths.route(ev.scope_entity) else nil
     local flight = if route then berths.flight(route) else nil
@@ -97,14 +97,15 @@ function set_down.wait(ev: TimerFirePayload): ()
     local state = if panel then helm.read(panel) else nil
     if not route or not flight or not panel or not state or not state.waits or flight.serial ~= ev.payload.serial then
         return
-    elseif state.x ~= 0 or state.y ~= 0 or state.height ~= 0 then
+    end
+    local pilot = if state.pilot then sim.resolve(state.pilot) else nil
+    if pilot and (gliding(state) or not state.site) then
         dispatch.wake(route.ground, flight.serial, WAIT_SECONDS, set_down.WAIT)
         return
     end
-    local pilot = if state.pilot then sim.resolve(state.pilot) else nil
     helm.waited(panel)
     if pilot then
-        begin(panel, route, flight, pilot)
+        begin(panel, route, flight, state, pilot)
     end
 end
 

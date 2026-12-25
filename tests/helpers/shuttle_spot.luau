@@ -32,14 +32,15 @@ local function pose(): any
 end
 spot.pose = pose
 
--- Flies until the ship hangs still with its gate over the row `y`. In a cabin
+-- Flies until the ship hangs still with its gate over the row `y`, to a tile or to
+-- `within` one: with less than a half it sets down on that very row. In a cabin
 -- that points east, "east" is south on the map below.
-function spot.fly_to(pilot: number, over_y: number): ()
+function spot.fly_to(pilot: number, over_y: number, within: number?): ()
     for _ = 1, 30 do
         local now = pose()
         local turned = now.heading == 90
         local off = over_y - (now.y + (if turned then bench.SKY_X else bench.SKY_Y))
-        if math.abs(off) < 1 then
+        if math.abs(off) < (within or 1) then
             t.run_seconds(2)
             return
         end

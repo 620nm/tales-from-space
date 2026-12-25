@@ -109,6 +109,9 @@ export type Helm = {
     deck: { landing_site.Area }?,
     blocked: { landing_site.Area }?,
     ground_level: number?,
+    -- Where the ship would stand. While `site` is not known the engine has yet to be
+    -- asked about it: the look at the ground is half done.
+    pad: berths.Pad?,
     -- Changes every second. The outline pulses with it, as the stripes on the ground
     -- do: a steady one looks like paint.
     beat: boolean?,
@@ -169,19 +172,21 @@ end
 -- So many blocked areas are drawn at most. The words say what is wrong anyway.
 local MAX_BLOCKED = 12
 
--- Notes what a look at the ground found. The deck may have been built on since.
-local function see(state: Helm, gate: TileAddress, route: berths.Route, flight: berths.Flight, look: landing_site.Look): ()
+-- Notes what a look at the ground found.
+local function see(state: Helm, gate: TileAddress, look: landing_site.Look): ()
     state.site = if look.pad then "free" else look.fault or "edge"
     state.site_side = look.side
-    state.deck = landing_site.areas(landing_site.deck(route, flight), gate)
+    state.pad = look.pad
     local blocked = landing_site.areas(look.bad, gate)
     for index = #blocked, MAX_BLOCKED + 1, -1 do
         blocked[index] = nil
     end
     state.blocked = blocked
-    if look.pad then
-        state.ground_level = look.pad.z
-    end
+end
+
+-- Forgets what is known of the ground, a look that is half done included.
+local function look_anew(state: Helm): ()
+    state.site, state.site_side, state.blocked, state.pad = nil, nil, nil, nil
 end
 
 local function wake(panel: Handle, seconds: number): ()
@@ -383,8 +388,8 @@ function helm.looked(ev: CameraMoveDonePayload): ()
     end
 end
 
--- Stops the ship for a landing that begins once it is at rest (set_down.luau). Any
--- other order takes that back.
+-- Stops the ship for a landing that begins once it is at rest and the ground has
+-- been looked at anew (set_down.luau). Any other order takes that back.
 function helm.stop_to_land(panel: Handle): ()
     local state = helm.read(panel)
     if state then
@@ -392,8 +397,12 @@ function helm.stop_to_land(panel: Handle): ()
         state.climb_to = nil
         state.reason = nil
         state.waits = true
+        look_anew(state)
         save(panel, state)
         show(panel, if state.pilot then sim.resolve(state.pilot) else nil, state)
+        if state.x == 0 and state.y == 0 and state.height == 0 then
+            wake(panel, timings.CUE_SECONDS)
+        end
     end
 end
 
@@ -401,17 +410,6 @@ function helm.waited(panel: Handle): ()
     local state = helm.read(panel)
     if state then
         state.waits = nil
-        save(panel, state)
-        show(panel, if state.pilot then sim.resolve(state.pilot) else nil, state)
-    end
-end
-
--- What a look at the ground answered the pilot who pressed "Set down".
-function helm.told_site(panel: Handle, route: berths.Route, flight: berths.Flight, look: landing_site.Look): ()
-    local state = helm.read(panel)
-    local deck = berths.deck(route, flight)
-    if state and deck then
-        see(state, deck.gate, route, flight, look)
         save(panel, state)
         show(panel, if state.pilot then sim.resolve(state.pilot) else nil, state)
     end
@@ -513,10 +511,21 @@ function helm.step(panel: Handle): ()
     local moving = state.x ~= 0 or state.y ~= 0 or state.height ~= 0
     local asked = false
     if moving then
-        state.site, state.site_side, state.blocked = nil, nil, nil
+        look_anew(state)
     elseif pilot and not state.site then
-        -- Once for each rest, and again when the pilot asks for the landing.
-        see(state, deck.gate, route, flight, landing_site.look(route, flight))
+        -- Once for each rest, and again when the pilot wants to land. Half of the
+        -- look in this step, and the engine's half in the next one.
+        if state.pad then
+            see(state, deck.gate, landing_site.ask(route, flight, state.pad))
+        else
+            local look = landing_site.walk(route, flight)
+            state.deck = landing_site.areas(look.deck, deck.gate)
+            if look.pad then
+                state.pad, state.ground_level = look.pad, look.pad.z
+            else
+                see(state, deck.gate, look)
+            end
+        end
         asked = true
     end
     state.drive_seconds -= STEP_SECONDS
@@ -573,7 +582,7 @@ function helm.step(panel: Handle): ()
     if changed or asked or news or state.reason ~= was_reason then
         show(panel, pilot, state)
     end
-    wake(panel, STEP_SECONDS)
+    wake(panel, if state.pad and not state.site then timings.CUE_SECONDS else STEP_SECONDS)
 end
 
 function helm.fire(ev: TimerFirePayload): ()
@@ -714,6 +723,9 @@ function helm.act(ev: InteractionActPayload): boolean | { replaced: boolean }
         return true
     end
     state.waits = nil
+    if not state.site then
+        look_anew(state)
+    end
     if ev.action == "stop" then
         state.want_x, state.want_y = 0, 0
     end

@@ -1,6 +1,7 @@
 local bench = require("@helpers/shuttle_bench")
 local spot = require("@helpers/shuttle_spot")
 local yard = require("@helpers/shuttle_yard_spot")
+local ui_controls = require("@helpers/ui_controls")
 local helm = t.content_module("shuttles/helm") :: any
 local timings = t.content_module("shuttles/timings") :: any
 local HOME_SECONDS = timings.TAKEOFF_SECONDS + timings.LANDING_SECONDS + 5
@@ -96,6 +97,22 @@ t.run_seconds(35)
 assert(courier().target_site == "apron_a", "the courier has its pad")
 assert(#spot.rows("region_move_refused") == 0)
 
+-- The ground is looked at in two halves, each in a step of its own. At rest "Set down"
+-- waits for both. A pilot who flies on between them has not landed.
+local _, hasty = spot.aloft()
+for gap = 0, 1 do
+    ui_controls.press(hasty, "/act/land")
+    t.run_ticks(gap)
+    local held = spot.panel(hasty)
+    assert(held.waits and held.site == nil, `{gap}: the order waits for the ground, {held.site}`)
+    t.hold_direction(hasty, if gap == 0 then "north" else "south")
+    t.run_seconds(0.3)
+    t.hold_direction(hasty)
+    t.run_seconds(4)
+    assert(spot.below(hasty) == "free" and not spot.panel(hasty).waits, `{gap}: {spot.below(hasty)}`)
+end
+assert(#spot.rows("region_moved") == 1, "none of them came down")
+
 -- The helm stops a ship on the outermost row, where nothing can land.
 local _, far = spot.aloft()
 t.hold_direction(far, "south")
@@ -176,9 +193,13 @@ end
 -- What people have laid in the open is told before anybody is warned.
 for _, preset in { "floor", "wall" } do
     local _, hand = spot.aloft()
-    spot.fly_to(hand, spot.Y - 1)
+    spot.fly_to(hand, spot.Y)
     assert(t.set_composition(3, 44, preset, 0))
-    spot.fly_to(hand, spot.Y + 1)
+    -- Any move, and the ground is looked at anew.
+    t.hold_direction(hand, "north")
+    t.run_seconds(0.3)
+    t.hold_direction(hand)
+    t.run_seconds(3)
     local found, where = spot.below(hand)
     assert(found == "built" and where == "port", `{preset}: {found} {where}`)
     spot.land(hand)

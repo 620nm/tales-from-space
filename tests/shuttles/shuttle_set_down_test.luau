@@ -76,6 +76,7 @@ bench.clean()
 -- "Set down" in the middle of a glide stops the ship and then brings it down. The
 -- panel counts the levels and the seconds.
 local _, glider = spot.aloft()
+spot.fly_to(glider, spot.Y - 2)
 t.hold_direction(glider, "south")
 t.run_seconds(0.5)
 spot.land(glider)
