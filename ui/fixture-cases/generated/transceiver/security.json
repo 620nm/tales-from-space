@@ -235,6 +235,7 @@
       {
         "kind": "system",
         "second": 0,
+        "sequence": 0,
         "text": "The transceiver is on the air, carrying Watchline, relayed through its network."
       }
     ],

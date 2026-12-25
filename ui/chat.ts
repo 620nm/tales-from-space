@@ -54,7 +54,8 @@ function belongs(line: LogLine | undefined, which: Tab): boolean {
 }
 
 function logLine(line: LogLine | undefined, index: number, scope: HudScope): UiNode {
-  const key = scopeId(scope, `log/${index}`);
+  // Its own name and not its place: a full log drops its oldest line.
+  const key = scopeId(scope, `log/${line?.sequence ?? index}`);
   const ooc = line?.kind === "ooc";
   const system = !ooc && !line?.name && !line?.channel;
   return row(
@@ -121,7 +122,6 @@ export function chatPanel(
   scope: HudScope = MAIN_HUD_SCOPE,
 ): UiNode[] {
   const local = chatState(scope.scopeKey);
-  // Rows keep their place in the whole log, so a new line re-keys nothing.
   const activeTab = options.mode === "ooc" ? "ooc" : local.tab;
   const tabs = options.mode === "ooc" ? TABS.filter(([which]) => which === "ooc") : TABS;
   const heard = (view.log ?? []).map((line, index) => [line, index] as const).filter(([line]) => belongs(line, activeTab));
@@ -143,6 +143,7 @@ export function chatPanel(
       ],
       body: lines.length ? lines : [text(scopeId(scope, "log-empty"), S.CHAT_EMPTY, ["hint"])],
       footer: composer(view, options.mode, scope, local),
+      follow: true,
     }, {
       cls: [
         "pane", "floating-chat",
@@ -156,6 +157,8 @@ export function chatPanel(
         minHeight: lobby ? 0 : remote ? 120 : 205,
         maxHeight: "100%",
       },
+      // Each tab is a scroller of its own, so one just opened shows its end.
+      ...(options.mode === "ooc" || activeTab === "all" ? {} : { bodyKey: activeTab }),
     }),
   ];
 }

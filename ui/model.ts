@@ -92,6 +92,8 @@ export interface LogLine {
   kind?: string | null;
   channel?: string | null;
   name?: string;
+  /** Names the line for as long as the log holds it. */
+  sequence?: number;
   /** Shift seconds when the line was heard. */
   second?: number;
   text: string;

@@ -205,6 +205,7 @@
       {
         "kind": "system",
         "second": 0,
+        "sequence": 0,
         "text": "The network link on the router is locked."
       }
     ],

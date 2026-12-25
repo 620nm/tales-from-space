@@ -89,6 +89,8 @@ export interface ScreenOpts extends Box {
   axis?: ScrollAxis;
   /** As tall as its content rather than the room it is given (`fit`, theme/kit.ts). */
   fit?: boolean;
+  /** Another body under the same screen: its scroll starts anew at `<id>/body/<key>`. */
+  bodyKey?: string;
 }
 
 /** A window's whole body on the kit's `Screen`: bars that never shrink
@@ -103,9 +105,12 @@ export function screen(id: string, parts: ScreenParts, opts: ScreenOpts = {}): U
     type: "panel",
   };
   const across = opts.axis === "x" ? "scroll-x" : opts.axis === "both" ? "scroll-xy" : undefined;
-  if (!across) return node;
-  return { ...node, children: node.children?.map((child) =>
-    child.id === `${id}/body` ? { ...child, class: [...(child.class ?? []), across] } : child) };
+  if (!across && !opts.bodyKey) return node;
+  return { ...node, children: node.children?.map((child) => child.id === `${id}/body` ? {
+    ...child,
+    ...(opts.bodyKey ? { id: `${id}/body/${opts.bodyKey}` } : {}),
+    ...(across ? { class: [...(child.class ?? []), across] } : {}),
+  } : child) };
 }
 
 export function text(
