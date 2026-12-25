@@ -1,4 +1,5 @@
 {
+  "lunatic/tfs:lib.shuttle.landing_countdown": "危险\n{time}s",
   "lunatic/tfs:entity.windoor.name": "窗门",
   "lunatic/tfs:entity.windoor_secure.name": "安全窗门",
   "lunatic/tfs:entity.doorjack.name": "气闸认证旁路卡",

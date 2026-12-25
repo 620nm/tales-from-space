@@ -12,6 +12,8 @@ warning.CLEAR_PAD = "lunatic/tfs:lib.shuttle.clear_pad"
 warning.LEDGER_KIND = "lunatic/tfs:landing_warned"
 local SOUND = "landing_warning"
 local HEARD_TILES = 7
+-- How long the time outlasts the pulse that sent it, or the landing.
+local TEXT_SLACK_SECONDS = 0.1
 -- The outline is drawn for a north bow, and has a turned copy for the others.
 local MARKS: { [number]: { [number]: string } } = {
     [0] = { [1] = "", [-1] = "_south" },
@@ -47,12 +49,28 @@ local function clear_pad(speaker: Handle?, pad: berths.Frame, hull: berths.Hull)
 end
 
 -- The outline for `seconds`, and in it the word and the time `left` to the next
--- try at landing.
-local function mark(pad: berths.Frame, hull: berths.Hull, seconds: number, left: number?): ()
+-- try at landing. All of it lies on the middle of the pad.
+function warning.mark(pad: berths.Frame, hull: berths.Hull, seconds: number, left: number?): ()
+    local middle = berths.middle(hull, pad)
+    if not middle then
+        return
+    end
     local side = MARKS[pad.aft_x][pad.aft_y]
-    sim.visual.emit({ effect = hull.marking .. side, at = pad.gate, duration = seconds })
+    sim.visual.emit({ effect = hull.marking .. side, at = middle, duration = seconds })
     if left then
-        sim.visual.emit({ effect = hull.countdown .. side, at = pad.gate, countdown = left })
+        -- Until the next pulse replaces it, but not past the moment itself.
+        local lasts = math.min(left, seconds) + TEXT_SLACK_SECONDS
+        sim.visual.emit({ effect = hull.countdown .. side, at = middle, countdown = left, duration = lasts })
+    end
+end
+
+-- Takes the word and the time away: the last text at a spot replaces the one
+-- before, and this one is gone at once.
+function warning.unmark(pad: berths.Frame, hull: berths.Hull): ()
+    local middle = berths.middle(hull, pad)
+    if middle then
+        local side = MARKS[pad.aft_x][pad.aft_y]
+        sim.visual.emit({ effect = hull.countdown .. side, at = middle, countdown = 0, duration = timings.CUE_SECONDS })
     end
 end
 
@@ -79,7 +97,7 @@ end
 -- beacon that is laid there instead (keeper.luau).
 function warning.speak(pad: berths.Frame, hull: berths.Hull, letter: string, left: number): ()
     call(pad.gate, letter)
-    mark(pad, hull, left, left)
+    warning.mark(pad, hull, left, left)
     sim.sound.play({ sound = SOUND, at = pad.gate })
 end
 
@@ -107,7 +125,7 @@ function warning.fire(ev: TimerFirePayload): ()
     -- The trip's own timer says when, so a refused landing shows the retry and a ship
     -- sent elsewhere shows nothing once this pulse has run out.
     local left = sim.timer.remaining({ scope = route.ground, id = berths.TIMER, key = "trip" })
-    mark(pad, hull, timings.MARKING_PULSE_SECONDS, left)
+    warning.mark(pad, hull, timings.MARKING_PULSE_SECONDS, left)
     sim.sound.play({ sound = SOUND, at = pad.gate })
     sim.timer.schedule({
         scope = console,

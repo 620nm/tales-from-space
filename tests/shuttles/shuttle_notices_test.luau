@@ -26,6 +26,7 @@ local function markings(player: number): (number, { number })
             if text then
                 assert(event.texts[1] == "DANGER\n\u{FFFC}s", event.texts[1])
                 assert(text.countdown.step_ms == 100 and text.countdown.decimals == 1)
+                assert(text.overhead, "the ship does not hide it")
                 left[#left + 1] = text.countdown.left_ms / 1000
             else
                 outlines += 1

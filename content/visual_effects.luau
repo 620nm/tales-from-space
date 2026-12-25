@@ -66,24 +66,21 @@ sim.define("visual_effect", "lunatic/tfs:shuttle_jolt", {
 })
 
 -- The outline of a ship about to land (`content/lib/shuttles/warning.luau`),
--- centered on an 11 or 13 tile hull that reaches from its gate to the stern.
+-- laid on the middle of an 11 or 13 tile hull.
 -- The name ends in the way the bow points, unless that is north.
 for _, mark in { { name = "narrow", middle = 5, half = 3 }, { name = "wide", middle = 6, half = 4 } } do
     for _, side in {
-        { name = "", x = 0, y = 1, rotation = 0 },
-        { name = "_east", x = -1, y = 0, rotation = 90 },
-        { name = "_south", x = 0, y = -1, rotation = 180 },
-        { name = "_west", x = 1, y = 0, rotation = 270 },
+        { name = "", rotation = 0 },
+        { name = "_east", rotation = 90 },
+        { name = "_south", rotation = 180 },
+        { name = "_west", rotation = 270 },
     } do
         -- The hull's own tiles: whoever sees one of them sees the marks there.
-        local across, along = 2 * mark.half + 1, 2 * mark.middle + 1
-        local turned = side.x ~= 0
-        local area = {
-            x = side.x * mark.middle - (if turned then mark.middle else mark.half),
-            y = side.y * mark.middle - (if turned then mark.half else mark.middle),
-            width = if turned then along else across,
-            height = if turned then across else along,
-        }
+        local across, along = mark.half, mark.middle
+        if side.rotation % 180 ~= 0 then
+            across, along = along, across
+        end
+        local area = { x = -across, y = -along, width = 2 * across + 1, height = 2 * along + 1 }
         sim.define("visual_effect", "lunatic/tfs:landing_marking_" .. mark.name .. side.name, {
             area = area,
             layers = {
@@ -91,15 +88,13 @@ for _, mark in { { name = "narrow", middle = 5, half = 3 }, { name = "wide", mid
                     kind = "sprite",
                     visual_layer = "fixture",
                     sprite = "landing_marking_" .. mark.name,
-                    offset_x = side.x * mark.middle,
-                    offset_y = side.y * mark.middle,
                     rotation = side.rotation,
                     duration = 2,
                 },
             },
         })
-        -- In the middle of the outline, upright whichever way it is turned. It
-        -- outlasts a pulse of the warning, so the next one leaves no gap.
+        -- Upright whichever way the outline is turned, and over the ship as it
+        -- comes down.
         sim.define("visual_effect", "lunatic/tfs:landing_countdown_" .. mark.name .. side.name, {
             area = area,
             layers = {
@@ -110,11 +105,9 @@ for _, mark in { { name = "narrow", middle = 5, half = 3 }, { name = "wide", mid
                     color = "#FFD23C",
                     edge = "#1A1210",
                     scale = 4,
-                    offset_x = side.x * mark.middle,
-                    offset_y = side.y * mark.middle,
+                    overhead = true,
                     step = 0.1,
                     decimals = 1,
-                    duration = 2.3,
                 },
             },
         })

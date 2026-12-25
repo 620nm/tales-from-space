@@ -1,4 +1,5 @@
 {
+  "lunatic/tfs:lib.shuttle.landing_countdown": "DANGER\n{time}s",
   "lunatic/tfs:entity.windoor.name": "porte vitrée",
   "lunatic/tfs:entity.windoor_secure.name": "porte vitrée sécurisée",
   "lunatic/tfs:entity.doorjack.name": "carte de contournement du sas",

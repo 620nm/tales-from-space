@@ -1,4 +1,5 @@
 {
+  "lunatic/tfs:lib.shuttle.landing_countdown": "OPASNOST\n{time}s",
   "lunatic/tfs:entity.windoor.name": "staklena vrata",
   "lunatic/tfs:entity.windoor_secure.name": "bezbednosna staklena vrata",
   "lunatic/tfs:entity.doorjack.name": "kartica za zaobilaženje provere pristupa komori",

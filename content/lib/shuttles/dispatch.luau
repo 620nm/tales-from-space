@@ -227,6 +227,10 @@ end
 
 -- The spot will not have the ship. Whoever steers has it again (set_down.luau).
 function dispatch.break_off(route: Route, flight: Flight, reason: string?): ()
+    local pad = berths.pad(route, flight, "spot")
+    if pad then
+        warning.unmark(pad, berths.hull(flight))
+    end
     forget_spot(route, flight)
     if hang(route, flight, reason) then
         wake(route.ground, flight.serial, timings.CUE_SECONDS, dispatch.BROKE)
@@ -316,6 +320,10 @@ end
 
 -- The ship is in the air already, so its other berth is one more approach away.
 local function divert(route: Route, flight: Flight): ()
+    local pad = berths.pad(route, flight, flight.target)
+    if pad then
+        warning.unmark(pad, berths.hull(flight))
+    end
     blast.stop(route, flight, flight.target)
     steer(route, flight, berths.onward(flight, flight.target))
     fly(route, flight, "diverted", true)
@@ -441,6 +449,9 @@ local function refused(route: Route, flight: Flight, stop: Stop, reason: string)
             divert(route, flight)
         else
             advance(route, flight, "blocked", timings.RETRY_SECONDS, reason)
+            if pad then
+                warning.mark(pad, berths.hull(flight), timings.MARKING_PULSE_SECONDS, timings.RETRY_SECONDS)
+            end
         end
         return
     end

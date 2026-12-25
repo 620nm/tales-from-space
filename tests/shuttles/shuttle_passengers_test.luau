@@ -164,14 +164,18 @@ assert(down.airlock_wide and down.stairs, "both were taken down, on the record")
 -- for the other one. An operator need not wait for that. The consoles say so.
 for _, ordered in { false, true } do
     local stranded = bench.world("b", 9, 13)
+    local upstairs = t.join()
+    place(upstairs, 8, 4, 2)
     bench.use(stranded, 8, 20, "berth_console")
     until_moved(1, 8)
-    assert(t.set_composition(7, 10, "floor", 2))
+    -- Out of sight from the hall: whoever sees the whole heap is sent little else.
+    assert(t.set_composition(7, 17, "floor", 2))
     for _ = 1, 4100 do
-        t.staff_edit({ Spawn = { kind = "item", prototype = "wrench", pos = { x = 7, y = 10, z = 2 } } })
+        t.staff_edit({ Spawn = { kind = "item", prototype = "wrench", pos = { x = 7, y = 17, z = 2 } } })
     end
     t.run_seconds(bench.FLIGHT_SECONDS + 1)
     assert(#t.ledger_rows("region_move_refused") == 1)
+    t.received(upstairs)
     local told = bench.read(stranded)
     assert(string.find(told, "than the ship can push", 1, true) and string.find(told, "fly to the other berth", 1, true), told)
     if ordered then
@@ -182,6 +186,17 @@ for _, ordered in { false, true } do
     until_moved(2, (timings.LANDING_TRIES - 1) * timings.RETRY_SECONDS + bench.FLIGHT_SECONDS + 3)
     assert(moves()[2].target_site == "apron_b")
     assert(#t.ledger_rows("region_move_refused") == (if ordered then 1 else timings.LANDING_TRIES))
+    -- The time on the pad counts to each new try, and goes with the ship.
+    local shown, stands = 0, 0
+    for _, frame in t.received(upstairs) :: any do
+        local text = if frame.kind == "VisualEmitEvent" then frame.value.layers[1].Text else nil
+        if text then
+            shown, stands = shown + 1, text.duration_ms / 1000
+            assert(text.countdown.left_ms <= timings.RETRY_SECONDS * 1000, `{text.countdown.left_ms} ms to a nearer try`)
+        end
+    end
+    assert(shown >= (if ordered then 1 else timings.LANDING_TRIES), `{shown} texts`)
+    assert(stands <= timings.CUE_SECONDS, `the last text stands for {stands} s`)
 end
 
 -- A wider route starts on the planet. Take a passenger through both pressure
