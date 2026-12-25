@@ -88,6 +88,9 @@ function controls.timer(ev: TimerFirePayload): ()
     elseif ev.key == dispatch.BROKE then
         set_down.broke(ev)
         return
+    elseif ev.key == keeper.SPEAK then
+        keeper.speak(ev)
+        return
     elseif ev.key == set_down.WAIT then
         set_down.wait(ev)
         return

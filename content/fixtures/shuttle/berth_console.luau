@@ -88,6 +88,8 @@ if sim ~= nil then
     kept:handle("timer.fire", { kind = "react" }, keeper.fire)
     kept:handle("maps.move_region.done", { kind = "react" }, keeper.moved)
     kept:handle("maps.instantiate.done", { kind = "react" }, ship_maps.answered)
+    local pulses = sim.define("timer", keeper.PULSES, { scope = "round", keyed = true })
+    pulses:handle("timer.fire", { kind = "react" }, keeper.pulse)
     local shut_in = sim.define("timer", crush.TIMER, { scope = "entity", keyed = true })
     shut_in:handle("timer.fire", { kind = "react" }, crush.fire)
     local came_loose = sim.define("timer", loose.TIMER, { scope = "entity", keyed = true })

@@ -94,10 +94,12 @@ for _, losses in { { "console" }, { "panel" }, { "console", "panel" } } :: { { L
     assert(not assert(t.door_at(7, 21)).latches.bolted, name .. ": whoever is aboard can leave")
 end
 
--- Lost before the ten seconds, the console takes nothing away either: people are
--- warned in full, see the marks, and the ship comes on the same tick as ever.
-local on_time: number? = nil
-for _, lost in { false, true } do
+-- Lost before the ten seconds or in them, the console takes nothing away either.
+-- People are warned in full: as many outlines, counts and tones as with it, and a
+-- blast. The ship comes on the same tick as ever.
+type Warned = { outlines: number, counts: number, tones: number, blasts: number, air: number }
+local whole: Warned? = nil
+for _, lost in { "never", "before", "during" } do
     local caller = bench.world("b", 9, 13)
     bench.use(caller, 8, 20, "berth_console")
     spot.until_rows("region_moved", 2, 40)
@@ -109,24 +111,54 @@ for _, lost in { false, true } do
     bench.stand(victim, 7, 27)
     t.messages(victim)
     t.run_seconds(1)
-    if lost then
+    if lost == "before" then
         lose("console", caller, 0, nil)
     end
+    t.received(victim)
     local warned = spot.until_rows("lunatic/tfs:landing_warned", before + 1, 12)
+    t.sounds(victim)
+    local blown = #spot.rows("wind_source_started")
     assert(tonumber(warned.fields.on_pad) == 1, `{warned.fields.on_pad} on the pad`)
     t.run_ticks(4)
     local said = table.concat(t.messages(victim), " ")
     assert(string.find(said, "right on top of you", 1, true), said)
     -- A lost console's part is called from the pad itself.
-    assert(not lost or string.find(said, "Berth B", 1, true), said)
+    assert(lost ~= "before" or string.find(said, "Berth B", 1, true), said)
+    if lost == "during" then
+        t.run_seconds(1)
+        lose("console", caller, 0, nil)
+    end
     local home = spot.until_rows("region_moved", 4, 14)
-    hit(if lost then "unkept" else "kept", home, warned, "apron_b")
+    local got: Warned = {
+        outlines = 0,
+        counts = 0,
+        tones = 0,
+        blasts = #spot.rows("wind_source_started") - blown,
+        air = home.tick - up.tick,
+    }
+    for _, frame in t.received(victim) :: any do
+        if frame.kind == "VisualEmitEvent" then
+            local text = frame.value.layers[1].Text
+            if not text then
+                got.outlines += 1
+            elseif text.duration_ms > 0 then
+                got.counts += 1
+            end
+        end
+    end
+    for _, name in t.sounds(victim) do
+        got.tones += if name == "twobeep_high" then 1 else 0
+    end
+    hit(lost, home, warned, "apron_b")
     -- A blast that never began cannot be stopped, and that is all that is refused.
     for _, row in t.ledger_rows("script_effect_refused") :: any do
         assert(row.effect == "wind.stop", `{row.effect}: {row.why}`)
     end
-    on_time = on_time or home.tick - up.tick
-    assert(home.tick - up.tick == on_time, `{home.tick - up.tick} ticks in the air, not {on_time}`)
+    local all = whole or got
+    whole = all
+    assert(got.air == all.air, `{lost}: {got.air} ticks in the air, not {all.air}`)
+    assert(got.outlines >= all.outlines and got.counts >= all.counts, `{lost}: {got.outlines} outlines, {got.counts} counts`)
+    assert(got.tones >= all.tones - 1 and got.blasts == all.blasts, `{lost}: {got.tones} tones, {got.blasts} blasts`)
 end
 
 -- A ship that lies in the open without its console is no wreck: its panel sends it

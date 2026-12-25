@@ -92,12 +92,14 @@ function warning.record(console: Handle?, placement: string, site: string, pad: 
     })
 end
 
--- The whole of a warning in one, for a place whose console is lost. It runs at the
+-- The two parts that are heard, for a place whose console is lost. They run at the
 -- beacon that is laid there instead (keeper.luau).
-function warning.speak(pad: berths.Frame, hull: berths.Hull, letter: string, left: number): ()
-    call(pad.gate, letter)
-    warning.mark(pad, hull, left, left)
-    sim.sound.play({ sound = SOUND, at = pad.gate })
+function warning.call(at: TileAddress, letter: string): ()
+    call(at, letter)
+end
+
+function warning.tone(at: TileAddress): ()
+    sim.sound.play({ sound = SOUND, at = at })
 end
 
 -- The outline and the tone repeat until the ship has left the air.

@@ -12,15 +12,18 @@ local function pad_key(pad: TileAddress): string
     return "shuttle_blast:" .. tile_key.of(pad)
 end
 
-local function start(route: berths.Route, flight: berths.Flight, stop: berths.Stop, stage: "takeoff" | "landing"): boolean
-    local pad = berths.pad(route, flight, stop)
-    local hull = berths.hull(flight)
-    local middle = if pad then berths.middle(hull, pad) else nil
-    if pad and middle then
+local function blow(pad: berths.Frame, hull: berths.Hull, stage: "takeoff" | "landing"): boolean
+    local middle = berths.middle(hull, pad)
+    if middle then
         local source = stage .. "_" .. hull.blast .. (if pad.aft_x == 0 then "" else "_sideways")
         return sim.wind.start({ key = pad_key(pad.gate), source = source, tile = middle }) == nil
     end
     return false
+end
+
+local function start(route: berths.Route, flight: berths.Flight, stop: berths.Stop, stage: "takeoff" | "landing"): boolean
+    local pad = berths.pad(route, flight, stop)
+    return pad ~= nil and blow(pad, berths.hull(flight), stage)
 end
 
 -- The ship has just left this berth.
@@ -54,7 +57,11 @@ function blast.stop(route: berths.Route, flight: berths.Flight, stop: berths.Sto
     end
 end
 
--- The same for a ship that is down and whose trip nobody keeps.
+-- Both for a ship whose trip nobody keeps (keeper.luau).
+function blast.land(pad: berths.Frame, hull: berths.Hull): ()
+    blow(pad, hull, "landing")
+end
+
 function blast.still(pad: berths.Frame): ()
     sim.wind.stop({ key = pad_key(pad.gate) })
 end

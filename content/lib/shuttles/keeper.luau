@@ -20,6 +20,11 @@ local warning = require("@lib/shuttles/warning")
 
 local keeper = {}
 keeper.TIMER = "lunatic/tfs:shuttle_keeper"
+-- Every two seconds of a landing people were warned of, a look at whether its
+-- console still stands. If not, a beacon has to lie there.
+keeper.PULSES = "lunatic/tfs:shuttle_keeper_pulse"
+-- At that beacon: what the console would show, sound and blow.
+keeper.SPEAK = "kept_warning"
 -- Before the letter in the token of a beacon that the keeper laid.
 local LAID = "kept_"
 -- For a refusal that passes by itself.
@@ -42,6 +47,8 @@ type Landing = {
     home_pad: berths.Pad,
     spot: boolean,
     warned: boolean,
+    -- Nobody has called the landing out yet.
+    uncalled: boolean?,
     tries: number,
     sender: string?,
     sender_name: string?,
@@ -67,6 +74,10 @@ local function arm(landing: Landing, seconds: number): ()
         delay_seconds = seconds,
         payload = nil,
     })
+end
+
+local function pulse_after(letter: string, seconds: number): ()
+    sim.timer.schedule({ scope = "round", id = keeper.PULSES, key = letter, delay_seconds = seconds, payload = nil })
 end
 
 local function plain(pad: berths.Frame): berths.Pad
@@ -101,6 +112,9 @@ function keeper.keep(route: berths.Route, flight: berths.Flight, warned: boolean
         sender_name = flight.sender_name,
         crushed = {},
     }, seconds)
+    if warned then
+        pulse_after(route.letter, timings.MARKING_PULSE_SECONDS)
+    end
 end
 
 -- The ship's own map while the ship is on it, and the map it flies over.
@@ -120,19 +134,59 @@ local function pad_of(landing: Landing, base: MapInstance): berths.Frame?
     return if at then berths.frame(at, pad.turns) else nil
 end
 
--- What the lost console would have done ten seconds before the landing. A timer of
--- the round stands nowhere, so a beacon is laid to be seen and heard (`laid`).
+-- What the lost console would have done ten seconds before the landing.
 local function warn(landing: Landing, sky: MapInstance, base: MapInstance): ()
     local pad, lies = pad_of(landing, base), berths.lies(sky, landing.placement)
-    landing.warned = true
+    landing.warned, landing.uncalled = true, true
     landing.grown = landing.grown or berths.outgrown(sky, landing.placement, berths.hull_of(landing.ship))
     arm(landing, timings.LANDING_WARNING_SECONDS)
+    pulse_after(landing.letter, timings.CUE_SECONDS)
     if pad and lies then
         course.landing(lies, pad)
         call.give(berths.hull_of(landing.ship, landing.grown), lies, landing.placement, false, timings.LANDING_WARNING_SECONDS)
         warning.record(nil, landing.placement, landing.site, pad, berths.hull_of(landing.ship, landing.grown))
-        sim.body.spawn({ plan = berths.BEACON, at = pad.gate, token = LAID .. landing.letter })
     end
+end
+
+local function beacons(at: TileAddress): { Handle }
+    local found: { Handle } = {}
+    for _, body in sim.query.range(at, 0, { kind = "body" }) do
+        local read = sim.body.read(body)
+        found[#found + 1] = if read and read.plan == berths.BEACON then body else nil
+    end
+    return found
+end
+
+-- A timer of the round stands nowhere to be seen or heard. That takes a beacon, and
+-- another one when it is lost.
+function keeper.pulse(ev: TimerFirePayload): ()
+    local letter = ev.key
+    local landing = if letter then kept[letter] else nil
+    if not letter or not landing or not landing.warned or landing.down then
+        return
+    end
+    local sky, base = aloft(landing)
+    local pad = if sky and base then pad_of(landing, base) else nil
+    if not base or not pad then
+        return
+    end
+    pulse_after(letter, timings.MARKING_PULSE_SECONDS)
+    local route = berths.serving(base, landing.placement)
+    if route and berths.flight(route) then
+        return
+    end
+    -- One that the lost console had laid at a spot has nothing more to say.
+    for _, old in beacons(pad.gate) do
+        if sim.timer.remaining({ scope = old, id = berths.TIMER, key = keeper.SPEAK }) then
+            return
+        end
+        sim.entity.despawn({ entity = old })
+    end
+    sim.body.spawn({ plan = berths.BEACON, at = pad.gate, token = LAID .. letter })
+end
+
+local function speak_after(beacon: Handle, seconds: number): ()
+    sim.timer.schedule({ scope = beacon, id = berths.TIMER, key = keeper.SPEAK, delay_seconds = seconds, payload = { serial = 0 } })
 end
 
 -- Whether this is a beacon of the keeper's, which then speaks at once.
@@ -143,13 +197,49 @@ function keeper.laid(beacon: Handle, token: string): boolean
     local letter = string.sub(token, #LAID + 1)
     local landing, at = kept[letter], beacon.tile
     local pad = if landing and at then pad_of(landing, at.instance) else nil
-    if not landing or not pad or pad.gate ~= at then
+    if not landing or not at or not pad or pad.gate ~= at then
         sim.entity.despawn({ entity = beacon })
         return true
     end
-    local left = sim.timer.remaining({ scope = "round", id = keeper.TIMER, key = letter })
-    warning.speak(pad, berths.hull_of(landing.ship, landing.grown), letter, left or timings.LANDING_WARNING_SECONDS)
+    if landing.uncalled then
+        landing.uncalled = nil
+        warning.call(at, letter)
+    end
+    speak_after(beacon, timings.CUE_SECONDS)
     return true
+end
+
+-- Runs until the ship is down and the beacon taken away.
+function keeper.speak(ev: TimerFirePayload): ()
+    local beacon = ev.scope_entity
+    local at = if beacon then beacon.tile else nil
+    if not beacon or not at then
+        return
+    end
+    for letter, landing in kept do
+        local pad = pad_of(landing, at.instance)
+        local left = sim.timer.remaining({ scope = "round", id = keeper.TIMER, key = letter })
+        if pad and pad.gate == at and left and landing.warned and not landing.down then
+            local hull = berths.hull_of(landing.ship, landing.grown)
+            speak_after(beacon, timings.MARKING_PULSE_SECONDS)
+            warning.mark(pad, hull, timings.MARKING_PULSE_SECONDS, left)
+            warning.tone(at)
+            -- A console lost later than this has started the blast itself.
+            if left <= timings.LANDING_BLAST_SECONDS and left > timings.LANDING_BLAST_SECONDS - timings.MARKING_PULSE_SECONDS then
+                blast.land(pad, hull)
+            end
+            return
+        end
+    end
+    sim.entity.despawn({ entity = beacon })
+end
+
+-- Ends all of that at a place.
+local function silence(pad: berths.Frame): ()
+    blast.still(pad)
+    for _, beacon in beacons(pad.gate) do
+        sim.entity.despawn({ entity = beacon })
+    end
 end
 
 local function order(landing: Landing, sky: MapInstance, base: MapInstance): ()
@@ -188,16 +278,10 @@ local function landed(landing: Landing, base: MapInstance): ()
     if not pad then
         return
     end
-    blast.still(pad)
+    silence(pad)
     local panel = berths.panel_of(base, landing.placement)
     if panel then
         berths.set_away(panel, landing.spot)
-    end
-    for _, body in sim.query.range(pad.gate, 0, { kind = "body" }) do
-        local read = sim.body.read(body)
-        if read and read.plan == berths.BEACON then
-            sim.entity.despawn({ entity = body })
-        end
     end
     landing.down, landing.tries = pad.gate, 0
     arm(landing, timings.BOLT_SECONDS)
@@ -355,6 +439,11 @@ function keeper.moved(ev: MapsMoveRegionDonePayload): ()
         landing.tries = 0
         if landing.spot then
             -- That leaves the ship its berth, where people are warned first.
+            local _, base = aloft(landing)
+            local pad = if base then pad_of(landing, base) else nil
+            if pad then
+                silence(pad)
+            end
             landing.spot, landing.warned = false, false
             landing.site, landing.pad = landing.home, landing.home_pad
         end
