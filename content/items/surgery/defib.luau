@@ -48,19 +48,22 @@ local function play_at(sound: string, at: TileAddress?): ()
     end
 end
 
-local function heal_oxy_chunked(patient: Handle, total: number): ()
+local function heal_oxy_chunked(patient: Handle, total: number): boolean
     local left = total
+    local yielded = false
     while left > 1e-6 do
         local chunk = if left < MAX_HEAL_CHUNK then left else MAX_HEAL_CHUNK
         sim.healing.apply({ target = patient, amounts = { oxy = chunk } })
         left -= chunk
         if left > 1e-6 then
             sim.sleep(1 / sim.tick_hz())
+            yielded = true
             if patient.alive ~= true then
-                return
+                return yielded
             end
         end
     end
+    return yielded
 end
 
 local function still_holding(user: Handle, patient: Handle, implement: Handle): boolean
@@ -72,11 +75,10 @@ local function still_holding(user: Handle, patient: Handle, implement: Handle): 
 end
 
 -- tg's `can_defib` (`carbon.dm:784-835`, `defib.dm:673-681`): returns nil when shockable.
-local function refusal(patient: Handle): Message?
+local function refusal(patient: Handle, body: BodyRead?): Message?
     if patient.alive ~= true then
         return sim.msg("lunatic/tfs:items.defib.cannot_defib", {})
     end
-    local body = sim.body.read(patient)
     if body == nil then
         return sim.msg("lunatic/tfs:items.defib.cannot_defib", {})
     end
@@ -167,24 +169,28 @@ local function run_shock(user: Handle, patient: Handle, implement: Handle): ()
         fail_slip(user)
         return
     end
-    local still = refusal(patient)
+    local body = sim.body.read(patient)
+    local still = refusal(patient, body)
     if still ~= nil then
         play_at("defib_failed", user.tile)
         sim.message.send({ recipient = user, message = still })
         return
     end
     play_at("defib_zap", user.tile)
-    local body = sim.body.read(patient)
     if body ~= nil and not body.animate then
         local oxy = body.pools.oxy or 0
         if body.health < HALFWAY_CRIT_HEALTH and oxy > 0 then
             local lift = HALFWAY_CRIT_HEALTH - body.health
-            heal_oxy_chunked(patient, if oxy < lift then oxy else lift)
+            local healing = if oxy < lift then oxy else lift
+            local yielded = heal_oxy_chunked(patient, healing)
             if patient.alive ~= true then
                 return
             end
+            if yielded then
+                body = sim.body.read(patient)
+            end
         end
-        if body.properties.deceased ~= nil then
+        if body ~= nil and body.properties.deceased ~= nil then
             sim.body.set_property({ entity = patient, property = "deceased", value = 0 })
         end
     end
@@ -204,7 +210,11 @@ end
 local function on_attack_swing(ev: AttackSwingPayload): boolean | { replaced: boolean }
     local user, patient = ev.actor, ev.target
     local implement = ev.implement
-    if implement == nil or sim.body.read(patient) == nil then
+    if implement == nil then
+        return { replaced = false }
+    end
+    local body = sim.body.read(patient)
+    if body == nil then
         return { replaced = false }
     end
     if implement ~= user and surgery.on_attack_swing(user, patient, implement) then
@@ -217,7 +227,7 @@ local function on_attack_swing(ev: AttackSwingPayload): boolean | { replaced: bo
         })
         return true
     end
-    local why = refusal(patient)
+    local why = refusal(patient, body)
     if why ~= nil then
         play_at("defib_failed", ev.at)
         sim.message.send({ recipient = user, message = why })

@@ -156,13 +156,16 @@ end
 -- tile it leaves, scaled by the mixed liquid viscosity the engine supplies
 -- on `move.cross`. `move_cost` is seconds; settlement converts once.
 function wading.on_cross(ev: MoveCrossPayload): { [string]: any }
-    if band_for_depth(ev.liquid_depth_m) == nil then
+    local raw_depth_m = ev.liquid_depth_m
+    local raw_band = band_for_depth(raw_depth_m)
+    if raw_band == nil then
         return NO_COST
     end
     if sim.matter.liquid_settling(ev.from) ~= "settled" then
         return NO_COST
     end
-    local band = band_for_depth(effective_depth_m(ev.mover, ev.from, ev.liquid_depth_m))
+    local effective_depth = effective_depth_m(ev.mover, ev.from, raw_depth_m)
+    local band = if effective_depth == raw_depth_m then raw_band else band_for_depth(effective_depth)
     if band == nil then
         return NO_COST
     end
@@ -187,7 +190,8 @@ local function swim_depth(body: Handle): number?
         return nil
     end
     local raw = depth_m(at)
-    if band_for_depth(raw) == nil then
+    -- Supports can only lower the water line relative to the body.
+    if raw < wading.SWIM_MIN_DEPTH_M then
         return nil
     end
     local eff = effective_depth_m(body, at, raw)

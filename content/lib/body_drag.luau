@@ -87,6 +87,10 @@ local function lay_actor_ready(actor: Handle): boolean
     return true
 end
 
+local function is_colliding_plan(body: BodyRead): boolean
+    return body.plan ~= "observer" and body.plan ~= "room_observer"
+end
+
 local function is_colliding_body(entity: Handle): boolean
     if entity.alive ~= true then
         return false
@@ -95,7 +99,7 @@ local function is_colliding_body(entity: Handle): boolean
     if body == nil then
         return false
     end
-    return body.plan ~= "observer" and body.plan ~= "room_observer"
+    return is_colliding_plan(body)
 end
 
 -- Check both native walkability/animate occupancy and corpses, since
@@ -390,10 +394,16 @@ end
 
 function body_drag.on_drag(ev: InteractionDragPayload): { replaced: boolean }
     local receiver = ev.target
-    if sim.body.read(ev.subject) == nil then
+    local body = sim.body.read(ev.subject)
+    if body == nil then
         return { replaced = false }
     end
-    if receiver == ev.actor and ev.subject ~= ev.actor and is_colliding_body(ev.subject) then
+    if
+        receiver == ev.actor
+        and ev.subject ~= ev.actor
+        and ev.subject.alive == true
+        and is_colliding_plan(body)
+    then
         return { replaced = strip.open(ev.actor, ev.subject) }
     end
     local prototype = receiver.prototype
