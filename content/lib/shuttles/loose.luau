@@ -12,9 +12,13 @@ local SEEN_TILES = 7
 local MAX_PLACES = 6
 
 -- The line names nothing: a socket or a device can be hidden from someone who
--- sees its tile.
+-- sees its tile. A broadcast would reach no farther than the console that asked
+-- for the move, so each viewer gets a line of their own.
 local function tell(at: TileAddress, line: string): ()
-    sim.message.broadcast({ at = at, radius = SEEN_TILES, message = sim.msg(loose.MESSAGES .. line, {}) })
+    local message = sim.msg(loose.MESSAGES .. line, {})
+    for _, viewer in sim.query.range(at, SEEN_TILES, { kind = "body" }) do
+        sim.message.send({ recipient = viewer, message = message, seen_at = at })
+    end
 end
 
 -- One line for each place, however much comes loose there. A length parted from
