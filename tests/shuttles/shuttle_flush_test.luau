@@ -1,14 +1,15 @@
--- A ship comes down wall to wall with a room. Somebody aboard cuts through both
--- walls and walks in, with a player's tools and no door. Then the ship leaves
+-- A pilot sets a ship down wall to wall with a room, cuts through both walls
+-- from inside and walks in, with a player's tools and no door. Then the ship leaves
 -- with one person in each half of the hole.
 local bench = require("@helpers/shuttle_bench")
 local spot = require("@helpers/shuttle_spot")
 
 -- The liner's east wall, and the room's west wall right beside it.
-local HULL, WALL, ROW = 11, 12, 45
+local HULL, WALL, ROW = 11, 12, spot.Y + 9
+local PANEL_X, PANEL_Y = 6, spot.Y + 3
 
-local caller = bench.world("b", 9, 13, { room_beside = ROW - 2, ground = '(16,44,"floodlight"),' })
-local ada, bo = t.join(), t.join()
+local _, ada = spot.aloft({ room_beside = ROW - 2, ground = '(16,44,"floodlight"),' })
+local bo = t.join()
 
 local function moves(): number
     return #t.ledger_rows("region_moved")
@@ -25,20 +26,11 @@ local function until_moved(count: number, limit_seconds: number): ()
     assert(moves() == count, `{moves()} moves, not {count}`)
 end
 
--- Ada flies the ship out and sets it down beside the room, on bare ground.
+-- Her own "Set down", on the open ground right beside the room.
 local function set_down(): ()
-    bench.use(caller, 8, 20, "berth_console")
-    until_moved(1, 10)
-    t.run_seconds(2)
-    spot.steer(ada)
     spot.land(ada)
     until_moved(2, 20)
     t.run_seconds(5)
-end
-
-local function lift_off(): ()
-    bench.use(caller, 8, 20, "berth_console")
-    until_moved(moves() + 1, 20)
 end
 
 local function walk(player: number, x: number, y: number): ()
@@ -57,6 +49,11 @@ end
 local function heard(player: number, words: string): ()
     local said = table.concat(t.messages(player), " ")
     assert(string.find(said, words, 1, true), `{words}: {said}`)
+end
+
+local function panel_says(player: number): string
+    local panel = assert(t.target_at(player, PANEL_X, PANEL_Y, "flight_panel"), "the panel is in reach")
+    return table.concat(assert(t.examine(player, PANEL_X, PANEL_Y, panel)).lines, " ")
 end
 
 -- Whether a person is drawn for `player` on a tile of the row both walls stand in.
@@ -78,15 +75,16 @@ local function cut_through(player: number, x: number, component: string): ()
     assert(not t.target_at(player, x, ROW, "girder"), "the girder is gone")
 end
 
-bench.stand(ada, 7, 25)
 bench.stand(bo, 13, ROW)
 set_down()
-bench.stand(ada, 9, ROW - 1)
 local cabin, room = pressures()
 assert(cabin > 95 and room < 55, `two airs behind two walls, {cabin} and {room}`)
 
 -- Both walls come down from inside the cabin. Neither air is lost to the world
 -- outside, which is thicker than either.
+assert(not string.find(panel_says(ada), "The hull is open", 1, true), panel_says(ada))
+walk(ada, 8, ROW - 1)
+walk(ada, 10, ROW - 1)
 walk(ada, 10, ROW)
 assert(not sees(ada, 13) and not sees(bo, 10), "nobody sees through the walls")
 t.give(ada, "welder")
@@ -132,16 +130,28 @@ assert(flown, "the bottle lands in the cabin")
 walk(bo, 13, ROW + 1)
 walk(ada, 14, ROW)
 
--- One in each half as the ship leaves: nobody is halved, and nobody changes sides.
+-- He sends the ship off from its panel, and both are back in the hole in time: one
+-- in each half. Nobody is halved, and nobody changes sides.
 walk(ada, 14, ROW - 1)
 walk(bo, 13, ROW)
-walk(bo, HULL, ROW)
+walk(bo, 10, ROW)
+walk(bo, 10, ROW - 1)
+walk(bo, 7, ROW - 1)
+walk(bo, 7, PANEL_Y + 1)
 walk(ada, 13, ROW - 1)
 walk(ada, 13, ROW)
 walk(ada, WALL, ROW)
+assert(string.find(panel_says(bo), "The hull is open", 1, true), panel_says(bo))
 t.messages(ada)
 t.messages(bo)
-lift_off()
+bench.use(bo, PANEL_X, PANEL_Y, "flight_panel")
+heard(ada, "Get out of the hole!")
+heard(bo, "The hull is open")
+walk(bo, 7, ROW - 1)
+walk(bo, 10, ROW - 1)
+walk(bo, 10, ROW)
+walk(bo, HULL, ROW)
+until_moved(3, 10)
 local at_x, at_y = t.pos(ada)
 assert(at_x == WALL and at_y == ROW, `she stays in the room's wall, not at {at_x},{at_y}`)
 local sky_x, sky_y = bench.aloft(HULL, ROW - spot.Y + 21)
@@ -155,11 +165,11 @@ heard(bo, "The rushing air drags you")
 assert(assert(t.room_pressure(14, ROW, 0)) > 110, "the room lies open to the world")
 at_x, at_y = t.pos(ada)
 assert(at_x > WALL and at_x < 17, `she is still in the room, not at {at_x},{at_y}`)
-until_moved(4, 60)
-t.run_seconds(1)
-at_x, at_y = t.pos(bo)
-assert(at_x > 3 and at_x < HULL and at_y > 21 and at_y < 33, `he comes down in the cabin, not at {at_x},{at_y}`)
-assert(#t.ledger_rows("lunatic/tfs:overboard") == 0, "nobody was blown out")
 for _, player in { ada, bo } do
     assert(t.health(player).health > 80, `{player} is well: {t.health(player).health}`)
 end
+until_moved(4, 60)
+t.run_seconds(1)
+at_x, at_y = t.pos(bo)
+assert(at_x > 3 and at_x < HULL and at_y > 6 and at_y < 18, `he comes down in the cabin, not at {at_x},{at_y}`)
+assert(#t.ledger_rows("lunatic/tfs:overboard") == 0, "nobody was blown out")

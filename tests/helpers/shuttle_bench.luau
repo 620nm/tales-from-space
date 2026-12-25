@@ -19,7 +19,7 @@ local HOST = [==[(
     },
     blends: {
         "air": (rows: [("o2", 8.730437114532117), ("n2", 32.84307295466844)], temperature_k: 293.15, amount: per_m3),
-        "thin_air": (rows: [("o2", 4.3652), ("n2", 16.4215)], temperature_k: 293.15, amount: per_m3),
+        "thin_air": (rows: [("o2", 8.7304), ("n2", 12.0563)], temperature_k: 293.15, amount: per_m3),
         "supply": (rows: [("crude_oil", %d.0)], temperature_k: 293.15, amount: total),
         "intake": (%stemperature_k: 293.15, amount: total),
     },
@@ -28,7 +28,7 @@ local HOST = [==[(
     regions: (sites: {%s}),
 )]==]
 
-type Setup = {
+export type Setup = {
     finite_moles: number?,
     intake_moles: number?,
     dark_terminal: boolean?,
@@ -45,7 +45,7 @@ type Setup = {
     shore: number?,
     cables: string?,
     -- The first row of a walled room of five rows on open ground, wall to wall with a
-    -- liner that lies there in the pad's columns. Its air is thin.
+    -- liner that lies there in the pad's columns. Its air is thin but can be breathed.
     room_beside: number?,
     -- The terminal's bow points east, its hall beyond it.
     terminal_faces_east: boolean?,

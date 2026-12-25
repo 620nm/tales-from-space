@@ -11,6 +11,7 @@ end
 local dry = bench.world("c", 7, 11, { finite_moles = 1500 })
 t.run_seconds(36)
 local partial = docked(dry)
+assert(not string.find(bench.read(dry), "The hull is open", 1, true), bench.read(dry))
 bench.use(dry, 8, 20, "berth_console")
 t.run_seconds(8)
 bench.use(dry, 8, 20, "berth_console")

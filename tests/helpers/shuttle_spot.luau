@@ -73,8 +73,8 @@ function spot.steer(pilot: number): ()
 end
 
 -- The caller stands in the hall, the pilot at the panel.
-function spot.aloft(): (number, number)
-    local caller = bench.world("b", 9, 13)
+function spot.aloft(setup: bench.Setup?): (number, number)
+    local caller = bench.world("b", 9, 13, setup)
     local pilot = t.join()
     bench.stand(pilot, 7, 25)
     bench.use(caller, 8, 20, "berth_console")
