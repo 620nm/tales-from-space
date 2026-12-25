@@ -6,6 +6,7 @@ bench.FLIGHT_SECONDS = timings.TAKEOFF_SECONDS + timings.LANDING_SECONDS
 local X, APRON, TERMINAL = 7, 21, 6
 -- Where the gate of a ship in flight stands on its own map (maps/ship_flight.ron).
 local SKY_X, SKY_Y = 14, 10
+bench.SKY_X, bench.SKY_Y = SKY_X, SKY_Y
 local HOST = [==[(
     name: "Test flight",
     environment: (%s),

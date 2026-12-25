@@ -21,8 +21,8 @@ table.freeze(MARKS)
 
 -- Tell whoever stands inside the outline, on the pad or on something built one
 -- level up, where the roof comes down. They may be out of sight of the gate, and
--- a wall does not stop a loudspeaker.
-local function clear_pad(pad: berths.Frame, hull: berths.Hull): number
+-- a wall does not stop a loudspeaker. A beacon speaks and is not told.
+local function clear_pad(speaker: Handle, pad: berths.Frame, hull: berths.Hull): number
     local center = berths.middle(hull, pad)
     if not center then
         return 0
@@ -33,7 +33,7 @@ local function clear_pad(pad: berths.Frame, hull: berths.Hull): number
         if middle then
             for _, body in sim.query.range(middle, berths.reach(hull), { kind = "body" }) do
                 local at = body.tile
-                if at and at.z == middle.z and berths.under_either(hull, pad, at) then
+                if at and body ~= speaker and at.z == middle.z and berths.under_either(hull, pad, at) then
                     sim.message.send({ recipient = body, message = sim.msg(warning.CLEAR_PAD, {}) })
                     told += 1
                 end
@@ -54,22 +54,28 @@ function warning.fire(ev: TimerFirePayload): ()
     end
     local pad = berths.pad(route, flight, flight.target)
     local hull = berths.hull(flight)
-    -- One steered by hand is not coming down.
-    if not pad or berths.stop(route, flight) ~= "transit" or flight.phase == "helm" then
+    -- One steered by hand is not coming down, unless its pilot sets it down.
+    if not pad or berths.stop(route, flight) ~= "transit" or (flight.phase == "helm" and flight.descent ~= "down") then
         return
     end
     if ev.key == warning.START then
         sim.message.broadcast({
             at = tile,
             radius = HEARD_TILES,
-            message = sim.msg(warning.MESSAGES .. route.letter, {
+            message = sim.msg(warning.MESSAGES .. (if flight.target == "spot" then hull.ship else route.letter), {
                 time = sim.qty(timings.LANDING_WARNING_SECONDS, "s", { decimals = 0 }),
             }),
         })
         sim.ledger.record({
             kind = warning.LEDGER_KIND,
-            fields = { console = console, placement = route.placement, on_pad = clear_pad(pad, hull) },
+            fields = {
+                console = console,
+                placement = route.placement,
+                site = berths.destination(route, flight.target),
+                on_pad = clear_pad(console, pad, hull),
+            },
         })
+        sim.field.patch({ entity = route.ground, key = berths.FIELD, fields = { warned = true } })
     end
     sim.visual.emit({ effect = hull.marking .. MARKS[pad.aft_x][pad.aft_y], at = pad.gate, duration = timings.MARKING_PULSE_SECONDS })
     sim.sound.play({ sound = SOUND, at = pad.gate })

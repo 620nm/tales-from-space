@@ -5,6 +5,7 @@ local dispatch = require("@lib/shuttles/dispatch")
 local engines = require("@lib/shuttles/engines")
 local helm = require("@lib/shuttles/helm")
 local jolt = require("@lib/shuttles/jolt")
+local set_down = require("@lib/shuttles/set_down")
 local warning = require("@lib/shuttles/warning")
 
 local controls = {}
@@ -22,6 +23,8 @@ controls.LABELS = table.freeze({
     "landed_a", "landed_b", "landed_c", "clear_pad", "access_denied",
     "no_sky", "blocked_site", "blocked_ground", "blocked_ship", "blocked_busy", "blocked_heap", "turn_back",
     "diverted", "helm", "steer", "stopped_ship", "stopped_wall", "stopped_edge", "stopped_power",
+    "resting", "landing", "landed_spot",
+    "stopped_built", "stopped_ground", "stopped_other",
 })
 
 -- Why the engine refuses a move, in the words of whoever reads a console.
@@ -48,6 +51,19 @@ local WHY: { [string]: string } = {
 }
 table.freeze(WHY)
 
+-- The eight ways a ship can lie from its ground berth, for a reader without a map.
+controls.WAYS = table.freeze({ "north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest" })
+local function compass(x: number, y: number): string
+    local far, near = math.max(math.abs(x), math.abs(y)), math.min(math.abs(x), math.abs(y))
+    local slanted = near * 2 > far
+    local up = if y < 0 then "north" else "south"
+    local side = if x < 0 then "west" else "east"
+    if slanted then
+        return up .. side
+    end
+    return if math.abs(y) >= math.abs(x) then up else side
+end
+
 -- A notice runs at the receiving console. Only nearby viewers see the line.
 function controls.timer(ev: TimerFirePayload): ()
     if ev.key == warning.START or ev.key == warning.PULSE then
@@ -64,6 +80,12 @@ function controls.timer(ev: TimerFirePayload): ()
         return
     elseif ev.key == helm.WATCH then
         helm.watch(ev)
+        return
+    elseif ev.key == dispatch.BROKE then
+        set_down.broke(ev)
+        return
+    elseif ev.key == set_down.TEND then
+        set_down.tend(ev)
         return
     elseif ev.key == dispatch.DOORS then
         dispatch.doors(ev)
@@ -91,7 +113,8 @@ function controls.timer(ev: TimerFirePayload): ()
     if not route or not tile or not flight or flight.serial ~= ev.payload.serial or berths.voice(route, flight, flight.target) ~= console then
         return
     end
-    sim.message.broadcast({ at = tile, radius = 7, message = sim.msg(STATUS .. "landed_" .. route.letter, {}) })
+    local place = if flight.target == "spot" then "spot" else route.letter
+    sim.message.broadcast({ at = tile, radius = 7, message = sim.msg(STATUS .. "landed_" .. place, {}) })
 end
 
 local function status(flight: berths.Flight): Message
@@ -101,10 +124,14 @@ local function status(flight: berths.Flight): Message
         phase = if why then "blocked_" .. why else phase
     elseif phase == "flying" and flight.reason == "diverted" then
         phase = "diverted"
+    elseif phase == dispatch.HELM and flight.target == "spot" then
+        phase = "landing"
     elseif phase == "boarding" and flight.hold then
         phase = if flight.target == "terminal" then "loaded" else "returning"
     elseif phase == "boarding" or phase == "flying" then
         return sim.msg(STATUS .. phase .. (if flight.target == "apron" then "_down" else "_up"), {})
+    elseif phase == "ready" and flight.target == "spot" then
+        phase = "resting"
     elseif phase == "ready" then
         phase = if flight.hold then "waiting" elseif flight.target == "apron" then "surface" else "terminal"
     end
@@ -146,7 +173,8 @@ function controls.use(ev: InteractionUsePayload): boolean | { refused: string }
         helm.take(ev.subject, route, flight, ev.actor)
         return true
     end
-    dispatch.operate(route, flight, ev.actor)
+    local berth: berths.Stop? = if ev.subject == route.ground then "apron" elseif ev.subject == route.upper then "terminal" else nil
+    dispatch.operate(route, flight, ev.actor, berth)
     sim.message.send({ recipient = ev.actor, message = status(flight) })
     if flight.hold then
         sim.message.send({ recipient = ev.actor, message = gauge(flight, flight.hold) })
@@ -164,6 +192,13 @@ function controls.examine(ev: ExamineLinesPayload): { lines: { ExamineLineRow } 
     end
     lines[#lines + 1] = { key = STATUS .. "route", message = sim.msg(STATUS .. route.letter, {}) }
     lines[#lines + 1] = { key = STATUS .. "schedule", message = status(flight) }
+    local away = if flight.at == "spot" then berths.pad(route, flight, "spot") else nil
+    local here = route.ground.tile
+    if away and here then
+        local key = STATUS .. "away_" .. compass(away.gate.x - here.x, away.gate.y - here.y)
+        local tiles = math.max(math.abs(away.gate.x - here.x), math.abs(away.gate.y - here.y))
+        lines[#lines + 1] = { key = key, message = sim.msg(key, { tiles = sim.qty(tiles, "m", { decimals = 0 }) }) }
+    end
     local panel = sim.resolve(flight.panel)
     local steered = if panel and flight.phase == dispatch.HELM then helm.read(panel) else nil
     local why = if steered and steered.reason then "stopped_" .. steered.reason else nil

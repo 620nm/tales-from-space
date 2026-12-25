@@ -7,8 +7,8 @@ import { documentAction } from "../document-action";
 import { bind } from "../view";
 import * as S from "../strings";
 
-const ACTIONS = ["climb", "level", "descend", "stop", "release"] as const;
-const REASONS = ["ship", "wall", "edge", "power"];
+const ACTIONS = ["climb", "level", "descend", "stop", "land", "release"] as const;
+const REASONS = ["ship", "wall", "edge", "power", "built", "ground", "other"];
 
 export function helmBody(
   id: string,
@@ -17,7 +17,7 @@ export function helmBody(
   active: boolean,
 ): UiNode[] {
   const climbing = state.climbing ?? 0;
-  const chosen = { climb: climbing > 0, level: false, descend: climbing < 0, stop: false, release: false };
+  const chosen = { climb: climbing > 0, level: false, descend: climbing < 0, stop: false, land: false, release: false };
   const status = state.reason && REASONS.includes(state.reason)
     ? S.tfs(`ui.helm.stopped_${state.reason}`)
     : state.setting_down ? S.tfs("ui.helm.setting_down") : S.tfs(state.speed ? "ui.helm.under_way" : "ui.helm.hovering");

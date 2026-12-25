@@ -42,7 +42,7 @@ return {
         -- the ship's placement and how many bodies stood under it
         -- (lib/shuttles/warning.luau).
         ["lunatic/tfs:landing_warned"] = {
-            fields = { console = "entity", placement = "text", on_pad = "int" },
+            fields = { console = "entity", placement = "text", site = "text", on_pad = "int" },
         },
         -- A map for a ship to fly on is ready: its name, which ends in the letter
         -- of its service, and the seconds since it was asked for

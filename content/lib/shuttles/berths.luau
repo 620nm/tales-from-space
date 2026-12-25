@@ -32,6 +32,12 @@ export type Flight = {
     beacon: EntityRef?,
     -- The berth it goes to from a spot, or when the spot will not have it.
     home: Stop?,
+    -- How far a landing at a spot has got: over the tile, a beacon on it, down.
+    descent: ("ease" | "lay" | "down")?,
+    -- Whether the people under this landing have been told, and whether it was
+    -- asked for again with what may be cleared away.
+    warned: boolean,
+    clearing: boolean,
     -- Which ship this is (HULLS), settled once when the service starts.
     ship: string,
     delivered: number,
@@ -435,6 +441,18 @@ function berths.struck(at: TileAddress): (Route?, Flight?)
     return nil, nil
 end
 
+-- Whether a ship lies on this tile, at a berth or anywhere else.
+function berths.resting_on(at: TileAddress): boolean
+    for _, route in kept_on(at.instance) do
+        local flight = berths.flight(route)
+        local pad = if flight and flight.at ~= "transit" then berths.pad(route, flight, flight.at) else nil
+        if flight and pad and berths.carry(berths.hull(flight), pad, pad, at) then
+            return true
+        end
+    end
+    return false
+end
+
 function berths.tank(route: Route, flight: Flight, stop: Stop): Handle?
     local pad = berths.pad(route, flight, stop)
     return if pad then fixture(berths.at(pad, 0, -1), "stationary_tank") else nil
@@ -532,6 +550,8 @@ function berths.commission(route: Route): Flight?
         tries = 0,
         seal_looks = 0,
         crushed = {},
+        warned = false,
+        clearing = false,
     }
     for _, berth in { "apron", "terminal" } :: { Stop } do
         local console = if berth == "apron" then route.ground else upper

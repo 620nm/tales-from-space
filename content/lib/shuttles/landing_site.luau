@@ -1,0 +1,93 @@
+-- Whether a ship in the air could set down under itself, as far as a script can
+-- see it. The landing asks the engine again and has the last word
+-- (dispatch.luau). This is the one place that answers beforehand.
+local berths = require("@lib/shuttles/berths")
+
+local landing_site = {}
+
+-- Why not, in the words of the panel: outside the charted ground, a roof or a
+-- deck below, no level ground, no ground at all, another ship.
+export type Fault = "edge" | "roof" | "rough" | "void" | "ship"
+
+-- The tile a hovering ship's gate is over, and how it lies there. It counts
+-- from the ship's own map, where every ship points north.
+local function under_gate(deck: berths.Frame): (number?, number?, number?, MapInstance?)
+    local pose = sim.chart.pose({ guest = deck.gate.instance })
+    if not pose then
+        return nil, nil, nil, nil
+    end
+    local turns = (pose.heading / 90 + 0.5) // 1 % 4
+    local x, y = deck.gate.x + 0.5, deck.gate.y + 0.5
+    for _ = 1, turns do
+        x, y = -y, x
+    end
+    return (pose.x + x) // 1, (pose.y + y) // 1, turns, pose.base
+end
+
+-- Solid by itself: a wall or a rock. A locker or a machine may be cleared away.
+local function solid(at: TileAddress): boolean
+    local solidity = sim.solid_at(at, "walk")
+    return solidity ~= nil and solidity.blocking and #solidity.dense == 0
+end
+
+-- The level a column's highest thing stands on or is, seen from above.
+local function surface(map: TileAddress, x: number, y: number, extent: MapExtent): (TileAddress?, boolean)
+    for z = extent.lowest + extent.depth - 1, extent.lowest, -1 do
+        local at = sim.map_tile(map, x, y, z)
+        local state = if at then sim.tile_state(at) else nil
+        if at and state then
+            if solid(at) then
+                return at, true
+            elseif state.walkable or state.occupied then
+                return at, false
+            end
+        end
+    end
+    return nil, false
+end
+
+-- Where the ship would stand, and the first thing against it. A roof is told
+-- from the ground by what carries it: only ground has a natural block below.
+function landing_site.look(route: berths.Route, flight: berths.Flight): (berths.Pad?, Fault?)
+    local deck = berths.deck(route, flight)
+    if not deck then
+        return nil, "edge"
+    end
+    local gate_x, gate_y, turns, base = under_gate(deck)
+    local corner = if base then base:tile(0, 0) else nil
+    local extent = if corner then sim.map_extent(corner) else nil
+    if not gate_x or not gate_y or not turns or not corner or not extent then
+        return nil, "edge"
+    end
+    local hull = berths.hull(flight)
+    local aft_x, aft_y = 0, 1
+    for _ = 1, turns do
+        aft_x, aft_y = -aft_y, aft_x
+    end
+    local level: number? = nil
+    for along = 0, hull.length - 1 do
+        for across = -hull.half_width, hull.half_width do
+            local x = gate_x + across * aft_y + along * aft_x
+            local y = gate_y - across * aft_x + along * aft_y
+            if x < 0 or y < 0 or x >= extent.width or y >= extent.height then
+                return nil, "edge"
+            end
+            local top, blocked = surface(corner, x, y, extent)
+            if not top then
+                return nil, "void"
+            elseif berths.resting_on(top) then
+                return nil, "ship"
+            end
+            local below = sim.map_tile(top, top.x, top.y, top.z - 1)
+            if not below or not sim.ground.block(below) then
+                return nil, if blocked and sim.ground.block(top) then "rough" else "roof"
+            elseif blocked or (level and level ~= top.z) then
+                return nil, "rough"
+            end
+            level = top.z
+        end
+    end
+    return if level then { x = gate_x, y = gate_y, z = level, turns = turns } else nil, nil
+end
+
+return table.freeze(landing_site)

@@ -27,17 +27,16 @@ function blast.takeoff(route: berths.Route, flight: berths.Flight, stop: berths.
     start(route, flight, stop, "takeoff")
 end
 
--- Runs at whatever speaks for the place a ship is coming down to, and blows until
--- it is down.
+-- Runs at the console that keeps the trip, and blows until the ship is down.
 function blast.fire(ev: TimerFirePayload): ()
     local console = ev.scope_entity
     local route = if console then berths.route(console) else nil
     local flight = if route then berths.flight(route) else nil
-    if not console or not route or not flight or berths.voice(route, flight, flight.target) ~= console then
+    if not console or not route or not flight or route.ground ~= console then
         return
     end
-    -- One steered by hand is not coming down.
-    if berths.stop(route, flight) == "transit" and flight.phase ~= "helm" then
+    -- One steered by hand is not coming down, unless its pilot sets it down.
+    if berths.stop(route, flight) == "transit" and (flight.phase ~= "helm" or flight.descent == "down") then
         start(route, flight, flight.target, "landing")
     end
 end

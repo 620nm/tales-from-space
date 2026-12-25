@@ -1,5 +1,6 @@
 local controls = require("@lib/shuttles/controls")
 local helm = require("@lib/shuttles/helm")
+local set_down = require("@lib/shuttles/set_down")
 local content = { id = helm.PROTOTYPE }
 
 if sim ~= nil then
@@ -35,7 +36,7 @@ if sim ~= nil then
     sim.handle("chart.drive.ended", { kind = "react" }, helm.drive_ended)
     local behavior = sim.define("behavior", "lunatic/tfs:flight_panel", { prototype = content.id })
     behavior:handle("interaction.use", { kind = "replace", route = "interact" }, controls.use)
-    behavior:handle("interaction.act", { kind = "replace", route = "act" }, helm.act)
+    behavior:handle("interaction.act", { kind = "replace", route = "act" }, set_down.act)
     behavior:handle("control.direction", { kind = "react", route = "lifecycle" }, helm.direction)
     behavior:handle("examine.lines", { kind = "transform" }, controls.examine)
 end

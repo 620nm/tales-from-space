@@ -31,6 +31,8 @@ dispatch.APPROACH = "approach"
 dispatch.CROSS = "cross"
 -- The phase of a ship somebody steers (helm.luau). Its trip waits meanwhile.
 dispatch.HELM = "helm"
+-- A spot refused the ship: the helm is given back, and the crew hear why.
+dispatch.BROKE = "broke"
 -- Refusals that end by themselves. `occupied` and `limit` are not:
 -- people, loose things and buildings make way (crush.luau), so what is left stays.
 local PASSING: { [string]: boolean } = {
@@ -42,6 +44,12 @@ local PASSING: { [string]: boolean } = {
     command_depth = true,
 }
 table.freeze(PASSING)
+-- A spot is tried again only for what passes in a moment: nobody holds a ship
+-- over it.
+local SPOT_TRIES = 4
+local SPOT_RETRY_SECONDS = 0.25
+-- How many things in the way the engine names (docs/luau-api/maps-move-region.md).
+local BLOCKERS_TOLD = 16
 
 local function wake(scope: Handle?, serial: number, delay: number, key: string?): boolean
     return scope ~= nil and sim.timer.schedule({
@@ -53,9 +61,13 @@ local function wake(scope: Handle?, serial: number, delay: number, key: string?)
     }) == nil
 end
 
+dispatch.wake = wake
+
 local function save(route: Route, flight: Flight): boolean
     return sim.field.set({ entity = route.ground, key = berths.FIELD, value = flight }) == nil
 end
+
+dispatch.save = save
 
 local function advance(route: Route, flight: Flight, phase: string, delay: number?, reason: string?): boolean
     local announce = phase ~= flight.phase and phase == "ready"
@@ -76,9 +88,10 @@ local function advance(route: Route, flight: Flight, phase: string, delay: numbe
     return true
 end
 
--- The panel shows the destination, and keeps it through a live export.
+-- The panel shows the berth it is bound for, and keeps it through a live export.
 local function steer(route: Route, flight: Flight, target: Stop): ()
     flight.target = target
+    flight.warned, flight.clearing = false, false
     local panel = sim.resolve(flight.panel)
     if panel then
         sim.appearance.set_state({ entity = panel, state = berths.destination(route, target) })
@@ -101,6 +114,21 @@ local function depart(route: Route, flight: Flight, stop: Stop, delay: number): 
     end
 end
 
+-- What is heard, seen and felt before a landing `clock` seconds from now, the same
+-- at a berth and at a spot. No ship lands without the full warning.
+local function announce(route: Route, flight: Flight, clock: number): ()
+    local voice = berths.voice(route, flight, flight.target)
+    wake(voice, flight.serial, clock - timings.LANDING_WARNING_SECONDS, warning.START)
+    wake(route.ground, flight.serial, clock - timings.LANDING_BLAST_SECONDS, blast.LANDING)
+    -- The people aboard are on another map and hear their own copy.
+    local arrival = clock - timings.ARRIVE_SOUND_SECONDS
+    wake(voice, flight.serial, arrival, engines.ARRIVE)
+    wake(route.ground, flight.serial, 2 * timings.CUE_SECONDS, dispatch.DOORS)
+    local panel = sim.resolve(flight.panel)
+    wake(panel, flight.serial, arrival, engines.ARRIVE)
+    wake(panel, flight.serial, clock + timings.RETRY_SECONDS, dispatch.RESCUE)
+end
+
 -- Every way into the air passes here, so no ship lands without the full
 -- warning. Both clocks start with the same cue and stay in step. A ship in the
 -- air already (`home`) flies to the start of its landing first, however far that
@@ -118,6 +146,7 @@ local function fly(route: Route, flight: Flight, reason: string?, home: boolean)
     flight.at = "transit"
     flight.tries = 0
     flight.cross_seconds = cross
+    flight.warned = false
     if not advance(route, flight, "flying", clock, reason) then
         return
     end
@@ -130,16 +159,75 @@ local function fly(route: Route, flight: Flight, reason: string?, home: boolean)
         course.takeoff(sky)
     end
     wake(route.ground, flight.serial, way, dispatch.APPROACH)
-    local console = berths.voice(route, flight, flight.target)
-    wake(console, flight.serial, clock - timings.LANDING_WARNING_SECONDS, warning.START)
-    wake(console, flight.serial, clock - timings.LANDING_BLAST_SECONDS, blast.LANDING)
-    -- The people aboard are on another map and hear their own copy.
-    local arrival = clock - timings.ARRIVE_SOUND_SECONDS
-    wake(console, flight.serial, arrival, engines.ARRIVE)
-    wake(route.ground, flight.serial, 2 * timings.CUE_SECONDS, dispatch.DOORS)
-    local panel = sim.resolve(flight.panel)
-    wake(panel, flight.serial, arrival, engines.ARRIVE)
-    wake(panel, flight.serial, clock + timings.RETRY_SECONDS, dispatch.RESCUE)
+    announce(route, flight, clock)
+end
+
+-- Takes the beacon away and forgets the spot.
+local function leave_spot(route: Route, flight: Flight): ()
+    local beacon = berths.voice(route, flight, "spot")
+    if beacon then
+        sim.entity.despawn({ entity = beacon })
+    end
+    flight.spot, flight.beacon, flight.home, flight.descent = nil, nil, nil, nil
+end
+
+-- Whoever gives an order answers for what the ship does next.
+local function credit(flight: Flight, actor: Handle): ()
+    local mind = actor.mind
+    if mind then
+        flight.sender = if mind.player then mind.player.key else nil
+        flight.sender_name = mind.name
+    end
+end
+
+-- Keeps a ship where it hangs, in the hands of whoever steers it. The hatch is
+-- kept shut however long that is.
+local function hang(route: Route, flight: Flight, reason: string?): boolean
+    if not advance(route, flight, dispatch.HELM, nil, reason) then
+        return false
+    end
+    wake(route.ground, flight.serial, timings.CUE_SECONDS, dispatch.DOORS)
+    return true
+end
+
+-- Makes `pad` the end of this trip, for the pilot who chose it.
+function dispatch.bind(route: Route, flight: Flight, pad: berths.Pad, actor: Handle): ()
+    credit(flight, actor)
+    flight.home = flight.target
+    flight.spot = pad
+    flight.target = "spot"
+    flight.descent = "ease"
+    flight.tries = 0
+    flight.warned, flight.clearing = false, false
+    hang(route, flight, nil)
+end
+
+-- The ten seconds over a spot. The trip's own clock orders the landing, whatever
+-- becomes of the beacon, the panel or the pilot.
+function dispatch.come_down(route: Route, flight: Flight, clock: number): ()
+    flight.descent = "down"
+    flight.tries = 0
+    if advance(route, flight, dispatch.HELM, clock, nil) then
+        announce(route, flight, clock)
+    end
+end
+
+-- The ship is bound for its berth again.
+local function forget_spot(route: Route, flight: Flight): ()
+    if flight.target == "spot" then
+        blast.stop(route, flight, "spot")
+        flight.target = flight.home or "apron"
+        flight.warned, flight.clearing = false, false
+        leave_spot(route, flight)
+    end
+end
+
+-- The spot will not have the ship. Whoever steers has it again (set_down.luau).
+function dispatch.break_off(route: Route, flight: Flight, reason: string?): ()
+    forget_spot(route, flight)
+    if hang(route, flight, reason) then
+        wake(route.ground, flight.serial, timings.CUE_SECONDS, dispatch.BROKE)
+    end
 end
 
 -- Unlocks a ship that has come to rest. While the gate has no power its doors
@@ -174,6 +262,9 @@ local function docked(route: Route, flight: Flight, stop: Stop): ()
     blast.stop(route, flight, stop)
     ship_maps.retire(route.letter)
     wake(route.ground, 0, timings.SKY_SECONDS, dispatch.SKY)
+    if stop ~= "spot" then
+        leave_spot(route, flight)
+    end
     if not flight.hold then
         park(route, flight)
     elseif stop == "terminal" then
@@ -234,27 +325,20 @@ function dispatch.borrow(route: Route, flight: Flight, actor: Handle): boolean
     if berths.stop(route, flight) ~= "transit" or flight.phase ~= "flying" or flight.move_from then
         return false
     end
-    local mind = actor.mind
-    local player = if mind then mind.player else nil
-    if mind then
-        flight.sender = if player then player.key else nil
-        flight.sender_name = mind.name
-    end
+    credit(flight, actor)
     blast.stop(route, flight, flight.target)
-    if not advance(route, flight, dispatch.HELM, nil, nil) then
-        return false
-    end
-    -- The hatch is kept shut however long they steer.
-    wake(route.ground, flight.serial, timings.CUE_SECONDS, dispatch.DOORS)
-    return true
+    return hang(route, flight, nil)
 end
 
 -- Takes the trip up again from wherever the ship is, with the full warning.
 function dispatch.give_back(route: Route, flight: Flight): ()
+    forget_spot(route, flight)
     fly(route, flight, nil, true)
 end
 
-function dispatch.operate(route: Route, flight: Flight, actor: Handle): ()
+-- `berth` is the berth whose console was used, if one was. A ship at a spot comes
+-- to whichever berth calls it.
+function dispatch.operate(route: Route, flight: Flight, actor: Handle, berth: Stop?): ()
     local phase = flight.phase
     local stop = berths.stop(route, flight)
     local refused = stop == "transit" and (phase == "blocked" or phase == "offline")
@@ -263,14 +347,12 @@ function dispatch.operate(route: Route, flight: Flight, actor: Handle): ()
     if not refused and (stop == "transit" or not waits) then
         return
     end
-    local mind = actor.mind
-    local player = if mind then mind.player else nil
-    if mind then
-        flight.sender = if player then player.key else nil
-        flight.sender_name = mind.name
-    end
+    credit(flight, actor)
     if refused then
         divert(route, flight)
+    elseif stop == "spot" then
+        flight.home = berth or flight.home
+        depart(route, flight, stop, timings.IGNITION_SECONDS)
     elseif flight.hold then
         advance(route, flight, if stop == "apron" then "loading" else "unloading", 0.5, nil)
     else
@@ -316,19 +398,24 @@ local function move(route: Route, flight: Flight, stop: Stop): ()
         advance(route, flight, "no_sky", timings.SKY_SECONDS, nil)
         return
     end
+    -- At a spot only what may be cleared goes: the first order clears nothing
+    -- that is built, and its answer says what is there (`cleared`).
+    local spot = if landing and flight.target == "spot" then berths.pad(route, flight, "spot") else nil
     flight.move_from = stop
     advance(route, flight, flight.phase, timings.RETRY_SECONDS, flight.reason)
     local request = sim.maps.move_region({
         instance = instance,
         placement = route.placement,
-        target = {
-            map = if landing then at.instance else sky,
-            site = if landing then berths.destination(route, flight.target) else ship_maps.SITE,
-        },
+        target = if spot
+            then { at = spot.gate, turns = berths.turns(spot) }
+            else {
+                map = if landing then at.instance else sky,
+                site = if landing then berths.destination(route, flight.target) else ship_maps.SITE,
+            },
         -- A launch pushes aside what is in its way too, but kills nobody
         -- (crush.luau): it is not announced to whoever is up there.
         occupants = crush.OCCUPANTS,
-        built = crush.BUILT,
+        built = if spot and not flight.clearing then "refuse" else crush.BUILT,
         -- Nothing plugged in or linked across the hull holds it at either end.
         connections = "cut",
         -- The ship is over the berth it left, or no longer over the one it is on,
@@ -336,6 +423,39 @@ local function move(route: Route, flight: Flight, stop: Stop): ()
         chart = "follow",
     })
     receipts.expect_move(route, flight, request, berths.deck(route, flight))
+end
+
+-- What kept a ship from a spot. The station's walls and floors stay, and so do the
+-- map's own ground and other ships. A full list may hide one of them.
+local function in_the_way(blockers: { RegionMoveBlocker }): string?
+    local kinds: { [string]: boolean } = {}
+    for _, blocker in blockers do
+        kinds[blocker.class] = true
+    end
+    if kinds.region then
+        return "ship"
+    elseif kinds.ground then
+        return "ground"
+    elseif kinds.turf or #blockers >= BLOCKERS_TOLD then
+        return "built"
+    end
+    return if #blockers == 0 then "other" else nil
+end
+
+local function spot_refused(route: Route, flight: Flight, ev: MapsMoveRegionDonePayload): ()
+    local reason: string = if ev.reason then ev.reason else "unanswered"
+    if PASSING[reason] and flight.tries < SPOT_TRIES then
+        flight.tries += 1
+        advance(route, flight, flight.phase, SPOT_RETRY_SECONDS, reason)
+        return
+    end
+    local why = in_the_way(ev.blockers)
+    if not why and not flight.clearing then
+        flight.clearing = true
+        move(route, flight, "transit")
+        return
+    end
+    dispatch.break_off(route, flight, why or "other")
 end
 
 -- At its berth a ship lets the people out between tries, and never gives up. In
@@ -437,6 +557,8 @@ function dispatch.fire(ev: TimerFirePayload): ()
         else
             docked(route, flight, stop)
         end
+    elseif move_from and stop == "transit" and flight.target == "spot" then
+        dispatch.break_off(route, flight, "other")
     elseif move_from then
         refused(route, flight, stop, "unanswered")
     elseif stop == "transit" then
@@ -447,7 +569,7 @@ function dispatch.fire(ev: TimerFirePayload): ()
         park(route, flight)
     else
         local hold = if flight.hold then sim.resolve(flight.hold) else nil
-        local ready = not hold or (if stop == "apron" then cargo.full(hold) else cargo.empty(hold))
+        local ready = not hold or stop == "spot" or (if stop == "apron" then cargo.full(hold) else cargo.empty(hold))
         if ready then
             launch(route, flight, stop)
         else
@@ -465,7 +587,7 @@ function dispatch.doors(ev: TimerFirePayload): ()
     if not route or not flight or flight.serial ~= ev.payload.serial or berths.stop(route, flight) ~= "transit" then
         return
     end
-    local leaves = doors.leaves(route, flight, { "apron", "terminal" })
+    local leaves = doors.leaves(route, flight, { "apron", "terminal", "spot" })
     if doors.sweep(leaves, flight) then
         save(route, flight)
     end
@@ -516,7 +638,10 @@ function dispatch.moved(ev: MapsMoveRegionDonePayload): ()
     end
     local from = flight.move_from or flight.at
     flight.move_from = nil
-    if ev.result ~= "done" then
+    if ev.result ~= "done" and from == "transit" and flight.target == "spot" then
+        spot_refused(route, flight, ev)
+        return
+    elseif ev.result ~= "done" then
         refused(route, flight, from, ev.reason or "unanswered")
         return
     end

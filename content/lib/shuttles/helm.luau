@@ -22,6 +22,8 @@ helm.LABELS = table.freeze({
     "taken_up", "at_helm", "taken", "not_now",
     "off_power", "off_left", "off_body", "off_screen", "off_released", "off_landed",
     "stopped_ship", "stopped_wall",
+    "landing", "land_moving", "land_edge", "land_roof", "land_rough", "land_void", "land_ship",
+    "broke_beacon", "broke_built", "broke_ground", "broke_ship", "broke_other",
 })
 
 -- How a ship handles, in tiles and levels a second, chosen by eye.
@@ -62,7 +64,7 @@ local DIRECTIONS: { [string]: { x: number, y: number } } = {
 table.freeze(DIRECTIONS)
 
 -- Why the ship stopped or the hands came off, in the words of the panel.
-export type Reason = "ship" | "wall" | "edge" | "power" | "left" | "body" | "screen" | "released" | "landed"
+export type Reason = "ship" | "wall" | "edge" | "power" | "left" | "body" | "screen" | "released" | "landed" | "built" | "ground" | "other"
 -- A tile for the gate to come to rest on, and the quarter turns the ship lies at.
 export type Spot = { at: TileAddress, turns: number }
 
@@ -125,7 +127,7 @@ function helm.view(state: Helm?): { [string]: any }
     }
 end
 
-local ACTIONS: { [string]: number } = { climb = 0, descend = 0, level = 0, stop = 0, release = 0 }
+local ACTIONS: { [string]: number } = { climb = 0, descend = 0, level = 0, stop = 0, release = 0, land = 0 }
 
 local function show(panel: Handle, pilot: Handle?, state: Helm): ()
     if pilot then
@@ -436,7 +438,9 @@ function helm.watch(ev: TimerFirePayload): ()
     local ground = ev.scope_entity
     local route = if ground then berths.route(ground) else nil
     local flight = if route then berths.flight(route) else nil
-    if not route or not flight or flight.phase ~= dispatch.HELM then
+    -- A ship on its way down is landed by the trip's own clock (set_down.luau), even
+    -- when its panel is gone.
+    if not route or not flight or flight.phase ~= dispatch.HELM or flight.descent == "down" then
         return
     end
     local panel = sim.resolve(flight.panel)

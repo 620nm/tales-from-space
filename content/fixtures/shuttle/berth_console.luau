@@ -14,7 +14,10 @@ if sim ~= nil then
     for _, name in controls.LABELS do
         sim.define("message", controls.PREFIX .. name, { placeholders = {} })
     end
-    for _, letter in { "a", "b", "c" } do
+    for _, way in controls.WAYS do
+        sim.define("message", controls.PREFIX .. "away_" .. way, { placeholders = { "tiles" } })
+    end
+    for _, letter in { "a", "b", "c", "courier", "liner", "tanker" } do
         sim.define("message", warning.MESSAGES .. letter, { placeholders = { "time" } })
     end
     for _, ship in crush.SHIPS do
@@ -46,6 +49,9 @@ if sim ~= nil then
                 spot = pad,
                 beacon = "entity?",
                 home = "str?",
+                descent = "str?",
+                warned = "bool",
+                clearing = "bool",
                 delivered = "float",
                 ship = "str",
                 reason = "str?",
