@@ -22,7 +22,7 @@ subfloor/grille visible while blocking direct access through the pane). Bare
 space, ground, rock floor, ice sheet, and station base have no cover controls.
 
 The shuttle floors (`titanium_blue`, and `titanium_white` for roofs) use the
-standard opaque cover controls. The hull (`titanium_wall`) seals like a wall,
+standard opaque cover controls. `hull_plate` is `reinforcement` for a roof. The hull (`titanium_wall`) seals like a wall,
 is cut like one and joins neighboring titanium walls. All three sit on station base. See the
 [BoxStation shuttle](../README.md#boxstation-cargo-shuttle) for placement.
 

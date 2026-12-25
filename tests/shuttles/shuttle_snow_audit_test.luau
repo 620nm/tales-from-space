@@ -45,6 +45,15 @@ local function retired_kg(here: boolean): number
     return kg
 end
 
+local function has_part(x: number, y: number, z: number, id: string): boolean
+    for _, part in t.composition(x, y, z).components do
+        if part.component == id then
+            return true
+        end
+    end
+    return false
+end
+
 local function weigh(): Books
     local snow_kg, deepest_kg, fallen_kg = 0, 0, 0
     for z = LOWEST, HIGHEST do
@@ -59,8 +68,8 @@ local function weigh(): Books
     for _, row in t.ledger_rows("fallout_deposited") :: any do
         fallen_kg += row.kg
     end
-    -- What fell on a ship in flight comes down with its roof. The engines have no
-    -- roof: their snow goes with the flight map, which each trip uses up.
+    -- A ship's roof sheds snow. Its engines have none, and what fell on them in
+    -- flight goes with the flight map, which each trip uses up.
     fallen_kg -= retired_kg(false)
     return {
         time_s = t.now() / t.tick_hz(),
@@ -116,9 +125,19 @@ for x = 37, 41 do
         assert(t.set_composition(x, y, "plating", 1))
     end
 end
+-- One tile of it is the tanker's reinforced roof plate.
+assert(t.set_composition(39, 37, "hull_plate", 1))
 
 -- Deep enough snow for the blast to matter, and the courier's own landing.
 t.run_seconds(28)
+-- The liner's engines, which no roof covers, collect snow on top while it waits.
+local engines_kg = 0
+for x = 27, 33 do
+    for y = 31, 32 do
+        engines_kg += snow_at(x, y, 1)
+    end
+end
+assert(engines_kg > 0.1, `snow lies on the engines: {engines_kg} kg`)
 local start = weigh()
 fly(2)
 local away = weigh()
@@ -134,6 +153,25 @@ fly(4)
 local down = weigh()
 check_books(ready, down, "the second flight")
 t.run_seconds(1)
+
+-- It snowed on both ships all the while and the blasts blew over them. Their roofs
+-- are bare and a row counts them.
+local roof = 0
+for x = 0, WIDTH - 1 do
+    for y = 0, HEIGHT - 1 do
+        if has_part(x, y, 1, "titanium_white") then
+            roof += 1
+            assert(snow_at(x, y, 1) == 0, `snow on the roof at ({x}, {y})`)
+        end
+    end
+end
+assert(snow_at(39, 37, 1) == 0 and snow_at(39, 38, 1) > 0.1, "a hull plate sheds too, plating does not")
+assert(roof > 80, `both roofs were looked at: {roof} tiles`)
+local shed = 0
+for _, row in t.ledger_rows("fallout_deposited") :: any do
+    shed = math.max(shed, row.shed)
+end
+assert(shed >= roof, `a batch says the {roof} roof tiles shed it: {shed}`)
 
 -- The blast blows in under the pavilion, less with each tile from its edge. Four
 -- tiles in the ground already holds more than may drift there and gains nothing.

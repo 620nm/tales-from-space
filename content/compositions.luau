@@ -141,7 +141,7 @@ end
 -- station is. Lattice, catwalk and the open grid cover are gratings you
 -- see the subfloor through -- paint has nothing to sit on -- and a wall
 -- is not a deck.
-local decal_decks = { "station_base", "floor_tiles", "titanium_white", "reinforcement" }
+local decal_decks = { "station_base", "floor_tiles", "titanium_white", "hull_plate", "reinforcement" }
 
 type CardinalArt = { n: string, e: string, s: string, w: string }
 type DiagonalArt = { ne: string, se: string, sw: string, nw: string }
@@ -268,7 +268,8 @@ local supported = {
     },
 }
 
-local construction_components = { "station_base", "floor_tiles", "titanium_blue", "titanium_white", "grid_cover", "reinforcement",
+local construction_components = { "station_base", "floor_tiles", "titanium_blue", "titanium_white", "hull_plate", "grid_cover",
+    "reinforcement",
     "lattice", "catwalk", "wall", "titanium_wall", "reinforced_wall", "rock",
     "grille", "window_pane", "reinforced_window_pane", "lead_window_pane", "reinforced_lead_window_pane",
     "glass_floor", "reinforced_glass_floor", "lead_glass_floor", "reinforced_lead_glass_floor" }
@@ -429,8 +430,12 @@ local composition_declaration: { [string]: any } = {
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
         { id = "titanium_blue", label = "titanium blue floor", layer = "cover", sprite = "titanium_blue", cover = controls(false, "open_floor", "exposed_cover"),
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
+        -- The two plates of a ship's roof shed snow, which would hide its markings.
         { id = "titanium_white", label = "titanium white floor", layer = "cover", sprite = "titanium_white", cover = controls(false, "open_floor", "exposed_cover"),
-            physical = { thermal = thermal(20000, 0.02, 0.5) } },
+            physical = { sheds_fallout = true, thermal = thermal(20000, 0.02, 0.5) } },
+        -- `reinforcement` as a roof: the same rods, art and heat.
+        { id = "hull_plate", label = "reinforced hull plate", layer = "cover", sprite = "reinforced_floor", cover = controls(false, nil, "exposed_cover"),
+            physical = { sheds_fallout = true, thermal = thermal(62500, 0.01, 0.03) } },
         { id = "grid_cover", label = "open grid floor", layer = "cover", sprite = "open_floor", cover = controls(true),
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
         -- No open occupant art: the rods stay in place when exposed, so the
@@ -534,6 +539,7 @@ local composition_declaration: { [string]: any } = {
         { id = "titanium_white", label = "Titanium White Floor", category = "floors", variant_of = "titanium_blue", replace_components = construction_components, components = { { component = "station_base" }, { component = "titanium_white" } } },
         { id = "floor_exposed", label = "Tiled Floor, Exposed", category = "floors", variant_of = "floor", replace_components = construction_components, components = { { component = "station_base" },
             { component = "floor_tiles", controls = { power = "open", pipe = "open" } } } },
+        { id = "hull_plate", label = "Reinforced Hull Plate", category = "floors", variant_of = "reinforced_floor", replace_components = construction_components, components = { { component = "station_base" }, { component = "hull_plate" } } },
         { id = "grid", label = "Grid Floor", category = "floors", replace_components = construction_components, components = { { component = "station_base" }, { component = "grid_cover" } } },
         { id = "reinforced_floor", label = "Reinforced Floor", category = "floors", replace_components = construction_components, components = { { component = "station_base" }, { component = "reinforcement" } } },
         { id = "reinforced_floor_exposed", label = "Reinforced Floor, Exposed", category = "floors", variant_of = "reinforced_floor", replace_components = construction_components, components = { { component = "station_base" },

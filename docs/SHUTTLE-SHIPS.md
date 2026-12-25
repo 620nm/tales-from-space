@@ -39,6 +39,9 @@ The rest tells the ships apart:
 | Liner | three orange stripes and two rows of round skylights |
 | Tanker | a narrow spine with two oil drops between open tank banks |
 
+Roof plates (`titanium_white`, `hull_plate`) shed snow (`sheds_fallout`), so the
+markings stay in sight; engines and tanks collect it.
+
 The markings are the `hull_*` decals (`content/compositions.luau`), drawn in
 [hull_marks.aseprite](../assets/originals/art/shuttles/hull_marks.aseprite).
 

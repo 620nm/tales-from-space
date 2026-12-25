@@ -433,6 +433,7 @@
   "lunatic/tfs:entity.heat_exchanger.name": "heat exchanger",
   "lunatic/tfs:entity.heat_exchanger_fitting.name": "heat exchanger fitting",
   "lunatic/tfs:entity.hemostat.name": "hemostat",
+  "lunatic/tfs:entity.hull_plate.name": "reinforced hull plate",
   "lunatic/tfs:entity.human_chest.name": "chest",
   "lunatic/tfs:entity.human_head.name": "head",
   "lunatic/tfs:entity.human_l_arm.name": "left arm",
