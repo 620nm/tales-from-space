@@ -156,7 +156,7 @@ function set_down.laid(ev: EntitySpawnDonePayload): ()
         return
     end
     flight.beacon = beacon:ref()
-    sim.field.set({ entity = beacon, key = berths.SERVICE, value = { ground = route.ground:ref() } })
+    sim.field.set({ entity = beacon, key = berths.SERVICE, value = { ground = route.ground:ref(), away = false } })
     if flight.descent == "lay" then
         local clock = timings.CUE_SECONDS + timings.LANDING_SECONDS
         local panel = sim.resolve(flight.panel)

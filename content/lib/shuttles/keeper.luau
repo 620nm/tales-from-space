@@ -2,12 +2,15 @@
 -- break, so its landing is written down here as well, under a timer of the round,
 -- which hangs on nothing in the world. While the console stands the keeper only
 -- looks on. Without it the ship comes down on its tick all the same, after ten
--- seconds of warning, and crushes.
+-- seconds of warning, and crushes. A ship that lies in the open without it is
+-- sent home from its own panel.
+local aboard = require("@lib/shuttles/aboard")
 local berths = require("@lib/shuttles/berths")
 local blast = require("@lib/shuttles/blast")
 local course = require("@lib/shuttles/course")
 local crush = require("@lib/shuttles/crush")
 local doors = require("@lib/shuttles/doors")
+local engines = require("@lib/shuttles/engines")
 local landing_move = require("@lib/shuttles/landing_move")
 local loose = require("@lib/shuttles/loose")
 local ship_maps = require("@lib/shuttles/ship_maps")
@@ -41,6 +44,10 @@ type Landing = {
     tries: number,
     sender: string?,
     sender_name: string?,
+    -- Whom its doors have crushed, and which look at them comes next, while it is
+    -- still about to leave a spot.
+    crushed: { EntityRef },
+    leaving: number?,
     -- Where its bow stands, once the ship is down.
     down: TileAddress?,
 }
@@ -48,7 +55,7 @@ type Landing = {
 -- By the letter of the service: the landing its timer stands for, which is more
 -- than a timer can carry, and the answers still owed.
 local kept: { [string]: Landing } = {}
-local asked: { [string]: { request: RequestId, landing: Landing } } = {}
+local asked: { [string]: { request: RequestId, landing: Landing, lay: berths.Frame? } } = {}
 
 local function arm(landing: Landing, seconds: number): ()
     kept[landing.letter] = landing
@@ -88,6 +95,7 @@ function keeper.keep(route: berths.Route, flight: berths.Flight, warned: boolean
         tries = 0,
         sender = flight.sender,
         sender_name = flight.sender_name,
+        crushed = {},
     }, seconds)
 end
 
@@ -155,7 +163,8 @@ local function order(landing: Landing, sky: MapInstance, base: MapInstance): ()
     local request = if landing.spot and pad
         then landing_move.to_spot(sky, landing.placement, pad.gate, landing.pad.turns, landing.clearing)
         else landing_move.to_site(sky, landing.placement, base, landing.site)
-    asked[landing.letter] = { request = request, landing = landing }
+    local lay = berths.lies(sky, landing.placement, landing.ship)
+    asked[landing.letter] = { request = request, landing = landing, lay = lay }
 end
 
 -- The people aboard come out, though nobody keeps the trip any more.
@@ -174,6 +183,10 @@ local function landed(landing: Landing, base: MapInstance): ()
         return
     end
     blast.still(pad)
+    local panel = berths.panel_of(base, landing.placement, landing.ship)
+    if panel then
+        berths.set_away(panel, landing.spot)
+    end
     for _, body in sim.query.range(pad.gate, 0, { kind = "body" }) do
         local read = sim.body.read(body)
         if read and read.plan == berths.BEACON then
@@ -184,12 +197,101 @@ local function landed(landing: Landing, base: MapInstance): ()
     arm(landing, timings.BOLT_SECONDS)
 end
 
+-- Sends a ship home that lies away from its berths. The doors are shut on whoever
+-- stands in them, as for any launch.
+function keeper.send_home(panel: Handle, actor: Handle): boolean
+    local hull, letter, home = berths.ship_of(panel)
+    local at, mind = panel.tile, actor.mind
+    local placement = if home then berths.placement(home) else nil
+    if not hull or not letter or not home or not placement or not at or not berths.away(panel) then
+        return false
+    end
+    local under_way = kept[letter]
+    if under_way and under_way.leaving then
+        return true
+    end
+    local lies = berths.lies(at.instance, placement, hull.ship)
+    if not lies then
+        return false
+    end
+    engines.play(engines.BEGIN, at)
+    arm({
+        letter = letter,
+        placement = placement,
+        ship = hull.ship,
+        site = home,
+        pad = plain(lies),
+        home = home,
+        home_pad = plain(lies),
+        spot = false,
+        warned = false,
+        clearing = false,
+        tries = 0,
+        sender = if mind and mind.player then mind.player.key else nil,
+        sender_name = if mind then mind.name else nil,
+        crushed = {},
+        leaving = 1,
+        down = lies.gate,
+    }, timings.IGNITION_SECONDS - timings.SEAL_SECONDS)
+    return true
+end
+
+-- One look at the doors, and after the last one the launch.
+local function leave(landing: Landing, look: number, gate: TileAddress): ()
+    local lies = berths.lies(gate.instance, landing.placement, landing.ship)
+    local sky = ship_maps.of(landing.letter)
+    if not lies then
+        kept[landing.letter] = nil
+        return
+    elseif not sky then
+        ship_maps.install(landing.letter, gate)
+        arm(landing, timings.SKY_SECONDS)
+        return
+    end
+    local wait = timings.SEAL_LOOKS[look]
+    if wait then
+        local leaves = doors.at(lies)
+        doors.sweep(leaves, landing)
+        doors.secure(leaves)
+        landing.leaving = look + 1
+        arm(landing, wait)
+        return
+    end
+    landing.leaving = 1
+    arm(landing, timings.RETRY_SECONDS)
+    local request = landing_move.to_site(gate.instance, landing.placement, sky, ship_maps.site(landing.ship))
+    asked[landing.letter] = { request = request, landing = landing, lay = lies }
+end
+
+-- In the air it takes off like any ship, and at the end of that it is on its way
+-- to a landing people are warned of. The engine knows where its berth is.
+local function left(landing: Landing, base: MapInstance, sky: MapInstance): ()
+    local lies = berths.lies(sky, landing.placement, landing.ship)
+    local over = sim.chart.landing({
+        instance = sky,
+        placement = landing.placement,
+        target = { map = base, site = landing.home },
+    })
+    if lies and over then
+        local x, y, turns = berths.over(lies, over)
+        landing.pad = { x = x, y = y, z = (over.height + lies.gate.z + 0.5) // 1, turns = turns }
+        landing.home_pad = landing.pad
+    end
+    landing.leaving, landing.down = nil, nil
+    course.takeoff(sky)
+    arm(landing, timings.CUE_SECONDS + timings.TAKEOFF_SECONDS)
+end
+
 function keeper.fire(ev: TimerFirePayload): ()
     local landing = if ev.key then kept[ev.key] else nil
     if not landing then
         return
     elseif landing.down then
-        free(landing, landing.down)
+        if landing.leaving then
+            leave(landing, landing.leaving, landing.down)
+        else
+            free(landing, landing.down)
+        end
         return
     end
     local sky, base = aloft(landing)
@@ -211,10 +313,10 @@ end
 -- The answer to an order of the keeper's: a timer hears only its own.
 function keeper.moved(ev: MapsMoveRegionDonePayload): ()
     loose.moved(ev)
-    local landing: Landing? = nil
+    local landing: Landing?, lay: berths.Frame? = nil, nil
     for letter, entry in asked do
         if entry.request == ev.request then
-            landing = entry.landing
+            landing, lay = entry.landing, entry.lay
             asked[letter] = nil
             break
         end
@@ -224,9 +326,20 @@ function keeper.moved(ev: MapsMoveRegionDonePayload): ()
     end
     local reason: string = if ev.reason then ev.reason else "unanswered"
     if ev.result == "done" then
-        local map = ev.map
-        if map then
+        local map, gate = ev.map, landing.down
+        local to = if map then berths.lies(map.instance, landing.placement, landing.ship) else nil
+        if to and lay then
+            aboard.carry(berths.hull_of(landing.ship), lay, to)
+        end
+        if map and landing.leaving and gate then
+            left(landing, gate.instance, map.instance)
+        elseif map then
             landed(landing, map.instance)
+        end
+    elseif landing.leaving then
+        local lies = if landing.down then berths.lies(landing.down.instance, landing.placement, landing.ship) else nil
+        if lies then
+            doors.release(doors.at(lies))
         end
     elseif berths.PASSING[reason] and landing.tries < PASSING_TRIES then
         landing.tries += 1

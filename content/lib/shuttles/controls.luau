@@ -5,6 +5,7 @@ local dispatch = require("@lib/shuttles/dispatch")
 local engines = require("@lib/shuttles/engines")
 local helm = require("@lib/shuttles/helm")
 local jolt = require("@lib/shuttles/jolt")
+local keeper = require("@lib/shuttles/keeper")
 local set_down = require("@lib/shuttles/set_down")
 local ship_maps = require("@lib/shuttles/ship_maps")
 local warning = require("@lib/shuttles/warning")
@@ -24,7 +25,7 @@ controls.LABELS = table.freeze({
     "landed_a", "landed_b", "landed_c", "clear_pad", "access_denied",
     "no_sky", "no_aloft", "blocked_site", "blocked_ground", "blocked_ship", "blocked_busy", "blocked_heap", "turn_back",
     "diverted", "helm", "steer", "stopped_ship", "stopped_wall", "stopped_edge", "stopped_power",
-    "resting", "landing", "landed_spot", "in_way_a", "in_way_b", "in_way_c",
+    "resting", "landing", "landed_spot", "unkept", "homeward", "in_way_a", "in_way_b", "in_way_c",
     "stopped_built", "stopped_ground", "stopped_other",
 })
 
@@ -142,6 +143,9 @@ local function status(route: berths.Route, flight: berths.Flight): Message
 end
 
 local function offline(subject: Handle?): Message
+    if subject and subject.prototype == helm.PROTOTYPE and berths.away(subject) then
+        return sim.msg(STATUS .. "unkept", {})
+    end
     local word = if subject and berths.unattended(subject) then "unattended" else "offline"
     return sim.msg(STATUS .. word, {})
 end
@@ -172,7 +176,8 @@ function controls.use(ev: InteractionUsePayload): boolean | { refused: string }
     local route = berths.route(ev.subject)
     local flight = if route then berths.flight(route) else nil
     if not route or not flight then
-        sim.message.send({ recipient = ev.actor, message = offline(ev.subject) })
+        local sent = ev.subject.prototype == helm.PROTOTYPE and keeper.send_home(ev.subject, ev.actor)
+        sim.message.send({ recipient = ev.actor, message = if sent then sim.msg(STATUS .. "homeward", {}) else offline(ev.subject) })
         return true
     end
     -- In flight the cabin panel is the helm. A refused landing comes first: there

@@ -101,6 +101,9 @@ function doors.secure(leaves: { Leaf }): number?
     return wait
 end
 
+-- Whom the doors have crushed since the last departure, and who ordered it.
+type Closing = { crushed: { EntityRef }, read sender: string?, read sender_name: string? }
+
 -- What a closing door has to clear, asked by kind: a heap of loose items on the
 -- tile must not crowd a person out of the answer.
 local CLEARED: { EntityKind } = { "body", "structure", "machine" }
@@ -109,7 +112,7 @@ table.freeze(CLEARED)
 -- Clears every open doorway for a door that is about to be ordered shut. The door
 -- crushes each person once a departure, and they end up beside it. Loose things
 -- are only moved. Answers whether it crushed anybody, for the caller to save.
-function doors.sweep(leaves: { Leaf }, flight: berths.Flight): boolean
+function doors.sweep(leaves: { Leaf }, flight: Closing): boolean
     local crushed = false
     for _, leaf in leaves do
         local beside = leaf.beside

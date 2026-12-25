@@ -129,6 +129,46 @@ for _, lost in { false, true } do
     assert(home.tick - up.tick == on_time, `{home.tick - up.tick} ticks in the air, not {on_time}`)
 end
 
+-- A ship that lies in the open without its console is no wreck: its panel sends it
+-- home, with doors, warning and all.
+for _, when in { "at rest", "on its way down", "as it comes to rest" } do
+    local caller, pilot = spot.aloft()
+    spot.land(pilot)
+    if when == "as it comes to rest" then
+        -- Its flight map is given up then, and no new one is asked for yet.
+        spot.until_rows("region_moved", 2, 16)
+    else
+        t.run_seconds(if when == "at rest" then 18 else 6)
+    end
+    lose("console", caller, pilot, nil)
+    t.run_seconds(16)
+    assert(#spot.rows("region_moved") == 2, when .. ": it is down")
+    t.messages(pilot)
+    local x, y = t.pos(pilot)
+    local panel = panel_of(pilot)
+    local told = table.concat(assert(t.examine(pilot, x - 1, y - 1, panel)).lines, " ")
+    assert(string.find(told, "can still send the ship home", 1, true), told)
+    t.click(pilot, x - 1, y - 1, panel)
+    t.run_ticks(2)
+    spot.heard(pilot, "flies home by its own panel")
+    local lies = spot.rows("region_moved")[2].target_tile
+    t.run_seconds(timings.IGNITION_SECONDS - 0.4)
+    assert(assert(t.door_at(lies.x, lies.y)).latches.bolted, when .. ": the hatch is bolted for the launch")
+    local before = #spot.rows("lunatic/tfs:landing_warned")
+    spot.until_rows("region_moved", 3, 10)
+    local waiter = t.join()
+    t.staff_edit({ Move = { target = t.body_id(waiter), pos = { x = 7, y = 12, z = 2 } } })
+    local warned = spot.until_rows("lunatic/tfs:landing_warned", before + 1, 10)
+    local home = spot.until_rows("region_moved", 4, 14)
+    assert(home.target_site == "terminal_b", tostring(home.target_site))
+    hit(when, home, warned, "terminal_b")
+    t.run_seconds(4)
+    x, y = t.pos(pilot)
+    t.click(pilot, x - 1, y - 1, panel)
+    t.run_seconds(12)
+    assert(#spot.rows("region_moved") == 4, when .. ": at its berth it stays")
+end
+
 -- With everything gone and a wall across the spot, the ship goes to its berth, and
 -- people are warned there, too.
 local witness, last = spot.aloft()

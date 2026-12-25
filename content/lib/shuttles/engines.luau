@@ -21,17 +21,24 @@ end
 
 -- Runs at a berth console or at the cabin panel. A trip that has changed its
 -- plan since the cue was set stays silent.
+local function play(key: string, at: TileAddress): ()
+    local clips = CLIPS[key]
+    sim.sound.play({ sound = clips.near, at = at })
+    sim.sound.play({ sound = clips.far, at = at })
+end
+
+engines.play = play
+
 function engines.fire(ev: TimerFirePayload): ()
     local source = ev.scope_entity
     local at = if source then source.tile else nil
     local route = if source then berths.route(source) else nil
     local flight = if route then berths.flight(route) else nil
-    local clips = if ev.key then CLIPS[ev.key] else nil
-    if not at or not flight or not clips or flight.serial ~= ev.payload.serial then
+    local key = ev.key
+    if not at or not flight or not key or not engines.owns(key) or flight.serial ~= ev.payload.serial then
         return
     end
-    sim.sound.play({ sound = clips.near, at = at })
-    sim.sound.play({ sound = clips.far, at = at })
+    play(key, at)
 end
 
 return table.freeze(engines)

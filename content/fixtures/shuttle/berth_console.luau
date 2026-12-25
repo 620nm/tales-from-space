@@ -67,7 +67,7 @@ if sim ~= nil then
         replicate = "server",
     })
     sim.define("entity_field", berths.SERVICE, {
-        schema = { kind = "record", fields = { ground = "entity" } },
+        schema = { kind = "record", fields = { ground = "entity", away = "bool" } },
         replicate = "server",
     })
     local timer = sim.define("timer", dispatch.TIMER, {
@@ -82,6 +82,7 @@ if sim ~= nil then
     local kept = sim.define("timer", keeper.TIMER, { scope = "round", keyed = true })
     kept:handle("timer.fire", { kind = "react" }, keeper.fire)
     kept:handle("maps.move_region.done", { kind = "react" }, keeper.moved)
+    kept:handle("maps.instantiate.done", { kind = "react" }, ship_maps.answered)
     local shut_in = sim.define("timer", crush.TIMER, { scope = "entity", keyed = true })
     shut_in:handle("timer.fire", { kind = "react" }, crush.fire)
     local came_loose = sim.define("timer", loose.TIMER, { scope = "entity", keyed = true })

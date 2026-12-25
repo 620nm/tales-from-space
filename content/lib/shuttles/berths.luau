@@ -211,13 +211,23 @@ function berths.route(subject: Handle): Route?
     }
 end
 
--- Lets the panel and the other console find the trip.
+-- Lets the panel and the other console find the trip. The panel also knows by
+-- itself when its ship lies away from its berths.
 function berths.link(route: Route, flight: Flight): ()
-    local service = { ground = route.ground:ref() }
+    local service = { ground = route.ground:ref(), away = flight.at == "spot" }
     local panel = sim.resolve(flight.panel)
     for _, subject in { panel, route.upper } :: { Handle } do
         sim.field.set({ entity = subject, key = berths.SERVICE, value = service })
     end
+end
+
+function berths.away(panel: Handle): boolean
+    local service: { ground: EntityRef, away: boolean }? = sim.field.get(panel, berths.SERVICE)
+    return service ~= nil and service.away
+end
+
+function berths.set_away(panel: Handle, away: boolean): ()
+    sim.field.patch({ entity = panel, key = berths.SERVICE, fields = { away = away } })
 end
 
 -- The one console of a berth on this map. Two would each keep a trip.
@@ -357,6 +367,17 @@ end
 -- How the ship of a service lies on this map, or nil when it is not there.
 function berths.lies(instance: MapInstance, placement: string, ship: string): Frame?
     return frame_of(instance, placement, berths.hull_of(ship))
+end
+
+-- The column its gate is over when a ship's map lies at this pose, and how many
+-- quarters it is turned. On its own map every ship points north.
+function berths.over(deck: Frame, pose: { read x: number, read y: number, read heading: number }): (number, number, number)
+    local turns = (pose.heading / 90 + 0.5) // 1 % 4
+    local x, y = deck.gate.x + 0.5, deck.gate.y + 0.5
+    for _ = 1, turns do
+        x, y = -y, x
+    end
+    return (pose.x + x) // 1, (pose.y + y) // 1, turns
 end
 
 -- The map the ship is on, by whichever of its own fixtures is left, or in the air
@@ -600,6 +621,25 @@ function berths.unattended(console: Handle): boolean
         end
     end
     return true
+end
+
+-- The ship this panel is built into and the berth it is bound for, found without
+-- its trip.
+function berths.ship_of(panel: Handle): (Hull?, string?, string?)
+    local at, site = panel.tile, panel.state
+    local _, letter = split(site)
+    if at and site and letter then
+        for _, hull in if letter == "c" then OIL else PASSENGER do
+            if cell(at.instance, PLACEMENTS[letter], hull, PANEL_ACROSS, PANEL_ALONG) == at then
+                return hull, letter, site
+            end
+        end
+    end
+    return nil, nil, nil
+end
+
+function berths.panel_of(instance: MapInstance, placement: string, ship: string): Handle?
+    return fixture(cell(instance, placement, berths.hull_of(ship), PANEL_ACROSS, PANEL_ALONG), "flight_panel")
 end
 
 -- Reads the actual placement, including a map saved after a previous trip.

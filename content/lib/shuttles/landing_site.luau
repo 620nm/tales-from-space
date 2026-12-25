@@ -9,19 +9,14 @@ local landing_site = {}
 -- deck below, no level ground, no ground at all, another ship, a berth.
 export type Fault = "edge" | "roof" | "rough" | "void" | "ship" | "pad"
 
--- The tile a hovering ship's gate is over, and how it lies there. It counts
--- from the ship's own map, where every ship points north.
+-- The tile a hovering ship's gate is over, and how it lies there.
 local function under_gate(deck: berths.Frame): (number?, number?, number?, MapInstance?)
     local pose = sim.chart.pose({ guest = deck.gate.instance })
     if not pose then
         return nil, nil, nil, nil
     end
-    local turns = (pose.heading / 90 + 0.5) // 1 % 4
-    local x, y = deck.gate.x + 0.5, deck.gate.y + 0.5
-    for _ = 1, turns do
-        x, y = -y, x
-    end
-    return (pose.x + x) // 1, (pose.y + y) // 1, turns, pose.base
+    local x, y, turns = berths.over(deck, pose)
+    return x, y, turns, pose.base
 end
 
 -- Solid by itself: a wall or a rock. A locker or a machine may be cleared away.
