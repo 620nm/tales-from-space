@@ -133,6 +133,7 @@ local ready = weigh()
 fly(4)
 local down = weigh()
 check_books(ready, down, "the second flight")
+t.run_seconds(1)
 
 -- The blast blows in under the pavilion, less with each tile from its edge. Four
 -- tiles in the ground already holds more than may drift there and gains nothing.
@@ -148,7 +149,6 @@ end
 local inside_kg = snow_at(38, 37, 0)
 assert(inside_kg > START_KG + 0.1, `some blew in: {inside_kg} kg`)
 
-t.run_seconds(1)
 -- The hull came down on snow and has none in its cabin.
 local cabin = 0
 for x = 26, 34 do
