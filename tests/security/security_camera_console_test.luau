@@ -55,6 +55,7 @@ t.world(
             ],
             structures: [
                 (5, 2, "player_spawn", { "jobs": "assistant" }),
+                (4, 3, "player_spawn", { "jobs": "assistant" }),
                 (2, 1, "apn", { "device_link_1": "network_card", "mount": "north" }),
                 (3, 1, "access_point", { "device_link_1": "network_card", "mount": "north" }),
                 (4, 1, "security_camera", { "mount": "north" }),
@@ -80,6 +81,7 @@ t.world(
 )
 
 local p = t.join("assistant")
+local other = t.join("assistant")
 
 local function eventually(holds: () -> boolean, seconds: number): boolean
     local waited = 0
@@ -93,8 +95,8 @@ local function eventually(holds: () -> boolean, seconds: number): boolean
     return true
 end
 
-local function data(): ui_controls.Record
-    local panel = ui_controls.record(assert(t.ui(p, CONSOLE_CHANNEL), "camera console open"))
+local function data(reader: number?): ui_controls.Record
+    local panel = ui_controls.record(assert(t.ui(reader or p, CONSOLE_CHANNEL), "camera console open"))
     return ui_controls.record(panel.data)
 end
 
@@ -129,10 +131,25 @@ assert(view.source_mode == "embedded", "console runs in embedded mode")
 assert(view.max_panes == 9, "embedded console allows 9 panes")
 assert(view.allow_fullscreen == true, "embedded console allows fullscreen")
 
+-- Share a refresh while the readers have different layouts, then lose one reader.
+t.click(other, 5, 3, assert(t.target_at(other, 5, 3, "security_camera_console")))
+t.run_ticks(2)
+assert(#ui_controls.rows(data(other).cameras or {}) == 2, "second reader sees both cameras")
+assert(#ui_controls.rows(data(other).panes or {}) == 1, "second reader starts with one pane")
+
 -- Layout presets drive `set_panes` for 4, 6, and 9 panes.
 t.ui_press(p, control("/layout/2x2"))
 t.run_ticks(2)
 assert(#ui_controls.rows(data().panes or {}) == 4, "2x2 preset sets 4 panes")
+t.run_seconds(2.2)
+assert(#ui_controls.rows(data(other).panes or {}) == 1, "refresh keeps the second reader's layout")
+for _ = 1, 3 do
+    t.move(other, "west")
+    t.run_ticks(6)
+end
+t.run_seconds(2.4)
+assert(t.ui(other, CONSOLE_CHANNEL) == nil, "out-of-reach reader loses the console")
+assert(#ui_controls.rows(data().panes or {}) == 4, "remaining reader keeps the 2x2 layout")
 
 t.ui_press(p, control("/layout/3x2"))
 t.run_ticks(2)
