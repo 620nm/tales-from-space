@@ -55,11 +55,12 @@ return {
     -- each 0.9 darker (tgstation/code/_onclick/hud/rendering/render_plate.dm:47) and
     -- 0.94 smaller, straight down. tg uses 0.965
     -- (tgstation/code/_onclick/hud/rendering/plane_master_group.dm:181); a ship
-    -- coming down reads too weakly with it.
+    -- coming down reads too weakly with it. A level is drawn in whole art pixels, 32
+    -- to a tile, so floors meet and no pixel is blended or crawls.
     -- Light crosses levels one tile of distance per level: tg's falloff takes the z
     -- offset unscaled beside x and y (tgstation/code/modules/lighting/lighting_source.dm:277).
     levels = {
-        view = { depth = 3, tint = 0.9, scale = 0.94, offset = { x = 0, y = 0 } },
+        view = { depth = 3, tint = 0.9, scale = 0.94, offset = { x = 0, y = 0 }, pixels = 32 },
         light = { level_distance = 1 },
         -- A ship overhead (docs/SHUTTLES.md): higher than five levels it is only
         -- its shadow, which reaches the pad before the hull shows. The hull is cut
