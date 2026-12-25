@@ -453,8 +453,21 @@ t.run_ticks(1)
 assert(desktop_data(p).card == false, "engineering ID is held by p, not seated in floor laptop")
 assert(desktop_data(bystander).card == false, "bystander also observes unseated card slot")
 
--- Trigger a live refresh (auto-discover joins nearby Public AP) and wait past a sweep tick.
+-- Trigger a shared refresh between network sweeps. A later poll could
+-- repair a bad first update before either reader checked the result.
+t.run_ticks(2)
 t.ui_press(p, control(p, "/network/auto_discover"))
+t.run_ticks(1)
+local holder_now = require_hub(p, "Engineering AP")
+local guest_now = require_hub(bystander, "Engineering AP")
+assert(
+    net_of(p).auto_discover == true
+        and net_of(bystander).auto_discover == true
+        and holder_now.available == true
+        and guest_now.available == false
+        and guest_now.refusal == "access_denied",
+    "the first shared refresh preserves both readers' access before the sweep"
+)
 assert(
     eventually(function()
         local p_net = net_of(p)

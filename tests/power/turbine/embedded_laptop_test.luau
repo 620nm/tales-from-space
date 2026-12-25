@@ -14,6 +14,7 @@ local ui_files = require("@helpers/ui_files")
 --    logs changes under the authenticated user's name, and lists clients/history.
 -- 5. Disconnecting the laptop from a privileged viewer revokes its access;
 --    re-downloading clears revocation; walking off-network prevents remote control.
+-- 6. A second reader sees the installed app and its deletion.
 
 local CONSOLE_CHANNEL = "turbine"
 local REMOTE_CHANNEL = "app.turbine_control"
@@ -48,6 +49,7 @@ t.world(
             ],
             structures: [
                 (4, 4, "player_spawn", { "jobs": "assistant" }),
+                (5, 4, "player_spawn", { "jobs": "engineer" }),
                 (2, 1, "apn"),
                 (3, 1, "access_point", { "device_link_1": "network_card", "mount": "north" }),
                 (2, 3, "steam_inlet", "closed", { "dir": "east" }),
@@ -117,10 +119,14 @@ local function desktop_files(): { ui_controls.Record }
     return ui_controls.rows(desktop.files or {})
 end
 
-local function desktop_data(): ui_controls.Record
-    local state = ui_controls.record(assert(t.ui(p), "laptop desktop is open"))
+local function desktop_data_for(viewer: number): ui_controls.Record
+    local state = ui_controls.record(assert(t.ui(viewer), "laptop desktop is open"))
     local script = if state.script then ui_controls.record(state.script) else state
     return ui_controls.record(script.data)
+end
+
+local function app_rows_for(viewer: number): { ui_controls.Record }
+    return ui_controls.rows(desktop_data_for(viewer).apps or {})
 end
 
 local function find_app_file(): ui_controls.Record?
@@ -319,13 +325,40 @@ assert(t.ui(p, REMOTE_CHANNEL) ~= nil, "launching uid 0 from host drive row open
 t.ui_close(p, REMOTE_CHANNEL)
 t.run_ticks(2)
 
+-- Both readers have the same installed app. Laptop networking separately
+-- exercises two readers with different hub access on one refresh.
+local q = t.join("engineer")
+t.run_ticks(2)
+t.drop(p)
+t.run_ticks(2)
+t.use_item(q, assert(t.target_at(q, 4, 4, "laptop")), "secondary")
+t.run_ticks(2)
+t.ui_press(p, control(nil, "/workspace/network"))
+t.ui_press(p, control(nil, "/network/auto_discover"))
+t.run_ticks(2)
+local first, second = app_rows_for(p), app_rows_for(q)
+assert(#first == 1 and #second == 1, "both readers see the downloaded app")
+assert(
+    first[1].uid == app_uid and second[1].uid == app_uid and second[1].app_id == "turbine_control",
+    "both desktop app rows name the installed file"
+)
+
 -- Delete the `.app` file via native Files to prove non-editable `.app` files
--- remain real deletable FileStore entries before testing direct rotor download.
+-- remain deletable. Both readers see the deletion at the next shared refresh.
 ui_files.press(p, { store = "host", uid = app_uid }, "delete")
 t.run_ticks(2)
 assert(find_app_file() == nil, "installed .app file can be deleted from Files")
+t.ui_press(p, control(nil, "/workspace/network"))
+t.ui_press(p, control(nil, "/network/auto_discover"))
+t.run_ticks(2)
+assert(#app_rows_for(p) == 0 and #app_rows_for(q) == 0, "both readers see the deleted app leave the desktop list")
+t.ui_close(q)
+t.run_ticks(2)
 t.ui_close(p)
 t.run_ticks(2)
+t.move(q, "east")
+t.run_ticks(4)
+laptop.take(p, 4, 4)
 
 -- 3. Direct download from `steam_core` (no `turbine_computer` involved!).
 walk("east", 1)
@@ -346,7 +379,7 @@ t.use_self(p)
 t.run_ticks(2)
 assert(
     eventually(function()
-        local net = desktop_data().network
+        local net = desktop_data_for(p).network
         if type(net) ~= "table" then
             return false
         end

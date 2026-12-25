@@ -457,6 +457,8 @@ if sim ~= nil then
             return
         end
         local gens = reader_gen[key]
+        local shared_view: { [string]: unknown }? = nil
+        local shared_actions: { [string]: number }? = nil
         for i = 1, #reader_keys do
             local reader_key = reader_keys[i]
             local reader = map[reader_key]
@@ -473,7 +475,22 @@ if sim ~= nil then
                 end
                 snap = current
             end
-            local view, actions, net_sig = document(self, powered, reader, snap)
+            local view: { [string]: unknown }
+            local actions: { [string]: number }
+            local net_sig: string? = nil
+            if shared_view == nil or shared_actions == nil then
+                view, actions, net_sig = document(self, powered, reader, snap)
+                shared_view = view
+                shared_actions = actions
+            else
+                view = shared_view
+                actions = shared_actions
+                if powered then
+                    local current = snap or device_networking.snapshot(self, reader, true)
+                    view.network = current
+                    net_sig = device_networking.signature(current)
+                end
+            end
             set_reader_sig(key, reader_key, net_sig)
             local refused = ui.update({
                 viewer = reader,
