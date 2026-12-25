@@ -53,6 +53,7 @@ if sim ~= nil then
                 descent = "str?",
                 warned = "bool",
                 clearing = "bool",
+                blowing = "bool?",
                 delivered = "float",
                 ship = "str",
                 grown = "bool?",

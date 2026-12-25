@@ -40,6 +40,8 @@ export type Flight = {
     -- asked for again with what may be cleared away.
     warned: boolean,
     clearing: boolean,
+    -- The landing blast is blowing (blast.luau).
+    blowing: boolean?,
     -- Which ship this is (HULLS), settled once when the service starts.
     ship: string,
     -- People have built onto it past the outline it was drawn with.
