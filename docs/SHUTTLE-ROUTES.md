@@ -17,14 +17,15 @@ Under `regions.sites`, reserve two sites per service. Substitute
 Nothing is reserved above or between them. Each service flies on a map of its
 own, `maps/ship_flight.ron`, which `content/lib/shuttles/ship_maps.luau`
 installs under the sky of the berths' world
-([Aloft](gamemodes/skies.md#aloft)). A ship without one waits at its berth with
+([Aloft](gamemodes/skies.md#aloft)). It gives the map up after the landing,
+with the snow and litter on it, unless somebody stayed there. A ship without one waits at its berth with
 its doors free, and the controls say so.
 
 A site may face any of the four ways: the ship and all aboard turn as it
 lands. Reserve two levels for each hull, with a
 support directly below the reference. Use disjoint footprints,
-including the foundations. A wall that stands in the path stops the ship in
-sight of it; it still lands on time. The sites need not match: the surface pad
+including the foundations. A wall that stands in the path stops no
+ship on its timetable. The sites need not match: the surface pad
 is solid ground, the terminal is open. Keep
 fixed wiring, pipes, labels and furnishings outside the movable volume.
 The engine's `docs/mapping/region-library.md` and

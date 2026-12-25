@@ -6,10 +6,6 @@ local HCN_KG_PER_MOL = 27.025 / 1000 -- content/substances/petrochemicals/hcn.lu
 local CAP_KG = 9 -- where a snowfall stops (content/environments/cryo_hydrocarbon.luau)
 local WIDTH, HEIGHT, LOWEST, HIGHEST = 42, 62, -1, 3
 local GRAM = 0.001
--- One batch of snow on one tile, and the liner's heaters and engines, which no
--- roof covers.
-local BATCH_KG = 0.1
-local ENGINE_TOPS = 12
 -- One resting body gives off about 50 W; nothing else here makes heat.
 local MOST_WATTS = 100
 
@@ -33,6 +29,19 @@ local function snow_at(x: number, y: number, z: number): number
     return moles * HCN_KG_PER_MOL
 end
 
+-- Snow that left the world with floor taken away, on the map given or on all others.
+local function retired_kg(here: boolean): number
+    local kg = 0
+    for _, row in t.ledger_rows("turf_retired") :: any do
+        for _, matter in (row.impounded or {}) :: { { substance: string, moles: number } } do
+            if (row.instance == 1) == here and matter.substance == "hcn" then
+                kg += matter.moles * HCN_KG_PER_MOL
+            end
+        end
+    end
+    return kg
+end
+
 local function weigh(): Books
     local snow_kg, deepest_kg, fallen_kg = 0, 0, 0
     for z = LOWEST, HIGHEST do
@@ -46,13 +55,10 @@ local function weigh(): Books
     end
     for _, row in t.ledger_rows("fallout_deposited") :: any do
         fallen_kg += row.kg
-        if row.instance ~= 1 then
-            -- It fell on a ship in flight, on a map of its own, and comes down
-            -- with the roof. What lies on the engines stays behind up there:
-            -- the air above them is not the ship's.
-            fallen_kg -= ENGINE_TOPS * BATCH_KG
-        end
     end
+    -- What fell on a ship in flight comes down with its roof. The engines have no
+    -- roof: their snow goes with the flight map, which each trip uses up.
+    fallen_kg -= retired_kg(false)
     return {
         time_s = t.now() / t.tick_hz(),
         snow_kg = snow_kg,
@@ -92,6 +98,7 @@ local function fly(moves: number): ()
     t.click(pilot, 29, 44, (assert(t.target_at(pilot, 29, 44, "berth_console"))))
     for _ = 1, 40 * t.tick_hz() do
         if liner_moves() == moves then
+            t.run_ticks(2)
             return
         end
         t.run_ticks(1)
@@ -107,11 +114,15 @@ local away = weigh()
 check_books(start, away, "the takeoff")
 assert(away.deepest_kg > 2 * CAP_KG, `the blast piles snow deeper than any fall: {away.deepest_kg} kg`)
 
+assert(retired_kg(false) > 0.1, "a flight map went, and its snow with it")
+
+-- The next flight map comes with air of its own, so the books start again.
 t.run_seconds(2)
+local ready = weigh()
 fly(4)
-t.run_seconds(1)
 local down = weigh()
-check_books(away, down, "the landing")
+check_books(ready, down, "the second flight")
+t.run_seconds(1)
 -- The hull came down on snow and has none in its cabin.
 local cabin = 0
 for x = 26, 34 do
@@ -144,12 +155,7 @@ for _ = 1, 2 * t.tick_hz() do
 end
 assert(buried > 0.05 and t.room_gas(12, 25, 1) == nil, `the wall closed on {buried} kg of snow`)
 local walled = weigh()
-local rowed = 0
-for _, row in t.ledger_rows("turf_retired") do
-    for _, matter in (row.impounded or {}) :: { { substance: string, moles: number } } do
-        rowed += if matter.substance == "hcn" then matter.moles * HCN_KG_PER_MOL else 0
-    end
-end
+local rowed = retired_kg(true)
 assert(math.abs(rowed - buried) < GRAM, `the row names {rowed} kg of the {buried} under the wall`)
 local fell, kept = walled.fallen_kg - open_books.fallen_kg, walled.snow_kg - open_books.snow_kg
 assert(math.abs(fell - rowed - kept) < GRAM, `{fell} kg fell, {rowed} went under the wall, the map gained {kept}`)

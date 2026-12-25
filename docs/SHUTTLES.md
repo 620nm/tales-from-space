@@ -124,8 +124,9 @@ An empty blend makes the refinery draw off delivered cargo each
 atmosphere pass. A finite supplier or receiver can run dry or fill up.
 
 A live map export retains the berth and the vessel's authored starting blend.
-A ship in flight is on another map, so the export lacks it. The next round starts
-a new tally, and the refinery drains the load it finds aboard.
+A ship in flight is on another map, so the file lacks it and says so in its first
+lines. A round on such a file gives the service a fresh ship at its first berth.
+The next round starts a new tally, and the refinery drains the load it finds aboard.
 
 ## Mapping a route
 

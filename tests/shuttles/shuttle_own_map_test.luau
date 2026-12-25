@@ -43,6 +43,8 @@ local docked = panel_says()
 bench.use(caller, 8, 20, "berth_console")
 local launch = until_moved(1, 10)
 assert(launch.arrival, "the ship flies on a map of its own")
+-- A wall on its berth stops neither the ship nor the sight of it.
+assert(t.set_composition(9, 10, "wall", 2))
 t.run_seconds(1)
 assert(heard("shuttle_launch"), "the launch is heard aboard")
 local flying = panel_says()

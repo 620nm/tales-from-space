@@ -1,12 +1,9 @@
--- The maps ships fly on: one for each service, empty while its ship is at a
--- berth. The map file is maps/ship_flight.ron.
+-- The maps ships fly on: one for each service, new for every trip. The map file is maps/ship_flight.ron.
 local ship_maps = {}
 
 -- The durable name of a service's flight map ends in its letter.
 ship_maps.PREFIX = "lunatic/tfs:ship_"
 ship_maps.SITE = "flight"
--- The reference of that site: the tile a ship's gate stands on, its bow north.
-ship_maps.GATE_X, ship_maps.GATE_Y = 14, 10
 local SOURCE = "ship_flight"
 -- The sky over a world, without its ground (docs/gamemodes/skies.md "Aloft").
 local ALOFT = "aloft"
@@ -41,6 +38,14 @@ function ship_maps.install(letter: string, at: TileAddress): ()
         environment = { like = at, variant = ALOFT },
     })
     pending = { request = request, asked_tick = sim.tick() }
+end
+
+-- Gives up a flight map its ship has left, with the snow and litter that stayed on
+-- it, so that nothing piles up over a round. It is kept while anybody is there.
+function ship_maps.retire(letter: string): ()
+    if ship_maps.of(letter) then
+        sim.maps.release({ map = ship_maps.PREFIX .. letter })
+    end
 end
 
 function ship_maps.answered(ev: MapsInstantiateDonePayload): ()

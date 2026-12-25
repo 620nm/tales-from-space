@@ -2,8 +2,6 @@
 -- console each point at it. So a route holds wherever the ship is. What is
 -- aboard is found by its cell in the ship's own design, and what stands at a
 -- berth from that berth's gate and the way the ship lies there.
-local ship_maps = require("@lib/shuttles/ship_maps")
-
 local berths = {}
 
 -- Where a ship can be: at one of its two berths, at a spot somebody chose on
@@ -336,12 +334,6 @@ function berths.aboard(route: Route, flight: Flight): MapInstance?
     end
     local at = route.ground.tile
     return if at then at.instance else nil
-end
-
--- How the ship will lie on its own map.
-function berths.sky(sky: MapInstance): Frame?
-    local gate = sky:tile(ship_maps.GATE_X, ship_maps.GATE_Y)
-    return if gate then { gate = gate, aft_x = 0, aft_y = 1 } else nil
 end
 
 -- How the ship lies now, wherever it is.

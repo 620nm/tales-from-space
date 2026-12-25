@@ -151,26 +151,6 @@ local function park(route: Route, flight: Flight): ()
     end
 end
 
--- What is aboard is looked at here, on the ground, never in the air.
-local function docked(route: Route, flight: Flight, stop: Stop): ()
-    flight.at = stop
-    flight.target = stop
-    berths.learn(route, flight, stop)
-    berths.link(route, flight, false)
-    blast.stop(route, flight, stop)
-    local sky = ship_maps.of(route.letter)
-    if sky then
-        course.down(sky)
-    end
-    if not flight.hold then
-        park(route, flight)
-    elseif stop == "terminal" then
-        advance(route, flight, "unloading", timings.STROKE_SECONDS, nil)
-    else
-        advance(route, flight, "ready", nil, nil)
-    end
-end
-
 -- Asks for the ship's own map until it is there. Asked again each time, so a map
 -- that is lost while the ship is at its berth comes back.
 local function seek_sky(route: Route): ()
@@ -178,6 +158,24 @@ local function seek_sky(route: Route): ()
     if at and not ship_maps.of(route.letter) then
         ship_maps.install(route.letter, at)
         wake(route.ground, 0, timings.SKY_SECONDS, dispatch.SKY)
+    end
+end
+
+-- What is aboard is looked at here, on the ground, never in the air.
+local function docked(route: Route, flight: Flight, stop: Stop): ()
+    flight.at = stop
+    flight.target = stop
+    berths.learn(route, flight, stop)
+    berths.link(route, flight, false)
+    blast.stop(route, flight, stop)
+    ship_maps.retire(route.letter)
+    wake(route.ground, 0, timings.SKY_SECONDS, dispatch.SKY)
+    if not flight.hold then
+        park(route, flight)
+    elseif stop == "terminal" then
+        advance(route, flight, "unloading", timings.STROKE_SECONDS, nil)
+    else
+        advance(route, flight, "ready", nil, nil)
     end
 end
 
@@ -307,16 +305,10 @@ local function move(route: Route, flight: Flight, stop: Stop): ()
     end
     local landing = stop == "transit"
     local sky = ship_maps.of(route.letter)
-    local lies = if sky then berths.sky(sky) else nil
-    local pad = berths.pad(route, flight, stop)
-    if not landing then
-        if not sky or not lies then
-            seek_sky(route)
-            advance(route, flight, "no_sky", timings.SKY_SECONDS, nil)
-            return
-        elseif pad then
-            course.ready(lies, pad)
-        end
+    if not landing and not sky then
+        seek_sky(route)
+        advance(route, flight, "no_sky", timings.SKY_SECONDS, nil)
+        return
     end
     flight.move_from = stop
     advance(route, flight, flight.phase, timings.RETRY_SECONDS, flight.reason)
@@ -333,6 +325,9 @@ local function move(route: Route, flight: Flight, stop: Stop): ()
         built = crush.BUILT,
         -- Nothing plugged in or linked across the hull holds it at either end.
         connections = "cut",
+        -- The ship is over the berth it left, or no longer over the one it is on,
+        -- in the tick it moves.
+        chart = "follow",
     })
     receipts.expect_move(route, flight, request, berths.deck(route, flight))
 end
@@ -484,6 +479,7 @@ function dispatch.rescue(ev: TimerFirePayload): ()
             occupants = crush.OCCUPANTS,
             built = crush.BUILT,
             connections = "cut",
+            chart = "follow",
         })
         receipts.expect_rescue(panel, request)
     end
@@ -497,11 +493,6 @@ function dispatch.moved(ev: MapsMoveRegionDonePayload): ()
         if ev.result == "done" then
             blast.down(rescued)
             berths.set_down(rescued)
-            local letter = if rescued.state then string.sub(rescued.state, -1) else ""
-            local sky = ship_maps.of(letter)
-            if sky then
-                course.down(sky)
-            end
         end
         return
     end
