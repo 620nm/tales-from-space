@@ -1,7 +1,8 @@
 # Device controller guests
 
 `content/lib/controller.luau` bridges a host's `controller` program slot and its
-device network. The [airlock program](airlocks.md) is one consumer; its
+device network. This **device controller** is unrelated to the engine's
+`Principal::Controller` ([TERMS.md](../TERMS.md)). The [airlock program](airlocks.md) is one consumer; its
 sequencing and permission policy live in its own reference source.
 
 ## Inputs
