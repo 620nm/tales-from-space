@@ -27,7 +27,7 @@ export function helmBody(
       camera: state.camera,
       fit: true,
       label: S.tfs("ui.helm.outside"),
-      style: { width: "100%", height: 270 },
+      style: { width: "100%", height: 290 },
     })]
     : [];
   return [
