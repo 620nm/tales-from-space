@@ -88,14 +88,18 @@ end
 
 local function on_worker_signal(ev: SignalPayload): ()
     local body = ev.body
-    if body ~= nil then
+    if body == nil then
+        return
+    end
+    local state = sim.control.read(body)
+    if state ~= nil and state.program == "service_worker" and state.status ~= "suspended" then
         decide_worker(body)
     end
 end
 
 local function on_action_done(ev: ControlActionDonePayload): ()
     local state = sim.control.read(ev.body)
-    if state ~= nil and state.program == "service_worker" then
+    if state ~= nil and state.program == "service_worker" and state.status ~= "suspended" then
         decide_worker(ev.body)
     end
 end

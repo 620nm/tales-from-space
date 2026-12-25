@@ -10,13 +10,19 @@ local function possess(ev: StaffActionPayload): boolean | { refused: string }
     end
     local mind: Mind? = nil
     local from_ref: EntityRef? = if ev.args ~= nil then ev.args.from else nil
-    if from_ref ~= nil then
+    if operator ~= nil then
+        if from_ref ~= nil then
+            local from = sim.resolve(from_ref)
+            if from == nil or operator.body == nil or from ~= operator.body then
+                return { refused = "lunatic/tfs:staff.not_operator_body" }
+            end
+        end
+        mind = operator.mind
+    elseif from_ref ~= nil then
         local from = sim.resolve(from_ref)
         if from ~= nil then
             mind = from.mind
         end
-    elseif operator ~= nil then
-        mind = operator.mind
     end
     if mind == nil then
         return { refused = "lunatic/tfs:staff.no_mind" }

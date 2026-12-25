@@ -9,7 +9,7 @@ return {
             id = "body",
             weight = 1.0,
             decay = 0.85,
-            cadence_ms = 200,
+            cadence_s = 0.2,
             blocks = { opaque = true, dense = false },
             sources = {
                 {

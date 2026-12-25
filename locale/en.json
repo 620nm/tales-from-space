@@ -2927,5 +2927,6 @@
   "lunatic/tfs:staff.not_possessable": "That body cannot be possessed.",
   "lunatic/tfs:staff.possess": "Possess",
   "lunatic/tfs:staff.possess_help": "Seats your current mind into a possessable NPC body and suspends its program.",
+  "lunatic/tfs:staff.not_operator_body": "You may only possess with your own mind.",
   "lunatic/tfs:ui.camera.audit_disconnect": "Disconnected client: {value}"
 }
