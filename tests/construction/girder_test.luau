@@ -276,19 +276,25 @@ local pile = assert(
 assert(pile.title == "metal sheets (2)", "exactly what it cost, got " .. pile.title)
 
 -- Titanium closes a girder into a ship's hull, and a torch takes the hull apart
--- into the girder and the same two sheets.
+-- into the girder and the same two sheets. The wrench that lies there is in nobody's
+-- way: the girder rises over it, and the wall leaves it at the builder's feet.
+t.staff_edit({ Spawn = { kind = "item", prototype = "wrench", pos = { x = 2, y = 2, z = 0 } } })
+t.run_ticks(2)
 t.swap_hands(p) -- the sheets
 ui_controls.build(p, "metal", "girder", 2, 2)
 t.run_seconds(4.5)
-assert(t.structure_at(2, 2), "a second girder stands")
+assert(t.structure_at(2, 2), "a second girder stands over the wrench")
 t.drop(p)
 t.give(p, "titanium")
 t.run_ticks(2)
 local titanium = sheets_held(p)
+local feet_x, feet_y = t.pos(p)
+local piles = #t.items_at(feet_x, feet_y)
 t.click(p, 2, 2, assert(t.target_at(p, 2, 2, "girder")))
 t.run_seconds(4.5)
 assert(composition.matches(2, 2, { "station_base", "floor_tiles", "titanium_wall" }), composition.describe(2, 2))
 assert(titanium - sheets_held(p) == 2, "two sheets of titanium went into it")
+assert(#t.items_at(2, 2) == 0 and #t.items_at(feet_x, feet_y) == piles + 1, "the wrench is not walled in")
 t.swap_hands(p) -- the torch, still lit
 t.click_component(p, 2, 2, assert(t.component_instance(2, 2, "titanium_wall")))
 t.run_seconds(9.5)

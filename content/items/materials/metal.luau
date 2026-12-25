@@ -19,6 +19,8 @@ local content = {
     pickup_sound = "metal_pickup",
     drop_sound = "metal_drop",
     stack = 30,
+    -- An armed recipe is built over what lies there (lib/material_build.luau).
+    acts_on_items = true,
     interaction_labels = {
         self = { label = "lunatic/tfs:ui.affordance.view_interface" },
     },

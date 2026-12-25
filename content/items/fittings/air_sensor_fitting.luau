@@ -12,6 +12,8 @@ local content = {
     name = "air sensor fitting",
     sprite = "airlock_button",
     stack = 1,
+    -- An armed recipe is built over what lies there (lib/material_build.luau).
+    acts_on_items = true,
     inhand_sprite = { "held_id_l", "held_id_r" },
     interaction_labels = {
         self = { label = "lunatic/tfs:ui.affordance.view_interface" },

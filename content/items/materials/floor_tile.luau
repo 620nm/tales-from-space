@@ -18,6 +18,8 @@ local content = {
     -- tg /obj/item/stack/tile max_amount (tile_types.dm:19); every floor
     -- tile item takes it.
     stack = 60,
+    -- An armed recipe is built over what lies there (lib/material_build.luau).
+    acts_on_items = true,
     -- Tiles arrive crooked. tg jitters every tile stack by +/-3 in its
     -- own `Initialize` (code/game/objects/items/stacks/tiles/
     -- tile_types.dm:35-36).

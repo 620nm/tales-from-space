@@ -16,6 +16,8 @@ local content = {
     pickup_sound = "glass_pickup",
     drop_sound = "glass_drop",
     stack = 50,
+    -- An armed recipe is built over what lies there (lib/material_build.luau).
+    acts_on_items = true,
     examine = {
         flavor = "Heavy amber lead-silicate glass sheets with embedded reinforcing rods for high-integrity radiation shielding.",
     },

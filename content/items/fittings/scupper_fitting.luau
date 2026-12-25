@@ -15,6 +15,8 @@ local content = {
     sprite = "scupper",
     category = "fittings",
     stack = 1,
+    -- An armed recipe is built over what lies there (lib/material_build.luau).
+    acts_on_items = true,
     modes = 5,
     mode = 2,
     inhand_sprite = { "held_pipe_l", "held_pipe_r" },
