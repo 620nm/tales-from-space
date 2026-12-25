@@ -283,3 +283,23 @@ t.swap_hands(diver)
 t.use_self(diver)
 t.run_ticks(2)
 assert(assert(t.vitals(diver)).tank ~= nil, "and the same gesture opens the same tank")
+
+-- ---------------------------------------------------------------
+-- NINE: A TANK THAT LEAVES TAKES ITS WINDOW ALONG.
+--
+-- Dropping the bottle, or dying with it, shuts the valve on a panel that is
+-- gone already. Nobody did anything wrong, so no row says refused.
+-- ---------------------------------------------------------------
+t.drop(diver)
+t.run_ticks(2)
+assert(assert(t.vitals(diver)).tank == nil, "the bottle on the floor feeds nobody")
+t.click(diver, 1, 1, assert(t.target_at(diver, 1, 1, "oxygen_tank")))
+t.run_ticks(2)
+t.use_self(diver)
+t.run_ticks(2)
+assert(assert(t.vitals(diver)).tank ~= nil, "picked up and opened again")
+assert(t.staff_action(diver, "lunatic/tfs:body_kill", { target = t.body_id(diver) }).ok)
+t.run_ticks(4)
+for _, row in t.ledger_rows("script_effect_refused") :: any do
+    assert(row.effect ~= "ui.update", `ui.update refused: {row.why}`)
+end

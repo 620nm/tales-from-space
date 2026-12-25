@@ -244,7 +244,11 @@ local function clear_supply(
                 })
             end
         end
-        if tank ~= nil and tank.alive then
+        -- A tank that left the body took its window and buttons with it, and
+        -- the dead have none.
+        local now = sim.body.read(body)
+        local carried = tank ~= nil and tank.alive and directly_carried_in(inventory_direct(body), tank)
+        if tank ~= nil and carried and now ~= nil and now.controllable then
             update_tank_window(body, tank, false)
             notify_supply_listener(body, tank, false)
         end
