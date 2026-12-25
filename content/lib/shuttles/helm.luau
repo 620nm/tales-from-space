@@ -62,6 +62,9 @@ local DIRECTIONS: { [string]: { x: number, y: number } } = {
     southwest = { x = -1, y = 1 },
 }
 table.freeze(DIRECTIONS)
+local SIDES = table.freeze({ DIRECTIONS.north, DIRECTIONS.east, DIRECTIONS.south, DIRECTIONS.west })
+-- How far from a ship inside a wide building its outside picture may be taken.
+local PICTURE_TILES = 12
 
 -- Why the ship stopped or the hands came off, in the words of the panel.
 export type Reason = "ship" | "wall" | "edge" | "power" | "left" | "body" | "screen" | "released" | "landed" | "built" | "ground" | "other"
@@ -224,8 +227,27 @@ function helm.let_go(panel: Handle, reason: Reason): ()
     wake(panel, STEP_SECONDS)
 end
 
+-- The lowest tile of a column, `level` or higher, that somebody out in the air
+-- could be at: with no floor, wall or roof between it and the sky.
+local function open_air(ground: TileAddress, x: number, y: number, level: number, top: number): TileAddress?
+    local found: TileAddress? = nil
+    for z = top, level, -1 do
+        local tile = sim.map_tile(ground, x, y, z)
+        local state = if tile then sim.tile_state(tile) else nil
+        if not tile or not state or not state.exposed then
+            break
+        end
+        found = tile
+        if state.walkable or state.occupied then
+            break
+        end
+    end
+    return found
+end
+
 -- Where the outside picture is taken: in the air the ship itself fills, toward the
--- side it flies to. No room can be there, and roofs still hide what is below.
+-- side it flies to. A flight on its timetable passes through whatever stands in its
+-- way, so inside a building this is its roof, or else the open air nearest to it.
 local function below(hull: berths.Hull, deck: berths.Frame, pose: ChartPoseRead, x_speed: number, y_speed: number): TileAddress?
     local middle = berths.middle(hull, deck)
     local ground = pose.base:tile(0, 0)
@@ -243,8 +265,17 @@ local function below(hull: berths.Hull, deck: berths.Frame, pose: ChartPoseRead,
     x += x_speed / SPEED * ahead_x
     y += y_speed / SPEED * ahead_y
     local top = extent.lowest + extent.depth - 1
-    local level = pose.height // 1
-    return sim.map_tile(ground, (pose.x + x) // 1, (pose.y + y) // 1, if level < top then level else top)
+    local level = if pose.height < top then pose.height // 1 else top
+    local at_x, at_y = (pose.x + x) // 1, (pose.y + y) // 1
+    for away = 0, PICTURE_TILES do
+        for _, way in if away == 0 then { DIRECTIONS.north } else SIDES do
+            local tile = open_air(ground, at_x + way.x * away, at_y + way.y * away, level, top)
+            if tile then
+                return tile
+            end
+        end
+    end
+    return nil
 end
 
 -- Why nobody can steer from here now, or nil when `pilot` can go on.
@@ -468,13 +499,14 @@ function helm.take(panel: Handle, route: berths.Route, flight: berths.Flight, ac
     local player = if mind then mind.player else nil
     local deck = berths.deck(route, flight)
     local pose = if deck then sim.chart.pose({ guest = deck.gate.instance }) else nil
+    local outside = if deck and pose then below(berths.hull(flight), deck, pose, 0, 0) else nil
     if state and state.pilot then
         tell(actor, if state.pilot == actor:ref() then "at_helm" else "taken")
         return
     elseif not sim.is_powered(panel) then
         tell(actor, "off_power")
         return
-    elseif not mind or not player or not deck or not pose then
+    elseif not mind or not player or not deck or not pose or not outside then
         tell(actor, "not_now")
         return
     elseif flight.phase ~= dispatch.HELM and not dispatch.borrow(route, flight, actor) then
@@ -502,7 +534,7 @@ function helm.take(panel: Handle, route: berths.Route, flight: berths.Flight, ac
     sim.camera.open({
         participant = player,
         key = CAMERA,
-        at = below(berths.hull(flight), deck, pose, 0, 0),
+        at = outside,
         -- The bow is up in the picture as it is in the cabin.
         turns = (pose.heading / 90 + 0.5) // 1,
         custody_anchor = panel,
