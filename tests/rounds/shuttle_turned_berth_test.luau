@@ -37,7 +37,7 @@ place(rider, 10, 12, 2)
 local panel = assert(t.target_at(rider, 10, 11, "flight_panel"), "the panel turned with the ship")
 
 local launch = until_moved(1, 12)
-assert(launch.from_site == "terminal_a" and launch.target_site == "transit_a")
+assert(launch.from_site == "terminal_a" and launch.target_site == "flight")
 t.run_ticks(2)
 assert(assert(t.body(rider)).posture == "lying", "the rider feels a turned ship leave")
 local landing = until_moved(2, bench.FLIGHT_SECONDS + 1)
@@ -54,6 +54,11 @@ assert(t.same_target(panel, assert(t.target_at(rider, 6, 24, "flight_panel"))))
 bench.use(rider, 6, 24, "flight_panel")
 until_moved(3, 12)
 until_moved(4, bench.FLIGHT_SECONDS + 1)
+-- Its map comes down turned, with its gate tile on the berth's: a quarter turn
+-- about the corner puts (14, 10) of that map on (13, 12).
+local courses = t.ledger_rows("chart_drive_ended") :: any
+local pose = courses[#courses].at.pose
+assert(pose.x == 24 and pose.y == -2 and pose.height == 2 and pose.heading ~= 0, `down at {pose.x},{pose.y}`)
 t.run_ticks(2)
 assert(assert(t.body(rider)).posture == "lying", "and feels it land")
 t.run_seconds(3)

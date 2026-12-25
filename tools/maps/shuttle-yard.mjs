@@ -37,7 +37,6 @@ const BERTHS = [
 const DECKS = [
   { site: "terminal", y: 9, z: 2 },
   { site: "apron", y: 30, z: 0 },
-  { site: "transit", y: 48, z: 1 },
 ];
 const HALL = { x0: 5, x1: 26 };
 // The snowfield the round opens with around the two surface pads.

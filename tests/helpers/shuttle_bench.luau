@@ -1,9 +1,11 @@
--- A host declares three empty sites of one size, free of any design key.
+-- A host declares two empty sites of one size, free of any design key.
 local bench = {}
--- Launch to landing: a takeoff of five seconds and a landing of ten
--- (content/regions/motions.ron).
-bench.FLIGHT_SECONDS = 15
-local X, APRON, TRANSIT, TERMINAL = 7, 21, 36, 6
+-- Launch to landing.
+local timings = t.content_module("shuttles/timings") :: any
+bench.FLIGHT_SECONDS = timings.TAKEOFF_SECONDS + timings.LANDING_SECONDS
+local X, APRON, TERMINAL = 7, 21, 6
+-- Where the gate of a ship in flight stands on its own map (maps/ship_flight.ron).
+local SKY_X, SKY_Y = 14, 10
 local HOST = [==[(
     name: "Test flight",
     environment: (kind: Exact(terrestrial), surface_temperature_k: Exact(94.0)),
@@ -24,14 +26,6 @@ local HOST = [==[(
     regions: (sites: {%s}),
 )]==]
 
-local SKY = [==[(
-    name: "Test sky",
-    environment: (kind: Exact(space)),
-    legend: { ' ': (composition: (substrate: Open, components: [])) },
-    levels: [(rows: [%s]), (rows: [%s])],
-    regions: (sites: { "transit_%s": (reference: (x:7,y:%d,z:0), facing: North, volume: [%s], supports: []) }),
-)]==]
-
 type Setup = {
     finite_moles: number?,
     intake_moles: number?,
@@ -46,9 +40,6 @@ type Setup = {
     cables: string?,
     -- The terminal's bow points east, its hall beyond it.
     terminal_faces_east: boolean?,
-    -- Beside the bench, a map for the ship to fly on. It lies there on the very
-    -- coordinates it has at the apron, on another plane.
-    own_map: boolean?,
 }
 
 -- A berth: the gate's tile, and whether the ship there points east, not north.
@@ -118,22 +109,6 @@ local function apron(letter: string, berth: Berth, setup: Setup): string
     )
 end
 
-local function beside(letter: string, width: number, height: number): SpecWorldSecondMap
-    local rows = string.rep('"               ",', 50)
-    local volume: { string } = {}
-    for z = 0, 1 do
-        for y = APRON, APRON + height - 1 do
-            for x = X - width // 2, X + width // 2 do
-                volume[#volume + 1] = string.format("(x:%d,y:%d,z:%d)", x, y, z)
-            end
-        end
-    end
-    return {
-        source = string.format(SKY, rows, rows, letter, APRON, table.concat(volume, ",")),
-        key = "lunatic/tfs:ship_" .. letter,
-    }
-end
-
 function bench.world(letter: string, width: number, height: number, options: Setup?): number
     local setup: Setup = options or {}
     local columns = if setup.terminal_faces_east then 22 else 15
@@ -174,7 +149,6 @@ function bench.world(letter: string, width: number, height: number, options: Set
         then { x = 13, y = 12, z = 2, east = true }
         else { x = X, y = TERMINAL, z = 2, east = false }
     site("apron", surface)
-    site("transit", { x = X, y = TRANSIT, z = 1, east = false })
     site("terminal", top)
 
     if setup.shore then
@@ -200,8 +174,7 @@ function bench.world(letter: string, width: number, height: number, options: Set
     end
     local intake = if setup.intake_moles then string.format('rows: [("crude_oil", %d.0)], ', setup.intake_moles) else ""
     local source = string.format(HOST, setup.finite_moles or 8000, intake, table.concat(decks, ","), table.concat(sites, ","))
-    local sky: SpecWorldSecondMap? = if setup.own_map then beside(letter, width, height) else nil
-    t.world(source, 0, "free_build", { second_map = sky })
+    t.world(source, 0, "free_build")
     local player = t.join()
     t.run_seconds(1)
     return player
@@ -237,6 +210,11 @@ function bench.last_call(): ()
         t.run_ticks(1)
     end
     error("the doors are never shut for a launch")
+end
+
+-- Where a deck tile named by its place at the apron is in flight.
+function bench.aloft(x: number, y: number): (number, number)
+    return x - X + SKY_X, y - APRON + SKY_Y
 end
 
 -- Runs until the ship leaves, and asserts that it left for a map of its own.

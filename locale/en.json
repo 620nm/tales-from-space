@@ -1149,6 +1149,7 @@
   "lunatic/tfs:lib.shuttle.landed_c": "Berth C · Empty tanker docked. Use the gold console to load crude oil.",
   "lunatic/tfs:lib.shuttle.loaded": "Hold full. The tanker is about to depart for the refinery.",
   "lunatic/tfs:lib.shuttle.loading": "Loading crude oil. The tanker launches when full.",
+  "lunatic/tfs:lib.shuttle.no_sky": "No flight path yet. The ship leaves by itself as soon as there is one.",
   "lunatic/tfs:lib.shuttle.offline": "Flight controls offline. Check both consoles and the ship’s panel.",
   "lunatic/tfs:lib.shuttle.power": "The gate has no power. The doors open when it returns.",
   "lunatic/tfs:lib.shuttle.returning": "The empty tanker is due back at the surface.",

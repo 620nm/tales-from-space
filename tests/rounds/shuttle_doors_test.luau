@@ -85,11 +85,12 @@ assert(stain and stain.decal == "blood", "blood where the gangway shut")
 
 -- They end up on the side they were nearer to, and the crate with the first.
 local first_x, first_y = t.pos(held.first)
-assert(first_x == 7 and first_y == 38, `whoever stood in the hatch is in the cabin, not at {first_x},{first_y}`)
+local cabin_x, cabin_y = bench.aloft(7, 23)
+assert(first_x == cabin_x and first_y == cabin_y, `whoever stood in the hatch is in the cabin, not at {first_x},{first_y}`)
 local second_x, second_y = t.pos(held.second)
 assert(second_x == 7 and second_y == 19, `whoever stood in the gangway is in the hall, not at {second_x},{second_y}`)
 local crate_at: any = t.inspect(held.crate, "Position") :: any
-assert(crate_at.x == 7 and crate_at.y >= 38, `the crate is out of the hatch too, not at {crate_at.x},{crate_at.y}`)
+assert(crate_at.x == cabin_x and crate_at.y >= cabin_y, `the crate is out of the hatch too, not at {crate_at.x},{crate_at.y}`)
 
 -- The gangway is shut behind the ship. They are up again ten seconds later.
 t.run_seconds(3)

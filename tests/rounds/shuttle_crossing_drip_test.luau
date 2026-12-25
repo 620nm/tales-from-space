@@ -4,7 +4,7 @@ local bench = require("@helpers/shuttle_bench")
 local ignition_room = require("@helpers/ignition_room")
 local iv_drip = require("@helpers/iv_drip")
 
-local caller = bench.world("b", 9, 13, { own_map = true })
+local caller = bench.world("b", 9, 13)
 local nurse, patient = t.join(), t.join()
 local stand = bench.aboard("structure", "iv_drip", 6, 27)
 bench.aboard("item", "blood_pack.o_minus", 7, 28)
@@ -30,7 +30,7 @@ assert(#t.script_errors() == 0)
 
 -- Spirit vapor along the aisle, lit at one end just before the launch. The
 -- fire takes two seconds a tile, so it is still spreading when the ship leaves.
-local arsonist = bench.world("b", 9, 13, { own_map = true })
+local arsonist = bench.world("b", 9, 13)
 local dispatcher = t.join()
 bench.stand(dispatcher, 8, 19)
 bench.stand(arsonist, 4, 29)

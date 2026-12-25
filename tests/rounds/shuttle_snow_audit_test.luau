@@ -6,6 +6,10 @@ local HCN_KG_PER_MOL = 27.025 / 1000 -- content/substances/petrochemicals/hcn.lu
 local CAP_KG = 9 -- where a snowfall stops (content/environments/cryo_hydrocarbon.luau)
 local WIDTH, HEIGHT, LOWEST, HIGHEST = 32, 62, -1, 3
 local GRAM = 0.001
+-- One batch of snow on one tile, and the liner's heaters and engines, which no
+-- roof covers.
+local BATCH_KG = 0.1
+local ENGINE_TOPS = 12
 -- One resting body gives off about 50 W; nothing else here makes heat.
 local MOST_WATTS = 100
 
@@ -40,8 +44,14 @@ local function weigh(): Books
             end
         end
     end
-    for _, row in t.ledger_rows("fallout_deposited") do
-        fallen_kg += row.kg :: number
+    for _, row in t.ledger_rows("fallout_deposited") :: any do
+        fallen_kg += row.kg
+        if row.instance ~= 1 then
+            -- It fell on a ship in flight, on a map of its own, and comes down
+            -- with the roof. What lies on the engines stays behind up there:
+            -- the air above them is not the ship's.
+            fallen_kg -= ENGINE_TOPS * BATCH_KG
+        end
     end
     return {
         time_s = t.now() / t.tick_hz(),

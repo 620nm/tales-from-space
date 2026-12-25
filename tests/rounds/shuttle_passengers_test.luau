@@ -12,7 +12,7 @@ assert(vacant.latches.bolted and not vacant.moving and not vacant.open)
 t.run_seconds(17)
 bench.clean()
 local first = t.ledger_rows("region_moved")
-assert(#first == 1 and first[1].from_site == "terminal_a" and first[1].target_site == "transit_a", bench.read(observer))
+assert(#first == 1 and first[1].from_site == "terminal_a" and first[1].target_site == "flight", bench.read(observer))
 -- The approach drives snow outward along both long sides of the hull, and the
 -- air under and beside it stays too slow to move anyone.
 local west_kg, east_kg = 0, 0
@@ -106,16 +106,6 @@ local function place(player: number, x: number, y: number, z: number?): ()
     t.run_ticks(2)
 end
 
--- What meets a ship on its way up is pushed aside, unharmed.
-local climber = bench.world("b", 9, 13)
-local perched = t.join()
-assert(t.set_composition(7, 40, "floor", 1))
-place(perched, 7, 40, 1)
-bench.use(climber, 8, 20, "berth_console")
-until_moved(1, 8)
-t.run_seconds(1)
-bench.clean()
-assert(assert(t.body(perched)).animate and #t.ledger_rows("lunatic/tfs:crushed") == 0)
 
 -- A ship lands whatever has gone missing while it was in the air.
 for _, missing in { "flight_panel", "berth_console", "airlock", "upper_console" } do
@@ -147,20 +137,20 @@ for _, missing in { "flight_panel", "berth_console", "airlock", "upper_console" 
 end
 
 -- Nothing built across the edge of the hull ties it down, and nothing built on
--- a pad keeps it off: a door half aboard, laid in flight, and stairs below.
+-- a pad keeps it off: a door half aboard at the launch, and stairs where it lands.
 local builder = bench.world("b", 9, 13)
 local function put(prototype: string, x: number, y: number, z: number): ()
     local made: any = t.staff_edit({ Spawn = { kind = "structure", prototype = prototype, pos = { x = x, y = y, z = z } } })
     assert(made.entity, prototype)
 end
-bench.use(builder, 8, 20, "berth_console")
-until_moved(1, 8)
 for x = 11, 12 do
-    assert(t.set_composition(x, 41, "floor", 1))
+    assert(t.set_composition(x, 26, "floor", 0))
 end
 assert(t.set_composition(9, 10, "floor", 2))
-put("airlock_wide", 11, 41, 1)
+put("airlock_wide", 11, 26, 0)
 put("stairs", 9, 10, 2)
+bench.use(builder, 8, 20, "berth_console")
+until_moved(1, 8)
 until_moved(2, bench.FLIGHT_SECONDS + 1)
 bench.clean()
 assert(on_time(1) and moves()[2].target_site == "terminal_b")
@@ -197,9 +187,9 @@ end
 -- doors, use the panel aboard, then take the same cabin back.
 local passenger = bench.world("b", 9, 13)
 local body = t.body_id(passenger)
-local function aboard(y: number): ()
+local function aboard(y: number, column: number?): ()
     local x, row = t.pos(passenger)
-    assert(x == 7 and row == y, string.format("expected (7,%d), got (%d,%d)", y, x, row))
+    assert(x == (column or 7) and row == y, string.format("expected (%d,%d), got (%d,%d)", column or 7, y, x, row))
 end
 local function step(direction: "west" | "south" | "north", y: number): ()
     t.move(passenger, direction)
@@ -235,9 +225,10 @@ bench.use(passenger, 6, 24, "flight_panel")
 bench.use(passenger, 6, 24, "flight_panel")
 assert(jolted(1) == "lying", "a standing rider goes down at takeoff")
 bench.clean()
-aboard(39)
+local sky_x, sky_y = bench.aloft(7, 24)
+aboard(sky_y, sky_x)
 local trip = moves()
-assert(#trip == 1 and trip[1].placement == "departures" and trip[1].target_site == "transit_b")
+assert(#trip == 1 and trip[1].placement == "departures" and trip[1].target_site == "flight")
 assert(jolted(2) == "lying", "a standing rider goes down at the landing")
 bench.clean()
 aboard(9)

@@ -2,6 +2,8 @@
 -- console each point at it. So a route holds wherever the ship is. What is
 -- aboard is found by its cell in the ship's own design, and what stands at a
 -- berth from that berth's gate and the way the ship lies there.
+local ship_maps = require("@lib/shuttles/ship_maps")
+
 local berths = {}
 
 -- Where a ship can be: at one of its two berths, or on the way.
@@ -248,13 +250,18 @@ function berths.destination(route: Route, stop: Stop): string
     return stop .. "_" .. route.letter
 end
 
--- The track in content/regions/motions.ron that flies to `stop`.
-function berths.track(route: Route, stop: Stop): string
-    return route.letter .. (if stop == "apron" then "_down" else "_up")
-end
-
 function berths.hull(flight: Flight): Hull
     return HULLS[flight.ship] or LINER
+end
+
+-- The quarter turns clockwise from north that a bow makes.
+function berths.turns(frame: Frame): number
+    for turns, aft in AFT do
+        if aft.x == frame.aft_x and aft.y == frame.aft_y then
+            return turns
+        end
+    end
+    return 0
 end
 
 -- The tile `across` to starboard and `along` toward the stern from the gate.
@@ -276,15 +283,11 @@ function berths.pad(route: Route, flight: Flight, stop: Stop): Frame?
 end
 
 local function set_pad(flight: Flight, stop: Stop, frame: Frame): ()
-    for turns, aft in AFT do
-        if aft.x == frame.aft_x and aft.y == frame.aft_y then
-            local pad = { x = frame.gate.x, y = frame.gate.y, z = frame.gate.z, turns = turns }
-            if stop == "apron" then
-                flight.apron = pad
-            elseif stop == "terminal" then
-                flight.terminal = pad
-            end
-        end
+    local pad = { x = frame.gate.x, y = frame.gate.y, z = frame.gate.z, turns = berths.turns(frame) }
+    if stop == "apron" then
+        flight.apron = pad
+    elseif stop == "terminal" then
+        flight.terminal = pad
     end
 end
 
@@ -308,6 +311,12 @@ function berths.aboard(route: Route, flight: Flight): MapInstance?
     end
     local at = route.ground.tile
     return if at then at.instance else nil
+end
+
+-- How the ship will lie on its own map.
+function berths.sky(sky: MapInstance): Frame?
+    local gate = sky:tile(ship_maps.GATE_X, ship_maps.GATE_Y)
+    return if gate then { gate = gate, aft_x = 0, aft_y = 1 } else nil
 end
 
 -- How the ship lies now, wherever it is.
@@ -427,8 +436,7 @@ function berths.gate_of(panel: Handle): TileAddress?
     return nil
 end
 
--- Reads the actual placement, including a map saved after a previous trip. A
--- saved ship retains its destination on the panel even between berths.
+-- Reads the actual placement, including a map saved after a previous trip.
 function berths.commission(route: Route): Flight?
     local at = route.ground.tile
     if not at then
@@ -445,17 +453,16 @@ function berths.commission(route: Route): Flight?
     end
     local hatch = sim.door.at(deck.gate)
     local upper = console_at(at.instance, berths.destination(route, "terminal"))
-    local stop: Stop = if meets(route.ground, deck)
+    local stop: Stop? = if meets(route.ground, deck)
         then "apron"
         elseif meets(upper, deck) then "terminal"
-        else "transit"
-    local bound, letter = split(panel.state)
-    if stop == "transit" and (not bound or letter ~= route.letter) then
+        else nil
+    if not stop then
         return nil
     end
     local flight: Flight = {
-        phase = if stop == "transit" then "flying" else "ready",
-        target = if stop == "transit" and bound then bound else stop,
+        phase = "ready",
+        target = stop,
         at = stop,
         serial = 0,
         panel = panel:ref(),

@@ -4,7 +4,7 @@ local bench = require("@helpers/shuttle_bench")
 local ui_controls = require("@helpers/ui_controls")
 local FORENSICS = "lunatic/tfs:deck_blood_forensics"
 
-local buyer = bench.world("b", 9, 13, { own_map = true })
+local buyer = bench.world("b", 9, 13)
 local caller, attacker, victim = t.join(), t.join(), t.join()
 local medic, patient = t.join(), t.join()
 bench.stand(caller, 8, 19)

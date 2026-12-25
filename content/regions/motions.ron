@@ -1,8 +1,7 @@
-// How every ship flies: three paths, in tiles and levels from the gate it leaves
-// or is bound for. A ship keeps its bow north the whole way, so it comes in over
-// its own stern and leaves over its bow, higher than the three storeys of a hall.
-// dispatch.luau names a track by berth and direction, and times the trip from it.
-// The landing lasts at least LANDING_WARNING_SECONDS (timings.luau).
+// The paths ships fly, in tiles and levels from where they begin. A ship keeps its
+// bow the way it lies at the berth, so it comes in over its own stern and leaves
+// over its bow, higher than the three storeys of a hall. How long each lasts is in
+// content/lib/shuttles/timings.luau. course.luau knows the first frame of `landing`.
 (
     paths: [
         (key: "takeoff", frames: [
@@ -20,43 +19,13 @@
             (time: 0.90, dx: 0.0, dy: 0.0, height: 0.4),
             (time: 1.00, dx: 0.0, dy: 0.0, height: 0.0),
         ]),
-        // One rise and fall for each retry. A committed landing ends it.
+        // One rise and fall for each retry.
         (key: "hover", frames: [
             (time: 0.00, dx: 0.0, dy: 0.0, height: 0.0),
             (time: 0.50, dx: 0.0, dy: 0.0, height: 0.6),
             (time: 1.00, dx: 0.0, dy: 0.0, height: 0.0),
         ]),
     ],
-    tracks: [
-        (key: "a_up", repeat_last: true, sections: [
-             (anchor: "apron_a", path: "takeoff", duration_s: 5.0, reverse: false),
-             (anchor: "terminal_a", path: "landing", duration_s: 10.0, reverse: false),
-             (anchor: "terminal_a", path: "hover", duration_s: 3.0, reverse: false),
-         ]),
-        (key: "a_down", repeat_last: true, sections: [
-             (anchor: "terminal_a", path: "takeoff", duration_s: 5.0, reverse: false),
-             (anchor: "apron_a", path: "landing", duration_s: 10.0, reverse: false),
-             (anchor: "apron_a", path: "hover", duration_s: 3.0, reverse: false),
-         ]),
-        (key: "b_up", repeat_last: true, sections: [
-             (anchor: "apron_b", path: "takeoff", duration_s: 5.0, reverse: false),
-             (anchor: "terminal_b", path: "landing", duration_s: 10.0, reverse: false),
-             (anchor: "terminal_b", path: "hover", duration_s: 3.0, reverse: false),
-         ]),
-        (key: "b_down", repeat_last: true, sections: [
-             (anchor: "terminal_b", path: "takeoff", duration_s: 5.0, reverse: false),
-             (anchor: "apron_b", path: "landing", duration_s: 10.0, reverse: false),
-             (anchor: "apron_b", path: "hover", duration_s: 3.0, reverse: false),
-         ]),
-        (key: "c_up", repeat_last: true, sections: [
-             (anchor: "apron_c", path: "takeoff", duration_s: 5.0, reverse: false),
-             (anchor: "terminal_c", path: "landing", duration_s: 10.0, reverse: false),
-             (anchor: "terminal_c", path: "hover", duration_s: 3.0, reverse: false),
-         ]),
-        (key: "c_down", repeat_last: true, sections: [
-             (anchor: "terminal_c", path: "takeoff", duration_s: 5.0, reverse: false),
-             (anchor: "apron_c", path: "landing", duration_s: 10.0, reverse: false),
-             (anchor: "apron_c", path: "hover", duration_s: 3.0, reverse: false),
-         ]),
-    ],
+    // Nothing here flies between two sites of one map.
+    tracks: [],
 )

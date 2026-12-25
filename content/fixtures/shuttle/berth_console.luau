@@ -3,6 +3,7 @@ local controls = require("@lib/shuttles/controls")
 local crush = require("@lib/shuttles/crush")
 local dispatch = require("@lib/shuttles/dispatch")
 local doors = require("@lib/shuttles/doors")
+local ship_maps = require("@lib/shuttles/ship_maps")
 local warning = require("@lib/shuttles/warning")
 
 local content = { id = "berth_console" }
@@ -60,6 +61,7 @@ if sim ~= nil then
     })
     timer:handle("timer.fire", { kind = "react" }, controls.timer)
     timer:handle("maps.move_region.done", { kind = "react" }, dispatch.moved)
+    timer:handle("maps.instantiate.done", { kind = "react" }, ship_maps.answered)
     timer:handle("matter.transfer.done", { kind = "react", issued_by_me = true }, dispatch.transferred)
     local shut_in = sim.define("timer", crush.TIMER, { scope = "entity", keyed = true })
     shut_in:handle("timer.fire", { kind = "react" }, crush.fire)

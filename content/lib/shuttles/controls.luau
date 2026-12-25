@@ -19,7 +19,8 @@ controls.LABELS = table.freeze({
     "flying_up", "flying_down", "surface", "terminal", "blocked", "loading", "unloading",
     "waiting", "stalled", "unsafe", "power", "loaded", "returning",
     "landed_a", "landed_b", "landed_c", "clear_pad", "access_denied",
-    "blocked_site", "blocked_ground", "blocked_ship", "blocked_busy", "blocked_heap", "turn_back", "diverted",
+    "no_sky", "blocked_site", "blocked_ground", "blocked_ship", "blocked_busy", "blocked_heap", "turn_back",
+    "diverted",
 })
 
 -- Why the engine refuses a move, in the words of whoever reads a console.
@@ -65,6 +66,12 @@ function controls.timer(ev: TimerFirePayload): ()
         return
     elseif ev.key == dispatch.RESCUE then
         dispatch.rescue(ev)
+        return
+    elseif ev.key == dispatch.APPROACH then
+        dispatch.approach(ev)
+        return
+    elseif ev.key == dispatch.SKY then
+        dispatch.sky(ev)
         return
     elseif ev.key ~= dispatch.NOTICE then
         dispatch.fire(ev)

@@ -41,8 +41,8 @@ and they crush whoever stands in them: 20 brute to the chest and ten seconds
 on the floor, as an airlock without its safeties does in tg
 (`content/lib/door_crush.luau`). Whoever was in the hatch ends up in the
 cabin, whoever was in the gangway back in the hall. The ship leaves on time,
-however often the doors are opened again. People and things in the air above a
-berth are pushed aside, unharmed.
+however often the doors are opened again. A machine plugged in across the hull,
+or a device linked to the ground, comes loose at the launch and never delays it.
 A gate without power holds nothing. The ship leaves and lands on time, and
 its doors stay bolted until the power returns. The panel can still send it
 on. A second click during normal flight reports progress.
@@ -54,9 +54,8 @@ The engines are heard starting five seconds before a launch, at the launch
 and on arrival, loud by the berth and muffled up to 32 tiles away.
 
 The deck, its ceiling, the people aboard, their equipment and the cabin
-air travel together. The middle deck is a separate, physical location.
-A ship flies on a map of its own when one is live under the name
-`lunatic/tfs:ship_a`, `_b` or `_c` and has its `transit` site.
+air travel together. In flight they are on a map of their own, laid over the
+map of the berths, where people outside see the ship and its shadow pass.
 In the air there is one outcome, to land: on time, whatever stands or is
 built on the pad, and whatever has broken aboard or at the gate. Should the
 engine itself refuse the landing, the hull hovers and tries again every three
@@ -77,8 +76,8 @@ Watch from the windows at either end. What flies is the ship's own roof,
 tile by tile, so a repair shows in the air. It rises for five seconds and
 leaves over its bow. It comes in from behind and takes ten seconds to
 settle. It looks larger the higher it is. The paths are
-`content/regions/motions.ron`; every other duration of a trip is in
-`content/lib/shuttles/timings.luau`.
+`content/regions/motions.ron`, `course.luau` flies them, and every duration of
+a trip is in `content/lib/shuttles/timings.luau`.
 The engines drive loose frost outward from the hull's own outline, on every
 side open to the sky. A takeoff also carries away whoever stands within two
 tiles of the hull. A landing moves nobody: whoever is under it stays there.
@@ -107,30 +106,34 @@ can use `unlimited` stationary tanks with explicit `total` blends.
 An empty blend makes the refinery draw off delivered cargo each
 atmosphere pass. A finite supplier or receiver can run dry or fill up.
 
-A live map export retains the deck location and the vessel's authored
-starting blend. The next round starts a new delivery tally. At the
-refinery, the controller drains the load it finds aboard. A tanker
-that reopens empty in transit returns to the surface without credit.
+A live map export retains the berth and the vessel's authored starting blend.
+A ship in flight is on another map, so an export of the berths' map lacks it. The next round starts a new delivery tally. At the
+refinery, the controller drains the load it finds aboard.
 
 ## Mapping a route
 
 The pack chooses designs from [the manifest](../content/regions/manifest.ron).
 Keep `regions.designs` and `regions.placements` out of the host source.
-Under `regions.sites`, reserve three sites per service. Substitute
+Under `regions.sites`, reserve two sites per service. Substitute
 `a`, `b` or `c` for the final letter.
 
-| Site | Reference level | Purpose |
-| --- | --- | --- |
-| `apron_a` | 0 | Surface berth and anchor of its flight paths |
-| `transit_a` | +1 | In-flight deck between the endpoints |
-| `terminal_a` | +2 | Upper berth |
+| Site | Purpose |
+| --- | --- |
+| `apron_a` | Lower berth. Its console keeps the trip |
+| `terminal_a` | Upper berth |
+
+Nothing is reserved above or between them. Each service flies on a map of its
+own, `maps/ship_flight.ron`, which `content/lib/shuttles/ship_maps.luau`
+installs under the sky of the berths' world
+([Aloft](gamemodes/skies.md#aloft)). A ship without one waits at its berth with
+its doors free, and the controls say so.
 
 A site may face any of the four ways: the ship and all aboard turn as it
 lands. Reserve two levels for each hull, with a
-support directly below the reference. Use three disjoint footprints,
-including the foundations. Leave the surface approach open overhead
-through +3. The sites need not match: the surface pad is solid ground, the
-other two are open. Keep
+support directly below the reference. Use disjoint footprints,
+including the foundations. A wall that stands in the path stops the ship in
+sight of it; it still lands on time. The sites need not match: the surface pad
+is solid ground, the terminal is open. Keep
 fixed wiring, pipes, labels and furnishings outside the movable volume.
 The engine's `docs/mapping/region-library.md` and
 `docs/mapping/region-moves.md` describe admission.
@@ -140,14 +143,14 @@ give every buildable one all four `facings` (`tools/test-roster-facts.mjs`).
 Leave a surface pad as the plain ground around it, on both of its levels, so
 people can walk onto it. An open cut there refuses every step. The ground one
 level down is its support, and snow lies on it like on the rest of the field.
-Lay the open decks over grille and reinforced glass. A site's own cells take
+Lay the open terminal over grille and reinforced glass. A site's own cells take
 no painted matter, so a pad opens bare and the first ten-second batch covers it. Light a hall with wall `light`s on a cable, as in the shuttle
 yard, and open ground with `floodlight` masts.
 
 The reference is the center tile of the bow, and the deck extends aft from
 it. The directions below are for a site that faces north; turn them with any
 other. Both passenger routes try the 9 × 13 liner first and the
-7 × 11 courier second. All three sites must fit. The tanker needs 7 × 11.
+7 × 11 courier second. Both sites must fit. The tanker needs 7 × 11.
 The deck and ceiling are in the individual files under
 [`content/regions/`](../content/regions/). The portable
 [`cargo_box.region`](../designs/cargo_box.region) remains an independent
@@ -161,8 +164,7 @@ passenger routes, or a
 from that door or tank. The apron's console owns the trip, and the panel and
 the other console refer to it. The panel, hatch and hold are found by their
 cells in the ship's design (`content/lib/shuttles/berths.luau`): a new
-passenger hull needs a row there. The panel's destination state lets an
-exported in-flight deck finish the trip on reload. Power the gangway door from the north. The ship's hatch has its
+passenger hull needs a row there. Power the gangway door from the north. The ship's hatch has its
 own motor driving both halves together. A sealed, breathable concourse
 with windows lets passengers watch with the doors shut.
 

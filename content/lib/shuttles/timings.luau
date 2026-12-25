@@ -1,9 +1,12 @@
--- The durations of a shuttle trip, in seconds. The flight itself lasts as long
--- as its track in content/regions/motions.ron.
+-- The durations of a shuttle trip, in seconds.
 -- tg cites: tgstation/code/modules/shuttle/mobile_port/mobile_port.dm and
 -- tgstation/code/__DEFINES/shuttles.dm.
 local timings = {}
 
+-- The two legs of a flight, along the paths of content/regions/motions.ron. The
+-- landing lasts at least as long as its warning.
+timings.TAKEOFF_SECONDS = 5
+timings.LANDING_SECONDS = 10
 -- Engines start this long before a scheduled launch (mobile_port.dm:28).
 timings.IGNITION_SECONDS = 5.5
 -- Notice given at the pad before a landing (SHUTTLE_RIPPLE_TIME, shuttles.dm:49).
@@ -22,7 +25,7 @@ timings.ARRIVE_SOUND_SECONDS = 0.5
 -- The soonest a console can answer a move: a timer fires a tick after it is set.
 timings.CUE_SECONDS = 0.05
 -- Between attempts at a refused move. tg waits 2 s (mobile_port.dm:465-466).
--- Ours matches one turn of the hover in motions.ron.
+-- Ours is also one rise and fall of the hovering ship.
 timings.RETRY_SECONDS = 3
 -- The doors are ordered shut before the launch and looked at after each of these.
 -- A swing takes 0.6 s, so even a door opened again at the first look is shut, and
@@ -36,6 +39,8 @@ timings.DOOR_RETRY_SECONDS = 1
 -- berth: for a reason that cannot pass by itself, and for one that can.
 timings.LANDING_TRIES = 3
 timings.PATIENT_LANDING_TRIES = 10
+-- How often a ship without a map to fly on looks for one.
+timings.SKY_SECONDS = 0.5
 -- A gangway or hatch bolt answers within this time.
 timings.BOLT_SECONDS = 0.25
 -- One pump stroke of the tanker.
