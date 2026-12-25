@@ -28,6 +28,15 @@ local function lit(): ()
     end
 end
 lit()
+-- Twenty-two tiles are too far for a headset alone.
+for _, crew in { player, upstairs } do
+    t.give(crew, "headset")
+end
+t.messages(player)
+t.say(upstairs, ";any ship in sight")
+t.run_ticks(4)
+assert(table.find(t.messages(player), "any ship in sight"), "the tower in the ground hall carries the call")
+t.drop(player)
 assert(assert(t.door_at(26, 27)).powered and assert(t.door_at(29, 27)).powered, "the lock has power")
 assert(t.target_at(player, 11, 29, "berth_console"), "the console at A is in view")
 

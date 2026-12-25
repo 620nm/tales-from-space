@@ -50,7 +50,7 @@ const levels = new Map();
 for (let z = LOWEST; z <= TOP; z++) {
   levels.set(z, {
     rows: Array.from({ length: HEIGHT }, () => Array(WIDTH).fill(GROUND)),
-    structures: [], items: [], painted: [], conduits: [], cycle: [],
+    structures: [], machines: [], items: [], painted: [], conduits: [], cycle: [],
   });
 }
 const at = (z) => levels.get(z);
@@ -182,6 +182,10 @@ for (const x of [21, 22, 24]) {
   place(0, x, 25, "rack");
   for (const id of ["eva_suit", "oxygen_tank"]) at(0).items.push(`(${x}, 25, "${id}")`);
 }
+// A tower for the common channel on the lights' cables, and headsets beside it.
+at(0).machines.push(`(13, 25, "transceiver.common")`);
+place(0, 12, 25, "rack");
+for (let i = 0; i < 4; i++) at(0).items.push(`(12, 25, "headset")`);
 place(0, 15, 27, "player_spawn", `"fallback": true`);
 place(0, 15, 28, "player_spawn");
 place(0, 16, 28, "player_spawn");
@@ -217,7 +221,8 @@ const out = [
   "// two pads in the snow: A at (10, 30) and B, whose ship points south, at (30, 43). The courier leaves the",
   "// upper terminal for A by itself nine seconds in; the liner waits at B. Work the",
   "// consoles with an empty hand. The lock at (26, 27) leads outside: wear the EVA",
-  "// suit and mask from the racks beside it and open the oxygen tank first.",
+  "// suit and mask from the racks beside it and open the oxygen tank first. The",
+  "// headsets on the rack at (12, 25) speak over the transceiver beside it.",
   "(",
   `    name: "shuttle yard",`,
   `    needs: ["gravity"],`,
@@ -242,6 +247,7 @@ const out = [
     ...level.rows.map((r) => `                ${q(r.join(""))},`),
     "            ],",
     ...block("structures", level.structures, 1),
+    ...block("machines", level.machines, 1),
     ...block("items", level.items, 3),
     ...block("conduits", conduits(level.conduits), 2),
     ...block("painted", level.painted, 6),

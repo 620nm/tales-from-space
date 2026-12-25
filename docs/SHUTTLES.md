@@ -45,6 +45,12 @@ an ID.
 5. The doors unlock after the landing. While the gate has no power they stay
    locked until it returns, but the panel can still send the ship on.
 
+A ship in flight can be called by radio. A headset alone reaches ten tiles; a
+powered transceiver with the key of the channel in it reaches thirty and carries
+both sides. Only the distance over the ground counts, not the height, and past
+three quarters of the reach words drop out (`content/lib/radio.luau`). The shuttle
+yard has one in the ground hall, with headsets on the rack beside it.
+
 What nobody can do is hold a ship. Whatever joins it to the ground comes loose at
 the launch: plugs, wires, device links, cables and pipes. Whoever sees either
 end reads a line. A machine runs again once a socket is in reach, a device
