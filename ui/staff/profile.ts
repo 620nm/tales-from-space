@@ -159,7 +159,14 @@ function conversationPanel(session: StaffSession, view: ProfileView): UiNode | n
   const response = messageResponse(session);
   const children: UiNode[] = [
     textNode("staff/profile/conversation/ref", `${conversation.reference.kind} · ${conversation.reference.id}`, "staff-mono"),
-    messages.length ? Stack("staff/profile/conversation/messages", messages.map((message, index) => textNode(`staff/profile/conversation/message/${index}`, message.body, "staff-muted")), { dir: "column", gap: 3 }) : null,
+    messages.length ? {
+      ...Stack("staff/profile/conversation/messages", messages.map((message, index) => {
+        const ref = readRef(message.reference, session.roundId);
+        return textNode(`staff/profile/conversation/message/${ref ? `${ref.round}/${ref.id}` : index}`, message.body, "staff-muted");
+      }),
+      { dir: "column", gap: 3, cls: ["staff-message-log"] }),
+      follow: true,
+    } : null,
     staffPress("staff/profile/conversation/load", loaded ? S.REFRESH_MESSAGES : S.MESSAGES, session, conversationQuery(conversation.reference), { variant: "ghost" }),
     loaded && typeof record?.next === "string" ? staffPress("staff/profile/conversation/load-more", S.ALL_RECORDS, session, conversationQuery(conversation.reference, record.next), { variant: "ghost" }) : null,
     response ? textNode("staff/profile/conversation/response", `${S.RECORD_ONLY} · ${response.kind} · ${response.id}`, "staff-good") : null,

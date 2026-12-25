@@ -133,163 +133,163 @@
     },
     "lunatic/tfs/contact/history": {
       "x": 13,
-      "y": 259.796875,
+      "y": 195.28125,
       "w": 313.6875,
       "h": 266.71875
     },
     "lunatic/tfs/contact/history/0": {
       "x": 13,
-      "y": 346.78125,
+      "y": 282.265625,
       "w": 313.6875,
       "h": 46.578125
     },
     "lunatic/tfs/contact/history/0/head": {
       "x": 19,
-      "y": 352.78125,
+      "y": 288.265625,
       "w": 301.6875,
       "h": 15.390625
     },
     "lunatic/tfs/contact/history/0/sender": {
       "x": 19,
-      "y": 352.78125,
+      "y": 288.265625,
       "w": 206.6875,
       "h": 15.390625
     },
     "lunatic/tfs/contact/history/0/text": {
       "x": 19,
-      "y": 371.171875,
+      "y": 306.65625,
       "w": 301.6875,
       "h": 16.1875
     },
     "lunatic/tfs/contact/history/0/time": {
       "x": 230.6875,
-      "y": 353.484375,
+      "y": 288.96875,
       "w": 90,
       "h": 14
     },
     "lunatic/tfs/contact/history/1": {
       "x": 13,
-      "y": 397.359375,
+      "y": 332.84375,
       "w": 313.6875,
       "h": 46.578125
     },
     "lunatic/tfs/contact/history/1/head": {
       "x": 19,
-      "y": 403.359375,
+      "y": 338.84375,
       "w": 301.6875,
       "h": 15.390625
     },
     "lunatic/tfs/contact/history/1/sender": {
       "x": 19,
-      "y": 403.359375,
+      "y": 338.84375,
       "w": 206.6875,
       "h": 15.390625
     },
     "lunatic/tfs/contact/history/1/text": {
       "x": 19,
-      "y": 421.75,
+      "y": 357.234375,
       "w": 301.6875,
       "h": 16.1875
     },
     "lunatic/tfs/contact/history/1/time": {
       "x": 230.6875,
-      "y": 404.0625,
+      "y": 339.546875,
       "w": 90,
       "h": 14
     },
     "lunatic/tfs/contact/history/2": {
       "x": 13,
-      "y": 447.9375,
+      "y": 383.421875,
       "w": 313.6875,
       "h": 46.578125
     },
     "lunatic/tfs/contact/history/2/head": {
       "x": 19,
-      "y": 453.9375,
+      "y": 389.421875,
       "w": 301.6875,
       "h": 15.390625
     },
     "lunatic/tfs/contact/history/2/sender": {
       "x": 19,
-      "y": 453.9375,
+      "y": 389.421875,
       "w": 206.6875,
       "h": 15.390625
     },
     "lunatic/tfs/contact/history/2/text": {
       "x": 19,
-      "y": 472.328125,
+      "y": 407.8125,
       "w": 301.6875,
       "h": 16.1875
     },
     "lunatic/tfs/contact/history/2/time": {
       "x": 230.6875,
-      "y": 454.640625,
+      "y": 390.125,
       "w": 90,
       "h": 14
     },
     "lunatic/tfs/contact/history/heading": {
       "x": 13,
-      "y": 259.796875,
+      "y": 195.28125,
       "w": 93.59375,
       "h": 16.796875
     },
     "lunatic/tfs/contact/history/load": {
       "x": 13,
-      "y": 498.515625,
+      "y": 434,
       "w": 313.6875,
       "h": 28
     },
     "lunatic/tfs/contact/history/sender": {
       "x": 13,
-      "y": 297.984375,
+      "y": 233.46875,
       "w": 313.6875,
       "h": 44.796875
     },
     "lunatic/tfs/contact/history/sender/kind": {
       "x": 19,
-      "y": 322.78125,
+      "y": 258.265625,
       "w": 301.6875,
       "h": 14
     },
     "lunatic/tfs/contact/history/sender/name": {
       "x": 19,
-      "y": 303.984375,
+      "y": 239.46875,
       "w": 301.6875,
       "h": 16.796875
     },
     "lunatic/tfs/contact/history/staff": {
       "x": 13,
-      "y": 278.59375,
+      "y": 214.078125,
       "w": 61.265625,
       "h": 15.390625
     },
     "lunatic/tfs/contact/history/title": {
       "x": 13,
-      "y": 259.796875,
+      "y": 195.28125,
       "w": 313.6875,
       "h": 34.1875
     },
     "lunatic/tfs/contact/list": {
       "x": 13,
-      "y": 169,
+      "y": 104.484375,
       "w": 313.6875,
       "h": 82.796875
     },
     "lunatic/tfs/contact/list/0": {
       "x": 13,
-      "y": 189.796875,
+      "y": 125.28125,
       "w": 313.6875,
       "h": 30
     },
     "lunatic/tfs/contact/list/load": {
       "x": 13,
-      "y": 223.796875,
+      "y": 159.28125,
       "w": 313.6875,
       "h": 28
     },
     "lunatic/tfs/contact/list/title": {
       "x": 13,
-      "y": 169,
+      "y": 104.484375,
       "w": 313.6875,
       "h": 16.796875
     },
@@ -299,7 +299,7 @@
       "w": 327.6875,
       "h": 360
     },
-    "lunatic/tfs/contact/window/body": {
+    "lunatic/tfs/contact/window/body/4/26": {
       "x": 13,
       "y": 169,
       "w": 325.6875,
@@ -313,7 +313,7 @@
     },
     "lunatic/tfs/contact/window/content": {
       "x": 13,
-      "y": 169,
+      "y": 104.484375,
       "w": 313.6875,
       "h": 357.515625
     },

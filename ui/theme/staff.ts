@@ -132,6 +132,7 @@ export const staffRules: UiStyleRule[] = [
   rule("staff-chain", { flexWrap: "wrap" }),
   rule("staff-chain-ref", { minHeight: 28, ...press }),
   rule("staff-filter-banner", { padding: 4, backgroundColor: alpha(amber, 0.12), border: edge(amber) }),
+  rule("staff-message-log", { flexShrink: 0, maxHeight: 260, overflowY: "auto", ...press }),
   rule("staff-event-time", { minWidth: 72, fontFamily: "mono", textAlign: "left", ...press }),
   rule("staff-event-action", { color: bright, fontSize: 11 }),
   rule("staff-event-actor", { color: ink, fontSize: 11 }),

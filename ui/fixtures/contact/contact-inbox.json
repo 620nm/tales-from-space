@@ -58,6 +58,7 @@
   },
   "steps": [
     { "type": "click", "id": "contact/entry", "expect": { "visible": ["contact/window", "contact/list/0", "contact/composer"] } },
+    { "type": "scroll", "id": "contact/history", "deltaY": -500 },
     { "type": "click", "id": "contact/list/0", "expect": { "actionCount": 1 } },
     { "type": "fill", "id": "contact/composer", "value": "I am safe.", "expect": { "value": "I am safe." } },
     { "type": "key", "id": "contact/composer", "key": "Enter", "expect": { "actionCount": 2 } },

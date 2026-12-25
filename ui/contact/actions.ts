@@ -241,7 +241,9 @@ export function contactWindow(state: StaffContactState, localState: ContactLocal
         : text("contact/window/unavailable", S.denial(state.denial ?? "contact.unavailable"), ["contact-denial"]),
     ].filter(Boolean) as UiNode[],
     footer: composer(state, localState, conversation),
-  }, { cls: ["contact-window"] });
+    // An open conversation shows its newest message; without one, the list its top.
+    ...(conversation ? { follow: true } : {}),
+  }, { cls: ["contact-window"], ...(conversation ? { bodyKey: `${conversation.ref.round}/${conversation.ref.id}` } : {}) });
 }
 
 export function contactPanel(view: GameplayView): UiNode | null {
