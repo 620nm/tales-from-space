@@ -10,7 +10,21 @@ local function warnings(): number
 end
 
 -- Not in motion, not on a pad. Nobody below hears a thing of it.
+type Area = { x: number, y: number, width: number, height: number }
+local function tiles(areas: { Area }): number
+    local sum = 0
+    for _, area in areas do
+        sum += area.width * area.height
+    end
+    return sum
+end
+
+-- The picture leaves the ship out, and the panel draws its deck on the ground: the
+-- liner's nine by thirteen without its cut corners.
 local _, pilot = spot.aloft()
+local view = spot.panel(pilot)
+assert(#view.deck <= 8 and #view.blocked == 0 and view.ground_level == 0, `{#view.deck} areas`)
+assert(tiles(view.deck) > 90 and tiles(view.deck) < 117, `{tiles(view.deck)} tiles`)
 assert(spot.below(pilot) == "free", tostring((spot.below(pilot))))
 t.hold_direction(pilot, "north")
 t.run_seconds(0.5)
@@ -53,6 +67,11 @@ yard.fly_to(flier, 21, yard.Y)
 -- The covered way runs under the whole of the stern, and the bow points south.
 local site, side = spot.below(flier)
 assert(site == "roof" and side == "stern", `{site} {side}`)
+local red: { Area } = spot.panel(flier).blocked
+assert(#red > 0, "the blocked tiles are shown")
+for _, area in red do
+    assert(area.y >= bench.SKY_Y + 8 and area.y + area.height <= bench.SKY_Y + 13, `row {area.y} of the stern`)
+end
 spot.land(flier)
 spot.heard(flier, "there is a building below")
 call_courier()

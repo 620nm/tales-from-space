@@ -535,6 +535,13 @@ export interface StatusDisplayState {
   line2?: string;
 }
 /** The helm of a ship somebody steers (content/lib/shuttles/helm.luau). */
+/** Tiles of a ship's own map. */
+export interface HelmArea {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
 export interface HelmState {
   kind: "helm";
   /** On its way down to a tile: the keys and the height wait. */
@@ -552,6 +559,12 @@ export interface HelmState {
   level?: number;
   /** While it comes down on a tile. */
   landing_seconds?: number;
+  /** The deck on the ship's own map, which the picture leaves out. */
+  deck?: HelmArea[];
+  /** What of it is blocked below. */
+  blocked?: HelmArea[];
+  /** The level of the map below on which the ship would stand. */
+  ground_level?: number;
   /** It stops, and then sets down. */
   waits?: boolean;
 }

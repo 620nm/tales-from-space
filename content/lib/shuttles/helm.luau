@@ -104,6 +104,11 @@ export type Helm = {
     landing_seconds: number?,
     -- "Set down" was pressed while the ship still glided. It begins at rest.
     waits: boolean?,
+    -- The deck on the ship's own map, and what of it is blocked below. The pilot's
+    -- picture leaves the ship out and shows these instead.
+    deck: { landing_site.Area }?,
+    blocked: { landing_site.Area }?,
+    ground_level: number?,
 }
 
 function helm.read(panel: Handle): Helm?
@@ -143,6 +148,9 @@ function helm.view(state: Helm?): { [string]: any }
         level = state.level,
         landing_seconds = if state.down_tick then state.landing_seconds else nil,
         waits = state.waits,
+        deck = state.deck,
+        blocked = state.blocked,
+        ground_level = state.ground_level,
     }
 end
 
@@ -151,6 +159,24 @@ local ACTIONS: { [string]: number } = { climb = 0, descend = 0, level = 0, stop 
 local function show(panel: Handle, pilot: Handle?, state: Helm): ()
     if pilot then
         ui.update({ viewer = pilot, owner = panel, channel = helm.CHANNEL, view = helm.view(state), actions = ACTIONS })
+    end
+end
+
+-- So many blocked areas are drawn at most. The words say what is wrong anyway.
+local MAX_BLOCKED = 12
+
+-- Notes what a look at the ground found. The deck may have been built on since.
+local function see(state: Helm, gate: TileAddress, route: berths.Route, flight: berths.Flight, look: landing_site.Look): ()
+    state.site = if look.pad then "free" else look.fault or "edge"
+    state.site_side = look.side
+    state.deck = landing_site.areas(landing_site.deck(route, flight), gate)
+    local blocked = landing_site.areas(look.bad, gate)
+    for index = #blocked, MAX_BLOCKED + 1, -1 do
+        blocked[index] = nil
+    end
+    state.blocked = blocked
+    if look.pad then
+        state.ground_level = look.pad.z
     end
 end
 
@@ -377,10 +403,11 @@ function helm.waited(panel: Handle): ()
 end
 
 -- What a look at the ground answered the pilot who pressed "Set down".
-function helm.told_site(panel: Handle, fault: landing_site.Fault, side: landing_site.Side?): ()
+function helm.told_site(panel: Handle, route: berths.Route, flight: berths.Flight, look: landing_site.Look): ()
     local state = helm.read(panel)
-    if state then
-        state.site, state.site_side = fault, side
+    local deck = berths.deck(route, flight)
+    if state and deck then
+        see(state, deck.gate, route, flight, look)
         save(panel, state)
         show(panel, if state.pilot then sim.resolve(state.pilot) else nil, state)
     end
@@ -480,12 +507,10 @@ function helm.step(panel: Handle): ()
     local moving = state.x ~= 0 or state.y ~= 0 or state.height ~= 0
     local asked = false
     if moving then
-        state.site, state.site_side = nil, nil
+        state.site, state.site_side, state.blocked = nil, nil, nil
     elseif pilot and not state.site then
         -- Once for each rest, and again when the pilot asks for the landing.
-        local pad, fault, side = landing_site.look(route, flight)
-        state.site = if pad then "free" else fault or "edge"
-        state.site_side = side
+        see(state, deck.gate, route, flight, landing_site.look(route, flight))
         asked = true
     end
     state.drive_seconds -= STEP_SECONDS
@@ -619,12 +644,17 @@ function helm.take(panel: Handle, route: berths.Route, flight: berths.Flight, ac
     taken.pilot = actor:ref()
     taken.reason = nil
     taken.idle_seconds = 0
+    taken.deck = landing_site.areas(landing_site.deck(route, flight), deck.gate)
+    local home = berths.pad(route, flight, "apron")
+    taken.ground_level = taken.ground_level or (if home then home.gate.z else 0)
     save(panel, taken)
     ui.open({ viewer = actor, owner = panel, channel = helm.CHANNEL, view = helm.view(taken), actions = ACTIONS })
     sim.camera.open({
         participant = player,
         key = CAMERA,
         over = over,
+        -- Its own hull would hide the very ground a pilot has to judge.
+        without = deck.gate.instance,
         -- The bow is up in the picture as it is in the cabin.
         turns = (pose.heading / 90 + 0.5) // 1,
         custody_anchor = panel,

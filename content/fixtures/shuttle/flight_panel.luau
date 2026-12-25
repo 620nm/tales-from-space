@@ -7,6 +7,14 @@ if sim ~= nil then
     for _, name in helm.LABELS do
         sim.define("message", helm.MESSAGES .. name, { placeholders = {} })
     end
+    local areas = {
+        kind = "optional",
+        inner = {
+            kind = "list",
+            item = { kind = "record", fields = { x = "int", y = "int", width = "int", height = "int" } },
+            max_len = 64,
+        },
+    }
     sim.define("entity_field", helm.FIELD, {
         schema = {
             kind = "record",
@@ -30,6 +38,9 @@ if sim ~= nil then
                 level = "float?",
                 landing_seconds = "int?",
                 waits = "bool?",
+                deck = areas,
+                blocked = areas,
+                ground_level = "int?",
                 idle_seconds = "float",
             },
         },

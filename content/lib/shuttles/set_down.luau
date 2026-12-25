@@ -46,11 +46,12 @@ end
 
 -- The ship is at rest and its pilot wants it down.
 local function begin(panel: Handle, route: berths.Route, flight: berths.Flight, pilot: Handle): ()
-    local pad, fault, side = landing_site.look(route, flight)
+    local look = landing_site.look(route, flight)
+    local pad = look.pad
     if not pad then
-        local found: landing_site.Fault = if fault then fault else "edge"
+        local found: landing_site.Fault = if look.fault then look.fault else "edge"
         say(pilot, "land_" .. found)
-        helm.told_site(panel, found, side)
+        helm.told_site(panel, route, flight, look)
         return
     end
     local home = route.ground.tile

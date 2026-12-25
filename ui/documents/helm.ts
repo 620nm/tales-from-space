@@ -1,17 +1,59 @@
 // The helm of a ship (content/lib/shuttles/helm.luau). The direction comes from
 // the movement keys; the panel has what they cannot say: up, down and stop.
-import type { UiNode } from "@lunatic/ui";
+import type { UiNode, ViewportMark } from "@lunatic/ui";
 import { Choice, ChoiceGrid, LabeledList, Viewport } from "@lunatic/ui";
 import type { DocumentIdentity, HelmState } from "../document-model";
 import { documentAction } from "../document-action";
 import { bind } from "../view";
 import * as S from "../strings";
+import { ink, red as danger, teal } from "../theme/tokens";
 
 const ACTIONS = ["climb", "level", "descend", "stop", "land", "release"] as const;
 const REASONS = ["ship", "wall", "roof", "edge", "power", "built", "cables", "ground", "other"];
 
 const SITES = ["free", "edge", "roof", "rough", "void", "ship", "pad", "built", "cables", "other"];
 const SIDES = ["bow", "stern", "port", "starboard", "middle"];
+
+const MARKS = 32;
+const EDGE = 0.125;
+
+/** The ship as it would stand on the ground: a tint, a line round it, and in red
+ *  what is in the way. Gray while nobody has looked at the ground. */
+function outline(state: HelmState): ViewportMark[] {
+  // An empty list of a script arrives as an empty record.
+  const deck = Array.isArray(state.deck) ? state.deck : [];
+  const blocked = Array.isArray(state.blocked) ? state.blocked : [];
+  const free = state.site === "free";
+  const whole = state.site !== undefined && !free && blocked.length === 0;
+  const color = free ? teal : state.site === undefined ? ink : danger;
+  const level = state.ground_level ?? 0;
+  const tints = deck.map((area) => ({ ...area, level, color: whole ? danger : color === danger ? ink : color, opacity: whole ? 0.35 : 0.15, fill: true }));
+  const red = blocked.map((area) => ({ ...area, level, color: danger, opacity: 0.55, fill: true }));
+  const line = (x: number, y: number, width: number, height: number): ViewportMark =>
+    ({ x, y, width, height, level, color, opacity: 0.9, fill: true });
+  const lines: ViewportMark[] = [];
+  deck.forEach((area, i) => {
+    const above = deck[i - 1];
+    const right = area.x + area.width;
+    const top = area.y;
+    lines.push(line(area.x, top, EDGE, area.height), line(right - EDGE, top, EDGE, area.height));
+    if (!above) lines.push(line(area.x, top, area.width, EDGE));
+    else {
+      const aboveRight = above.x + above.width;
+      // The step between two rows belongs to the wider one.
+      if (above.x !== area.x) {
+        const y = area.x < above.x ? top : top - EDGE;
+        lines.push(line(Math.min(area.x, above.x), y, Math.abs(area.x - above.x) + EDGE, EDGE));
+      }
+      if (aboveRight !== right) {
+        const y = right > aboveRight ? top : top - EDGE;
+        lines.push(line(Math.min(right, aboveRight) - EDGE, y, Math.abs(right - aboveRight) + EDGE, EDGE));
+      }
+    }
+    if (i === deck.length - 1) lines.push(line(area.x, top + area.height - EDGE, area.width, EDGE));
+  });
+  return [...red, ...tints, ...lines].slice(0, MARKS);
+}
 
 export function helmBody(
   id: string,
@@ -37,6 +79,7 @@ export function helmBody(
       id: `${id}/outside`,
       camera: state.camera,
       fit: true,
+      marks: outline(state),
       label: S.tfs("ui.helm.outside"),
       // A camera sees 19 rows at most: 16 pixels each, and the border. Any less
       // and the picture changes its scale with the rows in sight.
