@@ -503,6 +503,8 @@ function helm.take(panel: Handle, route: berths.Route, flight: berths.Flight, ac
         participant = player,
         key = CAMERA,
         at = below(berths.hull(flight), deck, pose, 0, 0),
+        -- The bow is up in the picture as it is in the cabin.
+        turns = (pose.heading / 90 + 0.5) // 1,
         custody_anchor = panel,
         custody_channel = helm.CHANNEL,
     })
