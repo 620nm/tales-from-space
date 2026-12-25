@@ -578,6 +578,30 @@ local function find_ship(instance: MapInstance, route: Route): (Hull?, Handle?)
     return nil, nil
 end
 
+-- Whether the service of `console` has its ship on this map and no console at
+-- its side: then none of its consoles can ever start a trip.
+function berths.unattended(console: Handle): boolean
+    local at = console.tile
+    local _, letter = split(console.state)
+    local placement = if letter then PLACEMENTS[letter] else nil
+    if not at or not letter or not placement then
+        return false
+    end
+    local route: Route = { ground = console, letter = letter, placement = placement }
+    local ship = find_ship(at.instance, route)
+    local deck = if ship then frame_of(at.instance, placement, ship) else nil
+    if not deck then
+        return false
+    end
+    for _, other in sim.query.entities({ prototype = "berth_console", instance = at.instance, limit = 12 }).entities do
+        local _, served = split(other.state)
+        if served == letter and meets(other, deck) then
+            return false
+        end
+    end
+    return true
+end
+
 -- Reads the actual placement, including a map saved after a previous trip.
 function berths.commission(route: Route): Flight?
     local at = route.ground.tile

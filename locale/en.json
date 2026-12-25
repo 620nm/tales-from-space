@@ -1214,6 +1214,7 @@
   "lunatic/tfs:lib.shuttle.surface": "Docked at the surface. Use the controls to launch.",
   "lunatic/tfs:lib.shuttle.terminal": "Docked at the upper terminal. Use the controls to call the return flight.",
   "lunatic/tfs:lib.shuttle.turn_back": "Use the controls to fly to the other berth.",
+  "lunatic/tfs:lib.shuttle.unattended": "Flight controls offline. No console stands on the starboard side of the gate, where the ship lies.",
   "lunatic/tfs:lib.shuttle.unloading": "Unloading at the refinery. The tanker returns when empty.",
   "lunatic/tfs:lib.shuttle.unsafe": "Manifold interlock engaged. Check for damage, an open valve or contaminated cargo.",
   "lunatic/tfs:lib.shuttle.waiting": "Tanker docked. Use the controls to load crude oil.",

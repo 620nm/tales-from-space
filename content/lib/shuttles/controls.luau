@@ -18,7 +18,7 @@ local LAUNCH_ACCESS: AccessRequirementSpec = {
     any = { "station.command", "station.engineering", "station.supply" },
 }
 controls.LABELS = table.freeze({
-    "a", "b", "c", "free_hand", "offline", "boarding_up", "boarding_down", "hatches",
+    "a", "b", "c", "free_hand", "offline", "unattended", "boarding_up", "boarding_down", "hatches",
     "flying_up", "flying_down", "surface", "terminal", "blocked", "loading", "unloading",
     "waiting", "stalled", "unsafe", "power", "loaded", "returning",
     "landed_a", "landed_b", "landed_c", "clear_pad", "access_denied",
@@ -141,6 +141,11 @@ local function status(route: berths.Route, flight: berths.Flight): Message
     return sim.msg(STATUS .. phase, {})
 end
 
+local function offline(subject: Handle?): Message
+    local word = if subject and berths.unattended(subject) then "unattended" else "offline"
+    return sim.msg(STATUS .. word, {})
+end
+
 local function gauge(flight: berths.Flight, hold: EntityRef): Message
     local vessel = sim.resolve(hold)
     local liters = if vessel then cargo.liters(vessel) else nil
@@ -167,7 +172,7 @@ function controls.use(ev: InteractionUsePayload): boolean | { refused: string }
     local route = berths.route(ev.subject)
     local flight = if route then berths.flight(route) else nil
     if not route or not flight then
-        sim.message.send({ recipient = ev.actor, message = sim.msg(STATUS .. "offline", {}) })
+        sim.message.send({ recipient = ev.actor, message = offline(ev.subject) })
         return true
     end
     -- In flight the cabin panel is the helm. A refused landing comes first: there
@@ -194,7 +199,7 @@ function controls.examine(ev: ExamineLinesPayload): { lines: { ExamineLineRow } 
     local route = if ev.subject then berths.route(ev.subject) else nil
     local flight = if route then berths.flight(route) else nil
     if not route or not flight then
-        lines[#lines + 1] = { key = STATUS .. "offline", message = sim.msg(STATUS .. "offline", {}) }
+        lines[#lines + 1] = { key = STATUS .. "offline", message = offline(ev.subject) }
         return { lines = lines }
     end
     lines[#lines + 1] = { key = STATUS .. "route", message = sim.msg(STATUS .. route.letter, {}) }

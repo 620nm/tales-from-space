@@ -135,7 +135,8 @@ B waits for its console.
 | What you see | Then |
 | --- | --- |
 | The courier comes where you expected the liner | One of the two sites is too small for the liner. |
-| The controls are offline | A server that starts on the map warns of two consoles with one state and of a console without a gate, by tile. So does Validate in an editor connected to one. Without a warning, the console is on the wrong side of the gate. |
+| The controls are offline | A server that starts on the map warns of two consoles with one state and of a console without a gate, by tile. So does Validate in an editor connected to one. |
+| The controls name the starboard side of the gate | The console stands on the wrong side of its gate door or tank. |
 | "This world has no sky to fly in" | The world has no [sky aloft](SHUTTLE-SHIPS.md#the-flight-map-and-its-sky). |
 
 ## How far a ship may grow
