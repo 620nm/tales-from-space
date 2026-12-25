@@ -8,12 +8,22 @@ local caller, pilot = spot.aloft()
 local victim = t.join()
 bench.stand(victim, spot.UNDER_X, spot.UNDER_Y)
 t.messages(victim)
+t.received(pilot)
 spot.land(pilot)
 spot.heard(pilot, "sets down here")
 local warned = spot.until_rows("lunatic/tfs:landing_warned", 1, 5)
 assert(tonumber(warned.fields.on_pad) == 1, `one body is under it, not {warned.fields.on_pad}`)
 t.run_ticks(4)
 spot.heard(victim, "right on top of you")
+-- The pilot's outside picture is told the time as soon as the people below are.
+local timed = false
+for _, frame in t.received(pilot) :: any do
+    local msg = if frame.kind == "Camera" then frame.value.msg else nil
+    local event = if type(msg) == "table" then msg.Event else nil
+    local emit = if type(event) == "table" then event.Emit else nil
+    timed = timed or (emit ~= nil and emit.layers[1].Text ~= nil)
+end
+assert(timed, "the first pulse reaches the outside picture")
 local down = spot.until_rows("region_moved", 2, 14)
 assert(down.tick - warned.tick == timings.LANDING_WARNING_SECONDS * t.tick_hz(), `{down.tick - warned.tick} ticks of warning`)
 t.run_ticks(4)
