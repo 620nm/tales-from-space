@@ -7,7 +7,7 @@ local HCN_KG_PER_MOL = 27.025 / 1000 -- content/substances/petrochemicals/hcn.lu
 -- for each tile in under a roof (content/lib/cryo_sky.luau).
 local CAP_KG, DRIFT_KG, SHELTER_SHARE = 9, 45, 0.5
 local START_KG = 4.5 -- what the ground starts with: 5 L a tile
-local WIDTH, HEIGHT, LOWEST, HIGHEST = 42, 62, -1, 3
+local WIDTH, HEIGHT, LOWEST, HIGHEST = 42, 100, -1, 3
 local GRAM = 0.001
 -- One resting body gives off about 50 W; nothing else here makes heat.
 local MOST_WATTS = 100

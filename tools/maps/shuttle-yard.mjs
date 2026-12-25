@@ -6,7 +6,10 @@ import { fileURLToPath } from "node:url";
 import { crossings, flightPaths } from "./flight-lanes.mjs";
 
 const WIDTH = 42;
-const HEIGHT = 62;
+// The liner leaves pad B southward and is 48 tiles on when its takeoff ends
+// (content/regions/motions.ron). It is over the map until then, and so is all
+// that its pilot sees.
+const HEIGHT = 100;
 const LOWEST = -1;
 const TOP = 3;
 
@@ -44,8 +47,9 @@ const DECKS = [
   { site: "apron", y: 30, z: 0 },
 ];
 const HALL = { x0: 5, x1: 26 };
-// The snowfield the round opens with around the two surface pads.
-const FIELD = { x0: 1, x1: 40, y0: 24, y1: 52 };
+// The snowfield the round opens with, around the two surface pads and south of
+// them.
+const FIELD = { x0: 1, x1: 40, y0: 24, y1: 98 };
 
 const levels = new Map();
 for (let z = LOWEST; z <= TOP; z++) {
@@ -193,6 +197,13 @@ place(0, 16, 28, "player_spawn");
 
 // Floodlights beside the pads and one beyond each stern.
 for (const [x, y] of [[4, 35], [10, 44], [36, 34], [36, 42]]) place(0, x, y, "floodlight");
+// Marks for a pilot over the open snow: masts, and boulders between them. The
+// middle stays free, to set a ship down.
+for (const [x, y] of [[4, 66], [37, 66], [4, 82], [37, 82], [20, 95]]) place(0, x, y, "floodlight");
+for (const [x, y, state] of [
+  [6, 72, "cluster"], [7, 73], [5, 74], [35, 73, "cluster"], [36, 75], [34, 88], [35, 89, "cluster"], [37, 90],
+  [8, 90], [9, 91, "cluster"], [11, 93], [28, 94, "cluster"], [30, 95],
+]) place(0, x, y, state ? `outcrop.${state}` : "outcrop");
 
 // Snow lies on every bare ground tile of the field but the pads. A site's own cells admit
 // no painted matter, so the pads collect theirs from the sky: the first

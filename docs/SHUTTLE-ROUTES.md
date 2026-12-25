@@ -100,8 +100,11 @@ start a service, not one placed during a round.
 - A ship on its timetable flies through whatever stands in the way, other ships
   included. Place the pads so that their ways do not cross. Only
   [the yard's tool](#the-yards-tool) checks that, and only for the yard.
-- A pilot can fly only where the whole ship is over the map, so leave some ground
-  around the pads.
+- A pilot can fly only where the whole ship is over the map, and gets the helm
+  only there. A takeoff carries the ship 48 tiles over its bow, a landing begins 48
+  astern. Leave 57 tiles of ground before the bow of the pad people will steer
+  from: 48, and 9 for what the pilot sees. With less, the helm is
+  refused for the seconds the ship is beyond the edge.
 
 ### 5. Tanks for service C
 
