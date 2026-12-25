@@ -3,9 +3,10 @@
 import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { berth as serviceBerth } from "./berth.mjs";
 import { crossings, flightPaths } from "./flight-lanes.mjs";
 
-const WIDTH = 42;
+const WIDTH = 56;
 // The liner leaves pad B southward and is 48 tiles on when its takeoff ends
 // (content/regions/motions.ron). It is over the map until then, and so is all
 // that its pilot sees.
@@ -49,7 +50,15 @@ const DECKS = [
 const HALL = { x0: 5, x1: 26 };
 // The snowfield the round opens with, around the two surface pads and south of
 // them.
-const FIELD = { x0: 1, x1: 40, y0: 24, y1: 98 };
+const FIELD = { x0: 1, x1: 54, y0: 24, y1: 98 };
+// The tanker's two berths, east of every other lane. It has no door for people,
+// so its berths stand in glass passages that run on from the pier's room and from
+// the upper hall.
+const OIL = {
+  ship: "tanker", width: 7, height: 11,
+  apron: { x: 47, y: 43, z: 0, facing: "south", turns: 2 },
+  terminal: { x: 47, y: 9, z: 2, facing: "north", turns: 0 },
+};
 
 const levels = new Map();
 for (let z = LOWEST; z <= TOP; z++) {
@@ -168,6 +177,47 @@ function concourse(z, bow, title) {
 concourse(2, 9, { a: "TO THE SURFACE", b: "TO THE SURFACE" });
 concourse(0, 30, { a: "ARRIVALS", b: "DEPARTURES" });
 
+// Service C, by the rows of the berth tool.
+const oilSites = [];
+for (const stop of ["apron", "terminal"]) {
+  const { x, y, z, facing, turns } = OIL[stop];
+  const { site, structures } = serviceBerth(`${stop}_c`, x, y, z, facing, OIL.ship);
+  flights.push({ service: "c", site: `${stop}_c`, x, y, z, turns, width: OIL.width, height: OIL.height });
+  oilSites.push(...site);
+  at(z).structures.push(...structures.map((row) => row.replace(/,$/, "")));
+  const half = (OIL.width - 1) / 2;
+  const [y0, y1] = turns === 2 ? [y - OIL.height + 1, y] : [y, y + OIL.height - 1];
+  if (z === 0) {
+    for (let row = y0; row <= y1; row++) for (let column = x - half; column <= x + half; column++) pads.add(`${column},${row}`);
+  } else {
+    fill(z - 1, x - half, y0, x + half, y1, GLASS);
+    for (const layer of [z, z + 1]) fill(layer, x - half, y0, x + half, y1, OPEN);
+  }
+}
+const passage = (z, x0, y0, x1, y1) => {
+  fill(z, x0, y0, x1, y1, FLOOR);
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) breathable(z, x, y);
+};
+// The tank's tile and the console's, in the glass wall between hall and ship.
+const oilGate = (z, y, ...columns) => {
+  for (const x of columns) fill(z, x, y, x, y, PLATING), breathable(z, x, y);
+};
+fill(0, 35, 44, 52, 47, GLASS);
+fill(1, 35, 44, 52, 47, PLATING);
+passage(0, 34, 45, 51, 46);
+oilGate(0, 44, 46, 47);
+place(0, 51, 46, "floodlight");
+fill(2, 27, 4, 42, 7, GLASS);
+fill(3, 27, 4, 42, 7, PLATING);
+fill(2, 43, 3, 51, 8, WALL);
+fill(3, 43, 3, 51, 8, PLATING);
+fill(2, 44, 8, 50, 8, GLASS);
+passage(2, 26, 5, 43, 6);
+passage(2, 44, 4, 50, 7);
+oilGate(2, 8, 47, 48);
+place(2, 34, 6, "floodlight");
+place(2, 44, 4, "floodlight");
+
 // The way outside: a two-door lock in the east wall, with the gear for the
 // cold beside it.
 const LOCK = { y: 27, inner: 26, outer: 29 };
@@ -191,15 +241,23 @@ for (const x of [21, 22, 24]) {
 at(0).machines.push(`(13, 25, "transceiver.common")`);
 place(0, 12, 25, "rack");
 for (let i = 0; i < 4; i++) at(0).items.push(`(12, 25, "headset")`);
+// What it takes to build onto a ship and to mend its hull (docs/SHUTTLES.md),
+// each on a rack of its own: on a pile only the top can be clicked. A row without
+// a count lays down a full stack, and the second is for the next builder.
+for (const [x, id] of [[9, "welder"], [14, "metal"], [17, "floor_tile"], [18, "rod"], [20, "titanium"]]) {
+  place(0, x, 25, "rack");
+  for (let i = 0; i < 2; i++) at(0).items.push(`(${x}, 25, "${id}")`);
+}
+place(0, 18, 25, "status_display", `"mount": "north", "line1": "BERTH C", "line2": "OIL, END OF THE PIER"`);
 place(0, 15, 27, "player_spawn", `"fallback": true`);
 place(0, 15, 28, "player_spawn");
 place(0, 16, 28, "player_spawn");
 
 // Floodlights beside the pads and one beyond each stern.
-for (const [x, y] of [[4, 35], [10, 44], [36, 34], [36, 42]]) place(0, x, y, "floodlight");
+for (const [x, y] of [[4, 35], [10, 44], [36, 34], [36, 42], [52, 34], [52, 42]]) place(0, x, y, "floodlight");
 // Marks for a pilot over the open snow: masts, and boulders between them. The
 // middle stays free, to set a ship down.
-for (const [x, y] of [[4, 66], [37, 66], [4, 82], [37, 82], [20, 95]]) place(0, x, y, "floodlight");
+for (const [x, y] of [[4, 66], [37, 66], [51, 66], [4, 82], [37, 82], [51, 82], [20, 95]]) place(0, x, y, "floodlight");
 for (const [x, y, state] of [
   [6, 72, "cluster"], [7, 73], [5, 74], [35, 73, "cluster"], [36, 75], [34, 88], [35, 89, "cluster"], [37, 90],
   [8, 90], [9, 91, "cluster"], [11, 93], [28, 94, "cluster"], [30, 95],
@@ -230,11 +288,14 @@ const conduits = (keys) => [...new Set(keys)].map((key) => {
 const out = [
   "// Shuttle yard. Generated by tools/maps/shuttle-yard.mjs.",
   "// Play it in Free Build. You start in the ground concourse at (15, 27), facing",
-  "// two pads in the snow: A at (10, 30) and B, whose ship points south, at (30, 43). The courier leaves the",
-  "// upper terminal for A by itself nine seconds in; the liner waits at B. Work the",
-  "// consoles with an empty hand. The lock at (26, 27) leads outside: wear the EVA",
+  "// pads in the snow: A at (10, 30), and B at (30, 43) and C at (47, 43), whose",
+  "// ships point south. The courier leaves the upper terminal for A by itself nine",
+  "// seconds after the first player is in, and the tanker for C ten seconds later;",
+  "// the liner waits at B. Work the consoles with an empty hand. The lock at (26, 27) leads outside: wear the EVA",
   "// suit and mask from the racks beside it and open the oxygen tank first. The",
-  "// headsets on the rack at (12, 25) speak over the transceiver beside it.",
+  "// headsets on the rack at (12, 25) speak over the transceiver beside it. The",
+  "// other racks in that row hold what it takes to build onto a ship. The oil",
+  "// tanker's console is at (46, 44), east of B's along the pier.",
   "(",
   `    name: "shuttle yard",`,
   `    needs: ["gravity"],`,
@@ -249,6 +310,9 @@ const out = [
   "        // content/blends/breathable_air.luau",
   `        "hall_air": (rows: [("o2", 8.730437114532117), ("n2", 32.84307295466844)], temperature_k: 293.15, amount: per_m3),`,
   "        // content/blends/cryo_air.luau over 5 L of frost a tile (166.5 mol in 3 m3).",
+  "        // What the tanker carries, by docs/SHUTTLE-ROUTES.md.",
+  `        "supply": (rows: [("crude_oil", 8000.0)], temperature_k: 293.15, amount: total),`,
+  `        "intake": (temperature_k: 293.15, amount: total),`,
   `        "snowfield": (rows: [("n2", 182.33791758582038), ("methane:gas", 9.596732504516863), ("hcn:solid", 55.5)], temperature_k: 94.0, amount: per_m3),`,
   "    },",
   `    levels_below_ground: ${-LOWEST},`,
@@ -279,6 +343,7 @@ const out = [
     `                supports: [${support}],`,
     "            ),",
   ]),
+  ...oilSites.map((row) => `            ${row}`),
   "        },",
   "    ),",
   ")",

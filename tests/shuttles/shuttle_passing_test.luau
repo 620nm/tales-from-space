@@ -94,11 +94,13 @@ local high, low = middle("a"), middle("b")
 assert(math.abs(high.y - low.y) < 6 and high.height - low.height > 3, `courier {high.y} at {high.height}, liner {low.y} at {low.height}`)
 assert(contacts() == 0)
 
--- One above the other they change sides and neither slows.
+-- One above the other they change sides and neither slows. The courier stops over
+-- pad B, short of the tanker's.
 t.hold_direction(pilots.a, "east")
 t.hold_direction(pilots.b, "east")
-t.run_seconds(5)
+t.run_seconds(4)
 t.hold_direction(pilots.a)
+t.run_seconds(1)
 t.hold_direction(pilots.b)
 t.run_seconds(1)
 assert(middle("a").x > middle("b").x + 15, `they have changed sides, {middle("a").x} and {middle("b").x}`)
@@ -133,7 +135,7 @@ ui_controls.press(pilots.b, "/act/release")
 t.run_seconds(32)
 local landed = 0
 for _, moved in rows("region_moved") do
-    if moved.target_site ~= "flight" then
+    if moved.target_site ~= "flight" and moved.placement ~= "tanker" then
         landed += 1
     end
 end

@@ -22,14 +22,25 @@ local function spawn(kind: string, prototype: string, x: number, y: number): num
     return assert(tonumber(made.entity), "the spawn names its entity")
 end
 
+-- The moves of the ship under test. The yard's tanker keeps its own timetable.
+local function moves(): { any }
+    local own: { any } = {}
+    for _, row in t.ledger_rows("region_moved") :: any do
+        if row.placement ~= "tanker" then
+            own[#own + 1] = row
+        end
+    end
+    return own
+end
+
 local function until_moved(count: number): ()
     for _ = 1, 30 * t.tick_hz() do
-        if #t.ledger_rows("region_moved") >= count then
+        if #moves() >= count then
             break
         end
         t.run_ticks(1)
     end
-    assert(#t.ledger_rows("region_moved") == count)
+    assert(#moves() == count)
 end
 
 -- Every tile on the ground level that has this item, as "x,y".
@@ -319,7 +330,7 @@ until_moved(1)
 t.run_seconds(3)
 step(leaves, "east", 4)
 until_moved(2)
-local touchdown = t.ledger_rows("region_moved")[2]
+local touchdown = moves()[2]
 assert(touchdown.target_site == "apron_a" and not pcall(t.body, stays), "whoever stays is dead as the ship is down")
 t.run_seconds(1)
 nothing_refused()

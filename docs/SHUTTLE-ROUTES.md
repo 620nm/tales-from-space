@@ -1,8 +1,8 @@
 # Shuttle routes
 
 How to give a map berths for the [shuttles](SHUTTLES.md). The finished example is
-[shuttle_yard.ron](../maps/shuttle_yard.ron): a pad, a turned pad and two
-terminals. How the ships are drawn and flown is in
+[shuttle_yard.ron](../maps/shuttle_yard.ron): three pads, two of them turned, and
+three terminals. How the ships are drawn and flown is in
 [the ships themselves](SHUTTLE-SHIPS.md).
 
 ## What a service needs
@@ -133,7 +133,7 @@ cargo run -q -p lunatic-server -- maps "$LUNATIC_PACK" --mode free_build \
 | `outside the site's reserved volume` | The site it names is too small for every ship of the service. |
 | `unknown placement site` | The other berth of the service is missing. |
 
-Then load the map as a new round in Free Build. A or C comes down by itself, and
+Then load the map as a new round in Free Build. A or C comes down by itself once you are in, and
 B waits for its console.
 
 | What you see | Then |

@@ -102,7 +102,12 @@ local function courier_moves(): number
     return count
 end
 if courier_moves() % 2 == 1 then
-    spot.until_rows("region_moved", #spot.rows("region_moved") + 1, 60)
+    for _ = 1, 60 * t.tick_hz() do
+        if courier_moves() % 2 == 0 then
+            break
+        end
+        t.run_ticks(1)
+    end
     t.run_seconds(8)
 end
 local left = courier_moves()

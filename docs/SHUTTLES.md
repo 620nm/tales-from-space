@@ -1,22 +1,21 @@
 # Shuttles
 
-Three services fly between the ground and an upper terminal. A ship is real all
-the way: you can walk about in it, steer it, build onto it, fall out of it, and
-be killed under it. To put berths on a map, read
+Three services fly between the ground and an upper terminal. A ship is real all the way: walk about in it, steer it,
+build onto it, fall out of it, be killed under it. To put berths on a map, read
 [shuttle routes](SHUTTLE-ROUTES.md).
 
 | Service | Console | What it does by itself |
 | --- | --- | --- |
-| A · Arrivals | blue A, down arrow | Starts at the upper terminal, comes down once after 9 seconds, then waits for orders. |
+| A · Arrivals | blue A, down arrow | Starts at the upper terminal. Leaves it once, 9 seconds after the first person is in the round, then waits for orders. |
 | B · Departures | orange B, up arrow | Waits on the ground for orders. |
-| C · Crude oil | gold C, oil drop | Its empty tanker comes down once after 19 seconds, then waits for a [loading order](#the-oil-tanker). |
+| C · Crude oil | gold C, oil drop | Its empty tanker does the same after 19 seconds, then waits for a [loading order](#the-oil-tanker). |
 
 A and B carry passengers: A in a small courier, B in a large liner where both its
 berths have room for one and in a courier where they do not.
 
-Try A and B in [shuttle_yard.ron](../maps/shuttle_yard.ron) in Free Build. You
-start in the ground hall. The courier lands on pad A within half a minute, and
-the liner waits at pad B, at the end of the pier. To go outside, take a suit and
+Try all three in [shuttle_yard.ron](../maps/shuttle_yard.ron) in Free Build. You
+start in the ground hall. The courier lands on pad A 24 seconds later. The liner
+waits at pad B, down the pier; the tanker comes to pad C, east of it. To go outside, take a suit and
 an oxygen tank from the racks at the east end of the hall, wear a mask, open the
 tank's valve, and use the glass lock beside them.
 
@@ -148,22 +147,23 @@ is room there, and loose things may be gone. Each fall is an `overboard` row (`c
 
 ## Building onto a ship
 
-What you build onto a ship **in flight** belongs to it from then on. Rods bridge
-the open air, as they close a hole in the hull. A ship can grow as far as both its
-berths have room, up to 9 × 13 tiles on two levels, and never below itself. You are
-told when a build would go past that, and keep your material.
+What you build onto a ship **in flight** belongs to it from then on. A rod bridges a tile of open air or a
+hole in the deck, and two floor tiles on that make a floor. Metal sheets build a girder, and two titanium
+sheets make that a hull wall. The yard has all of it, and a welder, on the racks in the ground hall.
+A ship can grow as far as both its berths have room, up to 9 × 13 tiles on two levels, and never below
+itself: a tile on either side of the yard's courier and two astern, but only the four corners of the liner. A
+build past that is refused with a word, and you keep your material.
 
-What is built beside a ship on the ground stays on the ground. If it is under the
-hull at the next landing, it is destroyed. What flies is the ship itself, so a
-repair or a hole in its roof shows from outside.
+What is built beside a ship on the ground stays there, and is destroyed if it is under the hull at the next
+landing. What flies is the ship itself, so a repair or a hole in its roof shows from outside.
 
 ## Through the hull
 
-A lit welder takes a hull wall apart like any other: ten seconds for the plating,
-four for the girder. That leaves two titanium sheets, and a girder with two of them
-is hull again. Where a ship lies wall to wall with a room, people can walk through
-both walls, and the airs mix. When the ship leaves, whoever stands in the hole
-stays on their own half, open to whatever is outside. The controls say when a hull is open.
+A lit welder takes a hull wall apart like any other: ten seconds for the plating, four for the girder. That
+leaves two titanium sheets, and a girder with two of them is hull again. The controls say when a hull is open.
+**Wear a suit, and so should the pilot**: over the yard the flame sets the air that comes in alight.
+Where a ship lies wall to wall with a room, people can walk through both walls, and the airs mix. When the
+ship leaves, all stay on their own half, in the open.
 
 ## The oil tanker
 

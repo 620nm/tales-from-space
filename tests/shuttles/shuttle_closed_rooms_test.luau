@@ -79,12 +79,21 @@ local function helm(pilot: number): ()
     assert(string.find(said, "You have the helm", 1, true), said)
 end
 
+-- Of the two ships that are steered here. The tanker keeps its timetable meanwhile.
+local function steered(): number
+    local count = 0
+    for _, row in rows("region_moved") do
+        count += if row.placement == "tanker" then 0 else 1
+    end
+    return count
+end
+
 -- The liner leaves pad B, the courier the upper terminal. Then the courier flies
 -- south over the hall and the closed room, and both change sides.
 run(6)
 helm(pilots.b)
 run(4)
-assert(#rows("region_moved") == 2, "both ships are up")
+assert(steered() == 2, "both ships are up")
 helm(pilots.a)
 ui_controls.press(pilots.a, "/act/climb")
 run(7)
@@ -99,7 +108,7 @@ run(2)
 ui_controls.press(pilots.a, "/act/release")
 ui_controls.press(pilots.b, "/act/release")
 run(32)
-assert(#rows("region_moved") == 4, `both ships are down, after {#rows("region_moved")} moves`)
+assert(steered() == 4, `both ships are down, after {steered()} moves`)
 
 assert(told[window].outside > 100 and told[window].sky > 4, `the window tells {told[window].outside} things, the sky {told[window].sky}`)
 local closed: { [string]: number } = { ["the inner room"] = inner, ["the closed cabin"] = cabin }

@@ -132,13 +132,13 @@ end
 
 for _, case in CASES do
     case.world()
+    local caller, rider = t.join(), t.join()
     local trips = 0
     if case.comes_down then
         until_moved(case, 2, 12 + bench.FLIGHT_SECONDS + 1)
         trips = 2
     end
     t.run_seconds(3)
-    local caller, rider = t.join(), t.join()
     stand(caller, case.apron, 1, -2)
     stand(rider, case.apron, 0, 3)
     local function call(): ()

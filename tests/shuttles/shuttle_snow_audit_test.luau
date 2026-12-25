@@ -7,7 +7,7 @@ local HCN_KG_PER_MOL = 27.025 / 1000 -- content/substances/petrochemicals/hcn.lu
 -- for each tile in under a roof (content/lib/cryo_sky.luau).
 local CAP_KG, DRIFT_KG, SHELTER_SHARE = 9, 45, 0.5
 local START_KG = 4.5 -- what the ground starts with: 5 L a tile
-local WIDTH, HEIGHT, LOWEST, HIGHEST = 42, 100, -1, 3
+local WIDTH, HEIGHT, LOWEST, HIGHEST = 56, 100, -1, 3
 local GRAM = 0.001
 -- One resting body gives off about 50 W; nothing else here makes heat.
 local MOST_WATTS = 100
@@ -118,8 +118,7 @@ local function fly(moves: number): ()
     error(`the liner made {liner_moves()} of {moves} moves`)
 end
 
--- A pavilion beside the pad: a roof from x 37 to the map's edge, y 32 to 42,
--- open on the other three sides.
+-- A pavilion beside the pad: a roof from x 37 to 41, y 32 to 42, open on all sides.
 for x = 37, 41 do
     for y = 32, 42 do
         assert(t.set_composition(x, y, "plating", 1))
@@ -128,8 +127,9 @@ end
 -- One tile of it is the tanker's reinforced roof plate.
 assert(t.set_composition(39, 37, "hull_plate", 1))
 
--- Deep enough snow for the blast to matter, and the courier's own landing.
-t.run_seconds(28)
+-- Deep enough snow for the blast to matter, and the first landings of the courier
+-- and of the tanker.
+t.run_seconds(42)
 -- The liner's engines, which no roof covers, collect snow on top while it waits.
 local engines_kg = 0
 for x = 27, 33 do
@@ -178,7 +178,7 @@ assert(shed >= roof, `a batch says the {roof} roof tiles shed it: {shed}`)
 assert(down.deepest_kg < DRIFT_KG + GRAM, `a drift stops at {DRIFT_KG} kg: {down.deepest_kg}`)
 for x = 37, 41 do
     for y = 32, 42 do
-        local steps_in = math.min(x - 36, y - 31, 43 - y)
+        local steps_in = math.min(x - 36, 42 - x, y - 31, 43 - y)
         local most_kg = math.max(DRIFT_KG * math.pow(SHELTER_SHARE, steps_in), START_KG)
         local kg = snow_at(x, y, 0)
         assert(kg < most_kg + GRAM, `({x}, {y}) is {steps_in} in and holds {kg} of {most_kg} kg`)

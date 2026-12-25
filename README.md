@@ -80,10 +80,10 @@ for both modes.
 ### Shuttles
 
 Open [shuttle_yard.ron](maps/shuttle_yard.ron) in Free Build to watch and
-ride passenger services A and B from a lit hall beside two snowy pads.
-Watch A for the inbound courier and board B for a flight to the upper
-terminal. [Shuttles](docs/SHUTTLES.md) is for whoever rides, steers or stands
-under one, and has the oil tanker of service C. [Shuttle
+ride passenger services A and B from a lit hall beside three snowy pads.
+Watch A for the inbound courier, board B for a flight to the upper
+terminal, and send the oil tanker of service C round from the end of the pier. [Shuttles](docs/SHUTTLES.md) is for whoever rides, steers or stands
+under one. [Shuttle
 routes](docs/SHUTTLE-ROUTES.md) is for whoever gives a map its berths.
 
 ### BoxStation cargo shuttle

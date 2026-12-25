@@ -9,10 +9,15 @@ local yard = {}
 yard.X, yard.Y = 11, 50
 
 local function lies(): (number, number)
-    local pose: any = nil
-    -- The courier flies here, too, and points north.
+    local ship: any, pose: any = nil, nil
+    -- The courier and the tanker fly here, too, on maps of their own.
+    for _, row in spot.rows("region_moved") do
+        if row.placement == "departures" and row.target_site == "flight" then
+            ship = row.arrival.instance
+        end
+    end
     for _, row in spot.rows("chart_drive_ended") do
-        pose = if row.at.pose.heading == 180 then row.at.pose else pose
+        pose = if row.guest == ship then row.at.pose else pose
     end
     -- The gate on the ship's map is at 14.5, 10.5 and the deck's middle six rows on.
     return pose.x - 14.5, pose.y - 16.5
