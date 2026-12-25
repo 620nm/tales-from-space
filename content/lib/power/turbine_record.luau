@@ -110,13 +110,13 @@ function turbine_record.stalled(rotor: Handle, record: RunRecord): boolean
     return record.active and sim.tick() - heartbeat > STALL_PASSES * period
 end
 
--- Whether the loop numbered `run` is still the one running.
-function turbine_record.current(rotor: Handle, run: number): boolean
+-- The live record for the loop numbered `run`, if it is still running.
+function turbine_record.current(rotor: Handle, run: number): RunRecord?
     if not rotor.alive then
-        return false
+        return nil
     end
     local record = read(rotor)
-    return record.active and record.run == run
+    return if record.active and record.run == run then record else nil
 end
 
 -- `get_turbine_integrity`, percent (turbine.dm:620-623).

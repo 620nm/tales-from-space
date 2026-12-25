@@ -108,23 +108,34 @@ local function sections_present(rotor: Handle): boolean
     return inlet ~= nil and outlet ~= nil
 end
 
-local function await_pass(rotor: Handle, run: number, stage: PassStage): boolean
-    while record_lib.current(rotor, run) do
+local function await_pass(
+    rotor: Handle,
+    run: number,
+    stage: PassStage,
+    first: RunRecord?
+): RunRecord?
+    local record = first or record_lib.current(rotor, run)
+    while record ~= nil do
         if not sections_present(rotor) then
-            return false
+            -- Only the core shuts down an incomplete line. The exhaust
+            -- waits for the turbine stage and can only end its own task.
+            if stage ~= "turbine" then
+                record_lib.halt(rotor, record)
+            end
+            return nil
         end
-        local record = record_lib.read(rotor)
         local passes = record_lib.read_pass(rotor)
         local completed = if stage == "compressor"
             then passes.compressor
             elseif stage == "turbine" then passes.turbine
             else passes.outlet
         if completed == record.beat then
-            return true
+            return record
         end
         sim.sleep(sim.seconds(1))
+        record = record_lib.current(rotor, run)
     end
-    return false
+    return nil
 end
 
 local function failure_blast(rpm: number): blast.BlastSize
@@ -229,48 +240,36 @@ end
 local function core_loop(rotor: Handle, run: number, epoch: number): ()
     while true do
         sleep_to(epoch, CHECK_PHASE)
-        if not record_lib.current(rotor, run) then
-            return
-        end
-        if not await_pass(rotor, run, "outlet") then
-            if record_lib.current(rotor, run) then
-                record_lib.halt(rotor, record_lib.read(rotor))
-            end
-            return
-        end
-        if not check(rotor, record_lib.read(rotor)) then
+        local record = await_pass(rotor, run, "outlet", nil)
+        if record == nil or not check(rotor, record) then
             return
         end
 
         sleep_to(epoch, ROTOR_PHASE)
-        if not record_lib.current(rotor, run) then
-            return
-        end
-        if not await_pass(rotor, run, "compressor") then
-            if record_lib.current(rotor, run) then
-                record_lib.halt(rotor, record_lib.read(rotor))
-            end
+        record = await_pass(rotor, run, "compressor", nil)
+        if record == nil then
             return
         end
         local inlet, outlet = turbine.ends(rotor)
-        local pass = record_lib.read(rotor).beat
+        local pass = record.beat
         if inlet ~= nil and inlet.alive then
             forward_all(inlet, rotor)
         end
 
         sleep_to(epoch, TURBINE_PHASE)
-        if not record_lib.current(rotor, run) then
+        record = record_lib.current(rotor, run)
+        if record == nil then
             return
         end
         if not sections_present(rotor) then
-            record_lib.halt(rotor, record_lib.read(rotor))
+            record_lib.halt(rotor, record)
             return
         end
         if outlet ~= nil and outlet.alive then
             forward_all(rotor, outlet)
         end
-        local record = record_lib.read(rotor)
-        if not record_lib.current(rotor, run) or record.beat ~= pass then
+        record = record_lib.current(rotor, run)
+        if record == nil or record.beat ~= pass then
             return
         end
         local passes = record_lib.read_pass(rotor)
@@ -287,22 +286,23 @@ local function inlet_loop(inlet: Handle, rotor: Handle, run: number, epoch: numb
         if not inlet.alive then
             return
         end
-        if not record_lib.current(rotor, run) then
+        local record = record_lib.current(rotor, run)
+        if record == nil then
             if not rotor.alive then
                 record_lib.dress({ inlet }, turbine.CLOSED)
             end
             return
         end
-        while record_lib.current(rotor, run) and record_lib.read(rotor).beat == completed do
+        while record ~= nil and record.beat == completed do
             if not sections_present(rotor) then
                 return
             end
             sim.sleep(sim.seconds(1))
+            record = record_lib.current(rotor, run)
         end
-        if not record_lib.current(rotor, run) or not sections_present(rotor) then
+        if record == nil or not sections_present(rotor) then
             return
         end
-        local record = record_lib.read(rotor)
         local pass = record.beat
         local state = read_steam_state(rotor)
         local intake_tile = turbine.along(inlet, -1)
@@ -324,7 +324,11 @@ local function inlet_loop(inlet: Handle, rotor: Handle, run: number, epoch: numb
             state.intake_kpa = 0
             state.intake_temp_k = 0
         end
-        if not inlet.alive or not record_lib.current(rotor, run) or record_lib.read(rotor).beat ~= pass then
+        if not inlet.alive then
+            return
+        end
+        record = record_lib.current(rotor, run)
+        if record == nil or record.beat ~= pass then
             return
         end
         save_steam_state(rotor, state)
@@ -342,16 +346,17 @@ local function exhaust_loop(outlet: Handle, rotor: Handle, run: number, epoch: n
         if not outlet.alive then
             return
         end
-        if not record_lib.current(rotor, run) then
+        local record = record_lib.current(rotor, run)
+        if record == nil then
             if not rotor.alive then
                 record_lib.dress({ outlet }, turbine.CLOSED)
             end
             return
         end
-        if not await_pass(rotor, run, "turbine") then
+        record = await_pass(rotor, run, "turbine", record)
+        if record == nil then
             return
         end
-        local record = record_lib.read(rotor)
         local pass = record.beat
         local state = read_steam_state(rotor)
         local exhaust_tile = turbine.along(outlet, 1)
@@ -442,8 +447,11 @@ local function exhaust_loop(outlet: Handle, rotor: Handle, run: number, epoch: n
             end
         end
 
-        record = record_lib.read(rotor)
-        if not outlet.alive or not record_lib.current(rotor, run) or record.beat ~= pass then
+        if not outlet.alive then
+            return
+        end
+        record = record_lib.current(rotor, run)
+        if record == nil or record.beat ~= pass then
             return
         end
         record.rpm = rpm
