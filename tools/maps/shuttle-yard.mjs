@@ -268,7 +268,7 @@ const out = [
 ];
 
 const motions = fileURLToPath(new URL("../../content/regions/motions.ron", import.meta.url));
-for (const { pads: [one, other], tiles, at: tile } of crossings(flights.filter(({ site }) => !site.startsWith("transit")), flightPaths(motions))) {
+for (const { pads: [one, other], tiles, at: tile } of crossings(flights, flightPaths(motions))) {
   throw Error(`ships of ${one} and ${other} can meet in the air over ${tiles} tiles, first at ${tile}: move or turn a pad`);
 }
 

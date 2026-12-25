@@ -1,6 +1,6 @@
 // Which tiles, and how high, a ship passes on its way from and to a pad, read
-// from content/regions/motions.ron. Two ships whose lanes meet can touch in
-// the air, and both pictures then freeze (the engine's chart drive).
+// from content/regions/motions.ron. Two ships whose lanes meet can be
+// seen to pass through each other: nothing stops a ship on its timetable.
 import { readFileSync } from "node:fs";
 
 const HULL_LEVELS = 2;
