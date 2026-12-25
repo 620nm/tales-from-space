@@ -353,6 +353,12 @@ function material_build.attach(material_id: string, opts: AttachOpts?): ()
         if armed == "" then
             return { replaced = false }
         end
+        -- A recipe lands on the map: a thing worn, held or stowed has no tile
+        -- of its own, and `ev.at` is then only where the builder stands.
+        local target = ev.target
+        if target ~= nil and target.tile == nil then
+            return { replaced = false }
+        end
         local key = tostring(material)
         local prior = watched[key]
         local seat = if prior ~= nil then prior.armed_seat else nil

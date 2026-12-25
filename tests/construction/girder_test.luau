@@ -303,3 +303,36 @@ t.run_seconds(1)
 assert(assert(t.structure_at(2, 2)).id == "girder", "the girder stays")
 local plating = assert(t.examine(p, 2, 2, assert(t.target_at(p, 2, 2, "titanium"))))
 assert(plating.title == "titanium sheets (2)", plating.title)
+
+-- An armed recipe lands on the map. The backpack on your back is no place to
+-- build, so the sheets go into it; titanium on the deck is, so a girder rises.
+local function arm_girder(): ()
+    t.give(p, "metal")
+    t.run_ticks(2)
+    t.use_self(p)
+    t.tick()
+    local view = ui_controls.record(ui_controls.record(assert(t.ui(p), "the build window")).data)
+    for index, row in ipairs(ui_controls.rows(view.recipes)) do
+        if row.recipe == "girder" then
+            ui_controls.press(p, "/recipe/" .. (index - 1) .. "/arm")
+            t.tick()
+            return
+        end
+    end
+    error("metal builds no girder")
+end
+
+t.drop(p) -- the torch
+t.run_ticks(2)
+arm_girder()
+assert(t.worn(p).back == "backpack", "the backpack is worn")
+t.interact_item(p, { Seat = { owner = { root = "Body", path = {} }, seat = "back", at = { Index = 0 } } })
+t.run_ticks(2)
+assert(table.find(t.stored(p, "back"), "metal"), "armed sheets go into the backpack")
+assert(t.hands(p).held == nil, "and leave the hand")
+arm_girder()
+t.staff_edit({ Spawn = { kind = "item", prototype = "titanium", pos = { x = 2, y = 1, z = 0 } } })
+t.run_ticks(2)
+t.click(p, 2, 1, assert(t.target_at(p, 2, 1, "titanium")))
+t.run_seconds(4.5)
+assert(assert(t.structure_at(2, 1)).id == "girder", "a girder stands over the titanium")
