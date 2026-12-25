@@ -204,6 +204,45 @@ for _, when in { "at rest", "on its way down", "as it comes to rest" } do
     assert(#spot.rows("region_moved") == 4, when .. ": at its berth it stays")
 end
 
+-- One answer tells the keeper that its ship is down, or up on its way home. When
+-- an error in a script loses it, the keeper looks where the ship is and goes on.
+local function answer_lost(): ()
+    t.fail_next_handler("maps.move_region.done")
+end
+local function one_error(what: string): ()
+    local errors = t.script_errors()
+    assert(#errors == 1 and string.find(errors[1].why, "failed by the spec", 1, true), `{what}: {#errors} errors`)
+end
+
+local deaf = bench.world("b", 9, 13)
+t.run_seconds(1)
+bench.use(deaf, 8, 20, "berth_console")
+spot.until_rows("region_moved", 2, 40)
+t.run_seconds(3)
+bench.use(deaf, 8, 20, "berth_console")
+spot.until_rows("region_moved", 3, 10)
+t.run_seconds(3)
+lose("console", deaf, deaf, nil)
+answer_lost()
+spot.until_rows("region_moved", 4, 16)
+t.run_seconds(timings.RETRY_SECONDS + 3)
+one_error("the landing")
+for _, y in { 20, 21 } do
+    assert(not assert(t.door_at(7, y)).latches.bolted, `the people come out by the door at {y}`)
+end
+
+local watcher, sender = spot.aloft()
+spot.land(sender)
+t.run_seconds(18)
+lose("console", watcher, sender, nil)
+local at_x, at_y = t.pos(sender)
+t.click(sender, at_x - 1, at_y - 1, panel_of(sender))
+answer_lost()
+spot.until_rows("region_moved", 3, 10)
+local returned = spot.until_rows("region_moved", 4, 40)
+one_error("the launch")
+assert(returned.target_site == "terminal_b", tostring(returned.target_site))
+
 -- With everything gone and a wall across the spot, the ship goes to its berth, and
 -- people are warned there, too.
 local witness, last = spot.aloft()
