@@ -40,8 +40,9 @@ node tools/maps/berth.mjs apron_b 12 24 0 north liner
 node tools/maps/berth.mjs terminal_b 24 12 2 east liner
 ```
 
-The words are the site, the gate's `x y z`, the way of the bow, and the largest
-ship that may come. It prints a site for `regions.sites`, and the structures and
+The words are the site, the gate's `x y z`, the way of the bow, and the ship whose
+size the berth gets. `liner`, the largest, leaves a smaller ship
+[room to grow](#how-far-a-ship-may-grow). It prints a site for `regions.sites`, and the structures and
 cables for the lists of the gate's level. Paste them into the map file. A site says:
 
 - `reference`: the gate. The hull extends aft from it.
@@ -137,7 +138,7 @@ B waits for its console.
 
 | What you see | Then |
 | --- | --- |
-| The courier comes where you expected the liner | One of the two sites is too small for the liner. |
+| At B, the courier comes where you expected the liner | One of the two sites is too small for the liner. |
 | The controls are offline | A server that starts on the map warns of two consoles with one state and of a console without a gate, by tile. So does Validate in an editor connected to one. |
 | The controls name the starboard side of the gate | The console stands on the wrong side of its gate door or tank. |
 | "This world has no sky to fly in" | The world has no [sky aloft](SHUTTLE-SHIPS.md#the-flight-map-and-its-sky). |

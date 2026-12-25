@@ -2,7 +2,8 @@
 // (docs/SHUTTLE-ROUTES.md):
 //   node tools/maps/berth.mjs apron_b 12 24 0 north liner
 // The numbers are the tile of the ship's gate, the word after them is where its
-// bow points, and the last is the largest ship the berth has room for.
+// bow points, and the last is the ship whose size the berth gets. The liner's
+// leaves room to build onto a smaller one.
 import { pathToFileURL } from "node:url";
 
 const SHIPS = { liner: [9, 13], courier: [7, 11], tanker: [7, 11] };
@@ -16,7 +17,7 @@ export function berth(name, x, y, z, facing, ship) {
   if (!stop) throw Error(`${name}: a berth is apron_ or terminal_ and one of a, b, c`);
   if (![x, y, z].every(Number.isInteger)) throw Error("the gate is three whole numbers: x y z");
   if (turns < 0) throw Error(`${facing}: a bow points ${FACINGS.join(", ")}`);
-  if (!size || (letter === "c") !== (ship === "tanker")) throw Error(`${ship}: c takes the tanker, a and b the liner or the courier`);
+  if (!size || ship === (letter === "c" ? "courier" : "tanker")) throw Error(`${ship}: a berth is as large as the liner, or as c's tanker or a's and b's courier`);
   // A tile by its place beside and behind the gate, for a ship that points north.
   const at = (across, along) => {
     let [dx, dy] = [across, along];

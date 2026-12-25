@@ -11,8 +11,8 @@ be killed under it. To put berths on a map, read
 | B · Departures | orange B, up arrow | Waits on the ground for orders. |
 | C · Crude oil | gold C, oil drop | Its empty tanker comes down once after 19 seconds, then waits for a [loading order](#the-oil-tanker). |
 
-A and B carry passengers, in a large liner where both berths have room for it and
-in a small courier where they do not.
+A and B carry passengers: A in a small courier, B in a large liner where both its
+berths have room for one and in a courier where they do not.
 
 Try A and B in [shuttle_yard.ron](../maps/shuttle_yard.ron) in Free Build. You
 start in the ground hall. The courier lands on pad A within half a minute, and
@@ -150,8 +150,8 @@ is room there, and loose things may be gone. Each fall is an `overboard` row (`c
 
 What you build onto a ship **in flight** belongs to it from then on. Rods bridge
 the open air, as they close a hole in the hull. A ship can grow as far as both its
-berths have room, up to 9 × 13 tiles on two levels.
-You are told when a build would go past that, and keep your material.
+berths have room, up to 9 × 13 tiles on two levels, and never below itself. You are
+told when a build would go past that, and keep your material.
 
 What is built beside a ship on the ground stays on the ground. If it is under the
 hull at the next landing, it is destroyed. What flies is the ship itself, so a
