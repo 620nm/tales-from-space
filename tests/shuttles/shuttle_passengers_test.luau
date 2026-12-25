@@ -12,7 +12,7 @@ assert(vacant.latches.bolted and not vacant.moving and not vacant.open)
 t.run_seconds(17)
 bench.clean()
 local first = t.ledger_rows("region_moved")
-assert(#first == 1 and first[1].from_site == "terminal_a" and first[1].target_site == "flight_courier", bench.read(observer))
+assert(#first == 1 and first[1].from_site == "terminal_a" and first[1].target_site == "flight", bench.read(observer))
 -- The approach drives snow outward along both long sides of the hull, and the
 -- air under and beside it stays too slow to move anyone.
 local west_kg, east_kg = 0, 0
@@ -229,7 +229,7 @@ bench.clean()
 local sky_x, sky_y = bench.aloft(7, 24)
 aboard(sky_y, sky_x)
 local trip = moves()
-assert(#trip == 1 and trip[1].placement == "departures" and trip[1].target_site == "flight_liner")
+assert(#trip == 1 and trip[1].placement == "departures" and trip[1].target_site == "flight")
 assert(jolted(2) == "lying", "a standing rider goes down at the landing")
 bench.clean()
 aboard(9)

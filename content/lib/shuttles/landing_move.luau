@@ -9,12 +9,14 @@ local BLOCKERS_TOLD = 16
 -- A launch pushes aside what is in its way too, but kills nobody (crush.luau): it
 -- is not announced to whoever is up there. Nothing plugged in or linked across the
 -- hull holds the ship at either end, and it is over the place it leaves, or no
--- longer over the one it comes to, in the tick it moves.
-function landing_move.to_site(instance: MapInstance, placement: string, map: MapInstance, site: string): RequestId
+-- longer over the one it comes to, in the tick it moves. `fits` are the sites it
+-- must still fit when people have built onto it there.
+function landing_move.to_site(instance: MapInstance, placement: string, map: MapInstance, site: string, fits: { RegionSite }?): RequestId
     return sim.maps.move_region({
         instance = instance,
         placement = placement,
         target = { map = map, site = site },
+        fits = fits,
         occupants = crush.OCCUPANTS,
         built = crush.BUILT,
         connections = "cut",

@@ -13,7 +13,7 @@ no such service. With only one of its two sites the map is refused, or has no sh
 
 | Letter | Ships it tries, in this order | Starts at |
 | --- | --- | --- |
-| `a` | liner 9 × 13, courier 7 × 11 | `terminal_a` |
+| `a` | courier 7 × 11, liner 9 × 13 | `terminal_a` |
 | `b` | liner 9 × 13, courier 7 × 11 | `apron_b` |
 | `c` | tanker 7 × 11 | `terminal_c` |
 
@@ -141,12 +141,16 @@ B waits for its console.
 
 ## How far a ship may grow
 
-People can [build onto a ship in flight](SHUTTLES.md#building-onto-a-ship). A
-grown ship fills its whole rectangle, so **every berth must hold the rectangle**
-and not only the outline of the hull. The limit is the ship's site on the flight
-map, which is exactly as large as the ship (`HULLS` in
-`tools/maps/ship-flight.mjs`). Were it larger than a berth, people could build a
-ship that can never land.
+People can [build onto a ship in flight](SHUTTLES.md#building-onto-a-ship). It
+grows as far as it still fits **both** its berths, up to 9 × 13 tiles and two
+levels. A berth as large as the hull leaves only the corners the hull does not
+fill. A larger one leaves room for more, which is why pad A of the yard is 9 × 13.
+If one berth is smaller than the other, the smaller decides, so no ship can be
+built too big to land. The `region_moved` row of each launch says when a berth
+limits its ship (`room`), and which one.
+
+The limit is `fits` in `content/lib/shuttles/dispatch.luau`. A ship built onto past
+its outline warns, counts down and blows snow as a 9 × 13 one.
 
 A structure that cannot turn keeps a ship from a berth that faces another way.
 So every structure whose side matters needs all four `facings`

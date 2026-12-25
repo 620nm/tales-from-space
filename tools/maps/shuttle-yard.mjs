@@ -28,12 +28,13 @@ const legend = {
 };
 
 // One berth's hull footprint: `x` is the aisle, and the bow touches the
-// concourse. The courier fits A and the liner fits B (docs/SHUTTLES.md).
+// concourse. Both have room for the liner. The courier flies to A, with a tile to
+// spare on either side and two at the stern for what people build onto it.
 // `apron` is the gate tile of a surface pad whose bow points south instead, at a
 // pier that runs south from the concourse. A ship turns round as it docks there.
 // One that points east or west flies over pad A (flight-lanes.mjs).
 const BERTHS = [
-  { letter: "a", x: 10, width: 7, height: 11, line1: "BERTH A" },
+  { letter: "a", x: 10, width: 9, height: 13, line1: "BERTH A" },
   { letter: "b", x: 20, width: 9, height: 13, line1: "BERTH B", apron: { x: 30, y: 43 } },
 ];
 // The bow row of each deck. Their rows never overlap, so the approach over

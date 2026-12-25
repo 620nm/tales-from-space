@@ -4,9 +4,8 @@ local ship_maps = {}
 
 -- The durable name of a service's flight map ends in its letter.
 ship_maps.PREFIX = "lunatic/tfs:ship_"
--- Where each ship lies there. What is built onto one in flight joins it, as far
--- as its site goes: no ship outgrows the berths it flies to.
-local SITES = "flight_"
+-- Where a ship lies there. What is built onto it in flight joins it.
+ship_maps.SITE = "flight"
 -- Written when a flight map can take a ship, with the seconds it took.
 ship_maps.READY_KIND = "lunatic/tfs:ship_map_ready"
 local SOURCE = "ship_flight"
@@ -30,10 +29,6 @@ end
 -- Whether this world has no sky to fly in, as far as the last answer says.
 function ship_maps.skyless(letter: string): boolean
     return skyless[letter] ~= nil
-end
-
-function ship_maps.site(ship: string): string
-    return SITES .. ship
 end
 
 local function corner(letter: string): TileAddress?

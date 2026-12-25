@@ -61,19 +61,12 @@ local function blow_of(route: berths.Route?, flight: berths.Flight?): Blow?
     }
 end
 
--- The landing that covers this tile now.
-local function hitting(at: TileAddress): Blow?
-    local kept = blow_of(berths.struck(at))
-    if kept then
-        return kept
-    end
-    for placement in expected do
-        local blow = due(placement)
-        if blow and berths.carry(blow.hull, blow.pad, blow.pad, at) then
-            return blow
-        end
-    end
-    return nil
+-- The landing of this ship on the map of `at` now. The engine says what it
+-- covered: a ship that people built onto is not the shape it was drawn with.
+local function hitting(at: TileAddress, placement: string): Blow?
+    local kept = blow_of(berths.landing(at, placement))
+    local blow = kept or due(placement)
+    return if blow and blow.pad.gate.instance == at.instance then blow else nil
 end
 
 -- Whoever ordered the trip, if they are still in the round.
@@ -162,7 +155,7 @@ end
 function crush.displaced(ev: MapsRegionDisplacedPayload): ()
     -- Only a landing is announced, so only a landing kills. What a launch
     -- meets on its way up is pushed aside.
-    local blow = if ev.covered then hitting(ev.from) else nil
+    local blow = if ev.covered then hitting(ev.from, ev.placement) else nil
     if not blow then
         return
     elseif sim.body.read(ev.entity) then

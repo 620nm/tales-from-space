@@ -42,6 +42,8 @@ export type Flight = {
     clearing: boolean,
     -- Which ship this is (HULLS), settled once when the service starts.
     ship: string,
+    -- People have built onto it past the outline it was drawn with.
+    grown: boolean?,
     delivered: number,
     -- Why the engine last refused a move, and how often in a row.
     reason: string?,
@@ -144,6 +146,21 @@ local LINER: Hull = table.freeze({
 })
 local HULLS: { [string]: Hull } = { courier = COURIER, tanker = TANKER, liner = LINER }
 table.freeze(HULLS)
+-- A small ship built onto past its outline goes by the outline of the largest,
+-- which is all the room a flight map has (tools/maps/ship-flight.mjs).
+local GROWN: { [string]: Hull } = {}
+for ship, hull in HULLS do
+    GROWN[ship] = table.freeze({
+        half_width = LINER.half_width,
+        length = LINER.length,
+        bow_x = hull.bow_x,
+        marking = LINER.marking,
+        countdown = LINER.countdown,
+        blast = LINER.blast,
+        ship = ship,
+    })
+end
+table.freeze(GROWN)
 local PASSENGER: { Hull } = table.freeze({ COURIER, LINER })
 local OIL: { Hull } = table.freeze({ TANKER })
 local PANEL_ACROSS, PANEL_ALONG = -1, 3
@@ -301,12 +318,12 @@ function berths.destination(route: Route, stop: Stop): string
     return stop .. "_" .. route.letter
 end
 
-function berths.hull_of(ship: string): Hull
-    return HULLS[ship] or LINER
+function berths.hull_of(ship: string, grown: boolean?): Hull
+    return (if grown then GROWN else HULLS)[ship] or LINER
 end
 
 function berths.hull(flight: Flight): Hull
-    return berths.hull_of(flight.ship)
+    return berths.hull_of(flight.ship, flight.grown)
 end
 
 function berths.frame(gate: TileAddress, turns: number): Frame
@@ -355,8 +372,15 @@ local function set_pad(flight: Flight, stop: Stop, frame: Frame): ()
     end
 end
 
-local function cell(instance: MapInstance, placement: string, hull: Hull, across: number, along: number): TileAddress?
-    return sim.maps.region_tile({ instance = instance, placement = placement, x = hull.bow_x + across, y = along })
+local function cell(
+    instance: MapInstance,
+    placement: string,
+    hull: Hull,
+    across: number,
+    along: number,
+    up: number?
+): TileAddress?
+    return sim.maps.region_tile({ instance = instance, placement = placement, x = hull.bow_x + across, y = along, z = up })
 end
 
 local function frame_of(instance: MapInstance, placement: string, hull: Hull): Frame?
@@ -399,6 +423,33 @@ end
 function berths.deck(route: Route, flight: Flight): Frame?
     local instance = berths.aboard(route, flight)
     return if instance then frame_of(instance, route.placement, berths.hull(flight)) else nil
+end
+
+local function outgrown(instance: MapInstance, placement: string, hull: Hull): boolean
+    for along = 0, LINER.length - 1 do
+        for across = -LINER.half_width, LINER.half_width do
+            if along < hull.length and across >= -hull.half_width and across <= hull.half_width then
+                continue
+            end
+            for up = 0, 1 do
+                if cell(instance, placement, hull, across, along, up) then
+                    return true
+                end
+            end
+        end
+    end
+    return false
+end
+
+-- Looks whether the ship is still as it was drawn, and keeps the answer. What
+-- was built onto it stays with it, so a grown ship is not looked at again.
+function berths.measure(route: Route, flight: Flight): ()
+    local instance = berths.aboard(route, flight)
+    if flight.grown or not instance or not outgrown(instance, route.placement, berths.hull(flight)) then
+        return
+    end
+    flight.grown = true
+    sim.field.patch({ entity = route.ground, key = berths.FIELD, fields = { grown = true } })
 end
 
 local function fixture(tile: TileAddress?, prototype: string): Handle?
@@ -477,17 +528,14 @@ function berths.serving(instance: MapInstance, placement: string): Route?
     return nil
 end
 
--- The trip whose ship is coming down on this tile. What it pushes away is told
--- just before or just after the trip hears that it is down. What a launch meets
--- is on the ship's own map, which has no console.
-function berths.struck(at: TileAddress): (Route?, Flight?)
-    for _, route in kept_on(at.instance) do
-        local flight = berths.flight(route)
-        local pad = if flight then berths.pad(route, flight, flight.target) else nil
-        local landing = flight ~= nil and (flight.move_from == "transit" or flight.at == flight.target)
-        if flight and pad and landing and berths.carry(berths.hull(flight), pad, pad, at) then
-            return route, flight
-        end
+-- The trip of the ship that is coming down on the map of `at`. What it pushes
+-- away is told just before or just after the trip hears that it is down. What a
+-- launch meets is on the ship's own map, which has no console.
+function berths.landing(at: TileAddress, placement: string): (Route?, Flight?)
+    local route = berths.serving(at.instance, placement)
+    local flight = if route then berths.flight(route) else nil
+    if flight and (flight.move_from == "transit" or flight.at == flight.target) then
+        return route, flight
     end
     return nil, nil
 end

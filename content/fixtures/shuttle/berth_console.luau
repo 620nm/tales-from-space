@@ -55,6 +55,7 @@ if sim ~= nil then
                 clearing = "bool",
                 delivered = "float",
                 ship = "str",
+                grown = "bool?",
                 reason = "str?",
                 tries = "int",
                 seal_looks = "int",

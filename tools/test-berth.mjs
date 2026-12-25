@@ -8,7 +8,7 @@ const flat = (text) => text.replace(/\s+/g, "");
 const yard = flat(readFileSync(new URL("../maps/shuttle_yard.ron", import.meta.url), "utf8"));
 
 for (const [name, x, y, z, facing, ship] of [
-  ["terminal_a", 10, 9, 2, "north", "courier"],
+  ["terminal_a", 10, 9, 2, "north", "liner"],
   ["apron_b", 30, 43, 0, "south", "liner"],
 ]) {
   test(`${name} comes out as it stands in the yard`, () => {

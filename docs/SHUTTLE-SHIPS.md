@@ -19,7 +19,8 @@ A new ship also needs:
 
 - a row in `HULLS` in `berths.luau`, and a place in `PASSENGER` or `OIL`;
 - its name in the candidates of the manifest;
-- a flight site: a row in `HULLS` in `tools/maps/ship-flight.mjs`, then run it;
+- if it is larger than 9 × 13, a larger `HULL` in `tools/maps/ship-flight.mjs`, then
+  run it;
 - for a new size, a landing outline and countdown in
   `content/visual_effects.luau` and blasts in `content/wind_sources.luau`;
 - its name in `crush.SHIPS`, in the list of `warning.MESSAGES` in

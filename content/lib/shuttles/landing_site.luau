@@ -58,6 +58,7 @@ function landing_site.look(route: berths.Route, flight: berths.Flight): (berths.
     if not gate then
         return nil, "edge"
     end
+    berths.measure(route, flight)
     local hull = berths.hull(flight)
     local aft_x, aft_y = 0, 1
     for _ = 1, turns do

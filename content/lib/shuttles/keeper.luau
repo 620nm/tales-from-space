@@ -34,6 +34,7 @@ type Landing = {
     letter: string,
     placement: string,
     ship: string,
+    grown: boolean?,
     site: string,
     pad: berths.Pad,
     home: string,
@@ -81,10 +82,14 @@ function keeper.keep(route: berths.Route, flight: berths.Flight, warned: boolean
     if not pad or not home_pad then
         return
     end
+    if warned then
+        berths.measure(route, flight)
+    end
     arm({
         letter = route.letter,
         placement = route.placement,
         ship = berths.hull(flight).ship,
+        grown = flight.grown,
         site = berths.destination(route, stop),
         pad = plain(pad),
         home = berths.destination(route, home),
@@ -153,7 +158,7 @@ local function order(landing: Landing, sky: MapInstance, base: MapInstance): ()
     if pad then
         crush.expect({
             pad = pad,
-            hull = berths.hull_of(landing.ship),
+            hull = berths.hull_of(landing.ship, landing.grown),
             placement = landing.placement,
             site = landing.site,
             sender = landing.sender,

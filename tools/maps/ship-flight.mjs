@@ -4,33 +4,24 @@ import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// A site for each hull (HULLS in content/lib/shuttles/berths.luau). A ship
-// grows by what is built onto it in flight, and its site is the limit: exactly
-// its own rectangle, which every berth it flies to has room for.
-const HULLS = {
-  courier: { width: 7, height: 11 },
-  liner: { width: 9, height: 13 },
-  tanker: { width: 7, height: 11 },
-};
-const WIDEST = HULLS.liner;
+// Room for the largest hull, the 9 by 13 liner, and for a smaller one to grow.
+// How far a ship may grow is up to its berths (`fits` in
+// content/lib/shuttles/dispatch.luau).
+const HULL = { width: 9, height: 13 };
 // Sky on every side. A crewman sees 7 tiles (`[view] radius` in mod.toml), and
 // nobody aboard may see the edge.
 const BORDER = 10;
-const WIDTH = WIDEST.width + 2 * BORDER;
-const HEIGHT = WIDEST.height + 2 * BORDER;
+const WIDTH = HULL.width + 2 * BORDER;
+const HEIGHT = HULL.height + 2 * BORDER;
 const BOW = { x: (WIDTH - 1) / 2, y: BORDER };
 
-function volume({ width, height }) {
-  const rows = [];
-  const west = BOW.x - (width - 1) / 2;
-  for (const z of [0, 1]) {
-    for (let y = BOW.y; y < BOW.y + height; y++) {
-      const cells = [];
-      for (let x = west; x < west + width; x++) cells.push(`(x: ${x}, y: ${y}, z: ${z})`);
-      rows.push(`                    ${cells.join(", ")},`);
-    }
+const volume = [];
+for (const z of [0, 1]) {
+  for (let y = BORDER; y < BORDER + HULL.height; y++) {
+    const cells = [];
+    for (let x = BORDER; x < BORDER + HULL.width; x++) cells.push(`(x: ${x}, y: ${y}, z: ${z})`);
+    volume.push(`                    ${cells.join(", ")},`);
   }
-  return rows;
 }
 const level = ["        (", "            rows: [", ...Array(HEIGHT).fill(`                "${" ".repeat(WIDTH)}",`), "            ],", "        ),"];
 
@@ -48,17 +39,15 @@ const out = [
   "    ],",
   "    regions: (",
   "        sites: {",
-  ...Object.entries(HULLS).flatMap(([ship, hull]) => [
-    `            "flight_${ship}": (`,
-    `                reference: (x: ${BOW.x}, y: ${BOW.y}, z: 0),`,
-    "                facing: North,",
-    "                volume: [",
-    ...volume(hull),
-    "                ],",
-    "                supports: [],",
-    "                grows: true,",
-    "            ),",
-  ]),
+  `            "flight": (`,
+  `                reference: (x: ${BOW.x}, y: ${BOW.y}, z: 0),`,
+  "                facing: North,",
+  "                volume: [",
+  ...volume,
+  "                ],",
+  "                supports: [],",
+  "                grows: true,",
+  "            ),",
   "        },",
   "    ),",
   ")",

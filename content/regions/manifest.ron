@@ -1,9 +1,10 @@
-// Berths advertise space, not ships. Both passenger services try the large cabin first.
+// Berths advertise space, not ships. Departures try the large cabin first. Arrivals
+// fly the small one even where a larger would fit: that room is for building onto it.
 // tg code/controllers/subsystem/mapping.dm:568-581 and shuttle.dm:203-206.
 (
     placements: [
         (placement: "arrivals", site: "terminal_a", sites: ["apron_a"],
-         candidates: ["departure_liner", "arrival_courier"]),
+         candidates: ["arrival_courier", "departure_liner"]),
         (placement: "departures", site: "apron_b", sites: ["terminal_b"],
          candidates: ["departure_liner", "arrival_courier"]),
         (placement: "tanker", site: "terminal_c", sites: ["apron_c"],
