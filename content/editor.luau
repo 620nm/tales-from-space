@@ -926,6 +926,9 @@ add_group("item", "equipment", nil, {
     entry("power_cell.tier_4", { "cell", "battery", "power", "hyper", "capacity", "electronics" }, { "name" }, nil, nil, "power_cell"),
     entry("power_cell.tier_5", { "cell", "battery", "power", "bluespace", "capacity", "electronics" }, { "name" }, nil, nil, "power_cell"),
 })
+add_group("item", "equipment", "tools", {
+    entry("mecha_hydraulic_clamp", { "clamp", "hydraulic", "mecha", "ripley", "cargo", "tool" }, { "name" }, nil),
+})
 
 -- Mobs: assembled robotic shells and creatures placed directly on levels.
 add_group("mob", "mobs", "robotics", {
@@ -955,6 +958,15 @@ for _, spec in DEVIL_SPECS do
         previews = row_previews,
     })
 end
+add_proto({
+    kind = "mob",
+    id = "ripley_mki",
+    section = "mobs",
+    category = "robotics",
+    keywords = { "ripley", "mech", "exosuit", "aplu", "cargo", "mob" },
+    summary = { "id" },
+    previews = { { layers = { "ripley_s" } } },
+})
 
 local composed_tools: { ComposedToolDecl } = {}
 

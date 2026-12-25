@@ -260,6 +260,9 @@ function closet.attach(proto_id: string, opts: Options)
 			actor_context.send_message(actor, "lunatic/tfs:lib.closets.locked", target_name)
 			return true
 		end
+		if implement_prototype == "mecha_hydraulic_clamp" then
+			return { replaced = false }
+		end
 		-- The engine opens nothing on a click: open, close and setting a held
 		-- thing inside (tg's open closet takes it onto its turf) are ours.
 		if target.state == data.open_state then

@@ -2955,5 +2955,17 @@
   "lunatic/tfs:ui.cockpit.resume": "Resume",
   "lunatic/tfs:ui.cockpit.suspended": "Controls suspended. Resume when ready.",
   "lunatic/tfs:ui.cockpit.suspended_badge": "Suspended",
-  "lunatic/tfs:ui.cockpit.unload": "Unload"
+  "lunatic/tfs:ui.cockpit.unload": "Unload",
+  "lunatic/tfs:action.clamp_use": "Operate hydraulic clamp",
+  "lunatic/tfs:entity.mecha_hydraulic_clamp.name": "hydraulic clamp",
+  "lunatic/tfs:entity.ripley_wreckage.name": "ripley wreckage",
+  "lunatic/tfs:items.mecha_hydraulic_clamp.cargo_full": "The cargo bay is full.",
+  "lunatic/tfs:items.mecha_hydraulic_clamp.cooling": "The hydraulic clamp is cycling.",
+  "lunatic/tfs:items.mecha_hydraulic_clamp.exiting": "Finish exiting before operating equipment.",
+  "lunatic/tfs:items.mecha_hydraulic_clamp.load_aborted": "Loading interrupted.",
+  "lunatic/tfs:items.mecha_hydraulic_clamp.load_done": "Crate loaded into the cargo bay.",
+  "lunatic/tfs:items.mecha_hydraulic_clamp.load_start": "You grab the crate with the hydraulic clamp.",
+  "lunatic/tfs:items.mecha_hydraulic_clamp.squeeze": "You squeeze the target with the hydraulic clamp.",
+  "lunatic/tfs:ui.affordance.clamp_squeeze": "Squeeze with clamp",
+  "lunatic/tfs:ui.affordance.load_crate": "Load crate"
 }
