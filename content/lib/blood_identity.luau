@@ -345,6 +345,14 @@ function blood_identity.assigned_for(body: Handle): DonorIdentity?
     return body_identities[tostring(body)]
 end
 
+-- True only for the exact registered identity currently assigned to `mind`.
+function blood_identity.is_current_for(identity: DonorIdentity?, mind: Mind?): boolean
+    if identity == nil or mind == nil then
+        return false
+    end
+    return donor_by_dna[identity.dna] == identity and identity.mind == mind
+end
+
 -- THE ONE WRITER. Primary call is body.spawn.done after native setup
 -- has finalized the Mind and final name; mob.life retries if blood regrows.
 function blood_identity.stamp(body: Handle): DonorIdentity?
@@ -353,7 +361,15 @@ function blood_identity.stamp(body: Handle): DonorIdentity?
     end
     local existing_type, existing_dna = settled_fields(body)
     if existing_type ~= nil and existing_dna ~= nil then
-        return blood_identity.assigned_for(body)
+        local mind = body.mind
+        if mind ~= nil then
+            local hinted = donor_by_dna[existing_dna]
+            if hinted ~= nil and hinted.mind == mind then
+                return hinted
+            end
+            return find_mind_identity(mind)
+        end
+        return body_identities[tostring(body)]
     end
     local state = sim.body.read(body)
     local blood = state and state.fluid or nil

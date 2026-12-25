@@ -62,6 +62,8 @@ local bare = enter(210, false)
 t.run_seconds(120)
 local bare_burn = burn(bare)
 assert(bare_burn > 5, "Mars air burns a bare body: " .. bare_burn)
+local bare_core = assert(assert(t.body(bare)).properties.core_temperature_k)
+assert(bare_core > 245 and bare_core < 251, "shivering slows the core's fall: " .. bare_core)
 
 -- ---- a suited one, and what it costs ----
 local cold = enter(210, true)

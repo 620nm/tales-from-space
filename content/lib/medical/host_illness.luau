@@ -20,7 +20,9 @@ type SocketMap = { [string]: SocketRead }
 
 local INFECTIONS_KEY = "lunatic/tfs:illnesses"
 local RESISTANCE_KEY = "lunatic/tfs:illness_resistance"
-local HOST_FIELDS = { INFECTIONS_KEY, RESISTANCE_KEY }
+local AIRBORNE_ELAPSED_SECONDS_KEY = "lunatic/tfs:biology.airborne_elapsed_seconds"
+host_illness.AIRBORNE_ELAPSED_SECONDS_KEY = AIRBORNE_ELAPSED_SECONDS_KEY
+local HOST_FIELDS = { INFECTIONS_KEY, RESISTANCE_KEY, AIRBORNE_ELAPSED_SECONDS_KEY }
 
 local function by_index(left: InfectionRecord, right: InfectionRecord): boolean
     return left.index < right.index
@@ -51,8 +53,8 @@ local function copy_resistance(body: Handle): ResistanceMap
     return parse_resistance(sim.field.get(body, RESISTANCE_KEY))
 end
 
-local function write_infections(body: Handle, records: { InfectionRecord }): ()
-    sim.field.set({ entity = body, key = INFECTIONS_KEY, value = records })
+local function write_infections(body: Handle, records: { InfectionRecord }): boolean
+    return sim.field.set({ entity = body, key = INFECTIONS_KEY, value = records }) == nil
 end
 
 local function write_resistance(body: Handle, resistance: ResistanceMap): ()
@@ -113,12 +115,9 @@ local function grant_resistance(resistance: ResistanceMap, illness_id: string): 
     return next_resistance
 end
 
-function host_illness.snapshot(body: Handle): { InfectionSnapshot }
+local function snapshot_records(records: { InfectionRecord }): { InfectionSnapshot }
     local rows: { InfectionSnapshot } = {}
-    if not body.alive then
-        return rows
-    end
-    for _, infection in read_infections(body) do
+    for _, infection in records do
         local definition = illnesses.get(infection.index)
         if definition ~= nil then
             rows[#rows + 1] = {
@@ -130,6 +129,22 @@ function host_illness.snapshot(body: Handle): { InfectionSnapshot }
         end
     end
     return rows
+end
+
+function host_illness.snapshot(body: Handle): { InfectionSnapshot }
+    if not body.alive then
+        return {}
+    end
+    return snapshot_records(read_infections(body))
+end
+
+-- A missing row means the life-pass write was refused or host processing was skipped.
+function host_illness.snapshot_for_life(body: Handle, fields: { [string]: any }?): { InfectionSnapshot }
+    local records = if fields ~= nil then fields[INFECTIONS_KEY] else nil
+    if records ~= nil then
+        return snapshot_records(records)
+    end
+    return host_illness.snapshot(body)
 end
 
 function host_illness.resistant(body: Handle, id: string): boolean
@@ -236,27 +251,29 @@ function host_illness.attach(): ()
     })
 end
 
-function host_illness.on_life(ev: MobLifePayload): ()
+-- A valid result is the batch map for this synchronous life pass; nil keeps airborne's fallback reads.
+function host_illness.on_life(ev: MobLifePayload): { [string]: any }?
     local body = ev.entity
     if not body.alive then
-        return
+        return nil
     end
 
     local state = sim.body.read(body)
     if not can_host(body, state) then
-        return
+        return nil
     end
 
     local elapsed_seconds = ev.elapsed_seconds
     if not valid_number(elapsed_seconds) or elapsed_seconds <= 0 then
-        return
+        return nil
     end
 
     local fields = sim.field.read(body, HOST_FIELDS)
     local records = illness_course.copy_records(fields[INFECTIONS_KEY])
     if #records == 0 then
         synchronize_blood(body, records, state)
-        return
+        fields[INFECTIONS_KEY] = records
+        return fields
     end
     local resistance = parse_resistance(fields[RESISTANCE_KEY])
     local next_records: { InfectionRecord } = {}
@@ -278,11 +295,13 @@ function host_illness.on_life(ev: MobLifePayload): ()
         end
     end
 
-    write_infections(body, next_records)
+    local infection_write_queued = write_infections(body, next_records)
     if resistance_changed then
         write_resistance(body, resistance)
     end
     synchronize_blood(body, next_records, sim.body.read(body))
+    fields[INFECTIONS_KEY] = if infection_write_queued then next_records else nil
+    return fields
 end
 
 function host_illness.clear(body: Handle): ()

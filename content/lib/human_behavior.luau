@@ -137,10 +137,10 @@ local function on_entity_pull(ev: EntityPullPayload): { canceled: boolean }
 end
 
 local function on_mob_life(ev: MobLifePayload): ()
-    blood_harmony.on_life(ev)
-    body_heat.on_life(ev)
-    host_illness.on_life(ev)
-    airborne.on_life(ev)
+    local body_state = blood_harmony.on_life(ev)
+    body_heat.on_life(ev, body_state)
+    local illness_fields = host_illness.on_life(ev)
+    airborne.on_life(ev, illness_fields)
     wading.on_life(ev)
     if ev.entity.pulling ~= nil and not can_pull(ev.entity) then
         sim.pull.release({ puller = ev.entity })

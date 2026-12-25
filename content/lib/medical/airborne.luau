@@ -137,17 +137,19 @@ airborne.uses_internals = uses_internals
 -- tg: code/datums/diseases/_MobProcs.dm:102-109,136-186 and code/__DEFINES/maths.dm:244-247.
 -- The 8 s cadence follows code/modules/mob/living/carbon/life.dm:46-57.
 -- Range plus the native gas crossing approximates shared air; it does not model atmos or FOV.
-function airborne.on_life(ev: MobLifePayload): ()
+function airborne.on_life(ev: MobLifePayload, life_fields: { [string]: any }?): ()
     local source = ev.entity
     if not source.alive then
         return
     end
-    local infections = host_illness.snapshot(source)
+    local infections = host_illness.snapshot_for_life(source, life_fields)
     if #infections == 0 then
         return
     end
 
-    local previous_elapsed = sim.field.get(source, AIRBORNE_ELAPSED_SECONDS_VAR)
+    local previous_elapsed = if life_fields ~= nil
+        then life_fields[AIRBORNE_ELAPSED_SECONDS_VAR]
+        else sim.field.get(source, AIRBORNE_ELAPSED_SECONDS_VAR)
     local elapsed_seconds = if type(previous_elapsed) == "number" then previous_elapsed else 0
     local accumulated_seconds = elapsed_seconds + ev.elapsed_seconds
     local breaths_due = accumulated_seconds // BREATH_INTERVAL_SECONDS

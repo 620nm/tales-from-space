@@ -109,15 +109,15 @@ local function pay_for_missing_blood(
 end
 
 -- The body cadence handler. A plan with no blood has nothing to keep.
-function blood_harmony.on_life(ev: MobLifePayload): ()
+function blood_harmony.on_life(ev: MobLifePayload): BodyRead?
     local body = ev.entity
     local state = sim.body.read(body)
     if state == nil or not state.animate then
-        return
+        return state
     end
     local blood, normal = state.fluid, state.fluid_normal
     if blood == nil or normal == nil or normal <= 0 then
-        return
+        return state
     end
     -- Retry typing before each blood pass; spawn normally stamped the body,
     -- and this catches a body that gained blood only on a later pass.
@@ -125,6 +125,7 @@ function blood_harmony.on_life(ev: MobLifePayload): ()
     crew_record.record_body(body, assigned)
     local after = restore(body, blood, normal, ev.elapsed_seconds)
     pay_for_missing_blood(body, state, after, normal, ev.elapsed_seconds)
+    return state
 end
 
 return blood_harmony

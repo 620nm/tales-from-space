@@ -58,8 +58,8 @@ end
 
 -- `mob.life`: a living body that has strayed works back toward normal. In a
 -- vacuum nothing carries its own heat off, and sweating is what does.
-function body_heat.on_life(ev: MobLifePayload): ()
-    local core = body_heat.core_k(ev.entity)
+function body_heat.on_life(ev: MobLifePayload, state: BodyRead?): ()
+    local core = if state ~= nil then state.properties.core_temperature_k else body_heat.core_k(ev.entity)
     if core == nil then
         return
     end

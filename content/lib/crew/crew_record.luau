@@ -35,6 +35,7 @@ local ENTRY_UNTYPED_KEY = "lunatic/tfs:ui.crew_record.entry_untyped"
 local UNASSIGNED_ROLE_KEY = "lunatic/tfs:ui.crew_record.role_unassigned"
 
 local records: { CrewRecordEntry } = {}
+local records_by_identity: { [blood_identity.DonorIdentity]: CrewRecordEntry } = {}
 local next_order = 0
 local round_ended = false
 
@@ -47,10 +48,23 @@ local function find_entry(mind: Mind): CrewRecordEntry?
     return nil
 end
 
-local function ensure_entry(mind: Mind): CrewRecordEntry
+local function ensure_entry(
+    mind: Mind,
+    current_identity: blood_identity.DonorIdentity?
+): CrewRecordEntry
+    if current_identity ~= nil then
+        local hinted = records_by_identity[current_identity]
+        if hinted ~= nil and hinted.mind == mind then
+            hinted.name = mind.name
+            return hinted
+        end
+    end
     local existing = find_entry(mind)
     if existing ~= nil then
         existing.name = mind.name
+        if current_identity ~= nil then
+            records_by_identity[current_identity] = existing
+        end
         return existing
     end
     next_order += 1
@@ -63,6 +77,9 @@ local function ensure_entry(mind: Mind): CrewRecordEntry
         order = next_order,
     }
     records[#records + 1] = created
+    if current_identity ~= nil then
+        records_by_identity[current_identity] = created
+    end
     return created
 end
 
@@ -131,6 +148,7 @@ end
 
 function crew_record.reset(): ()
     table.clear(records)
+    table.clear(records_by_identity)
     next_order = 0
     round_ended = false
 end
@@ -143,7 +161,7 @@ function crew_record.record_role(mind: Mind?, role_id: string?): ()
     if round_ended or mind == nil then
         return
     end
-    local entry = ensure_entry(mind)
+    local entry = ensure_entry(mind, nil)
     entry.role = role_id
 end
 
@@ -158,8 +176,9 @@ function crew_record.record_body(
     if mind == nil then
         return
     end
-    local entry = ensure_entry(mind)
     local source = assigned or blood_identity.assigned_for(body)
+    local current_identity = if blood_identity.is_current_for(source, mind) then source else nil
+    local entry = ensure_entry(mind, current_identity)
     local blood_type = if source ~= nil then source.blood_type else blood_identity.type_of(body)
     local dna = if source ~= nil then source.dna else blood_identity.dna_of(body)
     if blood_type ~= nil then
