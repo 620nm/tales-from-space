@@ -64,6 +64,10 @@ to its berth, with the whole warning (`content/lib/shuttles/helm.luau`).
 
 The engines are heard five seconds before a launch, at it and on arrival, up to 32 tiles away.
 
+Nothing plugged in, linked or piped across the hull holds a ship: it comes
+loose at the launch, and a pipe that waits at a berth joins the one it meets.
+A refused launch is tried again every three seconds, without end.
+
 The deck, its ceiling, the people aboard, their equipment and the cabin
 air travel together. In flight they are on a map of their own, laid over the
 map of the berths, where people outside see the ship and its shadow pass.
@@ -74,7 +78,7 @@ seconds. After three refusals that cannot pass by themselves, or ten that
 can, it flies to its other berth. The controls say why and send it there at
 once (`content/lib/shuttles/dispatch.luau`; the numbers are in `timings.luau`).
 Ten seconds before a landing the destination console announces the ship,
-and anyone standing under it is told to move. A striped outline of the
+and anyone under it, one level up too, is told to move. A striped outline of the
 hull and a tone repeat at the pad until the ship is down. Each warning is
 a `landing_warned` row in the ledger.
 

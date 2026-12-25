@@ -29,18 +29,6 @@ dispatch.SKY = "sky"
 dispatch.APPROACH = "approach"
 -- The phase of a ship somebody steers (helm.luau). Its trip waits meanwhile.
 dispatch.HELM = "helm"
--- The map, not anything a player did: no later try can go better.
-local BROKEN: { [string]: boolean } = {
-    stale_instance = true,
-    not_owner = true,
-    unknown_placement = true,
-    unknown_site = true,
-    unknown_track = true,
-    bounds = true,
-    facing = true,
-    volume = true,
-}
-table.freeze(BROKEN)
 -- Refusals that end by themselves. `occupied` and `limit` are not:
 -- people, loose things and buildings make way (crush.luau), so what is left stays.
 local PASSING: { [string]: boolean } = {
@@ -254,7 +242,9 @@ function dispatch.operate(route: Route, flight: Flight, actor: Handle): ()
     local phase = flight.phase
     local stop = berths.stop(route, flight)
     local refused = stop == "transit" and (phase == "blocked" or phase == "offline")
-    if not refused and (stop == "transit" or (phase ~= "ready" and phase ~= "stalled" and phase ~= "power")) then
+    -- An "offline" trip has lost its timer, and only an order starts another.
+    local waits = phase == "ready" or phase == "stalled" or phase == "power" or phase == "offline"
+    if not refused and (stop == "transit" or not waits) then
         return
     end
     local mind = actor.mind
@@ -332,8 +322,8 @@ local function move(route: Route, flight: Flight, stop: Stop): ()
     receipts.expect_move(route, flight, request, berths.deck(route, flight))
 end
 
--- At its berth a ship lets the people out between tries. In the air it goes to
--- the other berth when this one will not have it.
+-- At its berth a ship lets the people out between tries, and never gives up. In
+-- the air it goes to the other berth when this one will not have it.
 local function refused(route: Route, flight: Flight, stop: Stop, reason: string): ()
     if stop == "transit" then
         flight.tries += 1
@@ -350,12 +340,7 @@ local function refused(route: Route, flight: Flight, stop: Stop, reason: string)
         return
     end
     doors.release(doors.leaves(route, flight, { stop }))
-    if BROKEN[reason] then
-        flight.target = stop
-        advance(route, flight, "offline", nil, reason)
-    else
-        advance(route, flight, "blocked", timings.RETRY_SECONDS, reason)
-    end
+    advance(route, flight, "blocked", timings.RETRY_SECONDS, reason)
 end
 
 -- The second leg of a flight. The berth may have changed since the first.

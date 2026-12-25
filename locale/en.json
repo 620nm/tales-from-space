@@ -1137,7 +1137,7 @@
   "lunatic/tfs:lib.shuttle.approach_b": "Berth B · Passenger shuttle on final approach to the orange gate. Landing in {time}. Clear the pad.",
   "lunatic/tfs:lib.shuttle.approach_c": "Berth C · Oil tanker on final approach. Landing in {time}. Clear the pad.",
   "lunatic/tfs:lib.shuttle.b": "Berth B · Departures",
-  "lunatic/tfs:lib.shuttle.blocked": "The berth cannot take the ship yet. Flight control keeps retrying.",
+  "lunatic/tfs:lib.shuttle.blocked": "The ship cannot move yet. Flight control keeps retrying.",
   "lunatic/tfs:lib.shuttle.blocked_busy": "Work in progress around the ship holds it. Flight control keeps retrying.",
   "lunatic/tfs:lib.shuttle.blocked_ground": "The ground at the berth will not carry the ship. Flight control keeps retrying.",
   "lunatic/tfs:lib.shuttle.blocked_heap": "There is more on the berth than the ship can push aside. Flight control keeps retrying.",

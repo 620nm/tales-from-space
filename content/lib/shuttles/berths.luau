@@ -383,6 +383,12 @@ function berths.under(hull: Hull, frame: Frame, at: TileAddress): boolean
     return at.z == frame.gate.z and within(hull, frame, at) ~= nil
 end
 
+-- The same on either of the ship's two levels: its deck and its roof.
+function berths.under_either(hull: Hull, frame: Frame, at: TileAddress): boolean
+    local up = at.z - frame.gate.z
+    return (up == 0 or up == 1) and within(hull, frame, at) ~= nil
+end
+
 -- Where a tile of the ship is after a move, or nil for a tile that stayed.
 function berths.carry(hull: Hull, from: Frame, to: Frame, at: TileAddress): TileAddress?
     local up = at.z - from.gate.z

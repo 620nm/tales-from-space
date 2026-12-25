@@ -19,19 +19,25 @@ local MARKS: { [number]: { [number]: string } } = {
 }
 table.freeze(MARKS)
 
--- Tell whoever stands inside the outline. They may be out of sight of the
--- gate, and a wall does not stop a loudspeaker.
+-- Tell whoever stands inside the outline, on the pad or on something built one
+-- level up, where the roof comes down. They may be out of sight of the gate, and
+-- a wall does not stop a loudspeaker.
 local function clear_pad(pad: berths.Frame, hull: berths.Hull): number
     local center = berths.middle(hull, pad)
     if not center then
         return 0
     end
     local told = 0
-    for _, body in sim.query.range(center, berths.reach(hull), { kind = "body" }) do
-        local at = body.tile
-        if at and berths.under(hull, pad, at) then
-            sim.message.send({ recipient = body, message = sim.msg(warning.CLEAR_PAD, {}) })
-            told += 1
+    for up = 0, 1 do
+        local middle = sim.map_tile(center, center.x, center.y, center.z + up)
+        if middle then
+            for _, body in sim.query.range(middle, berths.reach(hull), { kind = "body" }) do
+                local at = body.tile
+                if at and at.z == middle.z and berths.under_either(hull, pad, at) then
+                    sim.message.send({ recipient = body, message = sim.msg(warning.CLEAR_PAD, {}) })
+                    told += 1
+                end
+            end
         end
     end
     return told

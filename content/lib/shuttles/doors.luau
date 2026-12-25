@@ -93,6 +93,11 @@ function doors.secure(leaves: { Leaf }): number?
     return wait
 end
 
+-- What a closing door has to clear, asked by kind: a heap of loose items on the
+-- tile must not crowd a person out of the answer.
+local CLEARED: { EntityKind } = { "body", "structure", "machine" }
+table.freeze(CLEARED)
+
 -- Clears every open doorway for a door that is about to be ordered shut. The door
 -- crushes each person once a departure, and they end up beside it. Loose things
 -- are only moved. Answers whether it crushed anybody, for the caller to save.
@@ -104,20 +109,22 @@ function doors.sweep(leaves: { Leaf }, flight: berths.Flight): boolean
             continue
         end
         for _, cell in leaf.cells do
-            for _, thing in sim.query.range(cell, 0) do
-                local body = thing.kind == "body"
-                if thing.tile ~= cell or thing == leaf.door.subject or not (body or (thing.kind ~= "item" and not thing.anchored)) then
-                    continue
-                end
-                local ref = thing:ref()
-                if body and #flight.crushed < doors.MAX_CRUSHED and not table.find(flight.crushed, ref) then
-                    local closer = { mind = crush.sender(flight), name = flight.sender_name }
-                    if door_crush.close_on(thing, leaf.door.subject, closer) then
-                        flight.crushed[#flight.crushed + 1] = ref
-                        crushed = true
+            for _, kind in CLEARED do
+                for _, thing in sim.query.range(cell, 0, { kind = kind }) do
+                    local body = kind == "body"
+                    if thing.tile ~= cell or thing == leaf.door.subject or (not body and thing.anchored) then
+                        continue
                     end
+                    local ref = thing:ref()
+                    if body and #flight.crushed < doors.MAX_CRUSHED and not table.find(flight.crushed, ref) then
+                        local closer = { mind = crush.sender(flight), name = flight.sender_name }
+                        if door_crush.close_on(thing, leaf.door.subject, closer) then
+                            flight.crushed[#flight.crushed + 1] = ref
+                            crushed = true
+                        end
+                    end
+                    sim.entity.transfer({ entity = thing, to = beside, fallback_to = leaf.behind, reason = PUSHED })
                 end
-                sim.entity.transfer({ entity = thing, to = beside, fallback_to = leaf.behind, reason = PUSHED })
             end
         end
     end

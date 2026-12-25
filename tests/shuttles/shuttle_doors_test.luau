@@ -108,3 +108,25 @@ t.run_seconds(3)
 assert(#t.ledger_rows("lunatic/tfs:door_crushed") == 2 and brute(stubborn.second) == 20)
 local back_x, back_y = t.pos(stubborn.second)
 assert(back_x == 7 and back_y == 19, `out of the doorway again, not at {back_x},{back_y}`)
+
+-- A heap on the tile hides nobody from the door: more than one answer to a query
+-- can list.
+local HEAP = 300
+local buried = bench.world("b", 9, 13)
+local under = t.join()
+place(under, 7, 19)
+bench.use(under, 7, 20, "airlock")
+t.run_seconds(0.75)
+for _ = 1, HEAP do
+    t.staff_edit({ Spawn = { kind = "item", prototype = "card", pos = { x = 7, y = 20, z = 0 } } })
+end
+place(under, 7, 20)
+bench.use(buried, 8, 20, "berth_console")
+while moves() == 0 do
+    t.run_ticks(1)
+end
+bench.clean()
+assert(#t.ledger_rows("lunatic/tfs:door_crushed") == 1 and brute(under) == 20, "the door finds them under the cards")
+local under_x, under_y = t.pos(under)
+assert(under_x == 7 and under_y == 19, `and they are out of the doorway, not at {under_x},{under_y}`)
+assert(not assert(t.door_at(7, 20)).open, "so the gangway shuts")

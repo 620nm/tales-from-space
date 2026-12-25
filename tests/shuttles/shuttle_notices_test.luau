@@ -93,3 +93,15 @@ t.run_seconds(14)
 local notice = warned()[1] :: any
 assert(#warned() == 1 and notice.fields.on_pad == "1", "one body stands on the pad")
 assert(said(stander, "Get off the pad"))
+
+-- Whoever is on something built one level up gets the warning too: the roof comes
+-- down there. Someone beside the outline does not.
+local aloft = bench.world("a", 7, 11, { outdoors = true })
+local beside = t.join()
+for x, who in { [7] = aloft, [2] = beside } do
+    assert(t.set_composition(x, 26, "floor", 1))
+    t.staff_edit({ Move = { target = t.body_id(who), pos = { x = x, y = 26, z = 1 } } })
+end
+t.run_seconds(16)
+assert(#warned() == 1 and (warned()[1] :: any).fields.on_pad == "1")
+assert(said(aloft, "Get off the pad") and not said(beside, "Get off the pad"))

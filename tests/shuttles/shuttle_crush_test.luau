@@ -219,6 +219,20 @@ local stained = t.decals_at(tonumber(column) or 0, tonumber(row) or 0)[1]
 assert(stained and stained.decal == "blood", "the blood is where the remains are")
 assert(table.find(t.sounds(witness), "gib"), "the death is heard")
 
+-- Nor does a heap delay a death. There are more cards than one tick tells the
+-- pack about.
+local gambler = bench.world("a", 7, 11, { outdoors = true })
+t.staff_edit({ Move = { target = t.body_id(gambler), pos = { x = 7, y = 26, z = 0 } } })
+for card = 1, 600 do
+    t.staff_edit({ Spawn = { kind = "item", prototype = "card", pos = { x = 5 + card % 5, y = 25 + card % 4, z = 0 } } })
+    if card % 50 == 0 then
+        t.run_ticks(1)
+    end
+end
+until_moved(2)
+rows = crushed()
+assert(#rows == 1 and rows[1].tick == t.ledger_rows("region_moved")[2].tick, "dead the tick the ship is down")
+
 -- Three people shut in one locker die one row each. An anchored machine on the
 -- pad is destroyed, and the vessel it held is left beside the ship. Whoever
 -- stands in the notch beside the bow is not under the hull.
