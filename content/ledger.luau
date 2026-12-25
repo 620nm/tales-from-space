@@ -44,6 +44,12 @@ return {
         ["lunatic/tfs:landing_warned"] = {
             fields = { console = "entity", placement = "text", on_pad = "int" },
         },
+        -- A map for a ship to fly on is ready: its name, which ends in the letter
+        -- of its service, and the seconds since it was asked for
+        -- (lib/shuttles/ship_maps.luau).
+        ["lunatic/tfs:ship_map_ready"] = {
+            fields = { logical = "text", seconds = "real" },
+        },
         -- Someone a ship came down on: who, which ship, which service and pad,
         -- and who ordered the trip. A scheduled trip names nobody
         -- (lib/shuttles/crush.luau).

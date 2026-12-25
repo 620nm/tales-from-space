@@ -1,9 +1,12 @@
--- The maps ships fly on: one for each service, new for every trip. The map file is maps/ship_flight.ron.
+-- The maps ships fly on: one for each service, new for every trip. The map file
+-- is maps/ship_flight.ron.
 local ship_maps = {}
 
 -- The durable name of a service's flight map ends in its letter.
 ship_maps.PREFIX = "lunatic/tfs:ship_"
 ship_maps.SITE = "flight"
+-- Written when a flight map can take a ship, with the seconds it took.
+ship_maps.READY_KIND = "lunatic/tfs:ship_map_ready"
 local SOURCE = "ship_flight"
 -- The sky over a world, without its ground (docs/gamemodes/skies.md "Aloft").
 local ALOFT = "aloft"
@@ -49,8 +52,16 @@ function ship_maps.retire(letter: string): ()
 end
 
 function ship_maps.answered(ev: MapsInstantiateDonePayload): ()
-    if pending and pending.request == ev.request then
-        pending = nil
+    local asked = pending
+    if not asked or asked.request ~= ev.request then
+        return
+    end
+    pending = nil
+    if ev.result == "done" then
+        sim.ledger.record({
+            kind = ship_maps.READY_KIND,
+            fields = { logical = ev.logical, seconds = (sim.tick() - asked.asked_tick) / sim.ticks(1) },
+        })
     end
 end
 

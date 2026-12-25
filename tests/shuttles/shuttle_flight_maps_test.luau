@@ -1,5 +1,5 @@
 -- Each service gets a map for its ship to fly on. Three consoles alone are
--- enough to ask for them, and all three maps are there well before the first
+-- enough to ask for them, and all three maps are ready well before the first
 -- scheduled departure, over a world that names a sky of its own and in space.
 local timings = t.content_module("shuttles/timings") :: any
 local HOST = [==[(
@@ -21,15 +21,40 @@ local HOST = [==[(
     roof: [".......", ".......", ".......", "......."],
 )]==]
 
+-- The flight maps that were ready by now, by the letter of their service.
+local function ready(): { [string]: { tick: number, seconds: number } }
+    local found = {}
+    for _, row in t.ledger_rows("lunatic/tfs:ship_map_ready") :: any do
+        local letter = string.match(row.fields.logical, "^lunatic/tfs:ship_(%l)$")
+        found[assert(letter, `a flight map named {row.fields.logical}`)] = { tick = row.tick, seconds = assert(tonumber(row.fields.seconds)) }
+    end
+    return found
+end
+
 for _, kind in { "terrestrial", "space" } do
     t.world(string.format(HOST, kind), 0, "free_build")
     t.run_seconds(timings.FIRST_DEPARTURE_SECONDS.a - timings.IGNITION_SECONDS)
-    local ready: { [string]: boolean } = {}
-    for _, row in t.ledger_rows("map_instance_installing") :: any do
-        ready[tostring(row.binding.logical_map_id)] = true
-    end
+    local maps = ready()
     for _, letter in { "a", "b", "c" } do
-        assert(ready["lunatic/tfs:ship_" .. letter], `{kind}: a map for {letter}`)
+        local map = assert(maps[letter], `{kind}: a map for {letter} before the doors of A shut`)
+        assert(map.seconds < 1, `{kind}: {letter} waited {map.seconds} s for its map`)
     end
     assert(#t.script_errors() == 0)
 end
+
+-- In the shuttle yard, with its ships in place, no ship waits for its map.
+t.world_file("shuttle_yard.ron", 0, "free_build")
+t.join()
+for _ = 1, 2 * timings.FIRST_DEPARTURE_SECONDS.a * t.tick_hz() do
+    if #t.ledger_rows("region_moved") > 0 then
+        break
+    end
+    t.run_ticks(1)
+end
+local left = assert(t.ledger_rows("region_moved")[1], "the courier left") :: any
+local maps = ready()
+for _, letter in { "a", "b" } do
+    local map = assert(maps[letter], `the yard: a map for {letter}`)
+    assert(map.tick < left.tick, `the map for {letter} was ready at {map.tick}, the first ship left at {left.tick}`)
+end
+assert(math.abs(left.tick / t.tick_hz() - timings.FIRST_DEPARTURE_SECONDS.a) < 1, `it left on time: {left.tick}`)
