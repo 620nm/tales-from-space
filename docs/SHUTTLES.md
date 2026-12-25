@@ -154,9 +154,16 @@ the open air, as they close a hole in the hull. A ship can fill its own rectangl
 You are told when a build would go past that, and keep your material.
 
 What is built beside a ship on the ground stays on the ground. If it is under the
-hull at the next landing, it is destroyed.
+hull at the next landing, it is destroyed. What flies is the ship itself, so a
+repair or a hole in its roof shows from outside.
 
-What flies is the ship itself, so a repair or a hole in its roof shows from outside.
+## Through the hull
+
+A lit welder takes a hull wall apart like any other: ten seconds for the plating,
+four for the girder. That leaves two titanium sheets, and a girder with two of them
+is hull again. Where a ship lies wall to wall with a room, people can walk through
+both walls, and the airs mix. When the ship leaves, whoever stands in the hole
+stays on their own half, open to whatever is outside.
 
 ## The oil tanker
 

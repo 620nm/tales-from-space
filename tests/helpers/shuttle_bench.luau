@@ -19,6 +19,7 @@ local HOST = [==[(
     },
     blends: {
         "air": (rows: [("o2", 8.730437114532117), ("n2", 32.84307295466844)], temperature_k: 293.15, amount: per_m3),
+        "thin_air": (rows: [("o2", 4.3652), ("n2", 16.4215)], temperature_k: 293.15, amount: per_m3),
         "supply": (rows: [("crude_oil", %d.0)], temperature_k: 293.15, amount: total),
         "intake": (%stemperature_k: 293.15, amount: total),
     },
@@ -43,6 +44,9 @@ type Setup = {
     -- cable rows for the ground level, each ending in a comma.
     shore: number?,
     cables: string?,
+    -- A walled room east of a pad nine tiles wide, wall to wall with the ship
+    -- there. Its air is thin.
+    room_beside: boolean?,
     -- The terminal's bow points east, its hall beyond it.
     terminal_faces_east: boolean?,
     -- Another mode than free build, whose round has not started yet: the player
@@ -119,7 +123,7 @@ end
 
 function bench.world(letter: string, width: number, height: number, options: Setup?): number
     local setup: Setup = options or {}
-    local columns = if setup.terminal_faces_east then 22 else 15
+    local columns = if setup.terminal_faces_east or setup.room_beside then 22 else 15
     local levels: { [number]: { string } } = {}
     for z = -1, 3 do
         levels[z] = table.create(50, string.rep(" ", columns))
@@ -190,6 +194,18 @@ function bench.world(letter: string, width: number, height: number, options: Set
                 end
             end
             extras = apron(letter, berth, setup)
+            if z == 0 and setup.room_beside then
+                local thin = ""
+                for y = 28, 32 do
+                    for x = 12, 17 do
+                        local inside = y > 28 and y < 32 and x > 12 and x < 17
+                        plot(z, x, y, if inside then "-" else "#")
+                        plot(z + 1, x, y, "-")
+                        thin ..= if inside then string.format('(%d,%d,"thin_air"),', x, y) else ""
+                    end
+                end
+                extras = string.gsub(extras, "painted:%[", "painted:[" .. thin)
+            end
         end
         decks[#decks + 1] = '(rows:["' .. table.concat(levels[z], '","') .. '"],' .. extras .. ')'
     end
