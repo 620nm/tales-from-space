@@ -210,7 +210,7 @@ local HIDDEN_LEVELS = 8
 function bench.smooth(strict: number?, from: number?): ()
     local steps: { [number]: number } = {}
     for _, row in t.ledger_rows("region_moved") :: any do
-        if row.target_site == "flight" then
+        if string.find(row.target_site, "flight_", 1, true) then
             steps[row.arrival.instance] = (steps[row.arrival.instance] or 0) + 1
         end
     end

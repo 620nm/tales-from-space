@@ -21,6 +21,13 @@ installs under the sky of the berths' world
 with the snow and litter on it, unless somebody stayed there. A ship without one waits at its berth with
 its doors free, and the controls say so.
 
+What people build onto a ship in flight becomes part of it, up to the rectangle
+its flight site covers there, two levels high. So **each berth must hold the
+whole rectangle of every ship it may take**, not only the tiles the hull covers.
+A new hull needs a flight site of exactly its own size
+(`HULLS` in `tools/maps/ship-flight.mjs`). A site larger than a berth would let
+people build a ship that can never land.
+
 A site may face any of the four ways: the ship and all aboard turn as it
 lands. Reserve two levels for each hull, with a
 support directly below the reference. Use disjoint footprints,

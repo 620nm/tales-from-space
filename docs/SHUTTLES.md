@@ -49,6 +49,10 @@ A gate without power holds nothing. The ship leaves and lands on time, and
 its doors stay bolted until the power returns. The panel can still send it
 on. During a flight a click at a berth reports progress.
 
+In flight a hole in the hull can be bridged with rods, and what is built onto
+the ship stays with it, on the way down and on every later trip. It can fill the
+rectangle its berths have room for. A build past that is refused, and says so.
+
 Sit on a jump seat for the ride. Takeoff and landing shake the cabin and
 knock down anyone standing in it.
 

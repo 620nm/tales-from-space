@@ -37,7 +37,7 @@ place(rider, 10, 12, 2)
 local panel = assert(t.target_at(rider, 10, 11, "flight_panel"), "the panel turned with the ship")
 
 local launch = until_moved(1, 12)
-assert(launch.from_site == "terminal_a" and launch.target_site == "flight")
+assert(launch.from_site == "terminal_a" and launch.target_site == "flight_courier")
 t.run_ticks(2)
 assert(assert(t.body(rider)).posture == "lying", "the rider feels a turned ship leave")
 local landing = until_moved(2, bench.FLIGHT_SECONDS + 1)

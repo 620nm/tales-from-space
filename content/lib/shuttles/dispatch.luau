@@ -410,7 +410,7 @@ local function move(route: Route, flight: Flight, stop: Stop): ()
             then { at = spot.gate, turns = berths.turns(spot) }
             else {
                 map = if landing then at.instance else sky,
-                site = if landing then berths.destination(route, flight.target) else ship_maps.SITE,
+                site = if landing then berths.destination(route, flight.target) else ship_maps.site(flight.ship),
             },
         -- A launch pushes aside what is in its way too, but kills nobody
         -- (crush.luau): it is not announced to whoever is up there.

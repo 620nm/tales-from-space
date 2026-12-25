@@ -133,7 +133,7 @@ ui_controls.press(pilots.b, "/act/release")
 t.run_seconds(32)
 local landed = 0
 for _, moved in rows("region_moved") do
-    if moved.target_site ~= "flight" then
+    if not string.find(moved.target_site, "flight_", 1, true) then
         landed += 1
     end
 end

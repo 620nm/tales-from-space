@@ -68,8 +68,8 @@ for cycle = 1, 3 do
     assert(not table.find(t.overlays(landed), "shuttle_manifold_full"))
     local trips = t.ledger_rows("region_moved")
     assert(#trips == before + 4, bench.read(player))
-    assert(trips[before + 1].target_site == "flight" and trips[before + 2].target_site == "terminal_c")
-    assert(trips[before + 3].target_site == "flight" and trips[before + 4].target_site == "apron_c")
+    assert(trips[before + 1].target_site == "flight_tanker" and trips[before + 2].target_site == "terminal_c")
+    assert(trips[before + 3].target_site == "flight_tanker" and trips[before + 4].target_site == "apron_c")
 end
 t.run_seconds(12)
 bench.clean()

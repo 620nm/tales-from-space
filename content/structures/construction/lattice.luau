@@ -25,7 +25,9 @@ return {
     },
     build = {
         sound = "smash",
-        on = { "substrate:space" },
+        -- Over a drop as well (openspace.dm:122-132): a hole in a deck, or the
+        -- air beside a ship in flight.
+        on = { "substrate:space", "substrate:open" },
         with = { rod = 1 },
         secs = 0.0,
         done = "You construct a lattice.",

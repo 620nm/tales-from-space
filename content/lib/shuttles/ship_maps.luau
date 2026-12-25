@@ -4,7 +4,9 @@ local ship_maps = {}
 
 -- The durable name of a service's flight map ends in its letter.
 ship_maps.PREFIX = "lunatic/tfs:ship_"
-ship_maps.SITE = "flight"
+-- Where each ship lies there. What is built onto one in flight joins it, as far
+-- as its site goes: no ship outgrows the berths it flies to.
+local SITES = "flight_"
 -- Written when a flight map can take a ship, with the seconds it took.
 ship_maps.READY_KIND = "lunatic/tfs:ship_map_ready"
 local SOURCE = "ship_flight"
@@ -17,6 +19,10 @@ type Install = { request: RequestId, asked_tick: number }
 
 -- The engine settles one install at a time.
 local pending: Install? = nil
+
+function ship_maps.site(ship: string): string
+    return SITES .. ship
+end
 
 local function corner(letter: string): TileAddress?
     return sim.map_tile(ship_maps.PREFIX .. letter, 0, 0, 0)
