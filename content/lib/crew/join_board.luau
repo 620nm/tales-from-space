@@ -37,27 +37,34 @@ local cohort_claims: { [string]: string } = {}
 local mind_roles: { MindRoleEntry } = {}
 local mind_pending: { MindRoleEntry } = {}
 
-local function find_mind_role(entries: { MindRoleEntry }, mind: Mind): string?
-    for _, entry in entries do
-        if entry.mind == mind then
-            return entry.role
+local function role_index(entries: { MindRoleEntry }, mind: Mind, likely: number?): number?
+    -- Cohort rows usually follow query order. A reconnect can change that.
+    local entry = if likely ~= nil then entries[likely] else nil
+    if entry ~= nil and entry.mind == mind then
+        return likely
+    end
+    for index, candidate in entries do
+        if candidate.mind == mind then
+            return index
         end
     end
     return nil
 end
 
+local function find_mind_role(entries: { MindRoleEntry }, mind: Mind): string?
+    local index = role_index(entries, mind, nil)
+    return if index ~= nil then entries[index].role else nil
+end
+
 local function set_mind_role(entries: { MindRoleEntry }, mind: Mind, role: string?): ()
-    for index, entry in entries do
-        if entry.mind == mind then
-            if role == nil then
-                table.remove(entries, index)
-            else
-                entry.role = role
-            end
-            return
+    local index = role_index(entries, mind, nil)
+    if index ~= nil then
+        if role == nil then
+            table.remove(entries, index)
+        else
+            entries[index].role = role
         end
-    end
-    if role ~= nil then
+    elseif role ~= nil then
         entries[#entries + 1] = { mind = mind, role = role }
     end
 end
@@ -88,10 +95,21 @@ function join_board.stage_cohort_claim(player_key: string, role_id: string): ()
     cohort_claims[player_key] = role_id
 end
 
-local function current_counts(existing_minds: { Mind }?): { [string]: number }
+local function current_counts(
+    existing_minds: { Mind }?,
+    settled: { string }?
+): { [string]: number }
     local counts: { [string]: number } = {}
     for _, spec in roles.list do
         counts[spec.id] = 0
+    end
+    if settled ~= nil then
+        for _, id in settled do
+            if counts[id] ~= nil then
+                counts[id] += 1
+            end
+        end
+        return counts
     end
     local counted: { [string]: boolean } = {}
     local minds = existing_minds or sim.query.minds({ current = true })
@@ -186,18 +204,31 @@ local function push_all(counts: { [string]: number }, existing_minds: { Mind }?)
     end
 end
 
-local function refresh_if_changed_with(minds: { Mind }?): ()
+local function refresh_if_changed_with(
+    minds: { Mind }?,
+    settled: { string }?,
+    known_counts: { [string]: number }?
+): ()
     if not active then
         return
     end
-    local ok, counts = pcall(current_counts, minds)
-    if ok and not counts_equal(last_counts, counts) then
+    local counts: { [string]: number }
+    if known_counts ~= nil then
+        counts = known_counts
+    else
+        local ok, current = pcall(current_counts, minds, settled)
+        if not ok then
+            return
+        end
+        counts = current
+    end
+    if not counts_equal(last_counts, counts) then
         push_all(counts, minds)
     end
 end
 
 function join_board.refresh_if_changed(): ()
-    refresh_if_changed_with(nil)
+    refresh_if_changed_with(nil, nil, nil)
 end
 
 local function reply_player(player: Player, status: string, counts: { [string]: number }?): ()
@@ -396,13 +427,24 @@ function join_board.on_second(_ev: ClockSecondPayload): ()
         return
     end
     local minds = sim.query.minds({ current = true })
+    -- Without pending claims, pruning already identifies every occupied role.
+    -- Otherwise count pending claims first, including same-player suppression.
+    local settled: { string }? = if #mind_pending == 0 then {} else nil
+    local next_index = 1
     for _, mind in minds do
-        if
-            find_mind_role(mind_roles, mind) ~= nil
-            and find_mind_role(mind_pending, mind) == nil
-            and not mind_has_body(mind, nil)
-        then
-            set_mind_role(mind_roles, mind, nil)
+        local index = role_index(mind_roles, mind, next_index)
+        if index == nil then
+            continue
+        end
+        next_index = index + 1
+        if settled == nil and find_mind_role(mind_pending, mind) ~= nil then
+            continue
+        end
+        if not mind_has_body(mind, nil) then
+            table.remove(mind_roles, index)
+            next_index = index
+        elseif settled ~= nil then
+            settled[#settled + 1] = mind_roles[index].role
         end
     end
     local counts: { [string]: number }? = nil
@@ -418,14 +460,14 @@ function join_board.on_second(_ev: ClockSecondPayload): ()
                 cooldown_drops[key] = nil
                 if participants[key] then
                     notes[key] = "cooldown"
-                    counts = counts or current_counts(minds)
+                    counts = counts or current_counts(minds, settled)
                     pcall(send_screen, player, assert(counts), false)
                 end
             end
         end
         table.clear(cooldown_drops)
     end
-    refresh_if_changed_with(minds)
+    refresh_if_changed_with(minds, settled, counts)
 end
 
 function join_board.install(behavior: Definition): ()
