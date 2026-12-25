@@ -1,7 +1,7 @@
 -- Steering a ship by hand from its cabin panel. The helm borrows a ship that is
 -- in the air (dispatch.borrow) and gives it back in the air. It never launches
--- one. `set_down` flies it onto the pose of a whole tile, where whoever ordered
--- the landing takes the ship off its map without a jump.
+-- one. `ease` and `set_down` fly it onto the pose of a whole tile, where whoever
+-- ordered the landing takes the ship off its map without a jump.
 -- The ship's map glides over the map of its berths by `sim.chart.drive`. An
 -- order is given only while the speed changes. At a steady speed one long drive
 -- runs until a key, an edge or a contact ends it.
@@ -80,11 +80,10 @@ export type Helm = {
     from_y: number?,
     -- How long the last order still runs.
     drive_seconds: number,
-    -- While the ship sets down: the tick it must stand on its tile, the height
-    -- it stands at there, and whether it is over the tile and sinks.
+    -- While the ship slides over the tile it will set down on: when it is there.
+    ease_tick: number?,
+    -- While it sets down: when it stands on its tile.
     down_tick: number?,
-    down_height: number?,
-    sinks: boolean,
     -- The height a landing began at. A ship that breaks one off climbs back to it.
     climb_to: number?,
     reason: Reason?,
@@ -118,7 +117,7 @@ function helm.view(state: Helm?): { [string]: any }
     return {
         kind = "helm",
         steering = state.pilot ~= nil,
-        setting_down = state.down_tick ~= nil,
+        setting_down = state.ease_tick ~= nil or state.down_tick ~= nil,
         camera = CAMERA,
         speed = round_to(math.sqrt(across * across + along * along), 0.5),
         climbing = if state.want_height > 0 then 1 elseif state.want_height < 0 then -1 else 0,
@@ -323,7 +322,14 @@ function helm.step(panel: Handle): ()
             pilot = nil
         end
     end
-    if state.down_tick then
+    if state.ease_tick then
+        if sim.tick() > state.ease_tick + sim.ticks(1) then
+            state.ease_tick = nil
+            save(panel, state)
+        end
+        wake(panel, STEP_SECONDS)
+        return
+    elseif state.down_tick then
         if sim.tick() > state.down_tick + sim.ticks(TAKEN_SECONDS) then
             helm.break_off(panel, nil)
         end
@@ -482,7 +488,6 @@ function helm.take(panel: Handle, route: berths.Route, flight: berths.Flight, ac
         from_x = pose.x,
         from_y = pose.y,
         drive_seconds = 0,
-        sinks = false,
         idle_seconds = 0,
     }
     taken.pilot = actor:ref()
@@ -510,7 +515,7 @@ function helm.direction(ev: ControlDirectionPayload): ()
     elseif not ev.active then
         helm.let_go(panel, "body")
         return
-    elseif state.down_tick then
+    elseif state.ease_tick or state.down_tick then
         return
     end
     local tile = panel.tile
@@ -540,7 +545,7 @@ function helm.act(ev: InteractionActPayload): boolean | { replaced: boolean }
     elseif ev.action == "release" then
         helm.let_go(panel, "released")
         return true
-    elseif state.down_tick then
+    elseif state.ease_tick or state.down_tick then
         return true
     end
     if ev.action == "stop" then
@@ -573,83 +578,110 @@ function helm.spot(panel: Handle, level: number): Spot?
     return if at then { at = at, turns = turns } else nil
 end
 
-local function sink(guest: MapInstance, state: Helm): ()
-    local left = if state.down_tick then state.down_tick - 1 - sim.tick() else 0
-    state.sinks = true
-    sim.chart.drive({
-        guest = guest,
-        seconds = (if left > 1 then left else 1) / sim.ticks(1),
-        height = state.down_height,
-    })
-end
+type Refusal = "not_now" | "moving" | "turned"
 
--- Eases a ship at rest in the air sideways onto a whole tile and then down on it.
--- It stands there one tick before `seconds` are over. Answers why it cannot.
-function helm.set_down(panel: Handle, spot: Spot, seconds: number): ("not_now" | "moving" | "turned")?
+-- The pose over `spot`, for a ship that hangs still and already lies that way.
+local function goal(panel: Handle, spot: Spot): (ChartPoseRead?, MapInstance?, ChartPoseRead?, Refusal?)
     local state = helm.read(panel)
     local route, pose, deck = steered(panel)
-    if not state or state.down_tick or not route or not pose or not deck then
-        return "not_now"
+    if not state or state.ease_tick or state.down_tick or not route or not pose or not deck then
+        return nil, nil, nil, "not_now"
     elseif state.x ~= 0 or state.y ~= 0 or state.height ~= 0 or state.from_x then
-        return "moving"
+        return nil, nil, nil, "moving"
     end
     local guest = deck.gate.instance
-    local goal = sim.chart.landing({
+    local target = sim.chart.landing({
         instance = guest,
         placement = route.placement,
         target = { at = spot.at, turns = spot.turns },
     })
-    if not goal or goal.base ~= pose.base then
-        return "not_now"
-    elseif goal.heading ~= pose.heading then
-        return "turned"
+    if not target or target.base ~= pose.base then
+        return nil, nil, nil, "not_now"
+    elseif target.heading ~= pose.heading then
+        return nil, nil, nil, "turned"
     end
-    state.want_x, state.want_y, state.want_height = 0, 0, 0
-    state.down_tick = sim.tick() + sim.ticks(seconds)
-    state.down_height = goal.height
-    state.climb_to = pose.height
-    state.sinks = false
-    state.reason = nil
-    if goal.x == pose.x and goal.y == pose.y then
-        sink(guest, state)
-    else
-        sim.chart.drive({ guest = guest, seconds = math.min(timings.EASE_SECONDS, seconds / 2), x = goal.x, y = goal.y })
-    end
+    return target, guest, pose, nil
+end
+
+local function show_all(panel: Handle, state: Helm): ()
     save(panel, state)
     show(panel, if state.pilot then sim.resolve(state.pilot) else nil, state)
+end
+
+-- Slides a ship that hangs in the air sideways over a whole tile, before anything
+-- is announced below. What it meets on the way stops it, as in any flight.
+function helm.ease(panel: Handle, spot: Spot): Refusal?
+    local target, guest, pose, refusal = goal(panel, spot)
+    local state = helm.read(panel)
+    if not target or not guest or not pose or not state then
+        return refusal
+    elseif target.x == pose.x and target.y == pose.y then
+        return nil
+    end
+    sim.chart.drive({ guest = guest, seconds = timings.EASE_SECONDS, x = target.x, y = target.y })
+    state.want_x, state.want_y, state.want_height = 0, 0, 0
+    state.ease_tick = sim.tick() + sim.ticks(timings.EASE_SECONDS)
+    state.climb_to = nil
+    state.reason = nil
+    show_all(panel, state)
     return nil
 end
 
--- True from the order until the ship is off its map or something stopped it.
+-- Whether the ship hangs still exactly over the tile.
+function helm.over(panel: Handle, spot: Spot): boolean
+    local target, _, pose = goal(panel, spot)
+    return target ~= nil and pose ~= nil and target.x == pose.x and target.y == pose.y
+end
+
+-- Brings a ship that is over the tile straight down on it. Nothing below stops
+-- it: only the move at the end may refuse. It stands there one tick before
+-- `seconds` are over.
+function helm.set_down(panel: Handle, spot: Spot, seconds: number): Refusal?
+    local target, guest, pose, refusal = goal(panel, spot)
+    local state = helm.read(panel)
+    if not target or not guest or not pose or not state then
+        return refusal
+    elseif target.x ~= pose.x or target.y ~= pose.y then
+        return "moving"
+    end
+    local ticks = sim.ticks(seconds)
+    sim.chart.drive({
+        guest = guest,
+        seconds = (if ticks > 2 then ticks - 1 else 1) / sim.ticks(1),
+        height = target.height,
+        overlap = "allow",
+    })
+    state.want_x, state.want_y, state.want_height = 0, 0, 0
+    state.down_tick = sim.tick() + ticks
+    state.climb_to = pose.height
+    state.reason = nil
+    show_all(panel, state)
+    return nil
+end
+
+-- True from `set_down` until the ship is off its map or the landing is called off.
 function helm.setting_down(panel: Handle): boolean
     local state = helm.read(panel)
     return state ~= nil and state.down_tick ~= nil
 end
 
--- Ends a landing. The ship climbs back to where it began, and whoever steers has
--- it again at once.
+-- Calls a landing off. The ship climbs back to where it came down from, and
+-- whoever steers has it again. With nobody there it goes home as ever.
 function helm.break_off(panel: Handle, reason: Reason?): ()
     local state = helm.read(panel)
     if not state or not state.down_tick then
         return
     end
-    state.down_tick, state.down_height, state.sinks = nil, nil, false
+    state.down_tick = nil
     state.reason = reason
     state.idle_seconds = 0
-    local _, pose, deck = steered(panel)
-    if pose and deck then
-        sim.chart.place({
-            guest = deck.gate.instance,
-            base = pose.base,
-            x = pose.x,
-            y = pose.y,
-            heading = pose.heading,
-            height = pose.height,
-            overlap = "allow",
-        })
+    show_all(panel, state)
+    local route = berths.route(panel)
+    local flight = if route then berths.flight(route) else nil
+    if route and flight then
+        helm.keep_watch(route, flight)
     end
-    save(panel, state)
-    show(panel, if state.pilot then sim.resolve(state.pilot) else nil, state)
+    wake(panel, STEP_SECONDS)
 end
 
 -- A flight came to the end of an order, or met something. Any ship's panel says
@@ -658,9 +690,9 @@ function helm.drive_ended(ev: ChartDriveEndedPayload): ()
     if ev.arrived then
         for _, panel in sim.query.entities({ prototype = helm.PROTOTYPE, instance = ev.guest.instance, limit = 4 }).entities do
             local state = helm.read(panel)
-            if state and state.down_tick and not state.sinks then
-                sink(ev.guest.instance, state)
-                save(panel, state)
+            if state and state.ease_tick then
+                state.ease_tick = nil
+                show_all(panel, state)
             end
         end
         return
@@ -670,13 +702,9 @@ function helm.drive_ended(ev: ChartDriveEndedPayload): ()
         local state = helm.read(panel)
         local pose = sim.chart.pose({ guest = ev.guest.instance })
         if state and pose then
-            -- A landing that is blocked climbs back. A climb that is blocked ends.
-            if not state.down_tick then
-                state.climb_to = nil
-            end
             state.x, state.y, state.height = 0, 0, 0
             state.want_x, state.want_y, state.want_height = 0, 0, 0
-            state.down_tick, state.down_height, state.sinks = nil, nil, false
+            state.ease_tick, state.climb_to = nil, nil
             state.idle_seconds = 0
             local obstacle: Reason = if met and met.other.instance == pose.base then "wall" else "ship"
             state.reason = obstacle
