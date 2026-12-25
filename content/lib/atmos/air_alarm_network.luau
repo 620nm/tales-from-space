@@ -5,14 +5,16 @@
 -- `sim.link.recipients` answers the same set but stops at 16 (the engine's
 -- docs/pack-ui/linked-devices.md), so a whole room is read from
 -- `sim.query.link_reach`, which also names the segment above, cut down to the
--- nodes with this alarm's parent. Either is read afresh each time: no handle
--- here outlives its handler.
+-- nodes with this alarm's parent. A reach can be shared inside one synchronous
+-- handler phase; no handle here outlives its handler.
 local modes = require("@lib/atmos/air_alarm_modes")
 local netmsg = require("@lib/netmsg")
 local program_slot = require("@lib/program_slot")
 local readings = require("@lib/atmos/air_alarm_readings")
 
 local air_alarm_network = {}
+
+export type Reach = { Handle }
 
 -- Why a program is asked: it or its alarm has just started, what stands
 -- changed, or something still stands.
@@ -60,13 +62,15 @@ type Sibling = { entity: Handle, prototype: string, link: LinkState }
 local function siblings(
     alarm: Handle,
     parent: string?,
-    wanted: { [string]: boolean }
+    wanted: { [string]: boolean },
+    reach: Reach?
 ): { Sibling }
     local out: { Sibling } = {}
     if parent == nil then
         return out
     end
-    for _, node in sim.query.link_reach(alarm) do
+    local nodes = reach or sim.query.link_reach(alarm)
+    for _, node in nodes do
         local prototype = node.base or node.prototype
         if prototype ~= nil and wanted[prototype] then
             local link = sim.link_state(node)
@@ -81,9 +85,13 @@ end
 export type FixtureAir = { entity: Handle, mac: string, class: string, read: MatterRead }
 
 -- The air on the tile of every monitored sibling. `link` is the alarm's own.
-function air_alarm_network.air_beside(alarm: Handle, link: LinkState): { FixtureAir }
+function air_alarm_network.air_beside(
+    alarm: Handle,
+    link: LinkState,
+    reach: Reach?
+): { FixtureAir }
     local out: { FixtureAir } = {}
-    for _, sibling in siblings(alarm, link.parent, MONITORED) do
+    for _, sibling in siblings(alarm, link.parent, MONITORED, reach) do
         local tile = sibling.entity.tile
         local read = if tile ~= nil then sim.matter_read(tile.matter) else nil
         if read ~= nil then
@@ -103,10 +111,11 @@ end
 function air_alarm_network.drive(
     alarm: Handle,
     link: LinkState,
-    mode: modes.AlarmModeId
+    mode: modes.AlarmModeId,
+    reach: Reach?
 ): number
     local driven = 0
-    for _, sibling in siblings(alarm, link.parent, DRIVEN) do
+    for _, sibling in siblings(alarm, link.parent, DRIVEN, reach) do
         local now = sim.property.read(sibling.entity)
         if now == nil then
             continue
@@ -125,9 +134,14 @@ function air_alarm_network.drive(
 end
 
 -- The other air alarms beside this one, which share the fixtures it drives.
-function air_alarm_network.peers(alarm: Handle, link: LinkState): { Handle }
+function air_alarm_network.peers(alarm: Handle, link: LinkState, reach: Reach?): { Handle }
     local out: { Handle } = {}
-    for _, sibling in siblings(alarm, link.parent, { [air_alarm_network.PROTOTYPE] = true }) do
+    for _, sibling in siblings(
+        alarm,
+        link.parent,
+        { [air_alarm_network.PROTOTYPE] = true },
+        reach
+    ) do
         out[#out + 1] = sibling.entity
     end
     return out

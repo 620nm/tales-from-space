@@ -44,7 +44,8 @@ t.world(
                 (x: 1, y: 4, conduit: "power", channel: "l1", kind: "cable", facing: 15),
             ],
             structures: [
-                (4, 4, "player_spawn"),
+                (4, 4, "player_spawn", { "jobs": "assistant" }),
+                (5, 3, "player_spawn", { "jobs": "medic" }),
                 (1, 2, "apn", { "device_link_1": "network_card" }),
                 (4, 1, "access_point", { "device_link_1": "network_card", "mount": "north" }),
                 (2, 3, "steam_inlet", "closed", { "dir": "east" }),
@@ -70,11 +71,12 @@ t.world(
     0
 )
 
-local p = t.join()
+local p = t.join("assistant")
+local q = t.join("medic")
 t.tick()
 
-local function script_data(): ui_controls.Record
-    local panel = ui_controls.record(assert(t.ui(p, CHANNEL), "the console's window is open"))
+local function script_data(reader: number?): ui_controls.Record
+    local panel = ui_controls.record(assert(t.ui(reader or p, CHANNEL), "the console's window is open"))
     return ui_controls.record(panel.data)
 end
 
@@ -159,11 +161,16 @@ end
 assert(ui_controls.number(reading.max_rpm) > 0, "the readout carries the rotor's speed limit")
 assert(ui_controls.find(p, "/toggle_power", scope()), "the power switch is drawn")
 
+-- Both readers keep their own window, including updates sent by replies.
+t.click(q, 5, 4, assert(t.target_at(q, 5, 4, "turbine_computer")))
+t.run_ticks(2)
+assert(script_data(q).active == false, "the second reader sees the idle rotor")
+
 -- The switch starts the rotor.
 t.ui_press(p, control("/toggle_power"))
 assert(
     eventually(function()
-        return script_data().active == true
+        return script_data().active == true and script_data(q).active == true
     end, 5),
     "the switch starts the rotor"
 )
@@ -184,6 +191,7 @@ t.ui_press(p, control("/regulate/up"))
 assert(
     eventually(function()
         return math.abs(ui_controls.number(script_data().intake) - 0.51) < 1e-6
+            and math.abs(ui_controls.number(script_data(q).intake) - 0.51) < 1e-6
     end, 5),
     "a step raises it one percent"
 )
@@ -192,7 +200,7 @@ assert(
 t.ui_press(p, control("/toggle_power"))
 assert(
     eventually(function()
-        return script_data().active == false
+        return script_data().active == false and script_data(q).active == false
     end, 5),
     "the switch stops the rotor"
 )
@@ -204,3 +212,11 @@ assert(console.power_op("off", false) == nil, "a stop that crosses a halt starts
 assert(console.power_op("on", true) == nil, "a start that crosses a start stops nothing")
 assert(console.power_op("off", true) == "stop", "off stops a turning rotor")
 assert(console.power_op("on", false) == "start", "on starts a still one")
+
+for _, reader in { p, q } do
+    local data = script_data(reader)
+    local rows = ui_controls.rows(data.candidates)
+    assert(data.available == true and #rows == 1, "the rotor stays available to each reader")
+    assert(rows[1].mac == candidates[1].mac and rows[1].name == candidates[1].name, "same rotor")
+    assert(rows[1].selected == true and data.selected == rows[1].mac, "selection survives refresh")
+end

@@ -195,9 +195,10 @@ local function drop_reader(watch: Watch, reader_key: string): ()
     watch.reader_gen[reader_key] = nil
 end
 
-local function prune(watch: Watch, close_unauthorized: boolean): boolean
-    local any = false
-    for _, key in sorted_reader_keys(watch) do
+local function prune(watch: Watch, close_unauthorized: boolean): (number, { string })
+    local keys = sorted_reader_keys(watch)
+    local reader_count = 0
+    for _, key in keys do
         local reader = watch.readers[key]
         if reader == nil then
             continue
@@ -217,17 +218,17 @@ local function prune(watch: Watch, close_unauthorized: boolean): boolean
                     })
                 end
             elseif reader_in_reach(watch, reader) then
-                any = true
+                reader_count += 1
             else
                 drop_reader(watch, key)
             end
         elseif reader_in_reach(watch, reader) then
-            any = true
+            reader_count += 1
         else
             drop_reader(watch, key)
         end
     end
-    return any
+    return reader_count, keys
 end
 
 -- Push each open reader's own view via `ui.update` so silicon and non-silicon
@@ -238,9 +239,11 @@ local function refresh(console: Handle): ()
     if watch == nil or not console.alive then
         return
     end
-    prune(watch, true)
+    local reader_count, reader_keys = prune(watch, true)
     local target = selected(console)
-    for _, reader_key in sorted_reader_keys(watch) do
+    local candidate_cache: console_view.CandidateCache? =
+        if reader_count > 1 then { regular = nil, silicon = nil } else nil
+    for _, reader_key in reader_keys do
         local reader = watch.readers[reader_key]
         if reader == nil then
             continue
@@ -249,7 +252,7 @@ local function refresh(console: Handle): ()
             viewer = reader,
             owner = console,
             channel = watch.channel,
-            view = console_view.view(console, watch, target, reader),
+            view = console_view.view(console, watch, target, reader, candidate_cache),
             actions = ACTIONS,
             token = {
                 kind = UI_UPDATE_TOKEN,
@@ -513,7 +516,7 @@ function turbine_console.on_sweep_page(ev: SweepPagePayload): ()
         local current = watches[key]
         if not console.alive then
             watches[key] = nil
-        elseif current == nil or not prune(current, true) then
+        elseif current == nil or prune(current, true) == 0 then
             watches[key] = nil
             sim.tag.remove({ entity = console, tag = turbine_console.WATCH_TAG })
         else

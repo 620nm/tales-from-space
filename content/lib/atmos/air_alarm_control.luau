@@ -29,6 +29,7 @@ export type UseResult = boolean | { replaced: boolean } | { refused: string }
 type Survey = {
     powered: boolean,
     link: LinkState?,
+    reach: network.Reach?,
     read: MatterRead?, -- the alarm's own tile
     samples: { readings.Sample },
     worst: readings.Judgment,
@@ -187,11 +188,16 @@ local function sync_appearance(alarm: Handle, powered: boolean, danger: limits.A
 end
 
 -- Reads the alarm's own tile and every monitored sibling's, at most 64 in all.
-local function survey(alarm: Handle, set: limits.LimitSet): Survey
+local function survey(
+    alarm: Handle,
+    set: limits.LimitSet,
+    reach: network.Reach?
+): Survey
     local link = sim.link_state(alarm)
     local out: Survey = {
         powered = sim.is_powered(alarm),
         link = nil,
+        reach = nil,
         read = nil,
         samples = {},
         worst = readings.calm(),
@@ -224,7 +230,10 @@ local function survey(alarm: Handle, set: limits.LimitSet): Survey
     end
     if link ~= nil and not link.suspended then
         out.link = link
-        for _, air in network.air_beside(alarm, link) do
+        if link.parent ~= nil then
+            out.reach = reach or sim.query.link_reach(alarm)
+        end
+        for _, air in network.air_beside(alarm, link, out.reach) do
             add(air.entity, air.mac, air.class, air.read)
         end
     end
@@ -334,8 +343,13 @@ end
 
 -- Alarms on one hub share its fixtures, so every one of them shows the mode the
 -- fixtures were last put in: one left on Cycle would undo another's press.
-local function share_mode(alarm: Handle, link: LinkState, mode: modes.AlarmModeId): ()
-    for _, peer in network.peers(alarm, link) do
+local function share_mode(
+    alarm: Handle,
+    link: LinkState,
+    mode: modes.AlarmModeId,
+    reach: network.Reach?
+): ()
+    for _, peer in network.peers(alarm, link, reach) do
         local theirs = read_status(peer)
         if theirs.mode ~= mode then
             theirs.mode = mode
@@ -360,8 +374,8 @@ local function settle(alarm: Handle, status: StatusRecord, now: Survey, dirty: b
     local link, own = now.link, now.read
     if link ~= nil and own ~= nil and modes.should_cycle_replace(mode, own.pressure_kpa) then
         status.mode = "filtering"
-        network.drive(alarm, link, "filtering")
-        share_mode(alarm, link, "filtering")
+        network.drive(alarm, link, "filtering", now.reach)
+        share_mode(alarm, link, "filtering", now.reach)
     end
     status.danger = if status.manual_alarm then "hazard" else readings.danger(now.worst.causes)
     if dirty or status.mode ~= mode or status.danger ~= danger then
@@ -375,7 +389,7 @@ local function pass(alarm: Handle, aloud: boolean): ()
     local status, existed = read_status(alarm)
     local overrides = read_overrides(alarm)
     local set = limits.set_of(overrides, status.preset)
-    local now = survey(alarm, set)
+    local now = survey(alarm, set, nil)
     settle(alarm, status, now, not existed)
     if aloud then
         if now.powered then
@@ -393,7 +407,7 @@ local function look(alarm: Handle): panel.PanelFacts
     local status, existed = read_status(alarm)
     local overrides = read_overrides(alarm)
     local set = limits.set_of(overrides, status.preset)
-    local now = survey(alarm, set)
+    local now = survey(alarm, set, nil)
     settle(alarm, status, now, not existed)
     return facts_of(alarm, status, overrides, set, now)
 end
@@ -508,14 +522,18 @@ local function set_mode(
     status: StatusRecord,
     link: LinkState,
     mode: modes.AlarmModeId
-): ()
+): network.Reach?
     status.mode = mode
-    local driven = network.drive(alarm, link, mode)
-    share_mode(alarm, link, mode)
+    local reach: network.Reach? = if link.parent ~= nil
+        then sim.query.link_reach(alarm)
+        else nil
+    local driven = network.drive(alarm, link, mode, reach)
+    share_mode(alarm, link, mode, reach)
     sim.ledger.record({
         kind = "lunatic/tfs:air_alarm_mode",
         fields = { alarm = alarm, mode = mode, members = driven },
     })
+    return reach
 end
 
 local function edit_limits(
@@ -575,6 +593,7 @@ function air_alarm_control.act(ev: InteractionActPayload): any
 
     local status = read_status(alarm)
     local overrides = read_overrides(alarm)
+    local reach: network.Reach? = nil
     if mode ~= nil then
         local link = sim.link_state(alarm)
         if link == nil or link.suspended then
@@ -582,7 +601,7 @@ function air_alarm_control.act(ev: InteractionActPayload): any
         elseif mode.emag and status.emagged ~= true then
             return refuse(ev.actor, REFUSALS.emag)
         end
-        set_mode(alarm, status, link, mode.id)
+        reach = set_mode(alarm, status, link, mode.id)
     elseif action == "alarm_trigger" then
         status.manual_alarm = true
     elseif action == "alarm_reset" then
@@ -609,7 +628,7 @@ function air_alarm_control.act(ev: InteractionActPayload): any
 
     sim.sound.play({ sound = CLICK, at = ev.at })
     local set = limits.set_of(overrides, status.preset)
-    local now = survey(alarm, set)
+    local now = survey(alarm, set, reach)
     settle(alarm, status, now, true)
     refresh(alarm, facts_of(alarm, status, overrides, set, now))
     return true

@@ -21,16 +21,18 @@ local radio = require("@lib/radio")
 local program_slot = require("@lib/program_slot")
 
 local radio_relay = {}
+local key_for: { [string]: string } = radio.key_for
 
 -- Whether a machine's encryption sockets carry `channel`. A machine
--- with no keys in it carries nothing, which is the blank tower.
+-- with no keys in it carries nothing, which is the blank tower. Read the
+-- settled sockets once and use the radio's shared key mapping directly.
 local function keyed_to(node: Handle, channel: string): boolean
-    local words = radio.keyed_words(node)
-    if words == nil then
+    local components = node.components
+    if components == nil then
         return false
     end
-    for _, word in words do
-        if word == channel then
+    for _, slot in components do
+        if slot.kind == "encryption" and key_for[slot.item] == channel then
             return true
         end
     end

@@ -28,6 +28,11 @@ export type SessionSnapshot = {
     status_pending_since: number,
 }
 
+export type CandidateCache = {
+    regular: { turbine_service.Candidate }?,
+    silicon: { turbine_service.Candidate }?,
+}
+
 export type Watch = {
     console: Handle,
     source_mode: SourceMode,
@@ -102,6 +107,27 @@ function turbine_console_view.candidates(
     return rows
 end
 
+local function candidate_rows(
+    console: Handle,
+    network_wide: boolean,
+    cache: CandidateCache?
+): { turbine_service.Candidate }
+    if cache == nil then
+        return turbine_console_view.candidates(console, network_wide)
+    end
+    local rows = if network_wide then cache.silicon else cache.regular
+    if rows ~= nil then
+        return rows
+    end
+    rows = turbine_console_view.candidates(console, network_wide)
+    if network_wide then
+        cache.silicon = rows
+    else
+        cache.regular = rows
+    end
+    return rows
+end
+
 -- Merge rotor audit history and local device network logs ascending by tick,
 -- retaining the most recent `MAX_HISTORY` entries deterministically.
 function turbine_console_view.merge_history(
@@ -155,7 +181,8 @@ function turbine_console_view.view(
     console: Handle,
     watch: Watch,
     target: string?,
-    viewer: Handle
+    viewer: Handle,
+    candidate_cache: CandidateCache?
 ): { [string]: unknown }
     local network = device_networking.snapshot(
         console,
@@ -167,7 +194,7 @@ function turbine_console_view.view(
     local snap = if silicon then watch.silicon else watch.regular
     local rows: { { mac: string, name: string, selected: boolean } } = {}
     local available = false
-    for _, row in turbine_console_view.candidates(console, silicon) do
+    for _, row in candidate_rows(console, silicon, candidate_cache) do
         local mine = row.mac == target
         available = available or mine
         rows[#rows + 1] = { mac = row.mac, name = row.name, selected = mine }

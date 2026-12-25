@@ -104,15 +104,15 @@ local function refusal(container: Handle, actor: Handle, riders_leave: boolean):
 				return "lunatic/tfs:lib.closets.close_blocked_closet",
 					actor_context.subject_name(candidate, candidate_proto or "closet")
 			end
-			local readout = sim.body.read(candidate)
-			if readout ~= nil
-				and candidate ~= entrant
-				and not (riders_leave and sim.is_supported_by(candidate, container))
-				and horizontal
-				and readout.posture ~= "lying"
-			then
-				return "lunatic/tfs:lib.closets.close_blocked_large",
-					actor_context.subject_name(container, container.prototype or "closet")
+			if horizontal and candidate ~= entrant then
+				local readout = sim.body.read(candidate)
+				if readout ~= nil
+					and not (riders_leave and sim.is_supported_by(candidate, container))
+					and readout.posture ~= "lying"
+				then
+					return "lunatic/tfs:lib.closets.close_blocked_large",
+						actor_context.subject_name(container, container.prototype or "closet")
+				end
 			end
 		end
 	end
