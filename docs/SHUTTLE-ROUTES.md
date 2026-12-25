@@ -82,6 +82,9 @@ The hall needs a floor under all of it. The parts are:
 - **Tank** (service C): a `stationary_tank` in place of the door.
 - **Console**: a `berth_console` whose state is the name of the site, such as
   `apron_a`. Never place two with the same state.
+- **Pane**: a `window_reinforced` on the ship's side of the console's tile, and of
+  the tank's. Neither holds back air. Without the pane the hall is open to the
+  outside whenever no ship is there, and whoever waits in it suffocates.
 
 Turn the picture with the site: the console is always on the ship's starboard
 side. It finds the way the ship lies from the door or tank beside it, so any
@@ -91,7 +94,8 @@ start a service, not one placed during a round.
 ### 4. Around it
 
 - Seal the hall, with a roof on the level above, and give it air: floors painted
-  in the editor bring their own. Light it with wall `light`s on a cable, and
+  in the editor bring their own. A bolted gate door holds the air when no ship is
+  there. Light it with wall `light`s on a cable, and
   open ground with `floodlight` masts.
 - A ship on its timetable flies through whatever stands in the way, other ships
   included. Place the pads so that their ways do not cross. Only
@@ -131,8 +135,8 @@ B waits for its console.
 | What you see | Then |
 | --- | --- |
 | The courier comes where you expected the liner | One of the two sites is too small for the liner. |
-| The controls are offline | Look at the place of both consoles, and for two with one state. |
-| There is still no flight path after a few seconds | The world has no [sky aloft](SHUTTLE-SHIPS.md#the-flight-map-and-its-sky). |
+| The controls are offline | A server that starts on the map warns of two consoles with one state and of a console without a gate, by tile. So does Validate in an editor connected to one. Without a warning, the console is on the wrong side of the gate. |
+| "This world has no sky to fly in" | The world has no [sky aloft](SHUTTLE-SHIPS.md#the-flight-map-and-its-sky). |
 
 ## How far a ship may grow
 

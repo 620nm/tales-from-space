@@ -35,8 +35,10 @@ export function berth(name, x, y, z, facing, ship) {
     }
   }
   const place = (across, along, rest) => `(${at(across, along).join(", ")}, ${rest}),`;
+  // A console or a tank stops no air, so a pane on the ship's side of its tile does.
+  const pane = (across) => place(across, -1, `"window_reinforced", { "dir": "${FACINGS[(turns + 2) % 4]}" }`);
   const gate = letter === "c"
-    ? [place(0, -1, `"stationary_tank", { "blend": "${stop === "apron" ? "supply" : "intake"}", "unlimited": true }`)]
+    ? [place(0, -1, `"stationary_tank", { "blend": "${stop === "apron" ? "supply" : "intake"}", "unlimited": true }`), pane(0)]
     : [place(0, -1, `"airlock", { "paint": "public_glass", "bolted": true }`), place(-1, -2, `"generator"`)];
   const cable = ([column, row]) => `(x: ${column}, y: ${row}, conduit: "power", channel: "l1", kind: "cable", facing: 15),`;
   return {
@@ -48,7 +50,7 @@ export function berth(name, x, y, z, facing, ship) {
       `    supports: [${cell([x, y], z - 1)}],`,
       "),",
     ],
-    structures: [...gate, place(1, -1, `"berth_console", "${name}"`)],
+    structures: [...gate, place(1, -1, `"berth_console", "${name}"`), pane(1)],
     conduits: letter === "c" ? [] : [cable(at(-1, -2)), cable(at(0, -2))],
   };
 }

@@ -26,7 +26,8 @@ for (const [name, x, y, z, facing, ship] of [
 test("a bow that points east has its door east and its console south of that", () => {
   const { site, structures } = berth("terminal_a", 13, 12, 2, "east", "courier");
   assert.match(structures[0], /^\(14, 12, "airlock"/);
-  assert.match(structures.at(-1), /^\(14, 13, "berth_console"/);
+  assert.match(structures.at(-2), /^\(14, 13, "berth_console"/);
+  assert.equal(structures.at(-1), '(14, 13, "window_reinforced", { "dir": "west" }),', "the pane is between the hall and the ship");
   const columns = [...site.join("").matchAll(/\(x: (\d+), y: (\d+), z: [23]\)/g)].map(([, x]) => Number(x));
   assert.deepEqual([Math.min(...columns), Math.max(...columns)], [3, 13], "the hull lies west of its gate");
 });
