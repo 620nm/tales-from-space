@@ -152,13 +152,15 @@ local function fill_jar(
     jar: MatterRead,
     vessel: Handle?,
     held: MatterRead?
-): ()
+): boolean
+    local attempted_transfer = false
     local jar_ml = condensed(jar).ml
     if vessel ~= nil and held ~= nil then
         local offered = condensed(held)
         local room_ml = POUR_TO_ML - jar_ml
         if offered.ml >= LEAST_POURED_ML and room_ml > LEAST_POURED_ML then
             local share = if room_ml < offered.ml then room_ml / offered.ml else 1
+            attempted_transfer = true
             sim.matter.transfer({
                 from = vessel,
                 to = machine,
@@ -170,18 +172,19 @@ local function fill_jar(
         end
     end
     if jar_ml >= FEED_BELOW_ML then
-        return
+        return attempted_transfer
     end
     local run = inlet.run(machine, mouths.reversed)
     local reading = if run ~= nil then sim.matter_read(run) else nil
     if run == nil or reading == nil then
-        return
+        return attempted_transfer
     end
     local offered = liquid(reading)
     if offered.ml < LEAST_FED_ML then
-        return
+        return attempted_transfer
     end
     local room_ml = FEED_TO_ML - jar_ml
+    attempted_transfer = true
     sim.matter.transfer({
         from = run,
         to = machine,
@@ -189,6 +192,7 @@ local function fill_jar(
         phases = LIQUID,
         reason = "feed",
     })
+    return attempted_transfer
 end
 
 -- An ejected vessel leaves with what the jar still holds, as far as it fits,
@@ -307,8 +311,12 @@ local function pass(machine: Handle, given: { number }?): EvaporatorStatus?
             status, state = fault, "errored"
         else
             status, state = "working", "working"
-            fill_jar(machine, mouths, jar, vessel, held)
-            heating_w = dock_thermostat.billed_w(given, dock_thermostat.heat(machine, machine, THERMOSTAT))
+            local attempted_transfer = fill_jar(machine, mouths, jar, vessel, held)
+            local reading = if mouths.outlet_joined and not attempted_transfer then jar else nil
+            heating_w = dock_thermostat.billed_w(
+                given,
+                dock_thermostat.heat(machine, machine, THERMOSTAT, reading)
+            )
         end
     end
     if was ~= state then

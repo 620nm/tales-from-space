@@ -121,7 +121,7 @@ if sim ~= nil then
         slot = content.slot,
         label = "lunatic/tfs:ui.gear.helmet",
         order = 1,
-        readout = function(helmet)
+        readout = function(helmet, _body)
             return lamp_readout(helmet.state == "on")
         end,
         unpowered = go_dark,
@@ -156,8 +156,7 @@ if sim ~= nil then
         if helmet == nil or not helmet.alive or helmet.state ~= "on" then
             return
         end
-        local left = cell_gear.left(helmet)
-        local lit = left > cell_gear.draw(helmet, LAMP_W * cell_gear.TICK_SECONDS)
+        local _, lit = cell_gear.draw(helmet, LAMP_W * cell_gear.TICK_SECONDS)
         if lit then
             tick_later(helmet)
         else

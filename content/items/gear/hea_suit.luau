@@ -83,14 +83,13 @@ if sim ~= nil then
         slot = content.slot,
         label = "lunatic/tfs:ui.gear.suit",
         order = 2,
-        readout = function(suit)
-            local wearer = cell_gear.wearer(suit, content.slot)
+        readout = function(suit, body)
             local watts: number = sim.field.get(suit, WATTS_FIELD) or 0
             local heating = watts >= IDLE_W
             return {
                 status = if heating then "on" else "off",
                 watts = if heating then watts else nil,
-                core_k = if wearer ~= nil then body_heat.core_k(wearer) else nil,
+                core_k = body.properties.core_temperature_k,
             }
         end,
         unpowered = function(_suit)
@@ -100,10 +99,9 @@ if sim ~= nil then
     }
 
     -- Warms `wearer` toward `HOLD_K`; answers the joules it took.
-    local function warm(suit: Handle, wearer: Handle): number
-        local body = sim.body.read(wearer)
-        local core = if body ~= nil then body.properties.core_temperature_k else nil
-        if body == nil or not body.animate or core == nil or core >= HOLD_K then
+    local function warm(suit: Handle, wearer: Handle, body: BodyRead): number
+        local core = body.properties.core_temperature_k
+        if not body.animate or core == nil or core >= HOLD_K then
             return 0
         end
         local wanted = (HOLD_K - core) * body_heat.CAPACITY_J_PER_K
@@ -124,12 +122,12 @@ if sim ~= nil then
         if suit == nil or not suit.alive then
             return
         end
-        local wearer = cell_gear.wearer(suit, content.slot)
-        if wearer == nil then
+        local wearer, body = cell_gear.wearer(suit, content.slot)
+        if wearer == nil or body == nil then
             sim.field.clear({ entity = suit, key = WATTS_FIELD })
             return
         end
-        local watts = warm(suit, wearer) / cell_gear.TICK_SECONDS
+        local watts = warm(suit, wearer, body) / cell_gear.TICK_SECONDS
         local average: number = sim.field.get(suit, WATTS_FIELD) or 0
         sim.field.set({
             entity = suit,

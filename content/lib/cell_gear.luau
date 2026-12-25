@@ -33,7 +33,7 @@ export type Gear = {
     slot: string,
     label: string,
     order: number,
-    readout: (item: Handle) -> GearReadout,
+    readout: (item: Handle, body: BodyRead) -> GearReadout,
     -- The cell is about to leave: stop, and answer the joules drawn since the
     -- last `draw`.
     unpowered: (item: Handle) -> number,
@@ -45,6 +45,11 @@ function cell_gear.cell(item: Handle): Handle?
     return sim.seat.contents(item, cell_gear.SEAT)[1]
 end
 
+local function available(item: Handle, charge_j: number): (number, number)
+    local owed: number = sim.field.get(item, OWED_FIELD) or 0
+    return math.max(0, charge_j - owed), owed
+end
+
 -- The joules `item` can still draw.
 function cell_gear.left(item: Handle): number
     local cell = cell_gear.cell(item)
@@ -52,8 +57,8 @@ function cell_gear.left(item: Handle): number
     if store == nil then
         return 0
     end
-    local owed: number = sim.field.get(item, OWED_FIELD) or 0
-    return math.max(0, store.charge_j - owed)
+    local left = available(item, store.charge_j)
+    return left
 end
 
 -- Takes what `item` has drawn, and `last` more, out of `cell`. A write is not
@@ -71,28 +76,33 @@ local function settle(item: Handle, cell: Handle, last: number): ()
     sim.field.set({ entity = item, key = OWED_FIELD, value = 0 })
 end
 
--- Draws up to `joules`; answers how much the cell had to give.
-function cell_gear.draw(item: Handle, joules: number): number
+-- Draws up to `joules`; answers the draw and whether charge remains.
+function cell_gear.draw(item: Handle, joules: number): (number, boolean)
     local cell = cell_gear.cell(item)
-    local left = cell_gear.left(item)
-    if cell == nil or left <= 0 or joules <= 0 then
-        return 0
-    end
-    local drawn = math.min(joules, left)
-    local owed: number = (sim.field.get(item, OWED_FIELD) or 0) + drawn
-    if owed < SETTLE_J and drawn < left then
-        sim.field.set({ entity = item, key = OWED_FIELD, value = owed })
-        return drawn
+    if cell == nil then
+        return 0, false
     end
     local store = sim.flow.store(cell)
-    if store ~= nil then
-        sim.property.set({
-            subject = cell,
-            values = { ["cell.charge_j"] = math.max(0, store.charge_j - owed) },
-        })
+    if store == nil then
+        return 0, false
     end
+    local charge_j = store.charge_j
+    local left, owed_before = available(item, charge_j)
+    if left <= 0 or joules <= 0 then
+        return 0, left > 0
+    end
+    local drawn = math.min(joules, left)
+    local owed = owed_before + drawn
+    if owed < SETTLE_J and drawn < left then
+        sim.field.set({ entity = item, key = OWED_FIELD, value = owed })
+        return drawn, true
+    end
+    sim.property.set({
+        subject = cell,
+        values = { ["cell.charge_j"] = math.max(0, charge_j - owed) },
+    })
     sim.field.set({ entity = item, key = OWED_FIELD, value = 0 })
-    return drawn
+    return drawn, drawn < left
 end
 
 -- The tile `item` is on, through whoever or whatever holds it.
@@ -102,33 +112,47 @@ function cell_gear.site_of(item: Handle): TileAddress?
         if at == nil then
             return nil
         end
-        if at.tile ~= nil then
-            return at.tile
+        local tile = at.tile
+        if tile ~= nil then
+            return tile
         end
         at = sim.custody.holder(at)
     end
     return nil
 end
 
--- The body wearing `item` in `slot`.
-function cell_gear.wearer(item: Handle, slot: string): Handle?
+local function holder_body(item: Handle): (Handle?, BodyRead?)
     local holder = sim.custody.holder(item)
-    if holder == nil or sim.body.read(holder) == nil then
-        return nil
-    end
-    return if sim.seat.contents(holder, slot)[1] == item then holder else nil
+    local body = if holder ~= nil then sim.body.read(holder) else nil
+    return holder, body
 end
 
--- What the wearer's screen draws; gear that is only carried draws nothing.
--- `now` stands in for a reading this handler has just changed.
-local function view_of(gear: Gear, item: Handle, now: GearReadout?): JsonObjectInput
-    if cell_gear.wearer(item, gear.slot) == nil then
+-- The body wearing this item and its current reading.
+function cell_gear.wearer(item: Handle, slot: string): (Handle?, BodyRead?)
+    local holder, body = holder_body(item)
+    if holder == nil or body == nil or sim.seat.contents(holder, slot)[1] ~= item then
+        return nil, nil
+    end
+    return holder, body
+end
+
+-- Carried gear draws nothing. A supplied readout reflects changes queued
+-- in this handler that are not yet visible to the callback.
+local function view_of(
+    gear: Gear,
+    item: Handle,
+    now: GearReadout?,
+    holder: Handle?,
+    body: BodyRead?
+): JsonObjectInput
+    if holder == nil or body == nil or sim.seat.contents(holder, gear.slot)[1] ~= item then
         return { presentation = "gear" }
     end
     local cell = cell_gear.cell(item)
     local store = if cell ~= nil then sim.flow.store(cell) else nil
-    local read = now or gear.readout(item)
-    local left = cell_gear.left(item)
+    local read = now or gear.readout(item, body)
+    local left = if store ~= nil then available(item, store.charge_j) else 0
+    local capacity_j = if store ~= nil then store.capacity_j else 0
     local watts = read.watts
     return {
         presentation = "gear",
@@ -136,7 +160,7 @@ local function view_of(gear: Gear, item: Handle, now: GearReadout?): JsonObjectI
             label = ui_label.pack(gear.label),
             order = gear.order,
             status = if store == nil then "empty" elseif left <= 0 then "flat" else read.status,
-            charge = if store ~= nil and store.capacity_j > 0 then left / store.capacity_j else 0,
+            charge = if capacity_j > 0 then left / capacity_j else 0,
             watts = watts,
             seconds_left = if watts ~= nil and watts > 0 then left // watts else nil,
             core_c = if read.core_k ~= nil then read.core_k - 273.15 else nil,
@@ -146,15 +170,15 @@ end
 
 -- Refreshes the readout of whoever holds `item`.
 function cell_gear.show(gear: Gear, item: Handle, now: GearReadout?): ()
-    local holder = sim.custody.holder(item)
-    if holder == nil or sim.body.read(holder) == nil then
+    local holder, body = holder_body(item)
+    if holder == nil or body == nil then
         return
     end
     ui.update({
         viewer = holder,
         owner = item,
         channel = CHANNEL,
-        view = view_of(gear, item, now),
+        view = view_of(gear, item, now, holder, body),
         actions = NO_ACTIONS,
     })
 end
@@ -201,7 +225,8 @@ local function examine_lines(ev: ExamineLinesPayload): { lines: { ExamineLineRow
         lines[#lines + 1] = { key = "gear_cell", message = sim.msg(EXAMINE_EMPTY, {}) }
         return { lines = lines }
     end
-    local percent = (100 * cell_gear.left(item) / store.capacity_j + 0.5) // 1
+    local left = available(item, store.charge_j)
+    local percent = (100 * left / store.capacity_j + 0.5) // 1
     lines[#lines + 1] = {
         key = "gear_cell",
         message = sim.msg(EXAMINE_CELL, {
@@ -233,7 +258,7 @@ function cell_gear.attach(
                 viewer = ev.actor,
                 owner = ev.subject,
                 channel = CHANNEL,
-                view = view_of(gear, ev.subject, nil),
+                view = view_of(gear, ev.subject, nil, holder_body(ev.subject)),
                 actions = NO_ACTIONS,
                 possession = true,
                 usable_while_uncontrollable = true,

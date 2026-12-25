@@ -176,9 +176,15 @@ local function cool(machine: Handle, body: Handle, temp_k: number, wanted_j: num
 end
 
 -- One `CADENCE_SECS` step of `machine`'s thermostat on the matter in `body`,
--- with no power check. Answers the electric work it took, J.
-local function heat(machine: Handle, body: Handle, opts: ThermostatOpts): number
-    local read = sim.matter_read(body)
+-- with no power check. A caller may supply its current reading to avoid a
+-- second matter read. Answers the electric work it took, J.
+local function heat(
+    machine: Handle,
+    body: Handle,
+    opts: ThermostatOpts,
+    reading: MatterRead?
+): number
+    local read = if reading ~= nil then reading else sim.matter_read(body)
     if read == nil or read.moles <= MOLAR_EPSILON or read.heat_capacity_j_per_k <= 0 then
         return 0
     end
@@ -206,7 +212,7 @@ dock_thermostat.heat = heat
 
 -- Records a step's work in `spent`, and answers the load of the last few, W.
 function dock_thermostat.billed_w(spent: { number }, work_j: number): number
-    table.insert(spent, work_j)
+    spent[#spent + 1] = work_j
     if #spent > BILLED_STEPS then
         table.remove(spent, 1)
     end
