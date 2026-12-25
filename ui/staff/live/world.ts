@@ -1,7 +1,8 @@
 import type { UiNode } from "@lunatic/ui";
 import { Card, Stack } from "@lunatic/ui";
-import type { StaffEntity, StaffSession } from "../model";
+import type { StaffEntity, StaffLlmSession, StaffSession } from "../model";
 import { press, text } from "../../view";
+import { nativePress } from "../shared/actions";
 import * as S from "../strings";
 import { catalogRequest, seedAmbientCatalog } from "./catalog";
 import { spawnDrawer, spawnKind } from "./spawn";
@@ -50,9 +51,44 @@ export function nativeWorldOverlay(session: StaffSession, entity: StaffEntity | 
           : textNode("staff/live/target-bar/empty", S.PICK_TARGET, "staff-muted"),
         textNode("staff/live/target-bar/access", S.SERVER_GRANTED, "staff-mono"),
       ], { cls: ["staff-stage-status"], gap: 5 }),
+      ...(session.llmSessions.length > 0 ? [llmSessionsCard(session, session.llmSessions)] : []),
       ...(state.spawnOpen ? [spawnDrawer(session, entity)] : []),
     ],
   };
+}
+
+function llmSessionsCard(session: StaffSession, rows: StaffLlmSession[]): UiNode {
+  return Card("staff/live/llm-sessions", [
+    textNode("staff/live/llm-sessions/title", S.LLM_SESSIONS, "staff-eyebrow"),
+    ...rows.map((entry) => {
+      const id = `staff/live/llm-sessions/${entry.profile_id.slice(0, 12)}`;
+      const status = entry.revoked
+        ? S.LLM_REVOKED
+        : entry.paused
+          ? S.LLM_PAUSED
+          : entry.connected
+            ? S.LLM_CONNECTED
+            : S.LLM_OFFLINE;
+      const label = entry.username ? `${entry.username} · ${status}` : `${entry.profile_id.slice(0, 8)} · ${status}`;
+      return Stack(id, [
+        textNode(`${id}/label`, label, "staff-mono"),
+        nativePress(
+          `${id}/pause`,
+          entry.paused ? S.LLM_RESUME : S.LLM_PAUSE,
+          session,
+          { kind: "pause_llm", profile: entry.profile_id, paused: !entry.paused },
+          { variant: entry.paused ? "selected" : "ghost", disabled: entry.revoked },
+        ),
+        nativePress(
+          `${id}/revoke`,
+          S.LLM_REVOKE,
+          session,
+          { kind: "revoke_llm", profile: entry.profile_id },
+          { variant: "danger", disabled: entry.revoked },
+        ),
+      ], { cls: ["staff-action-row"], gap: 5, align: "center", wrap: true });
+    }),
+  ], { cls: ["staff-stage-status"], gap: 5 });
 }
 
 function textNode(id: string, value: unknown, cls?: string): UiNode {

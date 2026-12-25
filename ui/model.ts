@@ -231,5 +231,6 @@ export interface GameplayView {
     context?: ContextTarget[];
     progress?: { job: number; sequence: number; ms: number }[];
     speech?: SpeechRow[];
+    players?: { label: string; llm_run: boolean }[];
   };
 }

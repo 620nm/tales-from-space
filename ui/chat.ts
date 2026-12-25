@@ -9,7 +9,7 @@ import { MAIN_HUD_SCOPE, hudCache, act, id as scopeId, type HudScope } from "./h
 import { bind, entry, press, row, screen, select, some, text, type Command } from "./view";
 import * as S from "./strings";
 
-type Tab = "all" | "local" | "radio" | "ooc" | "system";
+type Tab = "all" | "local" | "radio" | "ooc" | "system" | "players";
 type ComposeChannel = "local" | "ooc";
 export interface ChatPanelOptions {
   mode?: "all" | "ooc";
@@ -122,10 +122,34 @@ export function chatPanel(
   scope: HudScope = MAIN_HUD_SCOPE,
 ): UiNode[] {
   const local = chatState(scope.scopeKey);
-  const activeTab = options.mode === "ooc" ? "ooc" : local.tab;
-  const tabs = options.mode === "ooc" ? TABS.filter(([which]) => which === "ooc") : TABS;
-  const heard = (view.log ?? []).map((line, index) => [line, index] as const).filter(([line]) => belongs(line, activeTab));
-  const lines = heard.slice(-(local.historyOpen ? 200 : 40)).map(([line, index]) => logLine(line, index, scope));
+  const players = view.state.players ?? [];
+  const hasPlayers = players.length > 0;
+  const activeTab = options.mode === "ooc"
+    ? "ooc"
+    : local.tab === "players" && !hasPlayers
+      ? "all"
+      : local.tab;
+  const baseTabs = options.mode === "ooc" ? TABS.filter(([which]) => which === "ooc") : TABS;
+  const tabs: [Tab, string][] = hasPlayers && options.mode !== "ooc"
+    ? [...baseTabs, ["players", S.tfs("ui.comms.tab_players")]]
+    : baseTabs;
+  const lines = activeTab === "players"
+    ? players.map((player, index) => {
+      const key = scopeId(scope, `player/${index}`);
+      return row(
+        key,
+        some(
+          text(`${key}/label`, player.label, ["who"]),
+          player.llm_run ? text(`${key}/llm`, S.tfs("ui.comms.llm_badge"), ["chan"]) : null,
+        ),
+        { cls: ["line"] },
+      );
+    })
+    : (view.log ?? [])
+      .map((line, index) => [line, index] as const)
+      .filter(([line]) => belongs(line, activeTab))
+      .slice(-(local.historyOpen ? 200 : 40))
+      .map(([line, index]) => logLine(line, index, scope));
   const lobby = options.layout === "lobby";
   const remote = scope.inViewport;
   return [

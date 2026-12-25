@@ -2919,5 +2919,15 @@
   "lunatic/tfs:ui.camera.audit_add_pane": "Added monitor pane",
   "lunatic/tfs:ui.camera.audit_remove_pane": "Removed monitor pane",
   "lunatic/tfs:ui.camera.audit_set_panes": "Set pane count to {value}",
-  "lunatic/tfs:ui.camera.audit_disconnect": "Disconnected client: {value}"
+  "lunatic/tfs:ui.camera.audit_disconnect": "Disconnected client: {value}",
+  "lunatic/tfs:ui.comms.tab_players": "Players",
+  "lunatic/tfs:ui.comms.llm_badge": "[LLM]",
+  "lunatic/tfs:ui.staff.llm_sessions": "Automated Sessions",
+  "lunatic/tfs:ui.staff.llm_pause": "Pause",
+  "lunatic/tfs:ui.staff.llm_resume": "Resume",
+  "lunatic/tfs:ui.staff.llm_revoke": "Revoke",
+  "lunatic/tfs:ui.staff.llm_connected": "online",
+  "lunatic/tfs:ui.staff.llm_offline": "offline",
+  "lunatic/tfs:ui.staff.llm_paused": "paused",
+  "lunatic/tfs:ui.staff.llm_revoked": "revoked"
 }

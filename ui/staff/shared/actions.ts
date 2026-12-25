@@ -102,6 +102,8 @@ function encodeAction(action: StaffAction): Record<string, Json> {
     case "drive": return { Drive: { target: String(action.target ?? "0") } };
     case "records": return { Records: { request: String(action.request ?? "{}") } };
     case "round_control": return { RoundControl: { action: action.action ?? "" } };
+    case "pause_llm": return { PauseLlm: { profile: String(action.profile ?? ""), paused: action.paused === true } };
+    case "revoke_llm": return { RevokeLlm: { profile: String(action.profile ?? "") } };
     case "edit": return { Edit: { edit: encodeEdit((action.edit ?? {}) as StaffAction) } };
     case "pack_action": return {
       PackAction: {

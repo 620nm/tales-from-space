@@ -192,7 +192,21 @@ export interface StaffPayload {
   station?: { name?: string; shift?: string; clock?: string; status?: string };
   /** The pack's staff actions this principal may run (`docs/staff/actions.md`). */
   staff_actions?: StaffPackAction[];
+  /** Host-marked automated sessions disclosed to active staff observers. */
+  llm_sessions?: StaffLlmSession[];
   error?: string;
+}
+
+/** One host-marked automated profile row from the staff oversight readout. */
+export interface StaffLlmSession {
+  profile_id: ProfileId;
+  username?: string | null;
+  connected: boolean;
+  session_id?: number | null;
+  mind_id?: number | null;
+  body_id?: DecimalId | null;
+  paused: boolean;
+  revoked: boolean;
 }
 
 /** One declared staff action from the readout catalog. */
@@ -266,6 +280,7 @@ export interface StaffSession extends StaffPayload {
   inspector: StaffInspection | null;
   entities: StaffEntity[];
   profiles: StaffProfile[];
+  llmSessions: StaffLlmSession[];
   cases: StaffCase[];
   events: StaffEvent[];
   audit: StaffEvent[];
@@ -577,6 +592,7 @@ export function readStaff(view: GameplayView): StaffSession | null {
   if (!payload) return null;
   const roundId = raw.round_id;
   const profiles = Array.isArray(payload.profiles) ? payload.profiles.map(profileValue).filter((item): item is StaffProfile => !!item) : [];
+  const llmSessions = Array.isArray(payload.llm_sessions) ? payload.llm_sessions.map(llmSessionValue).filter((item): item is StaffLlmSession => !!item) : [];
   const entities = Array.isArray(payload.world?.entities) ? payload.world!.entities.map((item) => entityValue(item, roundId)).filter((item): item is StaffEntity => !!item) : [];
   const cases = Array.isArray(payload.records?.cases) ? payload.records!.cases.map((item) => caseValue(item, roundId)).filter((item): item is StaffCase => !!item) : [];
   const selected = inspectionValue(payload.selected, roundId);
@@ -597,7 +613,25 @@ export function readStaff(view: GameplayView): StaffSession | null {
     operator: profileValue(raw.operator), frozen: raw.frozen, hold: raw.control_held,
     camera: cameraPosition,
     driving: isDecimalId(raw.driving) ? raw.driving : null, inspector: selected,
-    profiles, entities, cases, events, audit,
+    profiles, llmSessions, entities, cases, events, audit,
+  };
+}
+
+function llmSessionValue(value: unknown): StaffLlmSession | null {
+  const raw = object(value);
+  if (!raw || !isProfileId(raw.profile_id)
+    || typeof raw.connected !== "boolean"
+    || typeof raw.paused !== "boolean"
+    || typeof raw.revoked !== "boolean") return null;
+  return {
+    profile_id: raw.profile_id,
+    username: typeof raw.username === "string" ? raw.username : null,
+    connected: raw.connected,
+    session_id: typeof raw.session_id === "number" && Number.isSafeInteger(raw.session_id) ? raw.session_id : null,
+    mind_id: typeof raw.mind_id === "number" && Number.isSafeInteger(raw.mind_id) ? raw.mind_id : null,
+    body_id: isDecimalId(raw.body_id) ? raw.body_id : null,
+    paused: raw.paused,
+    revoked: raw.revoked,
   };
 }
 
