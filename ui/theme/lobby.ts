@@ -51,6 +51,7 @@ export const lobbyRules: UiStyleRule[] = [
     width: 22, minWidth: 22, flexShrink: 0, color: amber, fontFamily: "mono",
     fontSize: 11, textAlign: "right",
   }),
+  rule("afterlife-ways", { gap: 8 }),
   rule("lobby-rank-name", { flexGrow: 1, minWidth: 0, color: ink, fontSize: 12, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }),
   rule("lobby-rank-controls", { flexShrink: 0, gap: 3, alignItems: "center" }),
   rule("lobby-rank-button", { minWidth: 30, width: 30, paddingLeft: 2, paddingRight: 2, fontFamily: "mono", fontSize: 11 }),

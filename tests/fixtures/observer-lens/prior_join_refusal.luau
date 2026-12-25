@@ -109,6 +109,9 @@ local spawns_before = #t.ledger_rows("BodySpawned")
 local items_before = #t.ledger_rows("ItemSpawned")
 local joined_before = #t.ledger_rows("lunatic/tfs:joined_job")
 
+-- The dead see a card first, and its way to a new life is the job board.
+t.ui_press(actor, "afterlife/respawn")
+t.run_ticks(4)
 -- Forced red: dropping `if mind.prior ~= nil` lets this press spawn a fresh body + kit.
 t.ui_press(actor, "job/assistant")
 t.run_seconds(1)

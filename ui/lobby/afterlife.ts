@@ -49,7 +49,7 @@ export function afterlifeCard(doc: PanelDocument): UiNode {
     text("afterlife/title", label(data.title), ["caption"]),
     text("afterlife/cause", label(data.cause), ["mstate"]),
     note ? text("afterlife/note", note, ["hint"]) : null,
-    row("afterlife/ways", some(way("respawn", "primary"), way("observe")), { style: { gap: 8 } }),
+    row("afterlife/ways", some(way("respawn", "primary"), way("observe")), { cls: ["afterlife-ways"] }),
   ), {
     cls: ["centered"],
     style: looking ? { position: "absolute", top: 44, left: "42%", width: 260 } : { width: 320 },
