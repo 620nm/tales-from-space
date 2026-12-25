@@ -37,6 +37,7 @@ t.world(
                 (2, 3, "player_spawn", { "jobs": "engineer" }),
                 (5, 2, "crate"),
                 (7, 2, "crate"),
+                (1, 4, "crate"),
             ],
             mobs: [
                 (3, 2, "ripley_mki"),
@@ -46,6 +47,7 @@ t.world(
             items: [
                 (1, 2, "crowbar"),
                 (1, 3, "crowbar"),
+                (2, 4, "mecha_hydraulic_clamp"),
                 (5, 4, "laptop"),
             ],
         ),
@@ -86,6 +88,32 @@ end
 
 -- Starts with open canopy picture.
 assert(has_layer(p, 3, 2, "ripley_open"), "empty ripley draws ripley_open")
+
+-- 0. Non-mech wielder cannot use a dropped hydraulic clamp for damage or crate loading.
+local loose_clamp = assert(t.target_at(q, 2, 4, "hydraulic clamp"), "loose clamp present")
+t.click(q, 2, 4, loose_clamp)
+t.run_ticks(2)
+local _ = t.messages(q)
+local p_hp_start = t.health(p).health
+local p_from_q = t.body_target(q, p)
+t.click(q, 2, 2, p_from_q)
+t.run_ticks(3)
+local q_swing_msgs = table.concat(t.messages(q), " | ")
+assert(t.health(p).health == p_hp_start, "human swinging dropped clamp deals zero clamp damage")
+assert(
+    string.find(q_swing_msgs, "squeeze", 1, true) == nil,
+    "human swinging dropped clamp does not trigger squeeze"
+)
+local corner_crate = assert(t.target_at(q, 1, 4, "crate"), "corner crate visible to engineer")
+t.click(q, 1, 4, corner_crate)
+t.run_ticks(2)
+local q_load_msgs = table.concat(t.messages(q), " | ")
+assert(
+    string.find(q_load_msgs, "grab the crate", 1, true) == nil,
+    "human using dropped clamp starts no crate-load do_after"
+)
+t.drop(q)
+t.run_ticks(2)
 
 -- 1. Hands-full refusal.
 local crowbar_item = assert(t.target_at(p, 1, 2, "crowbar"), "crowbar present")
@@ -194,7 +222,8 @@ t.click(q, 4, 2, find_ripley(q, 4, 2))
 t.run_seconds(2.3)
 assert(t.remote(p) == nil, "crowbar forced removal ejected pilot")
 
--- 7. Refused pilot cycles:
+-- 7. Refused pilot nesting/cycles (engine enclosure_remote.rs tests RemoteControlRefusal::Cycle
+-- directly, including self, reverse containment, 2-body ring, and 3-hop chain):
 -- (a) A remote-driven android_shell with empty hands cannot board a Ripley.
 t.drop(q)
 t.run_ticks(2)
@@ -287,6 +316,11 @@ if wreck == nil then
     wreck = t.remote_target_at(q, 6, 2, "ripley wreckage")
 end
 assert(wreck ~= nil, "ripley_wreckage spawned on destruction")
+assert(
+    t.target_at(q, 6, 2, 'name:APLU MK-I "Ripley"') == nil
+        and t.remote_target_at(q, 6, 2, "APLU") == nil,
+    "destroyed ripley despawned with no zombie body"
+)
 assert(t.ui(p, "cockpit") == nil, "cockpit closed on destruction")
 assert(
     #t.bodies_at(6, 2) > 0

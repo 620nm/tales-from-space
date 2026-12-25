@@ -1,12 +1,11 @@
 -- Hydraulic clamp fitted to the APLU MK-I "Ripley".
 -- Pinned tgstation 5ee81d694bd1f15bb4f39e3da49918ead35de4ca:
---   code/modules/vehicles/mecha/equipment/tools/work_tools.dm:8-9,18,71-93,128-144
---   code/modules/vehicles/mecha/mecha_mob_interaction.dm:219-227.
+--   code/modules/vehicles/mecha/equipment/tools/work_tools.dm:8-9,20,71-93,128-144.
 local action_rules = require("@lib/action_rules")
 local piloting = require("@lib/remote/piloting")
 
 local EQUIP_COOLDOWN_SECONDS = 1.5 -- work_tools.dm:9 (equip_cooldown = 15 deciseconds)
-local CLAMP_DAMAGE = 20 -- work_tools.dm:18 (clamp_damage = 20)
+local CLAMP_DAMAGE = 20 -- work_tools.dm:20 (clamp_damage = 20)
 local CARGO_SEAT = "cargo"
 local CARGO_CAPACITY = 15 -- working/ripley.dm:290
 
@@ -73,6 +72,9 @@ local function on_use(ev: InteractionUsePayload): { replaced: boolean }
     if target == nil or not target.alive or target == actor then
         return { replaced = false }
     end
+    if not piloting.is_vehicle(actor) then
+        return { replaced = false }
+    end
     if piloting.is_exiting(actor) then
         notify(actor, MSG_EXITING)
         return { replaced = true }
@@ -126,6 +128,9 @@ local function on_swing(ev: AttackSwingPayload): boolean | { replaced: boolean }
         return { replaced = false }
     end
     if sim.body.read(target) == nil then
+        return { replaced = false }
+    end
+    if not piloting.is_vehicle(actor) then
         return { replaced = false }
     end
     if piloting.is_exiting(actor) then

@@ -1,6 +1,6 @@
 -- APLU MK-I "Ripley" exosuit body plan.
 -- Pinned tgstation 5ee81d694bd1f15bb4f39e3da49918ead35de4ca:
---   code/modules/vehicles/mecha/working/ripley.dm:3-4,7,10,19,24-25,40-51,290.
+--   code/modules/vehicles/mecha/working/ripley.dm:3-4,7,10,20,25-26,44,46-53,290.
 local content = {
     id = "ripley",
     lens = "sensor",
@@ -30,9 +30,9 @@ local content = {
     capacities = {
         awake = { role = "consciousness", formula = { "const", 1 } },
     },
-    -- working/ripley.dm:42 sets `slow_pressure_step_in = 2` (200 ms normal step).
+    -- working/ripley.dm:44 sets `slow_pressure_step_in = 2` (200 ms normal step).
     pace = { base_ms = 200 },
-    -- Approximates melee = 40 / laser = 10 / fire = 100 / acid = 100 (working/ripley.dm:44-51)
+    -- Approximates melee = 40 / laser = 10 / fire = 100 / acid = 100 (working/ripley.dm:46-53)
     -- with synthetic hull immunity to oxy/tox until per-type innate armor lands.
     pool_coeff = { brute = 0.6, burn = 0.9, oxy = 0, tox = 0 },
     graspers = { "equipment" },
@@ -42,7 +42,7 @@ local content = {
         equipment = { layout = "single", wields = true, shows = true },
         cargo = { layout = "list", cap = 15 }, -- working/ripley.dm:290
     },
-    -- Open canopy (no IS_ENCLOSED flag, working/ripley.dm:19): pilot sees, speaks, and hears.
+    -- Open canopy (no IS_ENCLOSED flag, working/ripley.dm:20): pilot sees, speaks, and hears.
     enclosure = {
         seat = "cockpit",
         body_capacity = 1,

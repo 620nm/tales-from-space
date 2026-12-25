@@ -1,7 +1,7 @@
 -- APLU MK-I "Ripley" behavior wiring over the generic piloting library.
 -- Pinned tgstation 5ee81d694bd1f15bb4f39e3da49918ead35de4ca:
---   code/modules/vehicles/mecha/working/ripley.dm:24-25,290
---   code/modules/vehicles/mecha/mecha_mob_interaction.dm:37-40
+--   code/modules/vehicles/mecha/working/ripley.dm:25-26,290
+--   code/modules/vehicles/mecha/mecha_mob_interaction.dm:37-40,219-227
 --   code/modules/vehicles/mecha/mecha_defense.dm:571-580
 --   code/modules/vehicles/mecha/_mecha.dm:154.
 local piloting = require("@lib/remote/piloting")
@@ -12,9 +12,9 @@ local COCKPIT_SEAT = "cockpit"
 local EQUIPMENT_SEAT = "equipment"
 local CARGO_SEAT = "cargo"
 local CARGO_CAPACITY = 15 -- working/ripley.dm:290
-local ENTER_DELAY = 1.0 -- working/ripley.dm:24 (enter_delay = 10 deciseconds)
-local EXIT_DELAY = 1.0 -- working/ripley.dm:25 (exit_delay = 10 deciseconds)
-local PRY_DELAY = 2.0
+local ENTER_DELAY = 1.0 -- working/ripley.dm:25 (enter_delay = 10 deciseconds)
+local EXIT_DELAY = 1.0 -- working/ripley.dm:26 (exit_delay = 10 deciseconds)
+local PRY_DELAY = 2.0 -- pack-tuned forced-removal wait (no tgstation equivalent)
 local DESTRUCTION_KNOCKDOWN_SECONDS = 2.0 -- _mecha.dm:154 (destruction_sleep_duration = 2 SECONDS)
 local CLAMP_PROTOTYPE = "mecha_hydraulic_clamp"
 local WRECKAGE_PROTOTYPE = "ripley_wreckage"
@@ -34,21 +34,44 @@ local CARGO_DROP_OFFSETS: { { read x: number, read y: number } } = table.freeze(
     table.freeze({ x = -1, y = -1 }),
     table.freeze({ x = 1, y = 1 }),
     table.freeze({ x = -1, y = 1 }),
+    table.freeze({ x = 0, y = -2 }),
+    table.freeze({ x = 1, y = -2 }),
+    table.freeze({ x = -1, y = -2 }),
+    table.freeze({ x = 2, y = -2 }),
+    table.freeze({ x = -2, y = -2 }),
+    table.freeze({ x = 2, y = -1 }),
+    table.freeze({ x = 2, y = 0 }),
+    table.freeze({ x = 2, y = 1 }),
+    table.freeze({ x = 2, y = 2 }),
+    table.freeze({ x = 1, y = 2 }),
+    table.freeze({ x = 0, y = 2 }),
+    table.freeze({ x = -1, y = 2 }),
+    table.freeze({ x = -2, y = 2 }),
+    table.freeze({ x = -2, y = 1 }),
+    table.freeze({ x = -2, y = 0 }),
+    table.freeze({ x = -2, y = -1 }),
 })
 
 type PendingUnload = {
     item: EntityRef,
     vehicle: EntityRef,
+    vehicle_key: string,
     origin: TileAddress,
     next_offset: number,
     refresh: boolean,
+}
+
+type PendingDespawn = {
+    ref: EntityRef,
+    waiting_pilot: boolean,
 }
 
 local next_unload_seq = 1
 local pending_clamps: { [string]: EntityRef } = {}
 local clamp_spawning: { [string]: boolean } = {}
 local pending_unloads: { [number]: PendingUnload } = {}
-local pending_despawns: { [string]: EntityRef } = {}
+local pending_drop_counts: { [string]: number } = {}
+local pending_despawns: { [string]: PendingDespawn } = {}
 
 local function set_canopy(vehicle: Handle, occupied: boolean): ()
     if not vehicle.alive then
@@ -94,6 +117,7 @@ local function queue_cargo_drop(
             pending_unloads[seq] = {
                 item = item:ref(),
                 vehicle = vehicle:ref(),
+                vehicle_key = tostring(vehicle),
                 origin = origin,
                 next_offset = idx + 1,
                 refresh = refresh,
@@ -110,35 +134,56 @@ local function queue_cargo_drop(
     return false
 end
 
+local function inc_drop_count(key: string): ()
+    pending_drop_counts[key] = (pending_drop_counts[key] or 0) + 1
+end
+
+local function dec_drop_count(key: string): ()
+    local n = pending_drop_counts[key]
+    if n == nil then
+        return
+    end
+    if n <= 1 then
+        pending_drop_counts[key] = nil
+    else
+        pending_drop_counts[key] = n - 1
+    end
+end
+
 local function maybe_despawn_destroyed(vehicle: Handle): ()
     if not vehicle.alive then
         return
     end
     local key = tostring(vehicle)
-    if pending_despawns[key] == nil then
+    local pending = pending_despawns[key]
+    if pending == nil then
         return
     end
-    if piloting.pilot_of(vehicle) ~= nil then
-        return
-    end
-    if #sim.seat.contents(vehicle, CARGO_SEAT) > 0 then
+    if pending.waiting_pilot or pending_drop_counts[key] ~= nil then
         return
     end
     pending_despawns[key] = nil
+    piloting.cleanup_vehicle(vehicle)
     sim.entity.despawn({ entity = vehicle, contents = "release" })
 end
 
 local function drop_cargo(vehicle: Handle, origin: TileAddress): ()
+    local key = tostring(vehicle)
     local items = sim.seat.contents(vehicle, CARGO_SEAT)
     for i = 1, #items do
         local item = items[i]
         if item ~= nil and item.alive then
-            queue_cargo_drop(item, vehicle, origin, 1, false)
+            if queue_cargo_drop(item, vehicle, origin, 1, false) then
+                inc_drop_count(key)
+            end
         end
     end
 end
 
 local function on_unload(_actor: Handle, vehicle: Handle, index: number): ()
+    if piloting.is_exiting(vehicle) then
+        return
+    end
     local origin = vehicle.tile
     if origin == nil then
         return
@@ -148,7 +193,9 @@ local function on_unload(_actor: Handle, vehicle: Handle, index: number): ()
     if item == nil or not item.alive then
         return
     end
-    queue_cargo_drop(item, vehicle, origin, 1, true)
+    if queue_cargo_drop(item, vehicle, origin, 1, true) then
+        inc_drop_count(tostring(vehicle))
+    end
 end
 
 local function on_transfer_done(ev: EntityTransferDonePayload): ()
@@ -167,6 +214,7 @@ local function on_transfer_done(ev: EntityTransferDonePayload): ()
     end
     local vehicle = sim.resolve(entry.vehicle)
     if ev.result == "done" then
+        dec_drop_count(entry.vehicle_key)
         if vehicle ~= nil and vehicle.alive then
             if entry.refresh then
                 piloting.refresh(vehicle)
@@ -177,7 +225,13 @@ local function on_transfer_done(ev: EntityTransferDonePayload): ()
     end
     local item = sim.resolve(entry.item)
     if item ~= nil and item.alive and vehicle ~= nil and vehicle.alive then
-        queue_cargo_drop(item, vehicle, entry.origin, entry.next_offset, entry.refresh)
+        if queue_cargo_drop(item, vehicle, entry.origin, entry.next_offset, entry.refresh) then
+            return
+        end
+    end
+    dec_drop_count(entry.vehicle_key)
+    if vehicle ~= nil and vehicle.alive then
+        maybe_despawn_destroyed(vehicle)
     end
 end
 
@@ -217,7 +271,6 @@ local function ensure_clamp(vehicle: Handle, _actor: Handle): ()
     if refusal == nil then
         clamp_spawning[token] = true
         pending_clamps[token] = vehicle:ref()
-        sim.field.set({ entity = vehicle, key = CLAMP_SPAWNED_FIELD, value = true })
     end
 end
 
@@ -264,6 +317,7 @@ local function on_spawn_done(ev: EntitySpawnDonePayload): ()
     if vehicle == nil or not vehicle.alive or not ev.entity.alive then
         return
     end
+    sim.field.set({ entity = vehicle, key = CLAMP_SPAWNED_FIELD, value = true })
     if #sim.seat.contents(vehicle, EQUIPMENT_SEAT) == 0 then
         sim.entity.transfer({
             entity = ev.entity,
@@ -296,16 +350,15 @@ local function on_threshold_done(ev: BodyThresholdDonePayload): ()
     end
     sim.field.set({ entity = vehicle, key = DESTROYED_FIELD, value = true })
     local origin = vehicle.tile
+    local key = tostring(vehicle)
+    local waiting_pilot = piloting.pilot_of(vehicle) ~= nil
+    pending_despawns[key] = { ref = vehicle:ref(), waiting_pilot = waiting_pilot }
     piloting.eject(vehicle, DESTRUCTION_KNOCKDOWN_SECONDS)
     if origin ~= nil then
         drop_cargo(vehicle, origin)
         sim.entity.spawn({ definition = WRECKAGE_PROTOTYPE, at = origin })
     end
-    if piloting.pilot_of(vehicle) == nil and #sim.seat.contents(vehicle, CARGO_SEAT) == 0 then
-        sim.entity.despawn({ entity = vehicle, contents = "release" })
-    else
-        pending_despawns[tostring(vehicle)] = vehicle:ref()
-    end
+    maybe_despawn_destroyed(vehicle)
 end
 
 -- Register Ripley piloting config and handlers for `proto_id` / `body_plan`.
@@ -325,6 +378,10 @@ function ripley.install(proto_id: string, body_plan: string): ()
         on_before_board = ensure_clamp,
         on_occupancy = set_canopy,
         on_ejected = function(vehicle: Handle, _entity: Handle)
+            local pending = pending_despawns[tostring(vehicle)]
+            if pending ~= nil then
+                pending.waiting_pilot = false
+            end
             maybe_despawn_destroyed(vehicle)
         end,
         on_unload = on_unload,
@@ -342,7 +399,14 @@ function ripley.install(proto_id: string, body_plan: string): ()
         schema = "bool",
         replicate = "server",
     })
-    sim.handle("round.bootstrap", { kind = "react" }, setup_all_ripleys)
+    sim.handle("round.bootstrap", { kind = "react" }, function()
+        pending_clamps = {}
+        clamp_spawning = {}
+        pending_unloads = {}
+        pending_drop_counts = {}
+        pending_despawns = {}
+        setup_all_ripleys()
+    end)
     sim.handle("round.start", { kind = "react" }, setup_all_ripleys)
     local function install_behavior(behavior: Definition): ()
         behavior:handle("body.spawn.done", { kind = "react", route = "lifecycle" }, on_body_spawn_done)

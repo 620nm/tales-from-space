@@ -25,7 +25,6 @@ interface CockpitData {
   cargo_count?: number;
   cargo_capacity?: number;
   linked?: boolean;
-  can_resume?: boolean;
   exiting?: boolean;
   cargo?: CockpitCargoRow[];
 }

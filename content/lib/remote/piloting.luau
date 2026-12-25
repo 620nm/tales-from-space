@@ -39,7 +39,6 @@ export type CockpitView = {
     cargo_count: number,
     cargo_capacity: number,
     linked: boolean,
-    can_resume: boolean,
     exiting: boolean,
     cargo: { CargoRow },
 }
@@ -92,10 +91,27 @@ local LANDING_OFFSETS: { { read x: number, read y: number } } = table.freeze({
     table.freeze({ x = -1, y = -1 }),
     table.freeze({ x = 1, y = 1 }),
     table.freeze({ x = -1, y = 1 }),
+    table.freeze({ x = 0, y = -2 }),
+    table.freeze({ x = 1, y = -2 }),
+    table.freeze({ x = -1, y = -2 }),
+    table.freeze({ x = 2, y = -2 }),
+    table.freeze({ x = -2, y = -2 }),
+    table.freeze({ x = 2, y = -1 }),
+    table.freeze({ x = 2, y = 0 }),
+    table.freeze({ x = 2, y = 1 }),
+    table.freeze({ x = 2, y = 2 }),
+    table.freeze({ x = 1, y = 2 }),
+    table.freeze({ x = 0, y = 2 }),
+    table.freeze({ x = -1, y = 2 }),
+    table.freeze({ x = -2, y = 2 }),
+    table.freeze({ x = -2, y = 1 }),
+    table.freeze({ x = -2, y = 0 }),
+    table.freeze({ x = -2, y = -1 }),
 })
 
 type PendingEnter = {
     actor: EntityRef,
+    actor_key: string,
     vehicle: EntityRef,
     origin: TileAddress?,
 }
@@ -115,6 +131,7 @@ local configs_by_proto: { [string]: VehicleConfig } = {}
 local configs_by_plan: { [string]: VehicleConfig } = {}
 local configs_by_prefix: { [string]: VehicleConfig } = {}
 local vehicle_by_camera: { [string]: EntityRef } = {}
+local entering_by_actor: { [string]: boolean } = {}
 local pending_enters: { [number]: PendingEnter } = {}
 local pending_exits: { [number]: PendingExit } = {}
 local dirty_cockpits: { [string]: EntityRef } = {}
@@ -145,12 +162,16 @@ local function config_of(vehicle: Handle?): VehicleConfig?
 end
 
 local function config_for_camera(camera_key: string): VehicleConfig?
+    local best_cfg: VehicleConfig? = nil
+    local best_len = 0
     for prefix, cfg in configs_by_prefix do
-        if string.sub(camera_key, 1, #prefix) == prefix then
-            return cfg
+        local len = #prefix
+        if len > best_len and string.sub(camera_key, 1, len) == prefix then
+            best_cfg = cfg
+            best_len = len
         end
     end
-    return nil
+    return best_cfg
 end
 
 local function sanitize_label(raw: string): string
@@ -285,7 +306,6 @@ local function build_view(vehicle: Handle, cfg: VehicleConfig): CockpitView
         cargo_count = #cargo,
         cargo_capacity = cfg.cargo_capacity or 0,
         linked = linked,
-        can_resume = not linked,
         exiting = exiting == true,
         cargo = cargo,
     }
@@ -376,7 +396,15 @@ local function on_remote_ended(ev: ControlRemoteEndedPayload): ()
         vehicle = if ref ~= nil then sim.resolve(ref) else nil
     end
     if vehicle == nil or not vehicle.alive then
+        local stale_ref = vehicle_by_camera[ev.key]
         vehicle_by_camera[ev.key] = nil
+        if stale_ref ~= nil then
+            for key, ref in dirty_cockpits do
+                if ref == stale_ref then
+                    dirty_cockpits[key] = nil
+                end
+            end
+        end
         return
     end
     set_link_flag(vehicle, false)
@@ -396,6 +424,7 @@ local function on_remote_ended(ev: ControlRemoteEndedPayload): ()
         open_or_update_cockpit(pilot, vehicle, cfg)
     else
         set_occupied(cfg, vehicle, false)
+        dirty_cockpits[tostring(vehicle)] = nil
         ui.close_all({ owner = vehicle, channel = piloting.CHANNEL })
     end
 end
@@ -461,6 +490,13 @@ local function ensure_global_hooks(): ()
     for i = 1, #messages do
         sim.define("message", messages[i], { placeholders = {} })
     end
+    sim.handle("round.bootstrap", { kind = "react" }, function()
+        vehicle_by_camera = {}
+        entering_by_actor = {}
+        pending_enters = {}
+        pending_exits = {}
+        dirty_cockpits = {}
+    end)
     sim.handle("control.remote.ended", { kind = "react" }, on_remote_ended)
     sim.handle("player.rejoin.done", { kind = "react" }, on_player_rejoin)
     sim.handle("entity.transfer.done", { kind = "react" }, function(ev: EntityTransferDonePayload)
@@ -479,6 +515,7 @@ local function ensure_global_hooks(): ()
             if entry == nil then
                 return
             end
+            entering_by_actor[entry.actor_key] = nil
             local actor = sim.resolve(entry.actor)
             local vehicle = sim.resolve(entry.vehicle)
             if actor == nil or not actor.alive then
@@ -522,6 +559,7 @@ local function ensure_global_hooks(): ()
                 if vehicle ~= nil and vehicle.alive then
                     local cfg = config_of(vehicle)
                     if entry.finish_exit then
+                        dirty_cockpits[tostring(vehicle)] = nil
                         ui.close_all({ owner = vehicle, channel = piloting.CHANNEL })
                         if cfg ~= nil then
                             set_occupied(cfg, vehicle, false)
@@ -533,15 +571,24 @@ local function ensure_global_hooks(): ()
                 end
                 return
             end
-            if entity == nil or not entity.alive then
-                return
-            end
-            if vehicle ~= nil and vehicle.alive then
+            if vehicle ~= nil and vehicle.alive and entity ~= nil and entity.alive then
                 if queue_transfer_out(entity, vehicle, entry.origin, entry.next_offset, entry.finish_exit) then
                     return
                 end
+                local cfg = config_of(vehicle)
+                if entry.finish_exit and cfg ~= nil and piloting.pilot_of(vehicle) == entity then
+                    open_or_update_cockpit(entity, vehicle, cfg)
+                end
+                if cfg ~= nil and cfg.on_ejected ~= nil then
+                    cfg.on_ejected(vehicle, entity)
+                end
+                notify(entity, MSG_NO_ROOM)
+            elseif vehicle ~= nil and vehicle.alive then
+                local cfg = config_of(vehicle)
+                if cfg ~= nil and cfg.on_ejected ~= nil and entity ~= nil then
+                    cfg.on_ejected(vehicle, entity)
+                end
             end
-            notify(entity, MSG_NO_ROOM)
         end
     end)
 end
@@ -552,6 +599,22 @@ function piloting.register(cfg: VehicleConfig): ()
     configs_by_proto[cfg.prototype] = cfg
     configs_by_plan[cfg.body_plan] = cfg
     configs_by_prefix[cfg.camera_prefix] = cfg
+end
+
+-- Whether `entity` matches a registered piloted vehicle configuration.
+function piloting.is_vehicle(entity: Handle): boolean
+    return config_of(entity) ~= nil
+end
+
+-- Clear cached camera and dirty-HUD tracking for a vehicle being despawned.
+function piloting.cleanup_vehicle(vehicle: Handle): ()
+    dirty_cockpits[tostring(vehicle)] = nil
+    if vehicle.alive then
+        local stored: unknown = sim.field.get(vehicle, piloting.CAMERA_KEY_FIELD)
+        if type(stored) == "string" and stored ~= "" then
+            vehicle_by_camera[stored] = nil
+        end
+    end
 end
 
 -- Return the body currently seated in the vehicle's enclosure seat, if any.
@@ -663,6 +726,11 @@ function piloting.enter(actor: Handle, vehicle: Handle): boolean
         notify(actor, MSG_ALREADY_PILOTING)
         return false
     end
+    local actor_key = tostring(actor)
+    if entering_by_actor[actor_key] then
+        notify(actor, MSG_ALREADY_PILOTING)
+        return false
+    end
     local mind = actor.mind
     if mind == nil or mind.player == nil then
         notify(actor, MSG_LINK_REFUSED)
@@ -672,23 +740,28 @@ function piloting.enter(actor: Handle, vehicle: Handle): boolean
         notify(actor, MSG_HANDS_FULL)
         return false
     end
+    entering_by_actor[actor_key] = true
     notify(actor, MSG_ENTER_START)
     sim.spawn_task(actor, function()
         if cfg.enter_delay > 0 then
             if sim.do_after(actor, cfg.enter_delay, { subject = vehicle }) ~= "ok" then
+                entering_by_actor[actor_key] = nil
                 notify(actor, MSG_ENTER_ABORTED)
                 return
             end
         end
         if not actor_can_enter(actor) or not vehicle.alive then
+            entering_by_actor[actor_key] = nil
             notify(actor, MSG_ENTER_ABORTED)
             return
         end
         if piloting.is_piloted(vehicle) then
+            entering_by_actor[actor_key] = nil
             notify(actor, MSG_OCCUPIED)
             return
         end
         if cfg.require_empty_hands and not hands_empty(actor) then
+            entering_by_actor[actor_key] = nil
             notify(actor, MSG_HANDS_FULL)
             return
         end
@@ -700,6 +773,7 @@ function piloting.enter(actor: Handle, vehicle: Handle): boolean
         next_transfer_seq += 1
         pending_enters[seq] = {
             actor = actor:ref(),
+            actor_key = actor_key,
             vehicle = vehicle:ref(),
             origin = origin,
         }
@@ -719,6 +793,10 @@ function piloting.resume(actor: Handle, vehicle: Handle): boolean
     if cfg == nil or piloting.pilot_of(vehicle) ~= actor or not actor_can_enter(actor) then
         return false
     end
+    if piloting.is_exiting(vehicle) then
+        notify(actor, MSG_BUSY_EXITING)
+        return false
+    end
     local refusal = start_link(actor, vehicle, cfg)
     if refusal ~= nil then
         set_link_flag(vehicle, false)
@@ -734,6 +812,7 @@ function piloting.resume(actor: Handle, vehicle: Handle): boolean
 end
 
 -- Begin delayed exit from `vehicle`, locking equipment during the exit wait.
+-- Mirrors tgstation `mecha_mob_interaction.dm:219-227` (`is_currently_ejecting`).
 function piloting.exit(actor: Handle, vehicle: Handle): boolean
     local cfg = config_of(vehicle)
     if cfg == nil or piloting.pilot_of(vehicle) ~= actor then
@@ -797,6 +876,7 @@ function piloting.eject(vehicle: Handle, knockdown_seconds: number?): Handle?
     set_link_flag(vehicle, false)
     sim.field.clear({ entity = vehicle, key = piloting.EXITING_FIELD })
     if pilot == nil then
+        dirty_cockpits[tostring(vehicle)] = nil
         set_occupied(cfg, vehicle, false)
         return nil
     end
@@ -807,10 +887,13 @@ function piloting.eject(vehicle: Handle, knockdown_seconds: number?): Handle?
     if participant ~= nil then
         sim.control.remote_stop({ participant = participant, key = camera_key })
     end
-    ui.close_all({ owner = vehicle, channel = piloting.CHANNEL })
-    set_occupied(cfg, vehicle, false)
-    if origin ~= nil then
-        queue_transfer_out(pilot, vehicle, origin, 1, false)
+    local queued = origin ~= nil and queue_transfer_out(pilot, vehicle, origin, 1, true)
+    if not queued then
+        open_or_update_cockpit(pilot, vehicle, cfg)
+        notify(pilot, MSG_NO_ROOM)
+        if cfg.on_ejected ~= nil then
+            cfg.on_ejected(vehicle, pilot)
+        end
     end
     if knockdown_seconds ~= nil and knockdown_seconds > 0 and pilot.alive then
         knockdown.floor(pilot, knockdown_seconds)
@@ -864,9 +947,13 @@ function piloting.on_act(ev: InteractionActPayload): { replaced: boolean }
     elseif ev.action == "eject" then
         piloting.eject(vehicle, nil)
     elseif ev.action == "unload" and cfg.on_unload ~= nil then
-        local index = if type(ev.value) == "string" then tonumber(ev.value) else nil
-        if index ~= nil and index >= 1 and index // 1 == index then
-            cfg.on_unload(actor, vehicle, index)
+        if piloting.is_exiting(vehicle) then
+            notify(actor, MSG_BUSY_EXITING)
+        else
+            local index = if type(ev.value) == "string" then tonumber(ev.value) else nil
+            if index ~= nil and index >= 1 and index // 1 == index then
+                cfg.on_unload(actor, vehicle, index)
+            end
         end
     end
     return { replaced = true }
