@@ -1,5 +1,6 @@
 -- What the ground says and shows before a ship comes down on it, at a berth or
 -- anywhere else. Each step runs at whatever speaks for the place (berths.voice).
+local observe = require("@lib/observation/observe")
 local berths = require("@lib/shuttles/berths")
 local timings = require("@lib/shuttles/timings")
 
@@ -21,7 +22,8 @@ table.freeze(MARKS)
 
 -- Tell whoever stands inside the outline, on the pad or on something built one
 -- level up, where the roof comes down. They may be out of sight of the gate, and
--- a wall does not stop a loudspeaker. A beacon speaks and is not told.
+-- a wall does not stop a loudspeaker. A beacon speaks and is not told, and
+-- nothing lands on an observer.
 local function clear_pad(speaker: Handle, pad: berths.Frame, hull: berths.Hull): number
     local center = berths.middle(hull, pad)
     if not center then
@@ -33,7 +35,8 @@ local function clear_pad(speaker: Handle, pad: berths.Frame, hull: berths.Hull):
         if middle then
             for _, body in sim.query.range(middle, berths.reach(hull), { kind = "body" }) do
                 local at = body.tile
-                if at and body ~= speaker and at.z == middle.z and berths.under_either(hull, pad, at) then
+                local ghost = sim.tag.has({ entity = body, tag = observe.BODY_TAG })
+                if at and body ~= speaker and not ghost and at.z == middle.z and berths.under_either(hull, pad, at) then
                     sim.message.send({ recipient = body, message = sim.msg(warning.CLEAR_PAD, {}) })
                     told += 1
                 end

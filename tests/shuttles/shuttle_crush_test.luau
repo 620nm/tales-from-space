@@ -98,6 +98,11 @@ until_moved(2)
 local landing = t.ledger_rows("region_moved")[2]
 assert(not pcall(t.body, first) and not pcall(t.body, second), "the dead have no body the tick the ship is down")
 assert(assert(t.body(third)).plan == "room_observer", "the watcher over the pad is untouched")
+local told = t.ledger_rows("lunatic/tfs:landing_warned") :: any
+assert(told[#told].fields.on_pad == "3", `three bodies and a watcher: {told[#told].fields.on_pad}`)
+for _, line in t.messages(third) do
+    assert(not string.find(line, "Get off the pad", 1, true), "nobody shoos a watcher")
+end
 t.run_seconds(1)
 nothing_refused()
 local rows = crushed()
