@@ -1200,7 +1200,7 @@
   "lunatic/tfs:lib.shuttle.call_leaving_open": "The ship leaves in {time} with a hole in its hull! The air will rush out. Get a mask and a seat, or get off.",
   "lunatic/tfs:lib.shuttle.call_landing": "The ship lands in {time}. Stand on a seat, or the landing knocks you down.",
   "lunatic/tfs:lib.shuttle.call_beside": "The ship beside you leaves in {time}. Keep away from its hull.",
-  "lunatic/tfs:lib.shuttle.call_beside_open": "The ship beside you leaves in {time} with a hole in its hull! If your room is open to it, the air will rush out.",
+  "lunatic/tfs:lib.shuttle.call_beside_open": "The ship beside you leaves in {time} with a hole in its hull! Get out of the hole! If your room is open to it, the air will rush out.",
   "lunatic/tfs:lib.shuttle.clear_pad": "A ship is coming down right on top of you. Get off the pad!",
   "lunatic/tfs:lib.shuttle.crushed_courier": "The courier slams into {name}!",
   "lunatic/tfs:lib.shuttle.crushed_liner": "The liner slams into {name}!",
