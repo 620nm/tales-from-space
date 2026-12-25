@@ -16,7 +16,11 @@ local mind_resume = require("@lib/crew/mind_resume")
 local shift = require("@lib/shift")
 local body_gib = require("@lib/staff_actions/body_gib")
 local body_kill = require("@lib/staff_actions/body_kill")
+local body_possess = require("@lib/staff_actions/body_possess")
 local body_restore = require("@lib/staff_actions/body_restore")
+local npc_decisions = require("@lib/npc/decisions")
+local npc_stalker = require("@lib/npc/stalker")
+local npc_worker = require("@lib/npc/worker")
 local strip = require("@lib/strip")
 
 matter_examine.define()
@@ -261,7 +265,13 @@ breathing.register()
 -- Staff body actions the pack declares and draws (`lib/staff_actions/`).
 body_kill.register()
 body_gib.register()
+body_possess.register()
 body_restore.register()
+
+-- Scripted NPC decision handlers and mob behaviors (`lib/npc/`).
+npc_stalker.register()
+npc_worker.register()
+npc_decisions.register()
 
 -- Bypassed pipe transfers that have nowhere open to leak jam, re-engage
 -- their limiters natively, and emit `transfer.jammed`.
