@@ -68,6 +68,11 @@ end
 spawn("machine", "network_router", 5, 29)
 local dragged = spawn("structure", "crate", 4, 26)
 spawn("structure", "crate", 8, 29)
+-- Somebody holds on to a patient.
+local bearer, patient = t.join(), t.join()
+bench.stand(bearer, 9, 26)
+bench.stand(patient, 9, 27)
+t.pull(bearer, 9, 27, t.body_target(bearer, patient))
 t.run_seconds(3)
 
 -- The driver sends the ship off and goes to fetch a crate. The climb takes two
@@ -98,7 +103,11 @@ assert(#t.ledger_rows("residue_cleared") == 0 and #t.ledger_rows("residue_swept"
 local x_launch, y_launch = t.pos(driver)
 local start_x, drag_y = bench.aloft(5, 26)
 assert(x_launch > start_x and y_launch == drag_y and waited - last_step < 0.2 * hz, "the driver is in the middle of a step")
-assert((t.inspect(t.body_id(driver), "Pulling") :: any).target == dragged, "and still has the crate")
+local function pulls(player: number): number?
+    local pulling: any = t.inspect(t.body_id(player), "Pulling")
+    return if pulling then pulling.target else nil
+end
+assert(pulls(driver) == dragged, "and still has the crate")
 assert(#t.ledger_rows("DoAfterStarted") == 1)
 local climb_x, climb_y = t.pos(climber)
 local ladder_x, ladder_y = bench.aloft(7, 29)
@@ -106,4 +115,8 @@ assert(climb_x == ladder_x and climb_y == ladder_y, "the climber is not up yet")
 t.run_seconds(1)
 climb_x, climb_y = t.pos(climber)
 assert(climb_x == ladder_x + 1 and climb_y == ladder_y, "the climb ends on the crate, in the air")
+-- The jolt has floored all four by now. Nobody has let go.
+assert(#t.ledger_rows("posture_held") == 4, `{#t.ledger_rows("posture_held")} fell`)
+assert(pulls(driver) == dragged, "the crate is still in hand after the fall")
+assert(pulls(bearer) == t.body_id(patient), "and so is the patient")
 assert(#t.ledger_rows("DoAfterInterrupted") == 0 and #t.script_errors() == 0)

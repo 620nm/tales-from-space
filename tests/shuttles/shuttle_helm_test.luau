@@ -36,12 +36,13 @@ local function ended(): Pose
     return all[#all].at.pose
 end
 
--- A liner in the air with a pilot at its panel, and somebody in the hall.
-local function aloft(): (number, number, SpecObservedTarget)
+-- A liner in the air with a pilot at its panel and a rider behind the pilot, and
+-- somebody in the hall.
+local function aloft(): (number, number, SpecObservedTarget, number)
     local caller = bench.world("b", 9, 13)
-    local pilot = t.join()
-    t.staff_edit({ Move = { target = t.body_id(pilot), pos = { x = 7, y = 25, z = 0 } } })
-    t.run_ticks(2)
+    local pilot, rider = t.join(), t.join()
+    bench.stand(pilot, 7, 25)
+    bench.stand(rider, 7, 26)
     bench.use(caller, 8, 20, "berth_console")
     until_moved(1, 8)
     t.run_seconds(2)
@@ -53,12 +54,12 @@ local function aloft(): (number, number, SpecObservedTarget)
     heard(pilot, "You have the helm")
     -- The way it had on from the takeoff is lost first.
     t.run_seconds(4)
-    return caller, pilot, panel
+    return caller, pilot, panel, rider
 end
 
 -- A held direction glides the ship. It gains speed, keeps it, and keeps some way
 -- on when the key is let go. The order book stays short however long it is held.
-local caller, pilot = aloft()
+local caller, pilot, _, rider = aloft()
 local console = assert(t.target_at(caller, 8, 20, "berth_console"))
 -- High over every roof there is room to fly.
 ui_controls.press(pilot, "/act/climb")
@@ -121,7 +122,7 @@ ui_controls.press(pilot, "/act/stop")
 t.run_seconds(2)
 assert(ended().height > 2 and ended().height < 5, `{ended().height}`)
 
--- While it is steered nothing comes down. Stepping away takes the hands off, and
+-- While it is steered nothing comes down. Being dragged away takes the hands off, and
 -- after a while the ship flies on to its berth with the whole warning.
 assert(moves() == 1 and #rows("lunatic/tfs:landing_warned") == 0)
 local function part(how: string, words: string, act: () -> ()): ()
@@ -132,7 +133,9 @@ local function part(how: string, words: string, act: () -> ()): ()
     assert(#rows("direction_released") > 0, how)
 end
 part("leaving", "moved away", function()
-    t.staff_edit({ Move = { target = t.body_id(pilot), pos = { x = px, y = py + 3, z = 0 } } })
+    t.pull(rider, px, py, t.body_target(rider, pilot))
+    t.run_ticks(2)
+    t.move(rider, "south")
 end)
 local quiet = moves()
 t.run_seconds(helm.IDLE_SECONDS - 2)
