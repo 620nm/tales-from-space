@@ -75,6 +75,9 @@ return {
             shadow = { low = 0.8, high = 0.75, fade = 6 },
             -- Solid up to three levels, nothing at 4.5, where it is first told.
             fade = { whole = 3, over = 1.5 },
+            -- The ground below a flying ship, seen from aboard: a pilot steers up to
+            -- level 6 and needs it, and at 8 the picture jumps (docs/SHUTTLE-SHIPS.md).
+            fade_below = { whole = 6, over = 2 },
             turn_seconds = 1,
         },
     },
