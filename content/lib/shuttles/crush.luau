@@ -16,6 +16,9 @@ crush.TIMER = "lunatic/tfs:landing_crush"
 local OCCUPANTS: RegionOccupants = "displace"
 local BUILT: RegionBuilt = "clear"
 crush.OCCUPANTS = OCCUPANTS
+-- Loose items a landing pushes aside. It destroys the rest of a heap, so no heap
+-- keeps a ship up or spares who stands in it.
+crush.PUSH_LIMIT = 250
 crush.BUILT = BUILT
 local CAUSE = "crushed"
 local SOUND = "gib"
@@ -154,6 +157,10 @@ end
 -- One event for each thing pushed out from under a hull. A thing that only stood in the
 -- clearance beside the hull is not covered, and unharmed.
 function crush.displaced(ev: MapsRegionDisplacedPayload): ()
+    -- Most of a heap is items, which come to no harm.
+    if ev.entity.kind == "item" and not sim.body.read(ev.entity) then
+        return
+    end
     -- Only a landing is announced, so only a landing kills. What a launch
     -- meets on its way up is pushed aside.
     local blow = if ev.covered then hitting(ev.from, ev.placement) else nil
@@ -161,7 +168,7 @@ function crush.displaced(ev: MapsRegionDisplacedPayload): ()
         return
     elseif sim.body.read(ev.entity) then
         kill(ev.entity, ev.at, blow)
-    elseif ev.entity.kind ~= "item" then
+    else
         wreck(ev.entity, blow)
     end
 end

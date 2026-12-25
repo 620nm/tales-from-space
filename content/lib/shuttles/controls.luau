@@ -26,7 +26,7 @@ controls.LABELS = table.freeze({
     "flying_up", "flying_down", "surface", "terminal", "blocked", "loading", "unloading",
     "waiting", "stalled", "unsafe", "power", "loaded", "returning",
     "landed_a", "landed_b", "landed_c", "clear_pad", "access_denied",
-    "no_sky", "no_aloft", "blocked_site", "blocked_ground", "blocked_ship", "blocked_busy", "blocked_heap", "turn_back",
+    "no_sky", "no_aloft", "blocked_site", "blocked_ground", "blocked_ship", "blocked_busy", "turn_back",
     "diverted", "helm", "steer", "stopped_ship", "stopped_wall", "stopped_roof", "stopped_edge", "stopped_power",
     "resting", "landing", "landed_spot", "unkept", "homeward", "in_way_a", "in_way_b", "in_way_c",
     "stopped_built", "stopped_cables", "stopped_ground", "stopped_other", "hull_open", "hull_leaves",
@@ -50,7 +50,8 @@ local WHY: { [string]: string } = {
     matter = "ship",
     unsupported = "ship",
     occupied = "site",
-    limit = "heap",
+    limit = "ship",
+    queue_full = "busy",
     reserved = "busy",
     active_work = "busy",
 }

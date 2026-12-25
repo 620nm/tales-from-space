@@ -1190,7 +1190,6 @@
   "lunatic/tfs:lib.shuttle.blocked": "The ship cannot move yet. Flight control keeps retrying.",
   "lunatic/tfs:lib.shuttle.blocked_busy": "Work in progress around the ship holds it. Flight control keeps retrying.",
   "lunatic/tfs:lib.shuttle.blocked_ground": "The ground at the berth will not carry the ship. Flight control keeps retrying.",
-  "lunatic/tfs:lib.shuttle.blocked_heap": "There is more on the berth than the ship can push aside. Flight control keeps retrying.",
   "lunatic/tfs:lib.shuttle.blocked_ship": "Something built into the ship ties it down. Flight control keeps retrying.",
   "lunatic/tfs:lib.shuttle.blocked_site": "Something at the berth keeps the ship out. Flight control keeps retrying.",
   "lunatic/tfs:lib.shuttle.boarding_down": "Inbound flight scheduled. Keep the surface berth clear.",

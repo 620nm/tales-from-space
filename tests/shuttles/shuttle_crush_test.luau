@@ -1,4 +1,5 @@
 local bench = require("@helpers/shuttle_bench")
+local crush = t.content_module("shuttles/crush") :: any
 local ui_controls = require("@helpers/ui_controls")
 
 -- What a landing does to whoever and whatever is still on the pad.
@@ -224,19 +225,27 @@ local stained = t.decals_at(tonumber(column) or 0, tonumber(row) or 0)[1]
 assert(stained and stained.decal == "blood", "the blood is where the remains are")
 assert(table.find(t.sounds(witness), "gib"), "the death is heard")
 
--- Nor does a heap delay a death. There are more cards than one tick tells the
--- pack about.
+-- Nor does a heap keep the ship up or delay a death, however large it is. What the
+-- landing does not push is destroyed, and one row names all of it.
+local HEAP = 4500
 local gambler = bench.world("a", 7, 11, { outdoors = true })
 t.staff_edit({ Move = { target = t.body_id(gambler), pos = { x = 7, y = 26, z = 0 } } })
-for card = 1, 600 do
+for card = 1, HEAP do
     t.staff_edit({ Spawn = { kind = "item", prototype = "card", pos = { x = 5 + card % 5, y = 25 + card % 4, z = 0 } } })
     if card % 50 == 0 then
         t.run_ticks(1)
     end
 end
 until_moved(2)
+nothing_refused()
 rows = crushed()
 assert(#rows == 1 and rows[1].tick == t.ledger_rows("region_moved")[2].tick, "dead the tick the ship is down")
+local lost = t.ledger_rows("items_destroyed") :: any
+assert(#lost == 1 and lost[1].tick == rows[1].tick, `{#lost} rows for the heap`)
+t.run_seconds(1)
+assert(#lost[1].items + t.count_items("card") == HEAP, "every card was pushed or is named")
+assert(#lost[1].items > HEAP / 2 and t.count_items("card") >= crush.PUSH_LIMIT, "some of each")
+assert(#t.script_errors() == 0)
 
 -- Three people shut in one locker die one row each. An anchored machine on the
 -- pad is destroyed, and the vessel it held is left beside the ship. Whoever

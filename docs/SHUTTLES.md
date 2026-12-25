@@ -79,7 +79,8 @@ its deck and also shut in a locker. Ten seconds before:
 In the open you see the ship's shadow first and the hull once it is low.
 
 A landing stops for nothing on the pad. Lockers, machines, floors, walls and
-cables there are destroyed. Remains, gear and loose items end up beside the hull.
+cables there are destroyed. Remains, gear and up to 250 loose items end up beside
+the hull; the rest of a larger heap is destroyed.
 The ledger keeps a `landing_warned` row for each warning and a `crushed` row for
 each death, with the ship, the place and whoever ordered the flight
 (`content/lib/shuttles/crush.luau`).
@@ -88,10 +89,9 @@ The engines blow loose snow away on every open side, from six seconds before a
 landing and at a takeoff. A takeoff also pushes away whoever stands within two
 tiles of the hull. A landing pushes nobody out from under it.
 
-If a berth cannot take the ship, because there are more things on it than a
-landing can push aside, the ship hovers and tries again. After three tries it
-flies to its other berth, or after ten if the reason may pass by itself. A click
-at a console or at the panel sends it there at once.
+Should a landing fail all the same, the ship hovers and tries again. After three
+tries it flies to its other berth, or after ten if the reason may pass by itself.
+A click at a console or at the panel sends it there at once.
 
 ## Steering
 

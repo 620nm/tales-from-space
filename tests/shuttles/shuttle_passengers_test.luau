@@ -160,44 +160,21 @@ for _, gone in t.ledger_rows("structure_step") :: any do
 end
 assert(down.airlock_wide and down.stairs, "both were taken down, on the record")
 
--- A berth heaped with more than one landing can push is given up after a few tries
--- for the other one. An operator need not wait for that. The consoles say so.
-for _, ordered in { false, true } do
-    local stranded = bench.world("b", 9, 13)
-    local upstairs = t.join()
-    place(upstairs, 8, 4, 2)
-    bench.use(stranded, 8, 20, "berth_console")
-    until_moved(1, 8)
-    -- Out of sight from the hall: whoever sees the whole heap is sent little else.
-    assert(t.set_composition(7, 17, "floor", 2))
-    for _ = 1, 4100 do
-        t.staff_edit({ Spawn = { kind = "item", prototype = "wrench", pos = { x = 7, y = 17, z = 2 } } })
+-- However much lies aboard, the ship leaves and lands on its ticks with all of it.
+local LOAD = 4500
+local loader = bench.world("b", 9, 13)
+for piece = 1, LOAD do
+    t.staff_edit({ Spawn = { kind = "item", prototype = "wrench", pos = { x = 7, y = 26 + piece % 3, z = 0 } } })
+    if piece % 50 == 0 then
+        t.run_ticks(1)
     end
-    t.run_seconds(bench.FLIGHT_SECONDS + 1)
-    assert(#t.ledger_rows("region_move_refused") == 1)
-    t.received(upstairs)
-    local told = bench.read(stranded)
-    assert(string.find(told, "than the ship can push", 1, true) and string.find(told, "fly to the other berth", 1, true), told)
-    if ordered then
-        bench.use(stranded, 8, 20, "berth_console")
-        assert(string.find(bench.read(stranded), "on its way to the other one", 1, true), bench.read(stranded))
-    end
-    -- It climbs from the berth that refused it, and crosses to the other's approach.
-    until_moved(2, (timings.LANDING_TRIES - 1) * timings.RETRY_SECONDS + bench.FLIGHT_SECONDS + 3)
-    assert(moves()[2].target_site == "apron_b")
-    assert(#t.ledger_rows("region_move_refused") == (if ordered then 1 else timings.LANDING_TRIES))
-    -- The time on the pad counts to each new try, and goes with the ship.
-    local shown, stands = 0, 0
-    for _, frame in t.received(upstairs) :: any do
-        local text = if frame.kind == "VisualEmitEvent" then frame.value.layers[1].Text else nil
-        if text then
-            shown, stands = shown + 1, text.duration_ms / 1000
-            assert(text.countdown.left_ms <= timings.RETRY_SECONDS * 1000, `{text.countdown.left_ms} ms to a nearer try`)
-        end
-    end
-    assert(shown >= (if ordered then 1 else timings.LANDING_TRIES), `{shown} texts`)
-    assert(stands <= timings.CUE_SECONDS, `the last text stands for {stands} s`)
 end
+bench.use(loader, 8, 20, "berth_console")
+until_moved(2, 8 + bench.FLIGHT_SECONDS + 1)
+bench.clean()
+local left: any, landed: any = moves()[1], moves()[2]
+assert(landed.entities > LOAD, `{landed.entities} things came along`)
+assert(landed.tick - left.tick == (timings.CUE_SECONDS + bench.FLIGHT_SECONDS) * t.tick_hz())
 
 -- A wider route starts on the planet. Take a passenger through both pressure
 -- doors, use the panel aboard, then take the same cabin back.

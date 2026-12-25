@@ -99,14 +99,15 @@ berths.TIMER = "lunatic/tfs:berth_wake"
 berths.SERVICE = "lunatic/tfs:berth_service"
 -- The body that speaks for a spot in the open (set_down.luau).
 berths.BEACON = "landing_beacon"
--- Refusals of a move that end by themselves. `occupied` and `limit` are not:
--- people, loose things and buildings make way (crush.luau), so what is left stays.
+-- Refusals of a move that end by themselves. `occupied` is not: people, loose
+-- things and buildings make way (crush.luau), so what is left stays.
 local PASSING: { [string]: boolean } = {
     not_ready = true,
     stale_placement = true,
     stale_plan = true,
     reserved = true,
     active_work = true,
+    queue_full = true,
     command_depth = true,
 }
 berths.PASSING = table.freeze(PASSING)
