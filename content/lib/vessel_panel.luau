@@ -3,6 +3,7 @@
 -- pack actions), portable held-tank properties, and pipe flow meters.
 local action_rules = require("@lib/action_rules")
 local native_panel = require("@lib/native_panel")
+local pipe_sides = require("@lib/process/pipe_sides")
 local ui_label = require("@lib/ui_label")
 
 local vessel_panel = {}
@@ -220,6 +221,13 @@ function vessel_panel.canister_act(ev: InteractionActPayload): boolean | { repla
     return true
 end
 
+-- The view of a chamber with an inlet and an outlet also says how it stands.
+local function with_back(view: { [string]: any }, chamber: Handle): { [string]: any }
+    local own = table.clone(view)
+    own.back = pipe_sides.back(chamber)
+    return own
+end
+
 -- Build a primary-click opener for a stationary tank or chamber reservoir.
 -- Declines any held item so tools, analyzers, and multitools run first.
 function vessel_panel.tank_opener(opts: TankOpts?): (ev: InteractionUsePayload) -> boolean
@@ -266,7 +274,7 @@ function vessel_panel.tank_opener(opts: TankOpts?): (ev: InteractionUsePayload) 
         ui.open({
             viewer = ev.actor,
             owner = ev.subject,
-            view = view,
+            view = if table.find(live_keys, "inverted") then with_back(view, ev.subject) else view,
             actions = actions_map,
             live = { keys = live_keys },
         })

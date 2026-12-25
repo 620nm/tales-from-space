@@ -120,7 +120,7 @@ return {
     },
     link = { device_link_interface = true, role = "endpoint", class = "atmos" },
     category = "power",
-    facings = { "south", "east" },
+    facings = { "south", "west", "north", "east" },
     -- The south shape: the anchor, then the tile east of it. That order
     -- is the order every per-cell row below is written in, and it
     -- survives a turn -- so the second name is the second cell wherever
@@ -136,24 +136,34 @@ return {
             lamps = {
                 bolted = {
                     south = { "door_wide_bolt_lights_w", "door_wide_bolt_lights_e" },
+                    north = { "door_wide_bolt_lights_e", "door_wide_bolt_lights_w" },
                     east = { "door_wide_bolt_lights_s", "door_wide_bolt_lights_n" },
+                    west = { "door_wide_bolt_lights_n", "door_wide_bolt_lights_s" },
                 },
             },
             closed = {
                 south = { "door_wide_w", "door_wide_e" },
+                north = { "door_wide_e", "door_wide_w" },
                 east = { "door_wide_s", "door_wide_n" },
+                west = { "door_wide_n", "door_wide_s" },
             },
             open = {
                 south = { "door_wide_open_w", "door_wide_open_e" },
+                north = { "door_wide_open_e", "door_wide_open_w" },
                 east = { "door_wide_open_s", "door_wide_open_n" },
+                west = { "door_wide_open_n", "door_wide_open_s" },
             },
             opening = {
                 south = { "door_wide_opening_w", "door_wide_opening_e" },
+                north = { "door_wide_opening_e", "door_wide_opening_w" },
                 east = { "door_wide_opening_s", "door_wide_opening_n" },
+                west = { "door_wide_opening_n", "door_wide_opening_s" },
             },
             closing = {
                 south = { "door_wide_closing_w", "door_wide_closing_e" },
+                north = { "door_wide_closing_e", "door_wide_closing_w" },
                 east = { "door_wide_closing_s", "door_wide_closing_n" },
+                west = { "door_wide_closing_n", "door_wide_closing_s" },
             },
         },
     },

@@ -11,6 +11,7 @@ import type {
   LiveMatter,
   LiveProperty,
 } from "../document-model";
+import { OPPOSITE } from "../document-model";
 import { documentAction, scriptAction } from "../document-action";
 import { matterBlock } from "../matter-block";
 import { bind, press, row, text } from "../view";
@@ -135,14 +136,15 @@ function headerReadouts(state: DockPanelState, live: Live): ListRow[] {
   }
 
   if (mode === "flow_dock") {
-    // It always faces east: `in` is its west mouth, whichever way it flows.
-    const east = switched(live, "inverted") === true;
+    // `in` is its back mouth, whichever way it flows.
+    const back = state.back ?? "west";
+    const reversed = switched(live, "inverted") === true;
     rows.push(portRow(
-      S.tfs(east ? "module.flow_dock.inlet.east" : "module.flow_dock.inlet.west"),
-      reading(live, east ? "out_kpa" : "in_kpa"),
+      S.tfs(`module.flow_dock.inlet.${reversed ? OPPOSITE[back] : back}`),
+      reading(live, reversed ? "out_kpa" : "in_kpa"),
     ));
-    const outletKpa = reading(live, east ? "in_kpa" : "out_kpa");
-    const outletLabel = S.tfs(east ? "module.flow_dock.outlet.west" : "module.flow_dock.outlet.east");
+    const outletKpa = reading(live, reversed ? "in_kpa" : "out_kpa");
+    const outletLabel = S.tfs(`module.flow_dock.outlet.${reversed ? back : OPPOSITE[back]}`);
     rows.push(typeof outletKpa === "number"
       ? portRow(outletLabel, outletKpa)
       : { label: outletLabel, ...openOutlet(matterOf(live, "matter.dock")) });

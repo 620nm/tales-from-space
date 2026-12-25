@@ -3,6 +3,7 @@
 import type { Json, ListRow, Tone, UiNode } from "@lunatic/ui";
 import { LabeledList, Section, Stack } from "@lunatic/ui";
 import type { DocumentIdentity, LiveMatter, LiveProperty, PyrolyzerState } from "../document-model";
+import { OPPOSITE } from "../document-model";
 import { documentAction, scriptAction } from "../document-action";
 import { kelvin, matterBlock, moles } from "../matter-block";
 import { press, row, text } from "../view";
@@ -73,11 +74,11 @@ export function pyrolyzerBody(
   active: boolean,
 ): UiNode[] {
   if (!live) return [text(`${id}/unavailable`, S.tfs("ui.document.unavailable"), ["notice"])];
-  const eastward = !switched(live, "inverted");
-  const west = formatPort(reading(live, "in_kpa"), reading(live, "in_k"));
-  const east = formatPort(reading(live, "out_kpa"), reading(live, "out_k"));
-  const inlet = eastward ? west : east;
-  const outlet = eastward ? east : west;
+  const forward = !switched(live, "inverted");
+  const back = formatPort(reading(live, "in_kpa"), reading(live, "in_k"));
+  const front = formatPort(reading(live, "out_kpa"), reading(live, "out_k"));
+  const inlet = forward ? back : front;
+  const outlet = forward ? front : back;
   const chamber = matterOf(live, "matter.holder");
   const charged = (chamber?.states?.length ?? 0) > 0;
   const holding = formatPort(
@@ -93,7 +94,7 @@ export function pyrolyzerBody(
       tone: STATUS_TONE[state.status],
     },
     {
-      label: S.tfs(eastward ? "module.pyrolyzer.inlet.west" : "module.pyrolyzer.inlet.east"),
+      label: S.tfs(`module.pyrolyzer.inlet.${forward ? state.back : OPPOSITE[state.back]}`),
       ...inlet,
     },
     {
@@ -110,8 +111,8 @@ export function pyrolyzerBody(
       value: moles(held(chamber, "solid", "polymer_resin")),
     },
     {
-      label: S.tfs(eastward ? "module.pyrolyzer.outlet.east" : "module.pyrolyzer.outlet.west"),
-      ...(typeof reading(live, eastward ? "out_kpa" : "in_kpa") === "number" ? outlet : openOutlet(docked)),
+      label: S.tfs(`module.pyrolyzer.outlet.${forward ? OPPOSITE[state.back] : state.back}`),
+      ...(typeof reading(live, forward ? "out_kpa" : "in_kpa") === "number" ? outlet : openOutlet(docked)),
     },
   ];
   const on = switched(live, "on");

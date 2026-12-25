@@ -1,8 +1,9 @@
 -- Nonlinear UF6 neutron reflection heating loop, thermal-siphon direction
--- control, and examine status for the Layer-3 East/West reflection chamber
+-- control, and examine status for the Layer-3 reflection chamber
 -- (structures/process/reflection_chamber.luau). What the chamber wears is
 -- lib/process/reflection_chamber_look.luau.
 local phase_flush_policy = require("@lib/matter/phase_flush_policy")
+local pipe_sides = require("@lib/process/pipe_sides")
 local chamber_look = require("@lib/process/reflection_chamber_look")
 
 local reflection_chamber = {}
@@ -81,8 +82,12 @@ local MESSAGE_KEYS: { string } = {
     "lunatic/tfs:lib.reflection_chamber.disabled",
     "lunatic/tfs:lib.reflection_chamber.flow_west_to_east",
     "lunatic/tfs:lib.reflection_chamber.flow_east_to_west",
+    "lunatic/tfs:lib.reflection_chamber.flow_north_to_south",
+    "lunatic/tfs:lib.reflection_chamber.flow_south_to_north",
     "lunatic/tfs:lib.reflection_chamber.flow_set_west_to_east",
     "lunatic/tfs:lib.reflection_chamber.flow_set_east_to_west",
+    "lunatic/tfs:lib.reflection_chamber.flow_set_north_to_south",
+    "lunatic/tfs:lib.reflection_chamber.flow_set_south_to_north",
     "lunatic/tfs:lib.reflection_chamber.status_standby",
     "lunatic/tfs:lib.reflection_chamber.status_subcritical",
     "lunatic/tfs:lib.reflection_chamber.status_critical",
@@ -150,7 +155,7 @@ local function state_for_temperature(temp_k: number): string
 end
 
 -- Tank-window actions: engage/disengage the reflector train or reverse the
--- thermal siphon direction (`West -> East` vs `East -> West`).
+-- thermal siphon direction.
 function reflection_chamber.on_act(ev: InteractionActPayload): boolean | { replaced: boolean }
     local action = ev.action
     local chamber = ev.subject
@@ -181,9 +186,7 @@ function reflection_chamber.on_act(ev: InteractionActPayload): boolean | { repla
         end
         local next_reversed = not reflection_chamber.reversed(chamber)
         if sim.property.set({ subject = chamber, values = { inverted = next_reversed } }) == nil then
-            local key = if next_reversed
-                then "lunatic/tfs:lib.reflection_chamber.flow_set_east_to_west"
-                else "lunatic/tfs:lib.reflection_chamber.flow_set_west_to_east"
+            local key = "lunatic/tfs:lib.reflection_chamber.flow_set_" .. pipe_sides.flow(chamber, next_reversed)
             sim.message.send({ recipient = ev.actor, message = sim.msg(key, {}) })
         end
         return true
@@ -310,9 +313,8 @@ function reflection_chamber.examine_lines(ev: ExamineLinesPayload): { lines: { E
                 else "lunatic/tfs:lib.reflection_chamber.status_off"
             lines[#lines + 1] = { key = switch, message = sim.msg(switch, {}) }
         end
-        local flow = if reflection_chamber.reversed(subject)
-            then "lunatic/tfs:lib.reflection_chamber.flow_east_to_west"
-            else "lunatic/tfs:lib.reflection_chamber.flow_west_to_east"
+        local flow = "lunatic/tfs:lib.reflection_chamber.flow_"
+            .. pipe_sides.flow(subject, reflection_chamber.reversed(subject))
         lines[#lines + 1] = { key = flow, message = sim.msg(flow, {}) }
     end
     return { lines = lines }

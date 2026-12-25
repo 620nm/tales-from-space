@@ -9,6 +9,7 @@ local water_energy = require("@lib/matter/water_energy")
 local inlet = require("@lib/process/inlet")
 local open_outlet = require("@lib/process/open_outlet")
 local pipe_alternate = require("@lib/pipe_alternate")
+local pipe_sides = require("@lib/process/pipe_sides")
 local ui_label = require("@lib/ui_label")
 local look = require("@lib/process/electrolyzer_look")
 
@@ -32,8 +33,8 @@ type Mouths = {
     on: boolean,
     powered: boolean,
     inverted: boolean,
-    west_kpa: number?,
-    east_kpa: number?,
+    back_kpa: number?,
+    front_kpa: number?,
 }
 
 -- One place water comes from: what it holds that can be split, at what
@@ -59,7 +60,7 @@ type Survey = {
 }
 
 -- What a window says that no live property does.
-type Panel = { status: Status, bay_open: boolean, draw_w: number }
+type Panel = { status: Status, bay_open: boolean, draw_w: number, back: pipe_sides.Side }
 
 -- Electric power while splitting, W, all of it spent on the gas: at the thermoneutral
 -- voltage (1.48 V) a cell neither warms nor cools. Industrial stacks come
@@ -117,8 +118,7 @@ local STATUSES: { Status } = {
 table.freeze(STATUSES)
 
 local STATUS_LINE = "lunatic/tfs:lib.electrolyzer.status_"
-local WEST_TO_EAST = "lunatic/tfs:lib.electrolyzer.flow_west_to_east"
-local EAST_TO_WEST = "lunatic/tfs:lib.electrolyzer.flow_east_to_west"
+local FLOW_LINE = "lunatic/tfs:lib.electrolyzer.flow_"
 
 local PANEL_LIVE = {
     "on",
@@ -144,7 +144,10 @@ electrolyzer.STATUSES = STATUSES
 
 -- The examine lines, for the fixture to define.
 function electrolyzer.message_keys(): { string }
-    local keys = { WEST_TO_EAST, EAST_TO_WEST }
+    local keys: { string } = {}
+    for _, flow in pipe_sides.FLOWS do
+        keys[#keys + 1] = FLOW_LINE .. flow
+    end
     for _, status in STATUSES do
         keys[#keys + 1] = STATUS_LINE .. status
     end
@@ -184,15 +187,15 @@ local function pressure(rows: { [string]: any }, key: string): number?
     return if type(value) == "number" then value else nil
 end
 
--- The prototype has one facing, east: its back mouth is always the west one.
+-- `in` is the back mouth whichever way it flows.
 local function read_mouths(machine: Handle): Mouths
     local rows: { [string]: any } = sim.property.read(machine, MOUTH_KEYS) or {}
     return {
         on = flag(rows, "on"),
         powered = flag(rows, "powered"),
         inverted = flag(rows, "inverted"),
-        west_kpa = pressure(rows, "in_kpa"),
-        east_kpa = pressure(rows, "out_kpa"),
+        back_kpa = pressure(rows, "in_kpa"),
+        front_kpa = pressure(rows, "out_kpa"),
     }
 end
 
@@ -260,7 +263,7 @@ local function find_supply(machine: Handle, mouths: Mouths, beaker: Handle?, hel
 end
 
 local function outlet_kpa(mouths: Mouths): number?
-    return if mouths.inverted then mouths.west_kpa else mouths.east_kpa
+    return if mouths.inverted then mouths.back_kpa else mouths.front_kpa
 end
 
 local function judge(machine: Handle, mouths: Mouths, supply: Supply?, sink: open_outlet.Sink?): Status
@@ -364,12 +367,12 @@ local function wanted_state(found: Survey): string?
 end
 
 -- The controls draw while it is on, the cell only while it splits water.
-local function panel_of(status: Status, mouths: Mouths, open: boolean): Panel
+local function panel_of(machine: Handle, status: Status, mouths: Mouths): Panel
     local draw_w = if mouths.on and mouths.powered then electrolyzer.CONTROL_W else 0
     if status == "working" then
         draw_w += electrolyzer.WATTS
     end
-    return { status = status, bay_open = open, draw_w = draw_w }
+    return { status = status, bay_open = bay_open(machine), draw_w = draw_w, back = pipe_sides.back(machine) }
 end
 
 local function view(panel: Panel): JsonObjectInput
@@ -379,6 +382,7 @@ local function view(panel: Panel): JsonObjectInput
         fault = FAULTS[panel.status] == true,
         bay_open = panel.bay_open,
         draw_w = panel.draw_w,
+        back = panel.back,
         water_mol_per_s = if panel.status == "working" then electrolyzer.WATER_MOL_PER_S else 0,
         actions = {
             {
@@ -401,8 +405,8 @@ local function wear(machine: Handle, state: string, mouths: Mouths, beaker: Matt
     look.wear(machine, {
         state = state,
         powered = mouths.powered,
-        pipe_west = mouths.west_kpa ~= nil,
-        pipe_east = mouths.east_kpa ~= nil,
+        pipe_west = pipe_sides.joined(machine, "west", mouths.back_kpa ~= nil, mouths.front_kpa ~= nil),
+        pipe_east = pipe_sides.joined(machine, "east", mouths.back_kpa ~= nil, mouths.front_kpa ~= nil),
         beaker = beaker,
     })
 end
@@ -416,12 +420,13 @@ local function show(machine: Handle, found: Survey, shown: Panel?): Panel
         sim.appearance.set_state({ entity = machine, state = wanted })
     end
     wear(machine, wanted, found.mouths, found.beaker)
-    local panel = panel_of(found.status, found.mouths, bay_open(machine))
+    local panel = panel_of(machine, found.status, found.mouths)
     if
         shown ~= nil
         and shown.status == panel.status
         and shown.bay_open == panel.bay_open
         and shown.draw_w == panel.draw_w
+        and shown.back == panel.back
     then
         return shown
     end
@@ -524,7 +529,7 @@ function electrolyzer.on_use(ev: InteractionUsePayload): boolean | { replaced: b
     ui.open({
         viewer = ev.actor,
         owner = machine,
-        view = view(panel_of(last_status(machine), read_mouths(machine), bay_open(machine))),
+        view = view(panel_of(machine, last_status(machine), read_mouths(machine))),
         actions = PANEL_ACTIONS,
         live = { keys = PANEL_LIVE },
     })
@@ -564,7 +569,7 @@ function electrolyzer.examine_lines(ev: ExamineLinesPayload): { lines: { Examine
     local line = STATUS_LINE .. status
     lines[#lines + 1] = { key = line, message = sim.msg(line, {}) }
     if status ~= "destroyed" then
-        local flow = if read_mouths(machine).inverted then EAST_TO_WEST else WEST_TO_EAST
+        local flow = FLOW_LINE .. pipe_sides.flow(machine, read_mouths(machine).inverted)
         lines[#lines + 1] = { key = flow, message = sim.msg(flow, {}) }
     end
     return { lines = lines }

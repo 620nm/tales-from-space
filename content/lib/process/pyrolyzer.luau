@@ -10,6 +10,7 @@
 local dock = require("@lib/dock")
 local inlet = require("@lib/process/inlet")
 local open_outlet = require("@lib/process/open_outlet")
+local pipe_sides = require("@lib/process/pipe_sides")
 local pyrolyzer_look = require("@lib/process/pyrolyzer_look")
 local ui_label = require("@lib/ui_label")
 
@@ -41,8 +42,8 @@ type FurnaceSighting = {
     powered: boolean,
     on: boolean,
     reversed: boolean,
-    west_joined: boolean,
-    east_joined: boolean,
+    back_joined: boolean,
+    front_joined: boolean,
     bay_open: boolean,
     vessel: Handle?,
 }
@@ -144,8 +145,12 @@ table.freeze(STATUS_WORDS)
 local PLAIN_MESSAGES = {
     "flow_west_to_east",
     "flow_east_to_west",
+    "flow_north_to_south",
+    "flow_south_to_north",
     "flow_set_west_to_east",
     "flow_set_east_to_west",
+    "flow_set_north_to_south",
+    "flow_set_south_to_north",
     "pellets_waiting",
     "drawer_empty",
     "rake_needs_off",
@@ -228,13 +233,13 @@ local function look_over(machine: Handle, just_set: JustSet?): FurnaceSighting
             vessel = nil
         end
     end
-    -- The machine always faces east, so `in` is the west mouth.
+    -- `in` is the back mouth whichever way it flows.
     return {
         powered = value("dock.powered") == true,
         on = on,
         reversed = value("inverted") == true,
-        west_joined = value("in_kpa") ~= nil,
-        east_joined = value("out_kpa") ~= nil,
+        back_joined = value("in_kpa") ~= nil,
+        front_joined = value("out_kpa") ~= nil,
         bay_open = sim.field.get(machine, BAY_FIELD) == true,
         vessel = vessel,
     }
@@ -410,8 +415,8 @@ local function dress(machine: Handle, status: FurnaceStatus, seen: FurnaceSighti
     pyrolyzer_look.wear(machine, {
         state = state,
         powered = seen.powered,
-        west_joined = seen.west_joined,
-        east_joined = seen.east_joined,
+        west_joined = pipe_sides.joined(machine, "west", seen.back_joined, seen.front_joined),
+        east_joined = pipe_sides.joined(machine, "east", seen.back_joined, seen.front_joined),
         contents_color = if state == "open_beaker" and seen.vessel ~= nil
             then contents_color(seen.vessel)
             else nil,
@@ -422,6 +427,7 @@ local function panel_view(machine: Handle, status: FurnaceStatus): { [string]: a
     return {
         kind = PROTOTYPE,
         status = status,
+        back = pipe_sides.back(machine),
         bay_open = sim.field.get(machine, BAY_FIELD) == true,
         target_k = {
             value = target_k(machine),
@@ -488,7 +494,7 @@ local function step(machine: Handle): boolean
     local seen = look_over(machine)
     local chamber = sim.matter_read(machine)
     local status = permitted(machine, chamber, seen)
-    local piped = if seen.reversed then seen.west_joined else seen.east_joined
+    local piped = if seen.reversed then seen.back_joined else seen.front_joined
     if chamber ~= nil and not piped and STATE_BY_STATUS[status] ~= nil and seen.on and seen.powered then
         open_outlet.vent(machine, chamber, open_outlet.sink(machine, seen.vessel), TRIP_KPA, ELBOW_K)
     end
@@ -708,7 +714,7 @@ function pyrolyzer.on_act(ev: InteractionActPayload): boolean | { replaced: bool
     elseif action == "reverse_flow" then
         local reversed = not look_over(machine).reversed
         if sim.property.set({ subject = machine, values = { inverted = reversed } }) == nil then
-            say(ev.actor, if reversed then "flow_set_east_to_west" else "flow_set_west_to_east")
+            say(ev.actor, "flow_set_" .. pipe_sides.flow(machine, reversed))
         end
     end
     return true
@@ -735,7 +741,7 @@ function pyrolyzer.examine_lines(ev: ExamineLinesPayload): { lines: { ExamineLin
     if status == "destroyed" then
         return { lines = lines }
     end
-    add(if seen.reversed then "flow_east_to_west" else "flow_west_to_east")
+    add("flow_" .. pipe_sides.flow(machine, seen.reversed))
     if read ~= nil and amount_of(read, "polymer_resin", "solid") >= PELLET_MOL then
         add("pellets_waiting")
     end

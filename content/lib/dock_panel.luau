@@ -4,6 +4,7 @@
 local dock = require("@lib/dock")
 local dock_thermostat = require("@lib/dock_thermostat")
 local native_panel = require("@lib/native_panel")
+local pipe_sides = require("@lib/process/pipe_sides")
 local ui_label = require("@lib/ui_label")
 
 local dock_panel = {}
@@ -192,6 +193,7 @@ local function build_view(
             then overrides.status
             elseif opts.status ~= nil then opts.status(machine)
             else nil
+        view.back = pipe_sides.back(machine)
     end
     return view
 end

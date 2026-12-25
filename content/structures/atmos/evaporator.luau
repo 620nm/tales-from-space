@@ -69,7 +69,9 @@ return {
     properties = dock_panel.properties("flow_dock", { parts = true }),
     occupancy = { "machine" },
     state_occupancy = { destroyed = {} },
-    facings = { "east" },
+    -- Stands east wherever it is put; only a ship that lands another way turns it.
+    facings = { "east", "south", "west", "north" },
+    default_props = { dir = "east" },
     examine = {
         flavor = "A glass jar over an electric element, with a bay for one "
             .. "vessel and a pipe port on each side. Whatever boils in the "

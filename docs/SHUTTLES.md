@@ -134,6 +134,8 @@ other two are open. Keep
 fixed wiring, pipes, labels and furnishings outside the movable volume.
 The engine's `docs/mapping/region-library.md` and
 `docs/mapping/region-moves.md` describe admission.
+One structure aboard that cannot turn keeps the ship from landing there, so
+give every buildable one all four `facings` (`tools/test-roster-facts.mjs`).
 
 Leave a surface pad as the plain ground around it, on both of its levels, so
 people can walk onto it. An open cut there refuses every step. The ground one

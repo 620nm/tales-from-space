@@ -146,6 +146,28 @@ for _, phase in ipairs({ "standby", "active" }) do
     end
 end
 
+-- One picture for every facing: a turn moves the cells, and each cell then
+-- wears the part of the picture that belongs where it has come to stand.
+local FACINGS = { "south", "west", "north", "east" }
+local function every_way(cells: { any }): { [string]: { any } }
+    local rows: { [string]: { any } } = {}
+    for quarters, facing in FACINGS do
+        local row = table.create(#cells)
+        for index, cell in footprint do
+            local x, y = cell.at[1], cell.at[2]
+            for _ = 2, quarters do
+                x, y = -y, x
+            end
+            row[index] = cells[(y + 1) * 3 + x + 2]
+        end
+        rows[facing] = row
+    end
+    return rows
+end
+for state, cells in state_sprites do
+    state_sprites[state] = every_way(cells) :: any
+end
+
 local entry: { [string]: any } = {
     id = "grav_smes",
     entity_class = "installed",
@@ -161,6 +183,7 @@ local entry: { [string]: any } = {
         flavor = "Four emitters and four supermagnet rings, welded around a core.",
     },
     footprint = footprint,
+    facings = FACINGS,
     states = states,
     palette_states = { "standby", "active" },
     state_sprites = state_sprites,

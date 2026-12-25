@@ -7,6 +7,7 @@ local dock_thermostat = require("@lib/dock_thermostat")
 local evaporator_look = require("@lib/process/evaporator_look")
 local inlet = require("@lib/process/inlet")
 local open_outlet = require("@lib/process/open_outlet")
+local pipe_sides = require("@lib/process/pipe_sides")
 
 local evaporator = {}
 
@@ -24,8 +25,8 @@ type PropertyRow = { value: unknown }
 -- The two mouths, and which way they work now; false with nothing joined.
 type Mouths = {
     reversed: boolean,
-    west_joined: boolean,
-    east_joined: boolean,
+    back_joined: boolean,
+    front_joined: boolean,
     outlet_joined: boolean,
 }
 type Condensed = { ml: number, moles: number }
@@ -71,11 +72,13 @@ local STATUSES: { EvaporatorStatus } = {
     "destroyed",
 }
 table.freeze(STATUSES)
-local PORTS_WEST_TO_EAST = "lunatic/tfs:lib.evaporator.ports_west_to_east"
-local PORTS_EAST_TO_WEST = "lunatic/tfs:lib.evaporator.ports_east_to_west"
+local PORTS_LINE = "lunatic/tfs:lib.evaporator.ports_"
 
 function evaporator.message_keys(): { string }
-    local keys = { PORTS_WEST_TO_EAST, PORTS_EAST_TO_WEST }
+    local keys: { string } = {}
+    for _, flow in pipe_sides.FLOWS do
+        keys[#keys + 1] = PORTS_LINE .. flow
+    end
     for _, status in STATUSES do
         keys[#keys + 1] = STATUS_KEY .. status
     end
@@ -87,21 +90,21 @@ local function intact(machine: Handle): boolean
     return state ~= "open" and state ~= "destroyed"
 end
 
--- The machine always faces east, so `in` is the west mouth; `inverted` makes
--- that one the outlet.
+-- `in` is the back mouth whichever way it flows; `inverted` makes that one the
+-- outlet.
 local function read_mouths(machine: Handle): Mouths
     local read: { [string]: any } = sim.property.read(machine, PORT_KEYS) or {}
     local inverted = read.inverted :: PropertyRow?
-    local west = read.in_kpa :: PropertyRow?
-    local east = read.out_kpa :: PropertyRow?
+    local back = read.in_kpa :: PropertyRow?
+    local front = read.out_kpa :: PropertyRow?
     local reversed = inverted ~= nil and inverted.value == true
-    local west_joined = west ~= nil and type(west.value) == "number"
-    local east_joined = east ~= nil and type(east.value) == "number"
+    local back_joined = back ~= nil and type(back.value) == "number"
+    local front_joined = front ~= nil and type(front.value) == "number"
     return {
         reversed = reversed,
-        west_joined = west_joined,
-        east_joined = east_joined,
-        outlet_joined = if reversed then west_joined else east_joined,
+        back_joined = back_joined,
+        front_joined = front_joined,
+        outlet_joined = if reversed then back_joined else front_joined,
     }
 end
 
@@ -258,8 +261,8 @@ local function wear_bare(machine: Handle, state: string): ()
         state = state,
         powered = false,
         heating_w = 0,
-        pipe_west = mouths.west_joined,
-        pipe_east = mouths.east_joined,
+        pipe_west = pipe_sides.joined(machine, "west", mouths.back_joined, mouths.front_joined),
+        pipe_east = pipe_sides.joined(machine, "east", mouths.back_joined, mouths.front_joined),
     })
 end
 
@@ -315,8 +318,8 @@ local function pass(machine: Handle, given: { number }?): EvaporatorStatus?
         state = state,
         powered = powered,
         heating_w = heating_w,
-        pipe_west = mouths.west_joined,
-        pipe_east = mouths.east_joined,
+        pipe_west = pipe_sides.joined(machine, "west", mouths.back_joined, mouths.front_joined),
+        pipe_east = pipe_sides.joined(machine, "east", mouths.back_joined, mouths.front_joined),
         jar = evaporator_look.liquid_color(jar),
         vessel = evaporator_look.liquid_color(held),
     })
@@ -390,7 +393,7 @@ function evaporator.examine_lines(ev: ExamineLinesPayload): { lines: { ExamineLi
     local status = STATUS_KEY .. evaporator.status(machine)
     lines[#lines + 1] = { key = status, message = sim.msg(status, {}) }
     if machine.state ~= "destroyed" then
-        local ports = if read_mouths(machine).reversed then PORTS_EAST_TO_WEST else PORTS_WEST_TO_EAST
+        local ports = PORTS_LINE .. pipe_sides.flow(machine, read_mouths(machine).reversed)
         lines[#lines + 1] = { key = ports, message = sim.msg(ports, {}) }
     end
     return { lines = lines }

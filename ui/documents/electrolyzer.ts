@@ -9,6 +9,7 @@ import type {
   LiveMatter,
   LiveProperty,
 } from "../document-model";
+import { OPPOSITE } from "../document-model";
 import { documentAction } from "../document-action";
 import { kpa, matterBlock, moles } from "../matter-block";
 import { press, row, text } from "../view";
@@ -97,11 +98,11 @@ export function electrolyzerBody(
       value: moles(heldWater(beaker) + heldWater(inlet)),
     },
     pipeRow(
-      S.tfs(reversed ? "module.electrolyzer.inlet.east" : "module.electrolyzer.inlet.west"),
+      S.tfs(`module.electrolyzer.inlet.${reversed ? OPPOSITE[state.back] : state.back}`),
       reading(live, reversed ? "out_kpa" : "in_kpa"),
     ),
     outletRow(
-      S.tfs(reversed ? "module.electrolyzer.outlet.west" : "module.electrolyzer.outlet.east"),
+      S.tfs(`module.electrolyzer.outlet.${reversed ? state.back : OPPOSITE[state.back]}`),
       reading(live, reversed ? "in_kpa" : "out_kpa"),
       beaker,
     ),

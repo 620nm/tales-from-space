@@ -165,7 +165,7 @@ local ACCESS_GRANT_WORDS: { string } = {
     "tfs_staff.gib",
 }
 local DIR_WORDS: { string } = { "", "north", "south", "east", "west" }
-local WIDE_AIRLOCK_DIRS: { string } = { "", "south", "east" }
+local SIDES: { string } = { "north", "south", "east", "west" }
 local PIPE_CHANNELS: { string } = { "l1", "l2", "l3", "l4", "l5" }
 local PORT_MODE_WORDS: { string } = { "input", "output", "bidirectional", "ignore" }
 local SERVICE_FACTOR_WORDS: { string } = { "1", "5", "9" }
@@ -560,7 +560,7 @@ add_group("structure", "build", "doors", {
         flag_row("emergency", PROP_EMERGENCY, GROUP_ACCESS, false),
         choice_row("paint", PROP_PAINT, GROUP_APPEARANCE, WIDE_AIRLOCK_PAINTS, "interior"),
         access_row(""),
-        dir_row(WIDE_AIRLOCK_DIRS, GROUP_APPEARANCE),
+        dir_row(DIR_WORDS, GROUP_APPEARANCE),
     }),
     entry("loading_buttons", { "shuttle", "cargo", "button", "loading", "switch" }, { "name", "mount" }, nil),
     entry("airlock_button", { "button", "airlock", "door", "cycle", "switch", "control" }, { "name", "mount" }, nil),
@@ -799,7 +799,8 @@ add_group("structure", "piping", "inline", {
     entry("connector_port", { "connector", "port", "canister", "dock", "pipe", "atmos" }, { "name", "pipe", "channel" }, unary_atmos_properties("l3", nil)),
     entry("thermomachine", { "thermomachine", "freezer", "heater", "cooling", "thermal", "atmos" }, { "name", "pipe", "channel", "on" }, unary_atmos_properties("l3", false)),
     entry("thermomachine.fullupgrade", { "thermomachine", "upgraded", "freezer", "heater", "thermal", "atmos" }, { "name", "pipe", "channel", "on" }, unary_atmos_properties("l3", false)),
-    entry("evaporator", { "evaporator", "condenser", "boil", "distill", "pipe", "atmos" }, { "name", "inverted" }, {
+    entry("evaporator", { "evaporator", "condenser", "boil", "distill", "pipe", "atmos" }, { "name", "dir", "inverted" }, {
+        choice_row("dir", PROP_DIR, GROUP_PLUMBING, SIDES, "east"),
         flag_row("inverted", "lunatic/tfs:editor.reflection_chamber.inverted", GROUP_BEHAVIOR, false),
     }),
 })
@@ -856,14 +857,17 @@ add_group("structure", "machines", "process", {
     entry("chem_heater", { "heater", "chemistry", "beaker", "thermal", "medical" }, { "name" }, nil),
     entry("crusher", { "crusher", "press", "hydraulic", "piston", "process" }, { "name" }, nil),
     entry("electrolyzer", { "electrolyzer", "electrolysis", "water", "hydrogen", "oxygen", "process", "atmos" }, { "name", "on", "inverted", "state" }, {
+        choice_row("dir", PROP_DIR, GROUP_PLUMBING, SIDES, "east"),
         flag_row("on", PROP_ON, GROUP_BEHAVIOR, false),
         flag_row("inverted", "lunatic/tfs:editor.electrolyzer.inverted", GROUP_BEHAVIOR, false),
     }),
     entry("pyrolyzer", { "pyrolyzer", "furnace", "naphtha", "plastic", "fuel", "pipe", "process" }, { "name", "on", "inverted", "state" }, {
+        choice_row("dir", PROP_DIR, GROUP_PLUMBING, SIDES, "east"),
         flag_row("on", PROP_ON, GROUP_BEHAVIOR, false),
         flag_row("inverted", "lunatic/tfs:editor.reflection_chamber.inverted", GROUP_BEHAVIOR, false),
     }),
     entry("reflection_chamber", { "reflection", "chamber", "optics", "process", "atmos" }, { "name", "engaged", "inverted", "state" }, {
+        choice_row("dir", PROP_DIR, GROUP_PLUMBING, SIDES, "east"),
         flag_row("engaged", "lunatic/tfs:editor.reflection_chamber.engaged", GROUP_BEHAVIOR, false),
         flag_row("inverted", "lunatic/tfs:editor.reflection_chamber.inverted", GROUP_BEHAVIOR, false),
     }),

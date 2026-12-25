@@ -9,6 +9,7 @@ import type {
   LiveProperty,
   VesselPanelState,
 } from "../document-model";
+import { OPPOSITE } from "../document-model";
 import { documentAction, scriptAction } from "../document-action";
 import { matterBlock } from "../matter-block";
 import { press, row, text } from "../view";
@@ -193,9 +194,10 @@ function tankBody(
   }
   const inverted = switched(live, "inverted");
   if (inverted !== undefined) {
+    const back = state.back ?? "west";
     rows.push({
       label: S.tfs("module.tank.flow"),
-      value: S.tfs(inverted ? "module.tank.flow.east_to_west" : "module.tank.flow.west_to_east"),
+      value: S.tfs(`module.tank.flow.${inverted ? `${OPPOSITE[back]}_to_${back}` : `${back}_to_${OPPOSITE[back]}`}`),
       tone: "on",
     });
   }

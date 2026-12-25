@@ -36,7 +36,9 @@ return {
     }, phase_flush_policy.container_actions(reflection_chamber.FLUSH_POLICY)),
     occupancy = { "machine" },
     state_occupancy = { broken = {}, destroyed = {} },
-    facings = { "east" },
+    -- Stands east wherever it is put; only a ship that lands another way turns it.
+    facings = { "east", "south", "west", "north" },
+    default_props = { dir = "east" },
     examine = {
         flavor = "A tall cold-steel neutron reflector housing with opposing distribution flanges.",
     },

@@ -357,3 +357,15 @@ fact("chem dispenser, reaction chamber, electrolyzer, and pyrolyzer offer only s
     assert.deepEqual(entry.states, states, `${id} keeps all its runtime states`);
   }
 });
+
+// A ship may land facing another way with all that stands aboard. The engine
+// refuses the landing for one thing that cannot turn, so whoever builds such a
+// thing keeps the ship away (docs/SHUTTLES.md). A thing without `facings` rides
+// along as it stands, unless its shape covers other tiles once turned.
+fact("everything that stands on a deck can turn with it", () => {
+  const sideways = (entry) => (entry.footprint ?? []).some((cell) => cell.dx !== 0 || cell.dy !== 0);
+  const oneWay = [...roster.structures, ...roster.machines]
+    .filter((entry) => (entry.facings?.length ? entry.facings.length < 4 : sideways(entry)))
+    .map((entry) => entry.id);
+  assert.deepEqual(oneWay, [], "give each of these all four `facings`");
+});

@@ -89,7 +89,9 @@ return {
     script = "pyrolyzer",
     occupancy = { "machine" },
     state_occupancy = { destroyed = {} },
-    facings = { "east" },
+    -- Stands east wherever it is put; only a ship that lands another way turns it.
+    facings = { "east", "south", "west", "north" },
+    default_props = { dir = "east" },
     examine = {
         flavor = "A squat electric furnace piped to a small cabinet, with a drawer under its door.",
     },

@@ -326,8 +326,13 @@ export interface CanisterState {
 /** Stationary tank or chamber reservoir view (content/lib/vessel_panel.luau). */
 export interface TankState {
   kind: "tank";
+  /** The side of a chamber's back mouth (`content/lib/process/pipe_sides.luau`). */
+  back?: Side;
   actions?: ModuleScriptAction[];
 }
+/** A compass side, for a machine with a pipe mouth at its back and its front. */
+export type Side = "north" | "east" | "south" | "west";
+export const OPPOSITE: Readonly<Record<Side, Side>> = { north: "south", east: "west", south: "north", west: "east" };
 /** Portable breathing tank view (content/lib/breathing.luau). */
 export interface HeldTankState {
   kind: "held_tank";
@@ -358,6 +363,8 @@ export interface DockPanelState {
   mode: "slot" | "thermostat" | "flow_dock" | "mint";
   /** A flow dock's condition: `module.flow_dock.status.<word>`. */
   status?: string;
+  /** The side of a flow dock's back mouth. */
+  back?: Side;
   on?: boolean;
   target_k?: DockDialState;
   amount?: DockDialState;
@@ -372,6 +379,7 @@ export interface ElectrolyzerState {
   bay_open: boolean;
   draw_w: number;
   water_mol_per_s: number;
+  back: Side;
   actions: ModuleScriptAction[];
 }
 /** The pyrolyzer's view (`content/lib/process/pyrolyzer.luau`). */
@@ -389,6 +397,7 @@ export interface PyrolyzerState {
     | "outlet_blocked"
     | "drawer_full";
   bay_open: boolean;
+  back: Side;
   target_k: DockDialState;
   actions?: ModuleScriptAction[];
 }
