@@ -128,7 +128,8 @@ function controls.timer(ev: TimerFirePayload): ()
 end
 
 local function status(route: berths.Route, flight: berths.Flight): Message
-    local phase = flight.phase
+    -- Whoever reads it is in the round, so the first trip is due.
+    local phase = if flight.phase == dispatch.EXPECTING then "boarding" else flight.phase
     if phase == "blocked" then
         local why = if flight.reason then WHY[flight.reason] else nil
         phase = if why then "blocked_" .. why else phase

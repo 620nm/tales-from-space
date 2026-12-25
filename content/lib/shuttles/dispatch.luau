@@ -36,6 +36,8 @@ dispatch.APPROACH = "approach"
 dispatch.CROSS = "cross"
 -- The phase of a ship somebody steers (helm.luau). Its trip waits meanwhile.
 dispatch.HELM = "helm"
+-- A scheduled ship whose first trip waits for somebody to see it.
+dispatch.EXPECTING = "expecting"
 -- A spot refused the ship: the helm is given back, and the crew hear why.
 dispatch.BROKE = "broke"
 -- A spot is tried again only for what passes in a moment: nobody holds a ship
@@ -307,6 +309,26 @@ function dispatch.sky(ev: TimerFirePayload): ()
     end
 end
 
+local function anybody_in(): boolean
+    for _, mind in sim.query.minds({ current = true }) do
+        local player = mind.player
+        if player and player.body then
+            return true
+        end
+    end
+    return false
+end
+
+-- The clock of the first trip starts with the first person in the round, so
+-- whoever starts a server and joins it later has not missed the landing.
+local function first_trip(route: Route, flight: Flight): ()
+    if anybody_in() then
+        depart(route, flight, "terminal", timings.FIRST_DEPARTURE_SECONDS[route.letter])
+    else
+        advance(route, flight, dispatch.EXPECTING, timings.EXPECT_SECONDS, nil)
+    end
+end
+
 local function commission(route: Route): ()
     seek_sky(route)
     local flight = berths.commission(route)
@@ -322,7 +344,7 @@ local function commission(route: Route): ()
             advance(route, flight, "unloading", timings.STROKE_SECONDS, nil)
         else
             doors.release(doors.leaves(route, flight, { "terminal" }))
-            depart(route, flight, "terminal", timings.FIRST_DEPARTURE_SECONDS[route.letter])
+            first_trip(route, flight)
         end
     elseif hold then
         advance(route, flight, "ready", nil, nil)
@@ -534,6 +556,10 @@ function dispatch.fire(ev: TimerFirePayload): ()
         return
     end
     if flight.serial ~= ev.payload.serial then
+        return
+    end
+    if flight.phase == dispatch.EXPECTING then
+        first_trip(route, flight)
         return
     end
     receipts.clear(route.ground)

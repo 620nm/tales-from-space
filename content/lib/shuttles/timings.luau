@@ -47,7 +47,9 @@ timings.SKY_SECONDS = 0.5
 timings.BOLT_SECONDS = 0.25
 -- One pump stroke of the tanker.
 timings.STROKE_SECONDS = 1.5
--- First departure of each scheduled service after the round starts.
+-- How often a scheduled ship looks for the first person in the round.
+timings.EXPECT_SECONDS = 1
+-- First departure of each scheduled service after that person is in.
 local FIRST_DEPARTURE_SECONDS: { [string]: number } = { a = 9, c = 19 }
 timings.FIRST_DEPARTURE_SECONDS = table.freeze(FIRST_DEPARTURE_SECONDS)
 
