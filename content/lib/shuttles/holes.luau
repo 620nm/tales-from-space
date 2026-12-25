@@ -36,7 +36,6 @@ function holes.find(route: berths.Route, flight: berths.Flight): TileAddress?
     if not instance then
         return nil
     end
-    local hull = berths.hull(flight)
     local first: Step = { across = berths.PANEL.across, along = berths.PANEL.along }
     local seen: { [string]: boolean } = { ["0,0"] = true, ["0,1"] = true, [`{first.across},{first.along}`] = true }
     local queue: { Step } = { first }
@@ -44,13 +43,13 @@ function holes.find(route: berths.Route, flight: berths.Flight): TileAddress?
     while queue[next_index] do
         local here = queue[next_index]
         next_index += 1
-        local at = berths.cell(instance, route.placement, hull, here.across, here.along, 0)
+        local at = berths.cell(instance, route.placement, here.across, here.along, 0)
         if not at then
             return here.from
         elseif sealed(at) then
             continue
         end
-        local roof = berths.cell(instance, route.placement, hull, here.across, here.along, 1)
+        local roof = berths.cell(instance, route.placement, here.across, here.along, 1)
         if not roof or not (covered(roof) or sealed(roof)) or not covered(at) then
             return at
         end

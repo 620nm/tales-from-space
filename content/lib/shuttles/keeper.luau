@@ -105,7 +105,7 @@ end
 -- The ship's own map while the ship is on it, and the map it flies over.
 local function aloft(landing: Landing): (MapInstance?, MapInstance?)
     local sky = ship_maps.of(landing.letter)
-    if not sky or not berths.lies(sky, landing.placement, landing.ship) then
+    if not sky or not berths.lies(sky, landing.placement) then
         return nil, nil
     end
     local pose = sim.chart.pose({ guest = sky })
@@ -122,7 +122,7 @@ end
 -- What the lost console would have done ten seconds before the landing. A timer of
 -- the round stands nowhere, so a beacon is laid to be seen and heard (`laid`).
 local function warn(landing: Landing, sky: MapInstance, base: MapInstance): ()
-    local pad, lies = pad_of(landing, base), berths.lies(sky, landing.placement, landing.ship)
+    local pad, lies = pad_of(landing, base), berths.lies(sky, landing.placement)
     landing.warned = true
     landing.grown = landing.grown or berths.outgrown(sky, landing.placement, berths.hull_of(landing.ship))
     arm(landing, timings.LANDING_WARNING_SECONDS)
@@ -167,13 +167,13 @@ local function order(landing: Landing, sky: MapInstance, base: MapInstance): ()
     local request = if landing.spot and pad
         then landing_move.to_spot(sky, landing.placement, pad.gate, landing.pad.turns)
         else landing_move.to_site(sky, landing.placement, base, landing.site)
-    local lay = berths.lies(sky, landing.placement, landing.ship)
+    local lay = berths.lies(sky, landing.placement)
     asked[landing.letter] = { request = request, landing = landing, lay = lay }
 end
 
 -- The people aboard come out, though nobody keeps the trip any more.
 local function free(landing: Landing, gate: TileAddress): ()
-    local pad = berths.lies(gate.instance, landing.placement, landing.ship)
+    local pad = berths.lies(gate.instance, landing.placement)
     kept[landing.letter] = nil
     if pad and doors.release(doors.at(pad)) ~= "clear" and landing.tries < DOOR_TRIES then
         landing.tries += 1
@@ -182,12 +182,12 @@ local function free(landing: Landing, gate: TileAddress): ()
 end
 
 local function landed(landing: Landing, base: MapInstance): ()
-    local pad = berths.lies(base, landing.placement, landing.ship)
+    local pad = berths.lies(base, landing.placement)
     if not pad then
         return
     end
     blast.still(pad)
-    local panel = berths.panel_of(base, landing.placement, landing.ship)
+    local panel = berths.panel_of(base, landing.placement)
     if panel then
         berths.set_away(panel, landing.spot)
     end
@@ -214,7 +214,7 @@ function keeper.send_home(panel: Handle, actor: Handle): boolean
     if under_way and under_way.leaving then
         return true
     end
-    local lies = berths.lies(at.instance, placement, hull.ship)
+    local lies = berths.lies(at.instance, placement)
     if not lies then
         return false
     end
@@ -241,7 +241,7 @@ end
 
 -- One look at the doors, and after the last one the launch.
 local function leave(landing: Landing, look: number, gate: TileAddress): ()
-    local lies = berths.lies(gate.instance, landing.placement, landing.ship)
+    local lies = berths.lies(gate.instance, landing.placement)
     local sky = ship_maps.of(landing.letter)
     if not lies then
         kept[landing.letter] = nil
@@ -270,7 +270,7 @@ end
 -- In the air it takes off like any ship, and at the end of that it is on its way
 -- to a landing people are warned of. The engine knows where its berth is.
 local function left(landing: Landing, base: MapInstance, sky: MapInstance): ()
-    local lies = berths.lies(sky, landing.placement, landing.ship)
+    local lies = berths.lies(sky, landing.placement)
     local over = sim.chart.landing({
         instance = sky,
         placement = landing.placement,
@@ -331,7 +331,7 @@ function keeper.moved(ev: MapsMoveRegionDonePayload): ()
     local reason: string = if ev.reason then ev.reason else "unanswered"
     if ev.result == "done" then
         local map, gate = ev.map, landing.down
-        local to = if map then berths.lies(map.instance, landing.placement, landing.ship) else nil
+        local to = if map then berths.lies(map.instance, landing.placement) else nil
         if to and lay then
             aboard.carry(berths.hull_of(landing.ship, landing.grown), lay, to)
         end
@@ -341,7 +341,7 @@ function keeper.moved(ev: MapsMoveRegionDonePayload): ()
             landed(landing, map.instance)
         end
     elseif landing.leaving then
-        local lies = if landing.down then berths.lies(landing.down.instance, landing.placement, landing.ship) else nil
+        local lies = if landing.down then berths.lies(landing.down.instance, landing.placement) else nil
         if lies then
             doors.release(doors.at(lies))
         end

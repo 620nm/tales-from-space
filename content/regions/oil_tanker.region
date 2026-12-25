@@ -35,6 +35,7 @@
                 "##___##",
                 " _____ ",
             ],
+            tagged_areas: [(bounds: (min: (x: 2, y: 3), max: (x: 2, y: 3)), tags: ["ship_tanker"])],
             painted: [
                 (2, 2, "breathable_air"), (3, 2, "breathable_air"), (4, 2, "breathable_air"),
                 (2, 3, "breathable_air"), (3, 3, "breathable_air"), (4, 3, "breathable_air"),

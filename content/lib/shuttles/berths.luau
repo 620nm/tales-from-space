@@ -78,9 +78,6 @@ export type Frame = {
 export type Hull = {
     read half_width: number,
     read length: number,
-    -- The column of the gate and the panel in the ship's design. The gate is on
-    -- its first row, the panel three rows aft and one to port.
-    read bow_x: number,
     read marking: string,
     read countdown: string,
     -- Which of the blasts in content/wind_sources.luau fits this hull.
@@ -121,7 +118,6 @@ local WIDE_COUNTDOWN = "lunatic/tfs:landing_countdown_wide"
 local COURIER: Hull = table.freeze({
     half_width = 3,
     length = 11,
-    bow_x = 3,
     marking = NARROW_MARKING,
     countdown = NARROW_COUNTDOWN,
     blast = "narrow",
@@ -130,7 +126,6 @@ local COURIER: Hull = table.freeze({
 local TANKER: Hull = table.freeze({
     half_width = 3,
     length = 11,
-    bow_x = 3,
     marking = NARROW_MARKING,
     countdown = NARROW_COUNTDOWN,
     blast = "narrow",
@@ -139,7 +134,6 @@ local TANKER: Hull = table.freeze({
 local LINER: Hull = table.freeze({
     half_width = 4,
     length = 13,
-    bow_x = 4,
     marking = WIDE_MARKING,
     countdown = WIDE_COUNTDOWN,
     blast = "wide",
@@ -154,7 +148,6 @@ for ship, hull in HULLS do
     GROWN[ship] = table.freeze({
         half_width = LINER.half_width,
         length = LINER.length,
-        bow_x = hull.bow_x,
         marking = LINER.marking,
         countdown = LINER.countdown,
         blast = LINER.blast,
@@ -382,25 +375,25 @@ end
 
 -- A tile of the ship by its place in the drawing: `across` to starboard of the
 -- gate, `along` toward the stern, `up` to the roof. Nil where the ship has none.
+-- The gate is the reference cell of every design.
 function berths.cell(
     instance: MapInstance,
     placement: string,
-    hull: Hull,
     across: number,
     along: number,
     up: number?
 ): TileAddress?
-    return sim.maps.region_tile({ instance = instance, placement = placement, x = hull.bow_x + across, y = along, z = up })
+    return sim.maps.region_tile({ instance = instance, placement = placement, x = across, y = along, z = up })
 end
 
-local function frame_of(instance: MapInstance, placement: string, hull: Hull): Frame?
-    local gate, inner = berths.cell(instance, placement, hull, 0, 0), berths.cell(instance, placement, hull, 0, 1)
+local function frame_of(instance: MapInstance, placement: string): Frame?
+    local gate, inner = berths.cell(instance, placement, 0, 0), berths.cell(instance, placement, 0, 1)
     return if gate and inner then { gate = gate, aft_x = inner.x - gate.x, aft_y = inner.y - gate.y } else nil
 end
 
 -- How the ship of a service lies on this map, or nil when it is not there.
-function berths.lies(instance: MapInstance, placement: string, ship: string): Frame?
-    return frame_of(instance, placement, berths.hull_of(ship))
+function berths.lies(instance: MapInstance, placement: string): Frame?
+    return frame_of(instance, placement)
 end
 
 -- The column its gate is over when a ship's map lies at this pose, and how many
@@ -432,7 +425,7 @@ end
 -- How the ship lies now, wherever it is.
 function berths.deck(route: Route, flight: Flight): Frame?
     local instance = berths.aboard(route, flight)
-    return if instance then frame_of(instance, route.placement, berths.hull(flight)) else nil
+    return if instance then frame_of(instance, route.placement) else nil
 end
 
 -- Whether people have built onto the ship past the outline it was drawn with.
@@ -443,7 +436,7 @@ function berths.outgrown(instance: MapInstance, placement: string, hull: Hull): 
                 continue
             end
             for up = 0, 1 do
-                if berths.cell(instance, placement, hull, across, along, up) then
+                if berths.cell(instance, placement, across, along, up) then
                     return true
                 end
             end
@@ -647,13 +640,25 @@ local function meets(console: Handle?, deck: Frame): boolean
     return console ~= nil and beside ~= nil and console.tile == beside
 end
 
--- Which ship flies this service, by where its design has the panel.
-local function find_ship(instance: MapInstance, route: Route): (Hull?, Handle?)
-    for _, hull in if route.letter == "c" then OIL else PASSENGER do
-        local panel = fixture(berths.cell(instance, route.placement, hull, PANEL_ACROSS, PANEL_ALONG), "flight_panel")
-        if panel then
-            return hull, panel
+-- Which ship has its panel here, by the tag its design carries on that tile
+-- (content/regions/). What people build onto a ship cannot change it.
+local function ship_at(panel: TileAddress, letter: string): Hull?
+    local tags = sim.area_tags(panel)
+    for _, hull in if letter == "c" then OIL else PASSENGER do
+        if table.find(tags, "ship_" .. hull.ship) then
+            return hull
         end
+    end
+    return nil
+end
+
+-- The ship that flies this service, if it lies on this map, and its panel.
+local function find_ship(instance: MapInstance, route: Route): (Hull?, Handle?)
+    local at = berths.cell(instance, route.placement, PANEL_ACROSS, PANEL_ALONG)
+    local panel = fixture(at, "flight_panel")
+    local hull = if at and panel then ship_at(at, route.letter) else nil
+    if hull then
+        return hull, panel
     end
     return nil, nil
 end
@@ -669,7 +674,7 @@ function berths.unattended(console: Handle): boolean
     end
     local route: Route = { ground = console, letter = letter, placement = placement }
     local ship = find_ship(at.instance, route)
-    local deck = if ship then frame_of(at.instance, placement, ship) else nil
+    local deck = if ship then frame_of(at.instance, placement) else nil
     if not deck then
         return false
     end
@@ -688,17 +693,16 @@ function berths.ship_of(panel: Handle): (Hull?, string?, string?)
     local at, site = panel.tile, panel.state
     local _, letter = split(site)
     if at and site and letter then
-        for _, hull in if letter == "c" then OIL else PASSENGER do
-            if berths.cell(at.instance, PLACEMENTS[letter], hull, PANEL_ACROSS, PANEL_ALONG) == at then
-                return hull, letter, site
-            end
+        local hull = ship_at(at, letter)
+        if hull and berths.cell(at.instance, PLACEMENTS[letter], PANEL_ACROSS, PANEL_ALONG) == at then
+            return hull, letter, site
         end
     end
     return nil, nil, nil
 end
 
-function berths.panel_of(instance: MapInstance, placement: string, ship: string): Handle?
-    return fixture(berths.cell(instance, placement, berths.hull_of(ship), PANEL_ACROSS, PANEL_ALONG), "flight_panel")
+function berths.panel_of(instance: MapInstance, placement: string): Handle?
+    return fixture(berths.cell(instance, placement, PANEL_ACROSS, PANEL_ALONG), "flight_panel")
 end
 
 -- Reads the actual placement, including a map saved after a previous trip.
@@ -708,7 +712,7 @@ function berths.commission(route: Route): Flight?
         return nil
     end
     local ship, panel = find_ship(at.instance, route)
-    local deck = if ship then frame_of(at.instance, route.placement, ship) else nil
+    local deck = if ship then frame_of(at.instance, route.placement) else nil
     if not ship or not panel or not deck then
         return nil
     end
