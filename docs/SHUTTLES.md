@@ -59,8 +59,12 @@ knock down anyone standing in it.
 Use the cabin panel in flight to take the helm. The movement keys fly the
 ship as seen from the cabin, and the panel has climb, descend, hold height,
 stop and let go. The ship gains speed under a held key, keeps some way on
-after it, never turns by itself, and shows what is below it outside. It stops at another
-ship, a wall or the edge of the map; panel and consoles say why. Stepping
+after it and never turns by itself. The panel shows the ship and the ground
+from above, bow up as in the cabin. It stops at another ship, a wall or the
+edge of the map; panel and consoles say why. A pilot climbs to 6 levels
+at most: from the top of a map of four levels a ship higher up is no longer
+drawn whole (`exterior.fade` in `content/capabilities.luau`), and the pilot
+would lose sight of it (`HIGHEST` in `helm.luau`). Stepping
 away, falling, leaving the round, closing the panel or losing its power
 takes the hands off. The trip waits as long as somebody steers. Ten
 seconds after the ship comes to rest with nobody at the helm it flies on
