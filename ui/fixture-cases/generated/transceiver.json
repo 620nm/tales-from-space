@@ -239,7 +239,7 @@
         "text": "There is no channel keyed into it. Until there is, it carries nothing."
       }
     ],
-    "revision": 265,
+    "revision": 266,
     "state": {
       "bodyStatus": {
         "can_respawn": false,
@@ -467,6 +467,12 @@
           ]
         }
       },
+      "players": [
+        {
+          "label": "4b87e0a0",
+          "llm_run": false
+        }
+      ],
       "preparation": {
         "can_edit": false,
         "can_ready": false,

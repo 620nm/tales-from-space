@@ -318,7 +318,7 @@
         "text": "The network link on the area power and network is locked."
       }
     ],
-    "revision": 265,
+    "revision": 266,
     "state": {
       "bodyStatus": {
         "can_respawn": false,
@@ -546,6 +546,12 @@
           ]
         }
       },
+      "players": [
+        {
+          "label": "efadc66f",
+          "llm_run": false
+        }
+      ],
       "preparation": {
         "can_edit": false,
         "can_ready": false,

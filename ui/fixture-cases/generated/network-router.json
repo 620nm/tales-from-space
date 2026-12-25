@@ -209,7 +209,7 @@
         "text": "The network link on the router is locked."
       }
     ],
-    "revision": 265,
+    "revision": 266,
     "state": {
       "bodyStatus": {
         "can_respawn": false,
@@ -437,6 +437,12 @@
           ]
         }
       },
+      "players": [
+        {
+          "label": "99ddc51e",
+          "llm_run": false
+        }
+      ],
       "preparation": {
         "can_edit": false,
         "can_ready": false,

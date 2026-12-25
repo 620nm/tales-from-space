@@ -239,7 +239,7 @@
         "text": "The transceiver is on the air, carrying Common, relayed through its network."
       }
     ],
-    "revision": 265,
+    "revision": 266,
     "state": {
       "bodyStatus": {
         "can_respawn": false,
@@ -467,6 +467,12 @@
           ]
         }
       },
+      "players": [
+        {
+          "label": "aee622ee",
+          "llm_run": false
+        }
+      ],
       "preparation": {
         "can_edit": false,
         "can_ready": false,

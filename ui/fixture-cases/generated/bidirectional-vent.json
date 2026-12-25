@@ -215,7 +215,7 @@
       }
     },
     "log": [],
-    "revision": 264,
+    "revision": 265,
     "state": {
       "bodyStatus": {
         "can_respawn": false,
@@ -443,6 +443,12 @@
           ]
         }
       },
+      "players": [
+        {
+          "label": "1cdbfc66",
+          "llm_run": false
+        }
+      ],
       "preparation": {
         "can_edit": false,
         "can_ready": false,
