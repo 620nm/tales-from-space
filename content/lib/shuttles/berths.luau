@@ -166,6 +166,7 @@ table.freeze(GROWN)
 local PASSENGER: { Hull } = table.freeze({ COURIER, LINER })
 local OIL: { Hull } = table.freeze({ TANKER })
 local PANEL_ACROSS, PANEL_ALONG = -1, 3
+berths.PANEL = table.freeze({ across = PANEL_ACROSS, along = PANEL_ALONG })
 local AFT: { [number]: { x: number, y: number } } = {
     [0] = { x = 0, y = 1 },
     { x = -1, y = 0 },
@@ -380,7 +381,9 @@ local function set_pad(flight: Flight, stop: Stop, frame: Frame): ()
     end
 end
 
-local function cell(
+-- A tile of the ship by its place in the drawing: `across` to starboard of the
+-- gate, `along` toward the stern, `up` to the roof. Nil where the ship has none.
+function berths.cell(
     instance: MapInstance,
     placement: string,
     hull: Hull,
@@ -392,7 +395,7 @@ local function cell(
 end
 
 local function frame_of(instance: MapInstance, placement: string, hull: Hull): Frame?
-    local gate, inner = cell(instance, placement, hull, 0, 0), cell(instance, placement, hull, 0, 1)
+    local gate, inner = berths.cell(instance, placement, hull, 0, 0), berths.cell(instance, placement, hull, 0, 1)
     return if gate and inner then { gate = gate, aft_x = inner.x - gate.x, aft_y = inner.y - gate.y } else nil
 end
 
@@ -441,7 +444,7 @@ function berths.outgrown(instance: MapInstance, placement: string, hull: Hull): 
                 continue
             end
             for up = 0, 1 do
-                if cell(instance, placement, hull, across, along, up) then
+                if berths.cell(instance, placement, hull, across, along, up) then
                     return true
                 end
             end
@@ -648,7 +651,7 @@ end
 -- Which ship flies this service, by where its design has the panel.
 local function find_ship(instance: MapInstance, route: Route): (Hull?, Handle?)
     for _, hull in if route.letter == "c" then OIL else PASSENGER do
-        local panel = fixture(cell(instance, route.placement, hull, PANEL_ACROSS, PANEL_ALONG), "flight_panel")
+        local panel = fixture(berths.cell(instance, route.placement, hull, PANEL_ACROSS, PANEL_ALONG), "flight_panel")
         if panel then
             return hull, panel
         end
@@ -687,7 +690,7 @@ function berths.ship_of(panel: Handle): (Hull?, string?, string?)
     local _, letter = split(site)
     if at and site and letter then
         for _, hull in if letter == "c" then OIL else PASSENGER do
-            if cell(at.instance, PLACEMENTS[letter], hull, PANEL_ACROSS, PANEL_ALONG) == at then
+            if berths.cell(at.instance, PLACEMENTS[letter], hull, PANEL_ACROSS, PANEL_ALONG) == at then
                 return hull, letter, site
             end
         end
@@ -696,7 +699,7 @@ function berths.ship_of(panel: Handle): (Hull?, string?, string?)
 end
 
 function berths.panel_of(instance: MapInstance, placement: string, ship: string): Handle?
-    return fixture(cell(instance, placement, berths.hull_of(ship), PANEL_ACROSS, PANEL_ALONG), "flight_panel")
+    return fixture(berths.cell(instance, placement, berths.hull_of(ship), PANEL_ACROSS, PANEL_ALONG), "flight_panel")
 end
 
 -- Reads the actual placement, including a map saved after a previous trip.

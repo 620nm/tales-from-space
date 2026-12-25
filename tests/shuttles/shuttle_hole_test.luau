@@ -70,8 +70,9 @@ end
 local whole = round_trip(bench.world("b", 9, 13))
 local caller = bench.world("b", 9, 13)
 local panel = assert(t.structure_at(6, 24)).id
-strip(LINER, 7, 21, 0, false)
 strip(LINER, 7, 21, 1, false)
+assert(string.find(bench.read(caller), "The hull is open", 1, true), "the controls miss the roof")
+strip(LINER, 7, 21, 0, false)
 local stripped = round_trip(caller)
 for index, tick in whole do
     assert(stripped[index] == tick, `move {index} at {stripped[index]}, not {tick}`)

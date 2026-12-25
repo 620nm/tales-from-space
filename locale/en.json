@@ -1193,6 +1193,8 @@
   "lunatic/tfs:lib.shuttle.homeward": "The ship flies home by its own panel. The hatch is closing. Clear the doorway.",
   "lunatic/tfs:lib.shuttle.hatches": "The hatches are closing. Clear the doorway.",
   "lunatic/tfs:lib.shuttle.helm": "Somebody is steering the ship by hand. It goes on to its berth once they let go.",
+  "lunatic/tfs:lib.shuttle.hull_leaves": "The ship is about to leave with its hull open. Get out of the hole!",
+  "lunatic/tfs:lib.shuttle.hull_open": "The hull is open. The cabin will not hold its air.",
   "lunatic/tfs:lib.shuttle.landed_a": "Berth A · Now boarding. Use the panel on the left inside the cabin to depart.",
   "lunatic/tfs:lib.shuttle.landed_b": "Berth B · Now boarding. Use the panel on the left inside the cabin to depart.",
   "lunatic/tfs:lib.shuttle.landed_c": "Berth C · Empty tanker docked. Use the gold console to load crude oil.",

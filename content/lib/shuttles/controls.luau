@@ -4,6 +4,7 @@ local cargo = require("@lib/shuttles/cargo")
 local dispatch = require("@lib/shuttles/dispatch")
 local engines = require("@lib/shuttles/engines")
 local helm = require("@lib/shuttles/helm")
+local holes = require("@lib/shuttles/holes")
 local jolt = require("@lib/shuttles/jolt")
 local keeper = require("@lib/shuttles/keeper")
 local set_down = require("@lib/shuttles/set_down")
@@ -13,6 +14,8 @@ local warning = require("@lib/shuttles/warning")
 local controls = {}
 local STATUS = "lunatic/tfs:lib.shuttle."
 controls.PREFIX = STATUS
+-- Whoever is this near a hole in a hull is told when the ship leaves.
+local HOLE_TILES = 2
 -- A landing can kill, so one of these grants must be carried to send a ship.
 -- Scheduled flights ask nobody.
 local LAUNCH_ACCESS: AccessRequirementSpec = {
@@ -26,7 +29,7 @@ controls.LABELS = table.freeze({
     "no_sky", "no_aloft", "blocked_site", "blocked_ground", "blocked_ship", "blocked_busy", "blocked_heap", "turn_back",
     "diverted", "helm", "steer", "stopped_ship", "stopped_wall", "stopped_edge", "stopped_power",
     "resting", "landing", "landed_spot", "unkept", "homeward", "in_way_a", "in_way_b", "in_way_c",
-    "stopped_built", "stopped_ground", "stopped_other",
+    "stopped_built", "stopped_ground", "stopped_other", "hull_open", "hull_leaves",
 })
 
 -- Why the engine refuses a move, in the words of whoever reads a console.
@@ -189,6 +192,16 @@ function controls.use(ev: InteractionUsePayload): boolean | { refused: string }
     local berth: berths.Stop? = if ev.subject == route.ground then "apron" elseif ev.subject == route.upper then "terminal" else nil
     dispatch.operate(route, flight, ev.actor, berth)
     sim.message.send({ recipient = ev.actor, message = status(route, flight) })
+    local hole = if flight.phase == "boarding" then holes.find(route, flight) else nil
+    if hole then
+        sim.message.send({ recipient = ev.actor, message = sim.msg(STATUS .. "hull_open", {}) })
+        -- On either side of the hull, and out of sight of the panel.
+        for _, body in sim.query.range(hole, HOLE_TILES, { kind = "body" }) do
+            if body ~= ev.actor and body.tile and body.tile.z == hole.z then
+                sim.message.send({ recipient = body, message = sim.msg(STATUS .. "hull_leaves", {}) })
+            end
+        end
+    end
     local other = berths.squatter(route)
     if other then
         sim.message.send({ recipient = ev.actor, message = sim.msg(STATUS .. "in_way_" .. other, {}) })
@@ -212,6 +225,9 @@ function controls.examine(ev: ExamineLinesPayload): { lines: { ExamineLineRow } 
     local other = berths.squatter(route)
     if other then
         lines[#lines + 1] = { key = STATUS .. "in_way", message = sim.msg(STATUS .. "in_way_" .. other, {}) }
+    end
+    if holes.find(route, flight) then
+        lines[#lines + 1] = { key = STATUS .. "hull_open", message = sim.msg(STATUS .. "hull_open", {}) }
     end
     local away = if flight.at == "spot" then berths.pad(route, flight, "spot") else nil
     local here = route.ground.tile

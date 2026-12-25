@@ -163,7 +163,7 @@ A lit welder takes a hull wall apart like any other: ten seconds for the plating
 four for the girder. That leaves two titanium sheets, and a girder with two of them
 is hull again. Where a ship lies wall to wall with a room, people can walk through
 both walls, and the airs mix. When the ship leaves, whoever stands in the hole
-stays on their own half, open to whatever is outside.
+stays on their own half, open to whatever is outside. The controls say when a hull is open.
 
 ## The oil tanker
 
