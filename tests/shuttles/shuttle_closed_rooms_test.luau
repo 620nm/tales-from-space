@@ -102,7 +102,8 @@ run(32)
 assert(#rows("region_moved") == 4, `both ships are down, after {#rows("region_moved")} moves`)
 
 assert(told[window].outside > 100 and told[window].sky > 4, `the window tells {told[window].outside} things, the sky {told[window].sky}`)
-for who, player in { ["the inner room"] = inner, ["the closed cabin"] = cabin } do
+local closed: { [string]: number } = { ["the inner room"] = inner, ["the closed cabin"] = cabin }
+for who, player in closed do
     assert(told[player].outside == 0, `{who} is told {told[player].outside} things of a ship`)
 end
 -- The room hears the consoles on the ground, and the cabin its own panel.
