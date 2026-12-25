@@ -21,6 +21,7 @@ light_page.CHANNEL = "programming"
 -- The acts and the longest value each takes.
 light_page.ACTIONS = table.freeze({ light_color = 7, light_brightness = 3 })
 local SET_KIND = "lunatic/tfs:light_set"
+local PAGE_FIELDS = table.freeze({ light_flags.MEMORY, light_flags.FAULTED })
 
 -- What the page shows of `light`, nil for a thing that is not one. `watts` is
 -- its grid draw where the caller was just told it.
@@ -28,13 +29,14 @@ function light_page.view(light: Handle, watts: number?): LightView?
     if light.prototype ~= light_flags.PROTOTYPE then
         return nil
     end
-    local settings = light_flags.settings_of(light)
     local emission, store = sim.light.read(light), sim.flow.store(light)
-    if settings == nil or emission == nil or store == nil then
+    if emission == nil or store == nil then
         return nil
     end
-
-    local source, socket = store.source or "none", light_flags.socket_of(light)
+    local fields = sim.field.read(light, PAGE_FIELDS)
+    local memory: light_flags.LightMemory? = fields[light_flags.MEMORY]
+    local color, brightness, socket = light_flags.settings_of(emission, memory)
+    local source = store.source or "none"
     local drawn = 0
     if socket == "ok" and source == "grid" then
         drawn = watts or emission.watts or 0
@@ -42,12 +44,12 @@ function light_page.view(light: Handle, watts: number?): LightView?
         drawn = light_program.CELL_WATTS
     end
     return {
-        color = settings.color,
-        brightness = (settings.brightness * 100 + 0.5) // 1,
+        color = color,
+        brightness = (brightness * 100 + 0.5) // 1,
         source = source,
         watts = drawn,
         socket = socket,
-        faulted = sim.field.get(light, light_flags.FAULTED) == true,
+        faulted = fields[light_flags.FAULTED] == true,
     }
 end
 

@@ -181,13 +181,15 @@ function vessel_panel.canister_opener(opts: CanisterOpts?): (ev: InteractionUseP
     end
 end
 
+local VALVE_FIELDS = table.freeze({ "ruptured", "valve_open" })
+
 -- Handle canister panel acts (`open`, `release_kpa`, `rate_lps`).
 function vessel_panel.canister_act(ev: InteractionActPayload): boolean | { replaced: boolean }
     local action = ev.action
     if action ~= "open" and action ~= "release_kpa" and action ~= "rate_lps" then
         return { replaced = false }
     end
-    local now = sim.property.read(ev.subject)
+    local now = sim.property.read(ev.subject, if action == "open" then VALVE_FIELDS else nil)
     if now == nil then
         return true
     end

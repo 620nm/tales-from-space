@@ -47,10 +47,20 @@ export type DockOpts = {
     status: ((machine: Handle) -> string)?,
 }
 
+type MintScales = { [string]: dock_thermostat.ScaleLaw }?
+
+type MintDial = {
+    value: number,
+    min: number,
+    max: number,
+    step: number,
+    decimals: number,
+}
+
 type ViewOverrides = {
     on: boolean?,
     target_k: number?,
-    amount: number?,
+    amount: MintDial?,
     status: string?,
 }
 
@@ -85,31 +95,33 @@ local function has_thermostat(mode: Mode): boolean
     return mode == "thermostat" or mode == "flow_dock"
 end
 
-local function mint_bounds(
-    machine: Handle,
-    mint: MintOpts,
-    has_parts: boolean?
-): (number, number, number)
-    local scales = dock_thermostat.read_scales(machine, has_parts)
+local function mint_bounds(mint: MintOpts, scales: MintScales): (number, number)
     local min_mol = dock_thermostat.scale_knob(scales, "mint_min", mint.dispense_min)
     local max_mol = math.max(min_mol, dock_thermostat.scale_knob(scales, "mint_max", mint.dispense_max))
-    local step_mol = dock_thermostat.scale_knob(scales, "mint_step", mint.dispense_step)
-    return min_mol, max_mol, step_mol
+    return min_mol, max_mol
 end
 
-local function mint_amount(machine: Handle, mint: MintOpts, has_parts: boolean?): number
+local function mint_base(machine: Handle, mint: MintOpts): number
     local stored = sim.field.get(machine, AMOUNT_FIELD)
-    local base = if type(stored) == "number" then stored else mint.dispense_mol
-    local min_mol, max_mol = mint_bounds(machine, mint, has_parts)
-    return math.clamp(base, min_mol, max_mol)
+    return if type(stored) == "number" then stored else mint.dispense_mol
+end
+
+local function mint_dial(machine: Handle, mint: MintOpts, has_parts: boolean?): MintDial
+    local scales = dock_thermostat.read_scales(machine, has_parts)
+    local min_mol, max_mol = mint_bounds(mint, scales)
+    return {
+        value = math.clamp(mint_base(machine, mint), min_mol, max_mol),
+        min = min_mol,
+        max = max_mol,
+        step = dock_thermostat.scale_knob(scales, "mint_step", mint.dispense_step),
+        decimals = 3,
+    }
 end
 
 local function mint_press_mol(machine: Handle, mint: MintOpts, has_parts: boolean?): number
     local scales = dock_thermostat.read_scales(machine, has_parts)
-    local min_mol, max_mol = mint_bounds(machine, mint, has_parts)
-    local stored = sim.field.get(machine, AMOUNT_FIELD)
-    local base = if type(stored) == "number" then stored else mint.dispense_mol
-    local scaled = dock_thermostat.scale_knob(scales, "mint_mol", base)
+    local min_mol, max_mol = mint_bounds(mint, scales)
+    local scaled = dock_thermostat.scale_knob(scales, "mint_mol", mint_base(machine, mint))
     return math.clamp(scaled, min_mol, max_mol)
 end
 
@@ -175,17 +187,9 @@ local function build_view(
             if overrides ~= nil then overrides.target_k else nil
         )
     elseif opts.mode == "mint" and opts.mint ~= nil then
-        local min_mol, max_mol, step_mol = mint_bounds(machine, opts.mint, opts.parts)
-        local amount = if overrides ~= nil and overrides.amount ~= nil
-            then math.clamp(overrides.amount, min_mol, max_mol)
-            else mint_amount(machine, opts.mint, opts.parts)
-        view.amount = {
-            value = amount,
-            min = min_mol,
-            max = max_mol,
-            step = step_mol,
-            decimals = 3,
-        }
+        view.amount = if overrides ~= nil and overrides.amount ~= nil
+            then overrides.amount
+            else mint_dial(machine, opts.mint, opts.parts)
         view.shelf = opts.mint.shelf
     end
     if opts.mode == "flow_dock" then
@@ -320,16 +324,16 @@ function dock_panel.act(
         if typed == nil or typed ~= typed or typed == math.huge or typed == -math.huge then
             return true
         end
-        local min_mol, max_mol = mint_bounds(ev.subject, opts.mint, opts.parts)
-        local current = mint_amount(ev.subject, opts.mint, opts.parts)
-        local clamped = math.clamp(typed, min_mol, max_mol)
+        local dial = mint_dial(ev.subject, opts.mint, opts.parts)
+        local clamped = math.clamp(typed, dial.min, dial.max)
         sim.field.set({ entity = ev.subject, key = AMOUNT_FIELD, value = clamped })
-        if clamped ~= current and ev.at ~= nil then
+        if clamped ~= dial.value and ev.at ~= nil then
             sim.sound.play({ sound = "click", at = ev.at })
         end
+        dial.value = clamped
         ui.update_all({
             owner = ev.subject,
-            view = build_view(ev.subject, opts, actions_view, { amount = clamped }),
+            view = build_view(ev.subject, opts, actions_view, { amount = dial }),
             actions = base_actions,
         })
         return true

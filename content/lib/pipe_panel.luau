@@ -307,7 +307,7 @@ function pipe_panel.handle_acts(behavior: any, spec: PipePanelSpec)
         if spec.actions[action] == nil then
             return { replaced = false }
         end
-        local now = sim.property.read(ev.subject)
+        local now = sim.property.read(ev.subject, { "controller", action })
         if now == nil then
             return true
         end

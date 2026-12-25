@@ -32,13 +32,14 @@ export type LightMemory = {
 export type LightWatcher = (light: Handle, watts: number?) -> ()
 
 light_flags.PROTOTYPE = "light"
+light_flags.MEMORY = "lunatic/tfs:light_memory"
 -- On an area power box while the circuit it feeds runs on stored power.
 light_flags.LOW = "lunatic/tfs:circuit_low"
 -- On a light while its program's last run gave no usable answer.
 light_flags.FAULTED = "lunatic/tfs:light_faulted"
 -- Every light, from its prototype.
 light_flags.TAG = "lunatic/tfs:light_fitting"
-local MEMORY = "lunatic/tfs:light_memory"
+local MEMORY = light_flags.MEMORY
 local WARNINGS = "lunatic/tfs:light_warnings"
 -- Half seconds between the beats its program asked for.
 local AGAIN = "lunatic/tfs:light_again"
@@ -106,15 +107,15 @@ function light_flags.socket_of(light: Handle): LightSocketState
     return memory_of(light).socket or "ok"
 end
 
--- The color and brightness a light is set to.
-function light_flags.settings_of(light: Handle): { color: string, brightness: number }?
-    local memory, emission = memory_of(light), sim.light.read(light)
-    if emission == nil then
-        return nil
-    end
+-- The settings and socket carried by one reading of the light.
+function light_flags.settings_of(
+    emission: LightRead,
+    memory: LightMemory?
+): (string, number, LightSocketState)
+    local remembered = memory or NO_MEMORY
     -- A color never remembered is the one it burns: it is written down before
     -- anything else is burned over it.
-    return { color = memory.color or emission.color, brightness = memory.brightness or 1 }
+    return remembered.color or emission.color, remembered.brightness or 1, remembered.socket or "ok"
 end
 
 function light_flags.sync_picture(light: Handle, socket: LightSocketState, lit: boolean): ()
@@ -393,7 +394,8 @@ end
 local function keep_warnings(
     light: Handle,
     old: { light_program.WarningRow },
-    rows: { light_program.WarningRow }
+    rows: { light_program.WarningRow },
+    same_signal: boolean
 ): boolean
     if #rows == 0 then
         sim.field.clear({ entity = light, key = WARNINGS })
@@ -404,7 +406,7 @@ local function keep_warnings(
             sim.tag.add({ entity = light, tag = WARNED_TAG })
         end
     end
-    return tells_differently(old, rows)
+    return not same_signal and tells_differently(old, rows)
 end
 
 -- `link.message.done`. Only the box above the light and what else that box
@@ -422,8 +424,13 @@ function light_flags.heed(ev: LinkMessageDonePayload): ()
     local light, from = ev.self, ev.from
     local old: { light_program.WarningRow } = sim.field.get(light, WARNINGS) or {}
     local rows: { light_program.WarningRow } = {}
+    local same_signal = false
+    local matched = false
     for _, row in old do
-        if row.from ~= from or row.cause ~= warning.cause then
+        if row.from == from and row.cause == warning.cause then
+            same_signal = not matched and warning.level ~= "clear" and row.level == warning.level
+            matched = true
+        else
             rows[#rows + 1] = row
         end
     end
@@ -437,7 +444,7 @@ function light_flags.heed(ev: LinkMessageDonePayload): ()
         rows[#rows + 1] =
             { from = from, cause = warning.cause, level = warning.level, heard = sim.tick() }
     end
-    if keep_warnings(light, old, rows) then
+    if keep_warnings(light, old, rows, same_signal) then
         settle(light)
     end
 end
@@ -454,7 +461,7 @@ local function on_expiry_page(ev: SweepPagePayload): ()
                 rows[#rows + 1] = row
             end
         end
-        if #rows ~= #old and keep_warnings(light, old, rows) then
+        if #rows ~= #old and keep_warnings(light, old, rows, false) then
             changed[#changed + 1] = light
         end
     end
