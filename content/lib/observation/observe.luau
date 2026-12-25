@@ -273,11 +273,15 @@ local function ghosting(mind: Mind?): boolean
     return player ~= nil and ghost_state(player) == "out"
 end
 
--- Whether `body` is a running observer this library spawned: its plan
--- says so, and it has not been stopped (`retire`).
+-- A running observer plan is active only while its body animates.
+local function wide_observer(read: BodyRead?): boolean
+    return read ~= nil and read.plan == observe.PLAN and read.animate
+end
+
+-- Whether `body` is a running observer this library spawned.
 local function observing(body: Handle?): boolean
     local read = if body ~= nil then sim.body.read(body) else nil
-    return read ~= nil and read.plan == observe.PLAN and read.animate
+    return wide_observer(read)
 end
 
 local function same_tile(body: Handle, expected: TileAddress): boolean
@@ -543,12 +547,11 @@ end
 
 -- Offer the ghost panel to a player without Control whose body lies dead,
 -- while trips remain; withdraw it once the trip or the dead body is over.
-local function offer_ghost(player: Player, mind: Mind): ()
+local function offer_ghost(player: Player, mind: Mind, is_staff: boolean, read: BodyRead?): ()
     local state = ghost_state(player)
-    if may(player) or get_left(mind) ~= nil then
+    if is_staff or get_left(mind) ~= nil then
         return
     end
-    local read = if player.body ~= nil then sim.body.read(player.body) else nil
     if read ~= nil and read.plan == living_observe.PLAN and not read.animate then
         set_ghost(player, nil, false)
         ui.close_participant({ participant = player, channel = GHOST })
@@ -566,20 +569,20 @@ local function offer_ghost(player: Player, mind: Mind): ()
     end
 end
 
-local function living_second(mind: Mind, is_staff: boolean, wide_observer: boolean): ()
-    if wide_observer then
+local function living_second(
+    mind: Mind,
+    player: Player,
+    body: Handle?,
+    read: BodyRead?,
+    is_staff: boolean
+): ()
+    if wide_observer(read) then
         return
     end
-    local player = mind.player
-    if player == nil then
-        return
-    end
-    local body = player.body
     if body == nil then
         living_observe.clear_trip(mind)
         return
     end
-    local read = sim.body.read(body)
     if read ~= nil and read.plan == living_observe.PLAN then
         if not read.animate or living_observe.retire_if_prior_lost(mind, body) then
             living_observe.clear_trip(mind)
@@ -679,14 +682,17 @@ function observe.on_timer_fire(ev: TimerFirePayload): ()
         if player == nil then
             continue
         end
-        offer_ghost(player, mind)
-        living_second(mind, may(player), observing(player.body))
+        local is_staff = may(player)
+        local body = player.body
+        local read = if body ~= nil then sim.body.read(body) else nil
+        offer_ghost(player, mind, is_staff, read)
+        living_second(mind, player, body, read, is_staff)
         -- A ghost whose body lives again goes back to it, never drifts on.
         local revived = mind.prior
         if ghosting(mind) and observing(player.body) and revived ~= nil and steppable(revived) then
             come_back(player)
         end
-        if observing(player.body) and not may(player) and not ghosting(mind) then
+        if observing(player.body) and not is_staff and not ghosting(mind) then
             local prior = mind.prior
             if prior ~= nil and steppable(prior) then
                 come_back(player)

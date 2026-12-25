@@ -63,6 +63,23 @@ type MessageEvent = {
     service: string?,
     correlation: LinkReplyToken?,
 }
+type DoorSnapshot = {
+    open: boolean,
+    powered: boolean,
+    moving: boolean,
+    bolted: boolean,
+    emergency: boolean,
+}
+type MemberRow = {
+    mac: string,
+    kind: string,
+    class: string?,
+    x: number,
+    y: number,
+    door: DoorSnapshot?,
+    vent: AtmosRead?,
+    air: SenseRead?,
+}
 local controller = {}
 -- Opaque task resources only; deadlines and guest state remain entity-owned.
 local timers: { [string]: { host: Handle, task: Task } } = {}
@@ -82,7 +99,7 @@ local function members(host: Handle)
     end
     local hs = sim.link_state(host)
     local handles: { [string]: Handle } = {}
-    local rows = {}
+    local rows: { MemberRow } = {}
     local directory: { ServiceDescriptor } = {}
     if hs == nil or hs.suspended then
         return handles, rows, directory
@@ -108,7 +125,7 @@ local function members(host: Handle)
             local leaf = sim.door.state(obj)
             -- Programs keep device rows as plain data: the leaf's state
             -- without its handle, which only this controller orders by.
-            local door = leaf
+            local door: DoorSnapshot? = leaf
                 and {
                     open = leaf.open,
                     powered = leaf.powered,
@@ -422,22 +439,15 @@ local function schedule(host: Handle, host_key: string, timer: (Timer | false)?)
 end
 
 -- `voice` is set for a button event only (see `status`).
-local function run(host: Handle, event: Event, voice: Voice?): boolean
-    local host_key = tostring(host)
-    local service_state = pending_services[host_key]
-    if
-        event.kind == "timeout"
-        and service_state
-        and service_state.active
-        and service_state.active.id == event.id
-    then
-        if service_state.active.token == nil then
-            service_state.active.abandoned = true
-        else
-            service_state.active = nil
-        end
-    end
-    local handles, rows, directory = members(host)
+local function run_with_members(
+    host: Handle,
+    host_key: string,
+    event: Event,
+    voice: Voice?,
+    handles: { [string]: Handle },
+    rows: { MemberRow },
+    directory: { ServiceDescriptor }
+): boolean
     local result = program_slot.run(host, "controller", {
         event = event,
         devices = rows,
@@ -540,6 +550,24 @@ local function run(host: Handle, event: Event, voice: Voice?): boolean
     end
     return answer.accepted == true
 end
+
+local function run(host: Handle, event: Event, voice: Voice?): boolean
+    local host_key = tostring(host)
+    local service_state = pending_services[host_key]
+    if
+        event.kind == "timeout"
+        and service_state
+        and service_state.active
+        and service_state.active.id == event.id
+    then
+        if service_state.active.token == nil then
+            service_state.active.abandoned = true
+        else
+            service_state.active = nil
+        end
+    end
+    return run_with_members(host, host_key, event, voice, members(host))
+end
 controller.run = run
 
 type OrderDoor = (Handle, "open" | "close", string) -> DoorRefusal?
@@ -636,7 +664,7 @@ local function receive_one(ev: MessageEvent, payload: unknown, said: { [string]:
     if p.kind ~= "button" and p.kind ~= "door" and p.kind ~= "pressure" then
         return
     end
-    local handles = members(ev.self)
+    local handles, rows, directory = members(ev.self)
     local sender = handles[ev.from]
     if sender == nil then
         return
@@ -705,7 +733,7 @@ local function receive_one(ev: MessageEvent, payload: unknown, said: { [string]:
     end
     local sender_at = sender.tile
     local voice = if event.kind == "button" and sender_at ~= nil then { at = sender_at, said = said } else nil
-    local accepted = run(ev.self, event, voice)
+    local accepted = run_with_members(ev.self, tostring(ev.self), event, voice, handles, rows, directory)
     if event.kind == "button" and accepted then
         local seen = sim.field.get(ev.self, CONTROLLER_REQUEST_FIELD) :: { SeenRequest }?
         local updated: { SeenRequest } = {}
