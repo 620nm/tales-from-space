@@ -96,7 +96,7 @@ at a console or at the panel sends it there at once.
 ## Steering
 
 Click the cabin panel in flight to take the helm. It needs power, which the
-ship's own generator gives. The panel shows the ship and the ground from above,
+ship's own generator gives, and the whole ship over the map. The panel shows the ship and the ground from above,
 with the bow up as in the cabin.
 
 | To | Do |

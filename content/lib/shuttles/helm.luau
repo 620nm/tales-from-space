@@ -20,7 +20,7 @@ helm.CHANNEL = "helm"
 helm.MESSAGES = "lunatic/tfs:lib.helm."
 helm.PROTOTYPE = "flight_panel"
 helm.LABELS = table.freeze({
-    "taken_up", "at_helm", "taken", "not_now",
+    "taken_up", "at_helm", "taken", "not_now", "beyond",
     "off_power", "off_left", "off_body", "off_screen", "off_released", "off_landed",
     "stopped_ship", "stopped_wall",
     "landing", "land_moving", "land_edge", "land_roof", "land_rough", "land_void", "land_ship", "land_pad",
@@ -160,9 +160,9 @@ end
 
 type Span = { low: number, high: number }
 
--- Where the corner of the ship's map may be so that the hull stays over the map
--- below. A ship that is outside already may only come nearer.
-local function bounds(hull: berths.Hull, deck: berths.Frame, pose: ChartPoseRead): (Span?, Span?)
+-- Where the corner of the ship's map may be so that the whole hull is over the map
+-- below.
+local function over_ground(hull: berths.Hull, deck: berths.Frame, pose: ChartPoseRead): (Span?, Span?)
     local ground = pose.base:tile(0, 0)
     local extent = if ground then sim.map_extent(ground) else nil
     if not extent then
@@ -182,13 +182,27 @@ local function bounds(hull: berths.Hull, deck: berths.Frame, pose: ChartPoseRead
         min_x, max_x = math.min(min_x, x), math.max(max_x, x)
         min_y, max_y = math.min(min_y, y), math.max(max_y, y)
     end
-    return {
-        low = math.min(-min_x, pose.x),
-        high = math.max(extent.width - max_x, pose.x),
-    }, {
-        low = math.min(-min_y, pose.y),
-        high = math.max(extent.height - max_y, pose.y),
-    }
+    return { low = -min_x, high = extent.width - max_x }, { low = -min_y, high = extent.height - max_y }
+end
+
+-- The same for a ship that is steered. One that is outside already may only come
+-- nearer.
+local function bounds(hull: berths.Hull, deck: berths.Frame, pose: ChartPoseRead): (Span?, Span?)
+    local x, y = over_ground(hull, deck, pose)
+    if not x or not y then
+        return nil, nil
+    end
+    return { low = math.min(x.low, pose.x), high = math.max(x.high, pose.x) },
+        { low = math.min(y.low, pose.y), high = math.max(y.high, pose.y) }
+end
+
+-- The timetable takes a ship past the edge of the map, where a pilot would look
+-- out at nothing and could only fly back.
+local function beyond(hull: berths.Hull, deck: berths.Frame, pose: ChartPoseRead): boolean
+    local x, y = over_ground(hull, deck, pose)
+    return x ~= nil and y ~= nil and (
+        pose.x < x.low - NEAR or pose.x > x.high + NEAR or pose.y < y.low - NEAR or pose.y > y.high + NEAR
+    )
 end
 
 -- Seconds until `at` reaches the end of its span at this speed.
@@ -535,6 +549,9 @@ function helm.take(panel: Handle, route: berths.Route, flight: berths.Flight, ac
         return
     elseif not mind or not player or not deck or not pose or not outside then
         tell(actor, "not_now")
+        return
+    elseif flight.phase ~= dispatch.HELM and beyond(berths.hull(flight), deck, pose) then
+        tell(actor, "beyond")
         return
     elseif flight.phase ~= dispatch.HELM and not dispatch.borrow(route, flight, actor) then
         tell(actor, "not_now")

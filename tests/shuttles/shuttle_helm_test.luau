@@ -30,6 +30,17 @@ local function heard(player: number, words: string): ()
     assert(string.find(said, words, 1, true), `{words}: {said}`)
 end
 
+-- Until the wind of a landing blows, on top of that of the takeoff.
+local function until_blown(): ()
+    for _ = 1, 60 * t.tick_hz() do
+        if #rows("wind_source_started") == 2 then
+            return
+        end
+        t.run_ticks(1)
+    end
+    error("no landing blast")
+end
+
 -- Where an order last ended.
 local function ended(): Pose
     local all = rows("chart_drive_ended")
@@ -186,3 +197,35 @@ assert(t.destroy(wreck) == nil)
 t.run_seconds(1)
 assert(t.body(lonely))
 until_moved(2, 6 + timings.TAKEOFF_SECONDS + timings.LANDING_SECONDS)
+bench.clean()
+
+-- The timetable takes the ship past the edge of the map. There is nothing to see
+-- out there, so nobody gets the helm until all of it is back over the ground. What
+-- blows at the pad stops with the hands on, and only then.
+local ordered = bench.world("b", 9, 13)
+local waits = t.join()
+bench.stand(waits, 7, 25)
+bench.use(ordered, 8, 20, "berth_console")
+until_moved(1, 8)
+t.run_seconds(4.5)
+local at_x, at_y = t.pos(waits)
+local board = assert(t.target_at(waits, at_x - 1, at_y - 1, "flight_panel"))
+local function ask(words: string): ()
+    t.messages(waits)
+    t.click(waits, at_x - 1, at_y - 1, board)
+    t.run_ticks(2)
+    heard(waits, words)
+end
+ask("beyond the charted ground")
+assert(#rows("session_camera_opened") == 0, "no picture of nothing")
+t.run_seconds(timings.TAKEOFF_SECONDS - 4.5 + 2.5)
+ask("You have the helm")
+assert(#rows("session_camera_opened") == 1)
+t.ui_close(waits, "helm")
+until_blown()
+ask("You have the helm")
+t.run_ticks(2)
+assert(#rows("wind_source_ended") == #rows("wind_source_started"), "the blast is over")
+for _, row in rows("script_effect_refused") do
+    assert(row.effect ~= "wind.stop", "nothing is stopped that does not blow")
+end

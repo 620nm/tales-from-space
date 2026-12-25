@@ -1153,6 +1153,7 @@
   "lunatic/tfs:lib.shuttle.away_west": "It lies about {tiles} west of the surface berth.",
   "lunatic/tfs:lib.shuttle.away_northwest": "It lies about {tiles} north-west of the surface berth.",
   "lunatic/tfs:lib.helm.at_helm": "You already have the helm.",
+  "lunatic/tfs:lib.helm.beyond": "The ship is beyond the charted ground. Take the helm when it is back over it, in a few seconds.",
   "lunatic/tfs:lib.helm.not_now": "The ship cannot be steered right now.",
   "lunatic/tfs:lib.helm.off_body": "You lose hold of the helm.",
   "lunatic/tfs:lib.helm.off_landed": "The ship is down. You let go of the helm.",
