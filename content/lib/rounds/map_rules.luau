@@ -87,7 +87,7 @@ end
 
 -- A map needs a player spawn marked as the general fallback with valid
 -- filters and a positive weight, so no joiner is left without a body. Nil
--- when one exists; otherwise the prior rows plus a map-wide row, or one
+-- when one exists (one for the arrivals ship is none); otherwise the prior rows plus a map-wide row, or one
 -- row per fallback marker weighted 0, at its weight.
 function map_rules.fallback_spawn_rows(
     ev: MapValidatePayload,
@@ -98,7 +98,7 @@ function map_rules.fallback_spawn_rows(
         if placed.reference.kind ~= "structure" or placed.id ~= "player_spawn" then
             continue
         end
-        if placed_value(placed, "fallback") ~= true then
+        if placed_value(placed, "fallback") ~= true or placed_value(placed, "arrivals") == true then
             continue
         end
         if not placed_filters_valid(placed) then

@@ -1,5 +1,6 @@
 -- Shared map-marker selection. The engine supplies structure enumeration,
 -- tile addresses and mob spawning; this file owns the pack's policy.
+local arrivals = require("@lib/shuttles/arrivals")
 local map_rules = require("@lib/rounds/map_rules")
 local roles = require("@lib/crew/roles")
 local tile_key = require("@lib/tile_key")
@@ -28,6 +29,7 @@ local WEIGHT_FIELD = "lunatic/tfs:marker_weight"
 local JOBS_FIELD = "lunatic/tfs:marker_jobs"
 local ROLES_FIELD = "lunatic/tfs:marker_roles"
 local FALLBACK_FIELD = "lunatic/tfs:marker_fallback"
+local ARRIVALS_FIELD = "lunatic/tfs:marker_arrivals"
 
 local function weight(marker: Handle): number
     local value = sim.field.get(marker, WEIGHT_FIELD)
@@ -162,11 +164,12 @@ local function draw(candidates: { Candidate }, stream: string): TileAddress?
     return chosen
 end
 
+-- `deck` tells the tiles of the arrivals ship to somebody who joins late.
 local function pick_player_spawn(
-    _mind: Mind?,
     job: string?,
     default_role: string,
-    join: MapInstance?
+    join: MapInstance?,
+    deck: arrivals.OnDeck?
 ): TileAddress?
     local role: unknown = default_role
     local category = if type(job) == "string" then roles.category_by_id[job] else nil
@@ -175,15 +178,21 @@ local function pick_player_spawn(
     local fallbacks: { Candidate } = {}
     for _, marker in sim.query.all("player_spawn") do
         local marker_weight = weight(marker)
-        if marker_weight <= 0 or not on_join(marker, join) then
+        local at = marker.tile
+        local arriving = sim.field.get(marker, ARRIVALS_FIELD) == true
+        local answers = if arriving then deck ~= nil and at ~= nil and deck(at) else on_join(marker, join)
+        if marker_weight <= 0 or not answers then
             continue
         end
-        local at = marker.tile
         local state = if at ~= nil then sim.tile_state(at) else nil
         if at == nil or state == nil or not state.walkable then
             continue
         end
         local occupied = state.body_occupied
+        -- With the ship full, a place on the join map is better than a shared tile.
+        if arriving and occupied then
+            continue
+        end
         local raw_jobs = sim.field.get(marker, JOBS_FIELD)
         if raw_jobs == nil then
             raw_jobs = ""
@@ -197,7 +206,7 @@ local function pick_player_spawn(
         if marker_jobs == nil or marker_roles == nil then
             continue
         end
-        local is_fallback = map_markers.is_fallback(marker)
+        local is_fallback = not arriving and map_markers.is_fallback(marker)
         if is_fallback then
             fallbacks[#fallbacks + 1] = { tile = at, weight = marker_weight, occupied = occupied }
         end
@@ -219,7 +228,9 @@ local function pick_player_spawn(
         end
         -- A tag naming the mode's default role names everyone, so
         -- it scores nothing; only a non-default role outranks jobs.
-        local score = job_tier + if #marker_roles > 0 and role ~= default_role then 10 else 0
+        local score = job_tier
+            + (if #marker_roles > 0 and role ~= default_role then 10 else 0)
+            + (if arriving then 20 else 0)
         if score > best_score then
             best_score = score
             best = { { tile = at, weight = marker_weight, occupied = occupied } }
@@ -236,12 +247,13 @@ end
 
 -- Scored choice: a marker naming a non-default role outranks every
 -- job tier (an antagonist is a role), then exact job, job category,
--- general; the fallback-attributed marker answers only when no
+-- general; a late joiner's marker on the arrivals ship outranks them
+-- all; the fallback-attributed marker answers only when no
 -- tier fits. A marker whose filters do not parse never answers.
 function map_markers.player_spawn(ev: RoundSpawnPayload, default_role: string): { at: TileAddress? }
     -- An ask naming its instance (a playtest handoff) is seated there.
     local join = if ev.map ~= nil then ev.map.instance else sim.join_instance()
-    local chosen = pick_player_spawn(ev.mind, ev.tag, default_role, join)
+    local chosen = pick_player_spawn(ev.tag, default_role, join, nil)
     if chosen == nil then
         if ev.mind ~= nil then
             local player = ev.mind.player
@@ -255,8 +267,10 @@ function map_markers.player_spawn(ev: RoundSpawnPayload, default_role: string): 
     return { at = chosen }
 end
 
-function map_markers.unblocked_player_spawn(mind: Mind, job: string, default_role: string): TileAddress?
-    return pick_player_spawn(mind, job, default_role, sim.join_instance())
+-- Where somebody who joins a round in play arrives: aboard the arrivals ship,
+-- wherever it is, else on the join map.
+function map_markers.late_player_spawn(job: string, default_role: string): TileAddress?
+    return pick_player_spawn(job, default_role, sim.join_instance(), arrivals.deck())
 end
 
 function map_markers.threat_location(): TileAddress?

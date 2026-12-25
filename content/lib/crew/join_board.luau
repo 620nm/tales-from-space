@@ -327,7 +327,7 @@ local function on_action(ev: UiActionPayload): ()
         return
     end
     -- C7: choose an unblocked spawn marker before claiming.
-    local tile = map_markers.unblocked_player_spawn(mind, role_id, "crew")
+    local tile = map_markers.late_player_spawn(role_id, "crew")
     if tile == nil then
         reply_player(player, "no_spawn_point", counts)
         return

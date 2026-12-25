@@ -42,6 +42,12 @@ return {
             default = false,
             label = "lunatic/tfs:editor.player_spawn.fallback",
         },
+        arrivals = {
+            field = "lunatic/tfs:marker_arrivals",
+            kind = "flag",
+            default = false,
+            label = "lunatic/tfs:editor.player_spawn.arrivals",
+        },
     },
     script = "player_spawn",
 }

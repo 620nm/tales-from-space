@@ -11,7 +11,7 @@ This pack ships two marker prototypes:
 
 | Prototype | Use | Placement knobs |
 |---|---|---|
-| `player_spawn` | Candidate location for a crew body | `weight`, `jobs`, `roles`, `fallback` |
+| `player_spawn` | Candidate location for a crew body | `weight`, `jobs`, `roles`, `fallback`, `arrivals` |
 | `threat_spawn` | Candidate location for a later encounter | `weight` |
 
 Both are in the editor's `markers` section (`Markers`, category `spawns`) and use
@@ -56,12 +56,21 @@ is taken; a marker whose tile is not walkable never answers. If no
 candidate survives and no fallback is usable, admission fails closed and no
 body is created.
 
+A marker with `arrivals = true` answers only somebody who joins a round in play
+from the crew screen, and only aboard the arrivals ship: at a berth, in the air
+on the ship's own map, or wherever else it is (`lib/shuttles/arrivals.luau`). It
+goes before every marker of the join map, its `jobs` and `roles` still count, and
+nobody arrives on an occupied tile. With no such ship in the round, or none of its
+places free, the markers of the join map answer as above. The cohort and a playtest
+never get one, and it is never a fallback. The courier and the liner have
+four each; aboard the departures ship they answer nobody.
+
 ## Map validation
 
 Both modes bind `map_markers.validate_map` to the engine's `map.validate`
 anchor (the engine's `docs/mapping/pack-validation.md`); the rule itself is
 the pure `content/lib/rounds/map_rules.luau`. A map must carry a `player_spawn` with
-`fallback = true` and a usable `weight` (the runtime rule: absent is 1).
+`fallback = true`, without `arrivals`, and a usable `weight` (the runtime rule: absent is 1).
 Without one, the map is refused with `lib.map_markers.no_fallback_spawn`; when
 every fallback marker is weighted `0`, each is named at its `weight` instead.
 A [shuttle](SHUTTLE-ROUTES.md) `berth_console` that shares its state with another,

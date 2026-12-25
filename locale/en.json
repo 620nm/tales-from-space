@@ -114,6 +114,7 @@
   "lunatic/tfs:editor.laptop.open": "Lid open",
   "lunatic/tfs:editor.laptop.powered": "Powered on",
   "lunatic/tfs:editor.life_support_power_unit.cell": "Power cell",
+  "lunatic/tfs:editor.player_spawn.arrivals": "Late joiners, aboard the arrivals ship",
   "lunatic/tfs:editor.player_spawn.fallback": "Fallback spawn",
   "lunatic/tfs:editor.player_spawn.jobs": "Allowed jobs",
   "lunatic/tfs:editor.player_spawn.roles": "Allowed roles",

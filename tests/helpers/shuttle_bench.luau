@@ -45,6 +45,9 @@ type Setup = {
     cables: string?,
     -- The terminal's bow points east, its hall beyond it.
     terminal_faces_east: boolean?,
+    -- Another mode than free build, whose round has not started yet: the player
+    -- is connected and has no body.
+    mode: string?,
 }
 
 -- A berth: the gate's tile, and whether the ship there points east, not north.
@@ -195,8 +198,8 @@ function bench.world(letter: string, width: number, height: number, options: Set
         then "kind: Exact(space), gravity_m_s2: Exact(0.0)"
         else "kind: Exact(terrestrial), surface_temperature_k: Exact(94.0)"
     local source = string.format(HOST, around, setup.finite_moles or 8000, intake, table.concat(decks, ","), table.concat(sites, ","))
-    t.world(source, 0, "free_build")
-    local player = t.join()
+    t.world(source, 0, setup.mode or "free_build")
+    local player = if setup.mode then t.connect() else t.join()
     t.run_seconds(1)
     return player
 end

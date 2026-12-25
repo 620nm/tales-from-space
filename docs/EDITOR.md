@@ -184,7 +184,7 @@ are pickable in the editor and not in play.
 copy, paste, move and undo preserve their properties. Their marker icons live in
 `assets/originals/art/markers/`; the runtime structures are invisible in play.
 
-`player_spawn` exposes `weight`, `jobs`, `roles` and `fallback`; `threat_spawn`
+`player_spawn` exposes `weight`, `jobs`, `roles`, `fallback` and `arrivals`; `threat_spawn`
 exposes `weight`. Number rows run from `0` through `1,000,000`; words rows are
 comma-separated filters defaulting to empty. These defaults match
 `content/structures/spawns/player_spawn.luau` and

@@ -37,6 +37,10 @@ assert(rows ~= nil and #rows == 2, "a map without a fallback spawn is refused")
 assert(rows[1] == prior, "an earlier transform's rows stay first")
 assert(rows[2].message == rules.NO_FALLBACK_SPAWN and rows[2].placement == nil, "the row is map-wide")
 
+-- One for the arrivals ship is no fallback: the ship can be away.
+rows = rules.fallback_spawn_rows(payload({ spawn(1, { fallback = true, arrivals = true }) }), keyed)
+assert(rows ~= nil and rows[1].message == rules.NO_FALLBACK_SPAWN, "an arrivals marker is no fallback")
+
 -- A fallback weighted 0 is never chosen; the row names its weight.
 rows = rules.fallback_spawn_rows(payload({ spawn(3, { fallback = true, weight = 0 }) }), keyed)
 assert(rows ~= nil and #rows == 1, "a weight-0 fallback is refused")

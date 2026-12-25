@@ -648,6 +648,7 @@ add_group("structure", "markers", "spawns", {
         words_row("jobs", "lunatic/tfs:editor.player_spawn.jobs", GROUP_SPAWNING, "", roles.job_filter_options),
         words_row("roles", "lunatic/tfs:editor.player_spawn.roles", GROUP_SPAWNING, "", { "antagonist", "builder", "crew" }),
         flag_row("fallback", "lunatic/tfs:editor.player_spawn.fallback", GROUP_SPAWNING, false),
+        flag_row("arrivals", "lunatic/tfs:editor.player_spawn.arrivals", GROUP_SPAWNING, false),
     }),
     entry("threat_spawn", { "spawn", "threat", "hazard", "antagonist", "marker" }, { "name", "weight" }, {
         number_row("weight", "lunatic/tfs:editor.threat_spawn.weight", GROUP_SPAWNING, 1, 0, 1000000, 1, nil),

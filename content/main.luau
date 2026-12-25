@@ -113,6 +113,10 @@ sim.define("entity_field", "lunatic/tfs:marker_fallback", {
     schema = "bool",
     replicate = "server",
 })
+sim.define("entity_field", "lunatic/tfs:marker_arrivals", {
+    schema = "bool",
+    replicate = "server",
+})
 sim.define("entity_field", "lunatic/tfs:dock_on", {
     schema = "bool",
     replicate = "server",

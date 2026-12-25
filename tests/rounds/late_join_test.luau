@@ -330,7 +330,7 @@ assert(assert(t.body(c2)).animate, "cleared claim lets the refused claimant seat
 assert(role_taken(joiner, "assistant") == 2, "both assistants now hold claims")
 step(c2, "south")
 
--- C7: block both spawn markers and verify `unblocked_player_spawn` refuses with `no_spawn_point`.
+-- C7: block both spawn markers and verify `late_player_spawn` refuses with `no_spawn_point`.
 t.run_seconds(1)
 assert(t.set_composition(1, 1, "wall") and t.set_composition(2, 1, "wall"), "block both spawn markers")
 t.ui_press(joiner, "job/assistant")

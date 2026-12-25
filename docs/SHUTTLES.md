@@ -55,6 +55,9 @@ stays on the ground (`content/lib/shuttles/loose.luau`).
 Should a launch be refused all the same, the doors unlock and the ship tries again
 every few seconds. The console says why.
 
+Somebody who joins the crew late starts in the cabin of ship A, in flight or
+docked, while a place there is free ([map markers](MAP-MARKERS.md)).
+
 ## Under a landing ship
 
 **Whoever is under the hull when it comes down is dead**, also under a hole in
