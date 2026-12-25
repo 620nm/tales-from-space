@@ -63,6 +63,16 @@ seconds after the ship comes to rest with nobody at the helm it flies on
 to its berth: straight up, across to where its landing begins, and down with
 the whole warning (`content/lib/shuttles/helm.luau`, `course.luau`).
 
+"Set down" lands a ship at rest right where it hovers, on level open ground,
+never on a roof. The ground gets the warning, the crush and the blast of a
+pad; a beacon nobody can see or take speaks for the place. People, loose
+things and furniture make way. Walls, floors, the map's own ground and other
+ships do not: if one is there when the ten seconds are over, the ship climbs
+back up, says why, and its pilot has the helm again. Nothing else on the ground
+stops it, and it needs no pilot any more. Down, it opens its hatch and stays, off any timetable, until its
+panel sends it home or a berth's console calls it there. The consoles tell how
+far off it lies (`lib/shuttles/set_down.luau`, `landing_site.luau`).
+
 The engines are heard five seconds before a launch, at it and on arrival, up to 32 tiles away.
 
 Nothing plugged in, linked or piped across the hull holds a ship: it comes
