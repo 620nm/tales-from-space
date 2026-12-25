@@ -68,6 +68,21 @@ passenger hull needs a row there. Power the gangway door from the north. The shi
 own motor driving both halves together. A sealed, breathable concourse
 with windows lets passengers watch with the doors shut.
 
+## The jump on the timetable
+
+A trip lasts 15 seconds whatever the distance, so the picture of a ship jumps
+once, from the end of the takeoff to the start of the approach. It does so 8
+levels above the berth it left and 8 above the one it flies to: from level 8 to
+10 on the way up to a terminal on level 2, and from 10 to 8 on the way down. **No
+jump starts or ends below level 8**, and a ship given back by its pilot turns to
+its berth's side only up there.
+
+Whoever is aboard must not see the ground at level 8 or higher. A pilot steers up
+to level 6 and needs it, so it may fade between 6 and 8. A takeoff passes those
+two levels in 1.2 to 1.3 seconds, an approach in 2 to 2.5. The levels are the last frame of `takeoff` and the first of `landing`
+in `content/regions/motions.ron`, with `LANDING_LEVELS` in `course.luau`. Every
+flight in the shuttle specs is checked against level 8 (`bench.smooth`).
+
 ## Roofs
 
 From above a ship is its ceiling level, plus the engines and tanks no roof

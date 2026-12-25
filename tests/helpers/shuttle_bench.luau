@@ -233,7 +233,7 @@ function bench.smooth(strict: number?, from: number?): ()
             local left = steps[row.guest] or 0
             assert(
                 hidden and left > 0 and strict ~= row.guest,
-                `a jump of {apart(row.from.pose, row.pose)} tiles at tick {row.tick}, from {row.from.pose.height} levels up`
+                `a jump of {apart(row.from.pose, row.pose)} tiles at tick {row.tick}, from level {row.from.pose.height} to {row.pose.height}`
             )
             steps[row.guest] = left - 1
         end
