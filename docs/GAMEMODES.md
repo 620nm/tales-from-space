@@ -17,6 +17,7 @@ spells only `neutral`, and everything below is a name this pack invented.
 | Disconnecting | Body persists for reconnect | Body and carried inventory despawn, and reconnect spawns a new body |
 | Incapacitation | Respawn offered on a dead body (`round.respawn`, `"inanimate"` via `lib/rounds/respawn.luau`) | Respawn offered in critical state or death (`round.respawn`, `"uncontrollable"` via `lib/rounds/respawn.luau`) |
 | Respawning | Returns to the lobby on a fresh Mind | Seats a new body at once |
+| Body destroyed outright | A card says by what, and offers the crew screen or a look round (`lib/rounds/afterlife.luau`) | The same card offers a new body with the mode's kit, or a look round |
 | Dead speech | The `Dead` channel reaches dead listeners | The same `Dead` channel reaches dead listeners |
 | Vending | Roundstart quantities deplete | Every shelf remains stocked forever |
 | Sky | Rolled (below) | Rolled (below) |
@@ -54,8 +55,8 @@ Both modes share `content/lib/rounds/dead_chat.luau` and `rules.line_routing`.
 The `Dead` channel has burst 5, a 1 s refill and a 256-listener cap. A leading
 `;` keys the radio and `#` whispers. Dead chat
 checks the seated Mind's prior body when present, otherwise its current body;
-only a readable body with `animate = false` qualifies (a missing or unreadable
-body fails closed; a living prior stays out of Dead chat while observing, and a
+only a readable body with `animate = false` qualifies, or an observer whose own
+body was destroyed (a missing or unreadable body fails closed; a living prior stays out of Dead chat while observing, and a
 dead prior remains eligible). In Space Station, staff with Control stay seated
 on an active observer across disconnect with return controls on reconnect, while
 a stopped observer stays seated with its panel closed; respawn mints a fresh

@@ -273,6 +273,11 @@ function map_markers.late_player_spawn(job: string, default_role: string): TileA
     return pick_player_spawn(job, default_role, sim.join_instance(), arrivals.deck())
 end
 
+-- Where somebody who died on the way starts over: on the join map, on foot.
+function map_markers.respawn_place(default_role: string): TileAddress?
+    return pick_player_spawn(nil, default_role, sim.join_instance(), nil)
+end
+
 function map_markers.threat_location(): TileAddress?
     return choose("threat_spawn", function(_marker)
         return true

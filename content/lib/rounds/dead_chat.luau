@@ -1,5 +1,6 @@
 -- Dead speech is a declared channel in both modes. The engine keeps its
 -- speech rules; this library only decides who receives dead chat.
+local afterlife = require("@lib/rounds/afterlife")
 local radio = require("@lib/radio")
 
 local dead_chat = {}
@@ -24,13 +25,14 @@ local function is_dead_inner(body: Handle): boolean
     end
     local mind = body.mind
     if mind ~= nil then
-        return not mind.animate
+        return not mind.animate or afterlife.looks_on(mind)
     end
     return not read.animate
 end
 
 -- A rider is dead when its character body is: `Mind.animate` reads the
--- reserved body (false once that body is gone), else the ridden one. A
+-- reserved body (false once that body is gone), else the ridden one. Whoever
+-- lost a body outright rides an observer with nothing reserved. A
 -- steered entity that is no body (a staff-driven viewpoint) is never dead.
 local function is_dead(body: Handle?): boolean
     if body == nil then

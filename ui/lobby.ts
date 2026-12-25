@@ -5,6 +5,7 @@ import { Pane, Stack, camerasFromView } from "@lunatic/ui";
 import type { GameplayView } from "./model";
 import type { DocumentIdentity, PanelDocument, ScriptState } from "./document-model";
 import { scriptAction } from "./document-action";
+import { afterlifeCard, afterlifeOf, atBoard } from "./lobby/afterlife";
 import { renderLabel } from "./labels";
 import { bind, entry, panel, press, row, screen, some, text, type Command } from "./view";
 import { preparationIssueLabel, preparationPanels } from "./lobby-character";
@@ -134,6 +135,8 @@ export function crewPanels(view: GameplayView): UiNode[] {
   if (state.round?.phase === "preparing") return preparationPanels(view);
   const out: UiNode[] = [];
   const hasOwnedBody = state.identity?.you != null;
+  const gone = afterlifeOf(view);
+  if (gone && !atBoard(gone)) return [afterlifeCard(gone)];
   const crew = !hasOwnedBody ? crewScreenOf(view) : null;
   // Only a body has readings, and the last ones stay until the next greeting:
   // whoever has some without a body lost it and looks on.
@@ -228,7 +231,8 @@ export function crewPanels(view: GameplayView): UiNode[] {
     ));
   }
   const body = state.bodyStatus;
-  if (body && (!body.state?.controllable || !body.state?.animate))
+  // Whoever looks on from outside a corpse is steerable and may still respawn.
+  if (body && (!body.state?.controllable || !body.state?.animate || body.can_respawn))
     out.push(
       Pane(
         "body-state",

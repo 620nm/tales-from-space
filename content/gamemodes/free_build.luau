@@ -1,3 +1,4 @@
+local afterlife = require("@lib/rounds/afterlife")
 local brace = require("@lib/brace")
 local dead_chat = require("@lib/rounds/dead_chat")
 local death_view = require("@lib/rounds/death_view")
@@ -82,6 +83,8 @@ if sim ~= nil then
     observe.install(behavior)
     dead_chat.install(behavior)
     death_view.install(behavior)
+    -- The mode's own body and kit, as whoever connects gets them.
+    afterlife.install(behavior, { plan = content.rules.body, kit = content.rules.kit, role = "builder" })
     respawn.install(behavior, "uncontrollable")
     -- A playtester drops in jobless: the mode's kit above issues
     -- the engineer kit, which is the gear, not the job.

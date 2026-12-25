@@ -53,6 +53,9 @@ local pending_returns: { [string]: PendingReturn } = {}
 local left_bodies: { LeftBody } = {}
 local waiting_queue: { EntityRef } = {}
 local trips_state: GhostTrips = { round = 0, players = {} }
+-- Who has lost a body and has no new one, by player key: `afterlife.luau` has
+-- the word there, and neither panel here is offered.
+local bodiless: { [string]: boolean } = {}
 
 local function get_left(mind: Mind): EntityRef?
     for _, entry in left_bodies do
@@ -235,6 +238,34 @@ local function ghost_left(player: Player): boolean
     local row = trips_state.players[player.key]
     return trips_state.round < observe.GHOST_LIMITS.per_round
         and (if row ~= nil then row.spent else 0) < observe.GHOST_LIMITS.per_player
+end
+
+-- Whether somebody whose body is gone may still look round.
+function observe.may_look_on(player: Player): boolean
+    return may(player) or ghost_left(player)
+end
+
+-- The body is gone, and with it every way out of it or back.
+function observe.body_lost(player: Player, mind: Mind): ()
+    bodiless[player.key] = true
+    set_left(mind, nil)
+    living_observe.clear_trip(mind)
+    set_ghost(player, nil, false)
+    ui.close_participant({ participant = player, channel = GHOST })
+    ui.close_participant({ participant = player, channel = CHANNEL })
+end
+
+-- `player` rides `observer` now and has no body to go back to.
+function observe.look_on(player: Player, observer: Handle): ()
+    sim.tag.add({ entity = observer, tag = observe.TRACKED_TAG })
+    set_ghost(player, "out", not may(player))
+end
+
+function observe.body_found(player: Player): ()
+    bodiless[player.key] = nil
+    if may(player) then
+        offer(player, "leave", nil, true)
+    end
 end
 
 local function ghosting(mind: Mind?): boolean
@@ -435,6 +466,9 @@ end
 -- is gone is sent back at once; the way back never needs the grant.
 local function on_join(ev: ParticipantJoinDonePayload): ()
     local player = ev.participant
+    if bodiless[player.key] then
+        return
+    end
     local body = player.body
     local ghost = ghost_state(player)
     if ghost == "out" and observing(body) then
@@ -673,6 +707,7 @@ local function reset_state(): ()
     table.clear(pending_returns)
     table.clear(left_bodies)
     table.clear(waiting_queue)
+    table.clear(bodiless)
     trips_state = { round = 0, players = {} }
     living_observe.reset()
 end

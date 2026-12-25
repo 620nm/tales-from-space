@@ -5,6 +5,7 @@
 // its own, beside the hand cluster rather than inside it, as tg places
 // the zone selector (ui_zonesel, code/__DEFINES/hud.dm:238; added at
 // code/_onclick/hud/human.dm:19); `main.tsx` says where.
+import { afterlifeOf } from "./lobby/afterlife";
 import type { UiNode } from "@lunatic/ui";
 import { Stack } from "@lunatic/ui";
 import type { GameplayView, TargetZone } from "./model";
@@ -41,7 +42,7 @@ export function bodyTarget(
   scope: HudScope = MAIN_HUD_SCOPE,
 ): UiNode | null {
   const zones = view.state.targets?.zones ?? [];
-  if (!view.body || !zones.length) return null;
+  if (!view.body || !zones.length || afterlifeOf(view)) return null;
   const cls = ["hudgroup", ...(place.cls ?? [])];
   const at = view.state.target?.zone ?? -1;
   const aimed = zones[at];

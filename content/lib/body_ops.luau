@@ -25,6 +25,8 @@ export type GibOptions = {
     -- body caused: there the engine refuses to mint an item
     -- (its docs/luau-api/gaps.md).
     parts_only: boolean?,
+    -- The message that tells the person inside what killed them.
+    epitaph: string?,
 }
 
 export type GibOutcome = {
@@ -128,7 +130,7 @@ function body_ops.gib(body: Handle, opts: GibOptions): GibOutcome
 
     local mind = body.mind
     if mind ~= nil then
-        death_view.leave(mind, site)
+        death_view.leave(mind, site, opts.epitaph)
         sim.control.unseat({ body = body })
     end
     sim.entity.despawn({ entity = body, contents = "release" })

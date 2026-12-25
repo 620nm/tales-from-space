@@ -23,6 +23,7 @@ local content = {
 }
 
 if sim ~= nil then
+    local afterlife = require("@lib/rounds/afterlife")
     local observe = require("@lib/observation/observe")
     sim.define("tag", observe.BODY_TAG, {})
     sim.define("tag", observe.TRACKED_TAG, {})
@@ -39,7 +40,14 @@ if sim ~= nil then
     return_timer:handle("timer.fire", { kind = "react" }, observe.on_timer_fire)
     local behavior = sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
     -- A spawn answers the spawned plan, so the observer seats its asker here.
-    behavior:handle("entity.spawn.done", { kind = "react" }, observe.on_spawned)
+    -- Somebody without a body is seated by the spawn itself.
+    behavior:handle("entity.spawn.done", { kind = "react" }, function(ev: EntitySpawnDonePayload): ()
+        if ev.seat then
+            afterlife.on_observer(ev)
+        else
+            observe.on_spawned(ev)
+        end
+    end)
 end
 
 return content

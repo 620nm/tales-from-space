@@ -79,6 +79,8 @@ assert(plan(crew) == "observer", "the sweep leaves a ghost trip alone")
 assert(ui_controls.find(crew, "/action/0") == nil, "a dead body offers no way back")
 assert(t.body_id(crew) ~= corpse, "the corpse stays where it lies")
 
+assert(ui_controls.find(crew, "respawn") ~= nil, "but the way to a new one is on the screen")
+
 -- The mode's respawn ends the trip; a second death is the second trip.
 local function respawn_and_die(player: number): ()
     t.respawn(player)

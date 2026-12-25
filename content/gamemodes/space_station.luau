@@ -1,4 +1,5 @@
 local admission_record = require("@lib/crew/admission_record")
+local afterlife = require("@lib/rounds/afterlife")
 local brace = require("@lib/brace")
 local dead_chat = require("@lib/rounds/dead_chat")
 local death_view = require("@lib/rounds/death_view")
@@ -84,6 +85,7 @@ if sim ~= nil then
     observe.install(behavior)
     dead_chat.install(behavior)
     death_view.install(behavior)
+    afterlife.install(behavior, "board")
     respawn.install(behavior, "inanimate")
     join_board.install(behavior)
     -- A playtester drops in as an assistant under a generated name:

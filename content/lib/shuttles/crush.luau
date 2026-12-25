@@ -130,6 +130,7 @@ local function kill(body: Handle, at: TileAddress, blow: Blow): ()
         blood = true,
         sound = SOUND,
         parts_only = true,
+        epitaph = "lunatic/tfs:afterlife.crushed_" .. hull.ship,
     })
 end
 

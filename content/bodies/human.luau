@@ -764,6 +764,7 @@ if sim ~= nil then
     local fall = require("@lib/fall")
     local cadaver_stock = require("@lib/cadaver_stock")
     local crew_record = require("@lib/crew/crew_record")
+    local afterlife = require("@lib/rounds/afterlife")
     local join_board = require("@lib/crew/join_board")
     host_illness.attach()
     local swim_timer = sim.define("timer", wading.SWIM_TIMER, { scope = "entity" })
@@ -773,6 +774,7 @@ if sim ~= nil then
     -- A spawn answers the spawned plan: cadaver_stock dresses chamber corpses and join_board settles crew claims.
     cadaver_stock.install(script_definition)
     join_board.install_body(script_definition)
+    script_definition:handle("entity.spawn.done", { kind = "react" }, afterlife.on_body)
     -- A step pays the water it wades out of and a stagger's slowdown.
     script_definition:handle("move.cross", { kind = "contribute" }, function(ev: MoveCrossPayload)
         local answer = wading.on_cross(ev)
