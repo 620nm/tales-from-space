@@ -90,6 +90,18 @@ end
 local _, spared_x, spared_y = arrive()
 assert(spared_x == GROUND_X and spared_y == GROUND_Y, `not over a hole at ({spared_x}, {spared_y})`)
 
+-- On the pad, with air aboard and without.
+start("a")
+t.run_seconds(20 + bench.FLIGHT_SECONDS)
+assert(#t.ledger_rows("region_moved") == 2, "it is down")
+local _, _, fresh_y = arrive()
+assert(fresh_y == 25, `the air aboard is good, but they arrive at {fresh_y}`)
+for across in PLACES do
+    assert(t.foul_room(7 + across, 25, "co2", 500))
+end
+local _, foul_x, foul_y = arrive()
+assert(foul_x == GROUND_X and foul_y == GROUND_Y, `nobody arrives in bad air: ({foul_x}, {foul_y})`)
+
 -- Ship B stands at its berth with the same markers aboard.
 start("b")
 local _, on_x, on_y = arrive()

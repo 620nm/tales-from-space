@@ -1,6 +1,7 @@
 -- Shared map-marker selection. The engine supplies structure enumeration,
 -- tile addresses and mob spawning; this file owns the pack's policy.
 local arrivals = require("@lib/shuttles/arrivals")
+local breathing = require("@lib/breathing")
 local map_rules = require("@lib/rounds/map_rules")
 local roles = require("@lib/crew/roles")
 local tile_key = require("@lib/tile_key")
@@ -189,8 +190,8 @@ local function pick_player_spawn(
             continue
         end
         local occupied = state.body_occupied
-        -- With the ship full, a place on the join map is better than a shared tile.
-        if arriving and occupied then
+        -- With the ship full, or no air aboard, a place on the join map is better.
+        if arriving and (occupied or not breathing.is_fit(at)) then
             continue
         end
         local raw_jobs = sim.field.get(marker, JOBS_FIELD)

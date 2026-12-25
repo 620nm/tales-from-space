@@ -60,8 +60,9 @@ A marker with `arrivals = true` answers only somebody who joins a round in play
 from the crew screen, and only aboard the arrivals ship: at a berth, in the air
 on the ship's own map, or wherever else it is (`lib/shuttles/arrivals.luau`). It
 goes before every marker of the join map, its `jobs` and `roles` still count, and
-nobody arrives on an occupied tile or over a hole. With no such ship in the round, or none of its
-places free, the markers of the join map answer as above. The cohort and a playtest
+nobody arrives on an occupied tile, over a hole, or in air that nobody can breathe
+without a mask (`breathing.is_fit`). With no such ship in the round, or no such
+place aboard, the markers of the join map answer as above. The cohort and a playtest
 never get one, and it is never a fallback. The courier and the liner have
 four each, on their first seats: a marker on a bare tile is in the way of whoever
 closes a hole there; aboard the departures ship they answer nobody.

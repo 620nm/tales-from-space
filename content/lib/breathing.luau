@@ -507,6 +507,24 @@ local function snapshot_matter(read: MatterRead?): (number, number, { [string]: 
     return read.temp_k, airborne, gas_map
 end
 
+-- Whether somebody without a mask or a suit can breathe the air on a tile, by
+-- the limits a breath is judged by.
+function breathing.is_fit(at: TileAddress): boolean
+    local read = sim.matter_read(at.matter)
+    if read == nil or read.pressure_kpa <= LOW_PRESSURE_BELOW_KPA then
+        return false
+    end
+    local _, airborne, gases = snapshot_matter(read)
+    local function kpa(ids: { [string]: boolean }): number
+        local moles = 0.0
+        for id in ids do
+            moles += gases[id] or 0.0
+        end
+        return if airborne > 0.0 then read.pressure_kpa * moles / airborne else 0.0
+    end
+    return kpa(BREATHABLE) >= BREATHABLE_MIN_KPA and kpa(WASTE) <= WASTE_MAX_KPA and kpa(TOXIC) <= TOXIC_MAX_KPA
+end
+
 local GAS_PHASES: { "gas" | "liquid" | "solid" | "suspended" } = { "gas" }
 
 local function drawn_of(pending: PendingStroke, drawn_mol: number, id: string): number
