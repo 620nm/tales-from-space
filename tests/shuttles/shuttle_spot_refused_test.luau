@@ -11,8 +11,10 @@ end
 
 -- Not in motion, not on a pad. Nobody below hears a thing of it.
 local _, pilot = spot.aloft()
+assert(spot.below(pilot) == "free", tostring((spot.below(pilot))))
 t.hold_direction(pilot, "north")
 t.run_seconds(0.5)
+assert(spot.below(pilot) == nil, "nothing is said of it in motion")
 spot.land(pilot)
 spot.heard(pilot, "Bring the ship to rest")
 t.hold_direction(pilot)
@@ -21,6 +23,7 @@ t.run_seconds(3)
 for _, y in { 14, 23 } do
     spot.fly_to(pilot, y)
     t.messages(pilot)
+    assert(spot.below(pilot) == "pad", "the panel says so before the button is pressed")
     spot.land(pilot)
     spot.heard(pilot, "That is a landing pad")
 end
@@ -40,6 +43,9 @@ local function call_courier(): ()
     t.click(clerk, 11, 29, assert(t.target_at(clerk, 11, 29, "berth_console")))
 end
 yard.fly_to(flier, 21, yard.Y)
+-- The covered way runs under the whole of the stern, and the bow points south.
+local site, side = spot.below(flier)
+assert(site == "roof" and side == "stern", `{site} {side}`)
 spot.land(flier)
 spot.heard(flier, "there is a building below")
 call_courier()

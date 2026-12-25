@@ -545,6 +545,9 @@ export interface HelmState {
   speed?: number;
   climbing?: number;
   reason?: string;
+  /** At rest: `free` to set down below, or the first thing against it. */
+  site?: string;
+  site_side?: string;
 }
 /** One pack-declared button or bounded text input attached to a native module
  *  panel (`content/lib/native_panel.luau`). */

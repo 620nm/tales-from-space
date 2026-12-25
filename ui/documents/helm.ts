@@ -10,6 +10,9 @@ import * as S from "../strings";
 const ACTIONS = ["climb", "level", "descend", "stop", "land", "release"] as const;
 const REASONS = ["ship", "wall", "edge", "power", "built", "ground", "other"];
 
+const SITES = ["free", "edge", "roof", "rough", "void", "ship", "pad"];
+const SIDES = ["bow", "stern", "port", "starboard", "middle"];
+
 export function helmBody(
   id: string,
   doc: DocumentIdentity,
@@ -21,6 +24,8 @@ export function helmBody(
   const status = state.reason && REASONS.includes(state.reason)
     ? S.tfs(`ui.helm.stopped_${state.reason}`)
     : state.setting_down ? S.tfs("ui.helm.setting_down") : S.tfs(state.speed ? "ui.helm.under_way" : "ui.helm.hovering");
+  const site = state.site && SITES.includes(state.site) ? state.site : undefined;
+  const side = site && state.site_side && SIDES.includes(state.site_side) ? state.site_side : undefined;
   const outside = state.camera
     ? [Viewport({
       id: `${id}/outside`,
@@ -36,6 +41,8 @@ export function helmBody(
       LabeledList(`${id}/readings`, [
         { label: S.tfs("ui.helm.status"), value: status },
         { label: S.tfs("ui.helm.speed"), value: `${(state.speed ?? 0).toFixed(1)} m/s` },
+        { label: S.tfs("ui.helm.site"), value: S.tfs(site ? `ui.helm.site_${site}` : "ui.helm.site_unknown") },
+        ...(side ? [{ label: S.tfs("ui.helm.side"), value: S.tfs(`ui.helm.side_${side}`) }] : []),
       ]),
       ChoiceGrid(`${id}/act/grid`, ACTIONS.map((action) => {
         const key = `${id}/act/${action}`;

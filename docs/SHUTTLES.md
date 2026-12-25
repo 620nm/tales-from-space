@@ -118,9 +118,9 @@ the full warning (`content/lib/shuttles/helm.luau`).
 
 ## Setting down in the open
 
-1. Bring the ship to rest over level, open ground. It cannot set down on a
-   roof, on another ship, on any landing pad, its own included, or partly beyond
-   the edge of the map.
+1. Bring the ship to rest over level, open ground: not over a roof, another ship,
+   the edge of the map or any landing pad, its own included. The panel then says
+   whether there is room below, or what is in the way and on which side.
 2. Press **Set down**. The ship slides onto the nearest whole tile, and the
    ground gets the same ten seconds of warning and the same landing as a pad.
 3. People, loose things and furniture below are crushed or cleared away, bolted

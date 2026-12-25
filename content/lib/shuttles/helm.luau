@@ -8,6 +8,7 @@
 local actor_context = require("@lib/closets/actor_context")
 local berths = require("@lib/shuttles/berths")
 local dispatch = require("@lib/shuttles/dispatch")
+local landing_site = require("@lib/shuttles/landing_site")
 local timings = require("@lib/shuttles/timings")
 
 local helm = {}
@@ -93,6 +94,10 @@ export type Helm = {
     climb_to: number?,
     reason: Reason?,
     idle_seconds: number,
+    -- While it hangs still: whether it could set down there, or else the first thing
+    -- against it and where that is (landing_site.luau).
+    site: ("free" | landing_site.Fault)?,
+    site_side: landing_site.Side?,
 }
 
 function helm.read(panel: Handle): Helm?
@@ -127,6 +132,8 @@ function helm.view(state: Helm?): { [string]: any }
         speed = round_to(math.sqrt(across * across + along * along), 0.5),
         climbing = if state.want_height > 0 then 1 elseif state.want_height < 0 then -1 else 0,
         reason = state.reason,
+        site = state.site,
+        site_side = state.site_side,
     }
 end
 
@@ -322,6 +329,16 @@ function helm.looked(ev: CameraMoveDonePayload): ()
     end
 end
 
+-- What a look at the ground answered the pilot who pressed "Set down".
+function helm.told_site(panel: Handle, fault: landing_site.Fault, side: landing_site.Side?): ()
+    local state = helm.read(panel)
+    if state then
+        state.site, state.site_side = fault, side
+        save(panel, state)
+        show(panel, if state.pilot then sim.resolve(state.pilot) else nil, state)
+    end
+end
+
 -- One look at the pilot and one change of speed.
 function helm.step(panel: Handle): ()
     local state = helm.read(panel)
@@ -401,6 +418,16 @@ function helm.step(panel: Handle): ()
     end
 
     local moving = state.x ~= 0 or state.y ~= 0 or state.height ~= 0
+    local asked = false
+    if moving then
+        state.site, state.site_side = nil, nil
+    elseif pilot and not state.site then
+        -- Once for each rest, and again when the pilot asks for the landing.
+        local pad, fault, side = landing_site.look(route, flight)
+        state.site = if pad then "free" else fault or "edge"
+        state.site_side = side
+        asked = true
+    end
     state.drive_seconds -= STEP_SECONDS
     local changed = state.x ~= was_x
         or state.y ~= was_y
@@ -452,7 +479,7 @@ function helm.step(panel: Handle): ()
         end
     end
     save(panel, state)
-    if changed or state.reason ~= was_reason then
+    if changed or asked or state.reason ~= was_reason then
         show(panel, pilot, state)
     end
     wake(panel, STEP_SECONDS)

@@ -25,6 +25,8 @@ if sim ~= nil then
                 down_tick = "int?",
                 climb_to = "float?",
                 reason = "str?",
+                site = "str?",
+                site_side = "str?",
                 idle_seconds = "float",
             },
         },

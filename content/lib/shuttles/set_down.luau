@@ -56,9 +56,10 @@ function set_down.act(ev: InteractionActPayload): boolean | { replaced: boolean 
         say(ev.actor, "land_moving")
         return true
     end
-    local pad, fault = landing_site.look(route, flight)
+    local pad, fault, side = landing_site.look(route, flight)
     if not pad then
         say(ev.actor, "land_" .. (fault or "edge"))
+        helm.told_site(panel, fault or "edge", side)
         return true
     end
     local home = route.ground.tile

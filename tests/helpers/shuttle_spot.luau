@@ -84,6 +84,12 @@ function spot.aloft(): (number, number)
     return caller, pilot
 end
 
+-- What the panel says of the ground below, and on which side something is.
+function spot.below(pilot: number): (string?, string?)
+    local view: any = ui_controls.state(pilot, "helm").data
+    return view.site, view.site_side
+end
+
 function spot.land(pilot: number): ()
     ui_controls.press(pilot, "/act/land")
     t.run_ticks(4)

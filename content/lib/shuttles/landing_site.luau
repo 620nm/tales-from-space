@@ -8,6 +8,8 @@ local landing_site = {}
 -- Why not, in the words of the panel: outside the charted ground, a roof or a
 -- deck below, no level ground, no ground at all, another ship, a berth.
 export type Fault = "edge" | "roof" | "rough" | "void" | "ship" | "pad"
+-- Where along the hull that is, as the pilot faces.
+export type Side = "bow" | "stern" | "port" | "starboard" | "middle"
 
 -- The tile a hovering ship's gate is over, and how it lies there.
 local function under_gate(deck: berths.Frame): (number?, number?, number?, MapInstance?)
@@ -41,22 +43,33 @@ local function surface(map: TileAddress, x: number, y: number, extent: MapExtent
     return nil, false
 end
 
--- Where the ship would stand, and the first thing against it. A roof is told
+local function side_of(hull: berths.Hull, across: number, along: number): Side
+    local out, back = across / hull.half_width, 2 * along / (hull.length - 1) - 1
+    if math.abs(out) < 0.5 and math.abs(back) < 0.5 then
+        return "middle"
+    elseif math.abs(out) >= math.abs(back) then
+        return if out < 0 then "port" else "starboard"
+    end
+    return if back < 0 then "bow" else "stern"
+end
+
+-- Where the ship would stand, or the first thing against it and where all that is
+-- against it lies. A roof is told
 -- from the ground by what carries it: only ground has a natural block below.
-function landing_site.look(route: berths.Route, flight: berths.Flight): (berths.Pad?, Fault?)
+function landing_site.look(route: berths.Route, flight: berths.Flight): (berths.Pad?, Fault?, Side?)
     local deck = berths.deck(route, flight)
     if not deck then
-        return nil, "edge"
+        return nil, "edge", nil
     end
     local gate_x, gate_y, turns, base = under_gate(deck)
     local corner = if base then base:tile(0, 0) else nil
     local extent = if corner then sim.map_extent(corner) else nil
     if not gate_x or not gate_y or not turns or not corner or not extent then
-        return nil, "edge"
+        return nil, "edge", nil
     end
     local gate = sim.map_tile(corner, gate_x, gate_y, corner.z)
     if not gate then
-        return nil, "edge"
+        return nil, "edge", nil
     end
     berths.measure(route, flight)
     local hull = berths.hull(flight)
@@ -70,36 +83,52 @@ function landing_site.look(route: berths.Route, flight: berths.Flight): (berths.
     for _, other in berths.taken(corner.instance) do
         if berths.meet(mine, other.ground) then
             if not other.ship then
-                return nil, "pad"
+                return nil, "pad", nil
             end
             ship = true
         end
     end
     if ship then
-        return nil, "ship"
+        return nil, "ship", nil
     end
     local level: number? = nil
+    -- What is wrong with one tile of the ground, if anything.
+    local function fault_at(across: number, along: number): Fault?
+        local x = gate_x + across * aft_y + along * aft_x
+        local y = gate_y - across * aft_x + along * aft_y
+        if x < 0 or y < 0 or x >= extent.width or y >= extent.height then
+            return "edge"
+        end
+        local top, blocked = surface(corner, x, y, extent)
+        if not top then
+            return "void"
+        end
+        local below = sim.map_tile(top, top.x, top.y, top.z - 1)
+        if not below or not sim.ground.block(below) then
+            return if blocked and sim.ground.block(top) then "rough" else "roof"
+        elseif blocked or (level and level ~= top.z) then
+            return "rough"
+        end
+        level = top.z
+        return nil
+    end
+    local fault: Fault? = nil
+    local bad, sum_across, sum_along = 0, 0, 0
     for along = 0, hull.length - 1 do
         for across = -hull.half_width, hull.half_width do
-            local x = gate_x + across * aft_y + along * aft_x
-            local y = gate_y - across * aft_x + along * aft_y
-            if x < 0 or y < 0 or x >= extent.width or y >= extent.height then
-                return nil, "edge"
+            local found = fault_at(across, along)
+            if found then
+                fault = fault or found
+                bad += 1
+                sum_across += across
+                sum_along += along
             end
-            local top, blocked = surface(corner, x, y, extent)
-            if not top then
-                return nil, "void"
-            end
-            local below = sim.map_tile(top, top.x, top.y, top.z - 1)
-            if not below or not sim.ground.block(below) then
-                return nil, if blocked and sim.ground.block(top) then "rough" else "roof"
-            elseif blocked or (level and level ~= top.z) then
-                return nil, "rough"
-            end
-            level = top.z
         end
     end
-    return if level then { x = gate_x, y = gate_y, z = level, turns = turns } else nil, nil
+    if fault then
+        return nil, fault, side_of(hull, sum_across / bad, sum_along / bad)
+    end
+    return if level then { x = gate_x, y = gate_y, z = level, turns = turns } else nil, nil, nil
 end
 
 return table.freeze(landing_site)
