@@ -61,7 +61,7 @@ function llmSessionsCard(session: StaffSession, rows: StaffLlmSession[]): UiNode
   return Card("staff/live/llm-sessions", [
     textNode("staff/live/llm-sessions/title", S.LLM_SESSIONS, "staff-eyebrow"),
     ...rows.map((entry) => {
-      const id = `staff/live/llm-sessions/${entry.profile_id.slice(0, 12)}`;
+      const id = `staff/live/llm-sessions/${entry.profile_id}`;
       const status = entry.revoked
         ? S.LLM_REVOKED
         : entry.paused
