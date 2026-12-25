@@ -488,7 +488,9 @@ if sim ~= nil then
                     gen = if gens ~= nil then gens[reader_key] else nil,
                 },
             })
-            if refused ~= nil then
+            if refused == "viewer_disabled" then
+                set_reader_sig(key, reader_key, nil)
+            elseif refused ~= nil then
                 drop_reader(key, reader_key)
             end
         end
@@ -832,7 +834,7 @@ if sim ~= nil then
 
     local function on_ui_update_done(ev: UiUpdateDonePayload): ()
         laptop_contact.on_update_done(ev)
-        if ev.result == "done" or ev.reason == "viewer_disabled" or type(ev.token) ~= "table" then
+        if ev.result == "done" or type(ev.token) ~= "table" then
             return
         end
         local rec = ev.token :: { [string]: unknown }
@@ -854,7 +856,11 @@ if sim ~= nil then
             and map[reader_key] ~= nil
             and gens[reader_key] == token_gen
         then
-            drop_reader(laptop_key, reader_key)
+            if ev.reason == "viewer_disabled" then
+                set_reader_sig(laptop_key, reader_key, nil)
+            else
+                drop_reader(laptop_key, reader_key)
+            end
         end
     end
 
