@@ -12,6 +12,11 @@ import { bind, row, text } from "./view";
 
 type Badge = NonNullable<ChoiceOpts["badge"]>;
 
+type ToggleKeyLookup = {
+  counts: Map<string, Map<string, number>>;
+  positions: Map<Toggle, number>;
+};
+
 /** Columns wide enough for a device card's address and role on one line. */
 const CARD_MIN = 248;
 
@@ -84,20 +89,39 @@ function switchRow(
   );
 }
 
+/** The node ids' uniqueness and fallback positions within one document. */
+export function toggleKeyLookup(allToggles: Toggle[]): ToggleKeyLookup {
+  const counts = new Map<string, Map<string, number>>();
+  const positions = new Map<Toggle, number>();
+  for (let index = 0; index < allToggles.length; index++) {
+    const toggle = allToggles[index];
+    let options = counts.get(toggle.field);
+    if (!options) {
+      options = new Map();
+      counts.set(toggle.field, options);
+    }
+    const option = toggle.option ?? "switch";
+    options.set(option, (options.get(option) ?? 0) + 1);
+    if (!positions.has(toggle)) positions.set(toggle, index);
+  }
+  return { counts, positions };
+}
+
 /** The node id of `toggle`'s press, unique in its document. */
-function toggleKey(id: string, toggle: Toggle, all: Toggle[]): string {
+function toggleKey(id: string, toggle: Toggle, lookup: ToggleKeyLookup): string {
   const option = toggle.option ?? "switch";
   const semantic = `${id}/toggle/${toggle.field}/${option}`;
   const safe = [toggle.field, option].every((part) => /^[a-zA-Z0-9_:.-]+$/.test(part) && !part.includes(".."));
-  const unique = all.filter((other) => other.field === toggle.field && (other.option ?? "switch") === option).length === 1;
+  const unique = lookup.counts.get(toggle.field)?.get(option) === 1;
   // Arbitrary values stay in the callback; node IDs reserve room for `/unavailable` (+12B).
-  return safe && unique && semantic.length <= 116 ? semantic : `${id}/toggle-index/${all.indexOf(toggle)}`;
+  return safe && unique && semantic.length <= 116
+    ? semantic
+    : `${id}/toggle-index/${lookup.positions.get(toggle) ?? -1}`;
 }
 
 /** One position of a selector, or one device card. */
 export function toggleCard(id: string, doc: DocumentIdentity, toggle: Toggle, active: boolean,
-  all: Toggle[]): { key: string; card: UiNode } {
-  const key = toggleKey(id, toggle, all);
+  lookup: ToggleKeyLookup, key = toggleKey(id, toggle, lookup)): { key: string; card: UiNode } {
   const blocked = unavailableBadge(toggle);
   return { key, card: grayedCard(
     Choice(key, {
@@ -126,8 +150,8 @@ export function toggleRows(
   doc: DocumentIdentity,
   toggles: Toggle[],
   active: boolean,
-  all: Toggle[] = toggles,
-  cards: UiNode[] = [],
+  lookup: ToggleKeyLookup,
+  cards: UiNode[],
 ): UiNode[] {
   const out: UiNode[] = [];
   // One slot-ordered group per visible host. Missing sockets leave holes.
@@ -142,9 +166,10 @@ export function toggleRows(
   }
   let pending = cards;
   let open: { key: string; choices: UiNode[] } | null = null;
-  const card = (item: Toggle) => toggleCard(id, doc, item, active, all).card;
+  const card = (item: Toggle, key = toggleKey(id, item, lookup)) =>
+    toggleCard(id, doc, item, active, lookup, key).card;
   for (const toggle of toggles) {
-    const key = toggleKey(id, toggle, all);
+    const key = toggleKey(id, toggle, lookup);
     const slot = socket(toggle);
     if (slot) {
       const group = slots.get(slot.group);
@@ -154,7 +179,7 @@ export function toggleRows(
       const device = toggle.subject!.name || renderLabel(toggle.label);
       out.push(
         text(`${key}/group`, tfs("ui.module.link.choose_network_card", { device }), ["section-title"]),
-        ChoiceGrid(`${key}/grid`, group.filter(Boolean).map(card), { min: CARD_MIN }),
+        ChoiceGrid(`${key}/grid`, group.filter(Boolean).map((item) => card(item)), { min: CARD_MIN }),
       );
       continue;
     }
@@ -171,7 +196,7 @@ export function toggleRows(
       if (toggle.subject) pending = [];
       out.push(ChoiceGrid(`${key}/grid`, open.choices, toggle.subject ? { min: CARD_MIN } : {}));
     }
-    open.choices.push(card(toggle));
+    open.choices.push(card(toggle, key));
   }
   if (pending.length) out.unshift(ChoiceGrid(`${id}/cards`, pending, { min: CARD_MIN }));
   return out;

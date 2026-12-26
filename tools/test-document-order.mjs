@@ -26,16 +26,22 @@ const fixture = JSON.parse(readFileSync(
 const doc = fixture.view.documents["1"];
 const [first, wired, last] = doc.state.orders[0].items;
 
-function nodes(active = true) {
+function renderedTree(document, state, id, active = true) {
   begin();
   const out = new Map();
+  const ordered = [];
   const walk = (node) => {
     out.set(node.id, node);
+    ordered.push(node);
     node.children?.forEach(walk);
   };
-  moduleBody("doc", doc, doc.state, active).forEach(walk);
-  return out;
+  moduleBody(id, document, state, active).forEach(walk);
+  return { byId: out, ordered };
 }
+function renderedNodes(document, state, id, active = true) {
+  return renderedTree(document, state, id, active).byId;
+}
+function nodes(active = true) { return renderedNodes(doc, doc.state, "doc", active); }
 const pressOf = (item) =>
   item === wired ? `doc/part/1/member/${item}` : `doc/part/1/toggle/link_drop/${item}`;
 const payload = (e) => event(e).action?.payload;
@@ -92,6 +98,138 @@ test("the arrows step one place and stop at the ends; a press still cuts only a 
   assert.deepEqual(press(`${pressOf(wired)}/down`), { field, item: wired });
   assert.deepEqual(press(pressOf(first)), { field: "link_drop", option: first });
   assert.equal(press(pressOf(wired)), undefined);
+});
+
+const choicesFixture = JSON.parse(readFileSync(
+  new URL("../ui/fixtures/document/document-choices.json", import.meta.url), "utf8"));
+const choicesDoc = choicesFixture.view.documents["1"];
+
+const pressToggle = (node) => {
+  assert.ok(!node.disabled, node.id);
+  return event({ type: "activate", id: node.event }).action;
+};
+
+test("the choice fixture keeps semantic ids and exact toggle actions", () => {
+  const { ordered } = renderedTree(choicesDoc, choicesDoc.state, "doc/1/1");
+  const presses = ordered.filter((node) => node.event);
+  assert.deepEqual(presses.map((node) => node.id), [
+    "doc/1/1/part/0/toggle/color/0",
+    "doc/1/1/part/0/toggle/color/1",
+    "doc/1/1/part/0/toggle/color/2",
+  ]);
+  assert.deepEqual(presses.map(pressToggle), ["0", "1", "2"].map((option) => ({
+    kind: "document", document: choicesDoc.id, generation: choicesDoc.generation,
+    act: "toggle", payload: { field: "color", option },
+  })));
+});
+
+test("sections keep first appearance, structured identity, and nullish grouping with linear visits", () => {
+  const alpha = { plain: "Alpha" };
+  const beta = { plain: "Beta" };
+  const betaCopy = { plain: "Beta" };
+  const gamma = { plain: "Gamma" };
+  const epsilon = { plain: "Epsilon" };
+  const delta = { plain: "Delta" };
+  const zeta = { plain: "Zeta" };
+  const eta = { plain: "Eta" };
+  const readoutSectionReads = { value: 0 };
+  const toggleSectionReads = { value: 0 };
+  const readout = (index, section, subject = false) => new Proxy({
+    label: { plain: `Reading ${index}` },
+    value: index,
+    section,
+    ...(subject ? { subject: { name: `Node ${index}`, address: `node-${index}`, online: true } } : {}),
+  }, {
+    get(target, property, receiver) {
+      if (property === "section") readoutSectionReads.value++;
+      return Reflect.get(target, property, receiver);
+    },
+  });
+  const readoutSections = [alpha, beta, null, gamma, betaCopy, epsilon, eta, { plain: "Gamma" },
+    undefined, alpha, beta, gamma, epsilon, alpha, betaCopy, gamma, epsilon, alpha, beta, gamma,
+    epsilon, alpha, beta, gamma, epsilon, alpha, beta, gamma, epsilon, alpha, beta, gamma];
+  const readouts = readoutSections.map((section, index) => readout(
+    index, section, [6, 7, 10, 13, 16, 19, 22, 25, 28, 31].includes(index),
+  ));
+  const trackedToggle = (target) => new Proxy(target, {
+    get(value, property, receiver) {
+      if (property === "section") toggleSectionReads.value++;
+      return Reflect.get(value, property, receiver);
+    },
+  });
+  const toggles = Array.from({ length: 32 }, (_, index) => trackedToggle({
+    label: { plain: `Switch ${index}` },
+    on: false,
+    on_text: { plain: "On" },
+    off_text: { plain: "Off" },
+    field: `switch_${index}`,
+    section: index % 2 ? zeta : delta,
+  }));
+  const state = { document: "modules", readouts, toggles };
+  const document = { id: 7, generation: 3, title: "Module" };
+  const drawn = renderedNodes(document, state, "sections");
+  const parts = Array.from({ length: 8 }, (_, index) => drawn.get(`sections/part/${index}`));
+  assert.deepEqual(parts.map((part) => part?.children?.find((child) => child.id.endsWith("/title"))?.text ?? null),
+    ["Alpha", "Beta", null, "Gamma", "Epsilon", "Delta", "Zeta", "Eta"]);
+  assert.ok(parts[2].class.includes("stack"));
+  assert.equal(readoutSectionReads.value, readouts.length);
+  assert.equal(toggleSectionReads.value, toggles.length);
+});
+
+test("toggle lookup keeps unique, duplicate, unsafe, long, and repeated-reference ids with linear visits", () => {
+  const section = { plain: "Choices" };
+  const choice = (field, option, label) => ({
+    label: { plain: label },
+    on: false,
+    on_text: { plain: "Selected" },
+    off_text: { plain: "Select" },
+    field,
+    option,
+    group: "Options",
+    section,
+  });
+  const toggles = Array.from({ length: 32 }, (_, index) => choice("color", String(index), `Color ${index}`));
+  toggles.push(
+    choice("color", "0", "Duplicate color"),
+    choice("unsafe", "bad/value", "Unsafe option"),
+    choice("bad/field", "value", "Unsafe field"),
+    choice("long", "x".repeat(120), "Long option"),
+    choice("mode", null, "Switch"),
+    choice("mode", "switch", "Switch option"),
+  );
+  const repeated = choice("shared", "same", "Repeated object");
+  toggles.push(repeated, repeated);
+  let indexReads = 0;
+  const observed = new Proxy(toggles, {
+    get(target, property, receiver) {
+      if (typeof property === "string" && /^(0|[1-9][0-9]*)$/.test(property)) indexReads++;
+      return Reflect.get(target, property, receiver);
+    },
+  });
+  const document = { id: 9, generation: 4, title: "Module" };
+  const { ordered } = renderedTree(document, { document: "modules", toggles: observed }, "choices");
+  const part = "choices/part/0";
+  const expected = [
+    [`${part}/toggle-index/0`, "color", "0"],
+    ...Array.from({ length: 31 }, (_, index) => [`${part}/toggle/color/${index + 1}`, "color", String(index + 1)]),
+    [`${part}/toggle-index/32`, "color", "0"],
+    [`${part}/toggle-index/33`, "unsafe", "bad/value"],
+    [`${part}/toggle-index/34`, "bad/field", "value"],
+    [`${part}/toggle-index/35`, "long", "x".repeat(120)],
+    [`${part}/toggle-index/36`, "mode", undefined],
+    [`${part}/toggle-index/37`, "mode", "switch"],
+    [`${part}/toggle-index/38`, "shared", "same"],
+    [`${part}/toggle-index/38`, "shared", "same"],
+  ];
+  assert.deepEqual(ordered.filter((node) => node.event).map((node) => [node.id, pressToggle(node)]),
+    expected.map(([id, field, option]) => [id, {
+      kind: "document",
+      document: document.id,
+      generation: document.generation,
+      act: "toggle",
+      payload: option === undefined ? { field } : { field, option },
+    }]));
+  assert.equal(indexReads, 2 * toggles.length);
 });
 
 test("interface-backed join choices prompt by host and keep slot details", () => {
