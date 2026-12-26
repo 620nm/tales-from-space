@@ -103,6 +103,14 @@ local function body_name(player: number): string
     error("seated body missing at player position")
 end
 
+local function prepare_captain(captain: number): ()
+    assert(t.prepare(captain, {
+        name = "Alice Captain",
+        choices = { ranked = { "captain" }, fallback = false },
+    }))
+    assert(t.ready(captain))
+end
+
 t.world(MAP, 11, "space_station")
 local captain = t.connect()
 local joiner = t.connect()
@@ -122,11 +130,7 @@ assert(not pcall(function()
     t.ui_press(joiner, "job/assistant")
 end), "preparing UI hides late-join buttons")
 
-assert(t.prepare(captain, {
-    name = "Alice Captain",
-    choices = { ranked = { "captain" }, fallback = false },
-}))
-assert(t.ready(captain))
+prepare_captain(captain)
 t.preparation_steps(120 * t.tick_hz())
 assert(t.round_status().phase == "playing", "cohort starts the round")
 assert(#t.ledger_rows("lunatic/tfs:joined_job") == 1, "cohort records joined_job once")
@@ -175,39 +179,6 @@ t.ui_press(joiner, "job/captain")
 t.run_ticks(1)
 assert(not pcall(t.body, joiner), "capped joiner stays bodiless")
 assert(note_key(joiner) == "lunatic/tfs:ui.crew.full", "capped role reports full")
-
--- A failed re-claim of the only held role must publish zero before the board goes idle.
-assert(t.set_composition(2, 1, "wall"), "block second spawn marker for the failed captain re-claim")
-assert(t.set_composition(1, 1, "bare"), "make the remaining marker fail body placement")
--- Start just after a clock event so the failed claim reaches spawn.done before the next census.
-t.run_seconds(1)
-assert(
-    t.staff_action(captain, "lunatic/tfs:body_gib", { target = t.body_id(captain) }).ok,
-    "destroy the sole held-role body before its next census"
-)
-t.run_ticks(2)
-assert(not pcall(t.body, captain), "gibbed captain is bodiless")
-t.ui_press(captain, "afterlife/respawn")
-t.run_ticks(2)
-t.ui_press(captain, "job/assistant")
-t.run_ticks(1)
-assert(not pcall(t.body, captain), "failed last-role re-claim does not seat a body")
-assert(note_key(captain) == "lunatic/tfs:ui.crew.no_spawn_point", "failed re-claim reports no_spawn_point")
-assert(role_taken(joiner, "captain") == 1, "other participant still sees the previous published claim")
-t.run_seconds(1)
-assert(role_taken(joiner, "captain") == 0, "first census publishes the cleared last claim")
-t.run_seconds(3)
-assert(role_taken(joiner, "captain") == 0, "several empty census seconds preserve zero claims")
-
-assert(t.set_composition(1, 1, "floor"), "restore the late-join marker")
-t.ui_press(captain, "job/captain")
-t.run_seconds(1)
-assert(assert(t.body(captain), "captain can renew the claim after idle").animate)
-assert(role_taken(joiner, "captain") == 1, "successful renewal wakes and publishes the captain claim")
-step(captain, "south")
-step(captain, "east")
-step(captain, "east")
-assert(t.set_composition(2, 1, "floor"), "restore the second spawn marker")
 
 -- Serialized claim + cap in one tick: two bodiless players pressing `job/medic` (cap = 1)
 -- in the same tick seat exactly one medic; the second sees `full`.
@@ -336,12 +307,8 @@ assert(
     "L-A: bodiless Mind with no prior body passes join_refusal"
 )
 
--- R4 + R4 two-claimant correlation on one marker:
--- Block (2, 1) so only (1, 1) is open; c1 claims and seats on (1, 1), then (1, 1) opens
--- to space ("bare", which passes `tile_clear` as non-blocking/non-dense and fails
--- `sim.body.spawn` at apply with `unstandable`). c2 claims on the same (1, 1) marker,
--- is refused at apply, and clears ONLY its own claim via `ev.seat` (leaving c1's intact),
--- then seats cleanly once (1, 1) is floored again.
+-- R4: a second assistant cannot use the only marker after its floor opens to space.
+-- The first keeps the claim, and the second can retry on the repaired floor.
 assert(t.set_composition(2, 1, "wall"), "block second spawn marker so both target (1, 1)")
 local c1 = t.connect()
 local c2 = t.connect()
@@ -351,18 +318,18 @@ t.run_ticks(1)
 assert(assert(t.body(c1)).animate, "first assistant claimant seats on (1, 1)")
 step(c1, "south")
 
-assert(t.set_composition(1, 1, "bare"), "open (1, 1) to bare space so apply refuses unstandable")
+assert(t.set_composition(1, 1, "bare"), "open (1, 1) to bare space")
 t.ui_press(c2, "job/assistant")
 t.run_seconds(1)
-assert(not pcall(t.body, c2), "second assistant claimant on (1, 1) is refused at apply")
-assert(note_key(c2) == "lunatic/tfs:ui.crew.no_spawn_point", "refused apply surfaces no_spawn_point")
-assert(role_taken(joiner, "assistant") == 1, "only the refused claimant's role claim was cleared (R4)")
+assert(not pcall(t.body, c2), "second assistant claimant on (1, 1) has no walkable marker")
+assert(note_key(c2) == "lunatic/tfs:ui.crew.no_spawn_point", "unwalkable marker surfaces no_spawn_point")
+assert(role_taken(joiner, "assistant") == 1, "only the seated claimant has a role (R4)")
 
--- Restore floor on (1, 1): c2's cleared claim allows its next press to seat cleanly (R4).
+-- Restore floor on (1, 1): c2's next press seats cleanly (R4).
 assert(t.set_composition(1, 1, "floor"), "restore floor on (1, 1)")
 t.ui_press(c2, "job/assistant")
 t.run_seconds(1)
-assert(assert(t.body(c2)).animate, "cleared claim lets the refused claimant seat on retry")
+assert(assert(t.body(c2)).animate, "the refused claimant seats on retry")
 assert(role_taken(joiner, "assistant") == 2, "both assistants now hold claims")
 step(c2, "south")
 
@@ -428,3 +395,57 @@ for _, session in { captain, joiner, medic_a, c1, c2, ai_a, ai_b } do
     assert(not contains_secret(t.ui_tree(session)), "UI tree never discloses server-only crew vars")
     assert(not contains_secret(t.ui(session, "crew")), "crew document never discloses server-only crew vars")
 end
+
+-- Keep census timing independent of the admission cases above. A sole uplink
+-- selects the AI's tile even if the tile can no longer seat the body.
+local UPLINK = [==[(
+    name: "crew re-claim",
+    legend: {
+        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+    },
+    levels: [(
+        rows: ["......", "......", "......"],
+        structures: [(1, 1, "player_spawn"), (5, 1, "station_ai_uplink")],
+    )],
+    roof: ["......", "......", "......"],
+)]==]
+t.world(UPLINK, 11, "space_station")
+local holder = t.connect()
+local observer = t.connect()
+prepare_captain(holder)
+t.operator("start_now")
+t.run_ticks(1)
+t.ui_press(observer, "job/captain")
+t.run_ticks(1)
+assert(note_key(observer) == "lunatic/tfs:ui.crew.full", "observer starts at the captain cap")
+
+-- A failed re-claim of the only held role must publish zero before the board goes idle.
+assert(t.set_composition(5, 1, "wall"), "block the AI seat at the uplink")
+assert(
+    t.staff_action(holder, "lunatic/tfs:body_gib", { target = t.body_id(holder) }).ok,
+    "destroy the sole held-role body before its next census"
+)
+t.run_ticks(2)
+assert(not pcall(t.body, holder), "gibbed captain is bodiless")
+t.ui_press(holder, "afterlife/respawn")
+t.run_ticks(2)
+local before_refusal = #t.ledger_rows("BodySpawnRefused")
+t.ui_press(holder, "job/ai")
+t.run_ticks(1)
+local refused = t.ledger_rows("BodySpawnRefused")
+assert(
+    #refused == before_refusal + 1 and refused[#refused].why == "unstandable",
+    "the selected AI seat fails at apply after the role re-claim"
+)
+assert(not pcall(t.body, holder), "failed last-role re-claim does not seat a body")
+assert(note_key(holder) == "lunatic/tfs:ui.crew.no_spawn_point", "failed re-claim reports no_spawn_point")
+assert(role_taken(observer, "captain") == 1, "other participant still sees the previous published claim")
+t.run_seconds(1)
+assert(role_taken(observer, "captain") == 0, "first census publishes the cleared last claim")
+t.run_seconds(3)
+assert(role_taken(observer, "captain") == 0, "several empty census seconds preserve zero claims")
+
+t.ui_press(holder, "job/captain")
+t.run_seconds(1)
+assert(assert(t.body(holder), "captain can renew the claim after idle").animate)
+assert(role_taken(observer, "captain") == 1, "successful renewal wakes and publishes the captain claim")
