@@ -345,9 +345,8 @@ local function commission(route: Route): ()
     route.upper = if flight.upper then sim.resolve(flight.upper) else nil
     berths.link(route, flight)
     local hold = if flight.hold then sim.resolve(flight.hold) else nil
-    local empty = hold ~= nil and cargo.empty(hold)
     if flight.target == "terminal" and route.letter ~= "b" then
-        if hold and not empty then
+        if hold and not cargo.transfer_complete(cargo.liters(hold), false) then
             advance(route, flight, "unloading", timings.STROKE_SECONDS, nil)
         else
             doors.release(doors.leaves(route, flight, { "terminal" }))
@@ -426,7 +425,8 @@ local function transfer(route: Route, flight: Flight, stop: Stop): ()
         advance(route, flight, "stalled", nil, nil)
         return
     end
-    if (loading and cargo.full(hold)) or (not loading and cargo.empty(hold)) then
+    local hold_liters = cargo.liters(hold)
+    if cargo.transfer_complete(hold_liters, loading) then
         depart(route, flight, stop, timings.IGNITION_SECONDS)
         return
     end
@@ -435,7 +435,7 @@ local function transfer(route: Route, flight: Flight, stop: Stop): ()
     if
         tank
         and advance(route, flight, flight.phase, timings.RETRY_SECONDS, nil)
-        and cargo.pump(hold, tank, loading, flight.serial)
+        and cargo.pump(hold, tank, loading, flight.serial, hold_liters)
     then
         receipts.expect_stroke(route, flight, tank)
     else
@@ -589,7 +589,7 @@ function dispatch.fire(ev: TimerFirePayload): ()
         park(route, flight)
     else
         local hold = if flight.hold then sim.resolve(flight.hold) else nil
-        local ready = not hold or stop == "spot" or (if stop == "apron" then cargo.full(hold) else cargo.empty(hold))
+        local ready = not hold or stop == "spot" or cargo.transfer_complete(cargo.liters(hold), stop == "apron")
         if ready then
             launch(route, flight, stop)
         else

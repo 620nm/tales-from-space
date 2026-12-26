@@ -67,27 +67,30 @@ function cargo.liters(hold: Handle): number?
     return oil * L_PER_MOL
 end
 
-function cargo.full(hold: Handle): boolean
-    local liters = cargo.liters(hold)
-    return liters ~= nil and cargo.CAPACITY_L - liters <= cargo.EPSILON_L
+function cargo.transfer_complete(liters: number?, loading: boolean): boolean
+    if loading then
+        return liters ~= nil and cargo.CAPACITY_L - liters <= cargo.EPSILON_L
+    end
+    return liters == 0
 end
 
-function cargo.empty(hold: Handle): boolean
-    return cargo.liters(hold) == 0
-end
-
--- True queues one transfer. The controller supplies a fresh serial for each stroke.
-function cargo.pump(hold: Handle, tank: Handle, loading: boolean, serial: number): boolean
-    local liters = cargo.liters(hold)
-    if liters == nil or not coupled(hold, tank) then
+-- True queues one transfer from this stroke's validated hold snapshot.
+function cargo.pump(
+    hold: Handle,
+    tank: Handle,
+    loading: boolean,
+    serial: number,
+    hold_liters: number?
+): boolean
+    if hold_liters == nil or not coupled(hold, tank) then
         return false
     end
     local shore = sim.matter_read(tank)
     if shore == nil or not intact(shore) then
         return false
     end
-    local available = if loading then crude_mol(shore) else liters / L_PER_MOL
-    local room_l = if loading then cargo.CAPACITY_L - liters else shore.headspace_l
+    local available = if loading then crude_mol(shore) else hold_liters / L_PER_MOL
+    local room_l = if loading then cargo.CAPACITY_L - hold_liters else shore.headspace_l
     local room_mol = room_l / L_PER_MOL
     local amount = if available < room_mol then available else room_mol
     if amount <= MOLAR_EPSILON then
