@@ -333,7 +333,7 @@ assert(assert(t.body(c2)).animate, "cleared claim lets the refused claimant seat
 assert(role_taken(joiner, "assistant") == 2, "both assistants now hold claims")
 step(c2, "south")
 
--- A same-tick AI role claim seats one station AI shell and refuses the other
+-- A same-tick AI role claim seats one station AI core and refuses the other
 -- claimant at the role cap, without applying the AI kit to a human body.
 local ai_a = t.connect()
 local ai_b = t.connect()
@@ -350,7 +350,8 @@ local ai_waiting = if ai_a_seated then ai_b else ai_a
 assert(assert(t.body(ai_seated)).plan == "station_ai", "late join seats the station AI body plan")
 assert(note_key(ai_waiting) == "lunatic/tfs:ui.crew.full", "second AI claimant sees the occupied cap")
 assert(role_taken(joiner, "ai") == 1, "late join commits one AI role claim")
-assert(#t.ledger_rows("ItemSpawned") == ai_items_before, "the empty AI kit spawns no human gear")
+assert(t.worn(ai_seated).back == "radio_pack", "the fixed core receives its Common radio")
+assert(#t.ledger_rows("ItemSpawned") == ai_items_before + 1, "both claims mint only the seated core's radio")
 
 -- C7: block both spawn markers and verify `late_player_spawn` refuses with `no_spawn_point`.
 t.run_seconds(1)
