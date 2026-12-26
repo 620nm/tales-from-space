@@ -5,6 +5,7 @@ import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { stationProfile } from "./station-ai/profile.mjs";
 
 const PACK = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DEFAULT_ENDPOINT = "http://127.0.0.1:8084/v1";
@@ -12,13 +13,16 @@ const MAX_TURNS = 1000;
 
 function usage() {
   return [
-    "Usage: node tools/station-ai.mjs --map FILE [--port PORT] [--qwen4 [--endpoint URL] [--turns COUNT]]",
+    "Usage: node tools/station-ai.mjs --map FILE [--port PORT] [--qwen4 [--endpoint URL] [--turns COUNT] [--network-order TEXT]]",
     "Runs a prebuilt local station round. The default admits ordinary human players.",
     "--map FILE       Required RON map; relative paths are resolved from the current directory.",
     "--port PORT      Numeric loopback gateway port (default 8090).",
     "--qwen4          Also run a signed Qwen4 player against a local OpenAI-compatible endpoint.",
     "--endpoint URL   Numeric loopback HTTP endpoint (default http://127.0.0.1:8084/v1).",
     "--turns COUNT    Finite Qwen4 request budget (default 200; maximum 1000).",
+    "--network-order TEXT  Give Qwen4 a host order and all connected device controls for the round.",
+    "                      Use one line up to 512 UTF-8 bytes. Orders guide the player.",
+    "                      Includes visible text from all open panels at the core.",
     "Ctrl+C stops the owned player, gateway, and server.",
   ].join("\n");
 }
@@ -29,7 +33,7 @@ function parseArgs(argv) {
   for (let index = 0; index < argv.length; index += 1) {
     const flag = argv[index];
     if (flag === "--help" || flag === "-h") return { help: true };
-    if (!["--map", "--port", "--qwen4", "--endpoint", "--turns"].includes(flag))
+    if (!["--map", "--port", "--qwen4", "--endpoint", "--turns", "--network-order"].includes(flag))
       throw Error(`Unknown argument: ${flag}`);
     if (seen.has(flag)) throw Error(`Duplicate argument: ${flag}`);
     seen.add(flag);
@@ -44,11 +48,14 @@ function parseArgs(argv) {
     if (flag === "--map") options.map = value;
     else if (flag === "--port") options.port = parseInteger(value, flag, 1, 65535);
     else if (flag === "--endpoint") options.endpoint = parseEndpoint(value);
+    else if (flag === "--network-order") options.networkOrder = value;
     else options.turns = parseInteger(value, flag, 1, MAX_TURNS);
   }
   if (!options.map) throw Error("Missing required --map FILE");
   if (!options.qwen4 && (seen.has("--endpoint") || seen.has("--turns")))
     throw Error("--endpoint and --turns require --qwen4");
+  if (!options.qwen4 && seen.has("--network-order"))
+    throw Error("--network-order requires --qwen4");
   options.map = resolveMap(options.map);
   return options;
 }
@@ -254,7 +261,9 @@ async function run(options) {
   const promptPath = path.join(PACK, "tools", "station-ai.txt");
   if (options.qwen4 && !hasFile(promptPath))
     throw Error(`Missing required prompt file: ${promptPath}`);
-  const prompt = options.qwen4 ? fs.readFileSync(promptPath, "utf8") : undefined;
+  const profile = options.qwen4
+    ? stationProfile(fs.readFileSync(promptPath, "utf8"), options.networkOrder)
+    : undefined;
   for (const [name, file] of [
     ["server", binaries.server],
     ["gateway", binaries.gateway],
@@ -390,11 +399,8 @@ async function run(options) {
     console.log("Ctrl+C stops the local player, gateway, and server.");
 
     if (options.qwen4) {
-      const fieldTools = [
-        "move_step", "approach", "approach_or_interact", "interact_conduit", "interact_component",
-        "examine", "drop_item", "swap_hands", "set_active_hand", "use_self",
-        "use_item", "use_on_other_hand",
-      ];
+      if (options.networkOrder !== undefined)
+        console.log("Qwen4 can use all connected device controls for this round.");
       const modelConfig = {
         gateway_url: readyUrl,
         server_id: "local",
@@ -426,25 +432,7 @@ async function run(options) {
         wait_while_ready: true,
         standby_after_wait_ms: 15_000,
         transcript_path: path.join(runDirectory, "transcript.jsonl"),
-        host_instructions: prompt,
-        observation: {
-          primary: { ui_root: "ai/panel", omit_action_hints: true },
-          remote: { ui_root: "ai/panel" },
-        },
-        tool_access: {
-          primary: ["ui_edit", "ui_press", "say", "wait"],
-          primary_controls: [
-            "preparation/name", "preparation/add", "preparation/ready",
-            "ai/refresh", "ai/tab", "ai/prev", "ai/next", "ai/device", "ai/deploy", "ai/report",
-          ],
-          remote_controls: ["ai/recall"],
-          nearby_ground_gestures: ["alt_primary"],
-          pause_after_success: ["say"],
-          required_ui: Object.fromEntries(fieldTools.map((tool) => [tool, "ai/pilot/repair"])),
-          // The core carries the Common radio. The shell handles field work.
-          remote: [...fieldTools, "ui_press", "wait"],
-          pause_rejected_tools: true,
-        },
+        ...profile,
       };
       writePrivate(llmConfig, `${JSON.stringify(modelConfig)}\n`);
       const playerItem = logChild(

@@ -145,16 +145,26 @@ The OpenAI-compatible server at `http://127.0.0.1:8084/v1` must support
 required tool calls. See the engine's `docs/model-player.md` for SSH
 forwarding and profile admission. Use `--turns` to set the request budget.
 
-The launcher uses `tools/station-ai.txt` and temperature 0.2. Opal sees
-the console, scene, hands and incoming speech. Only the pilot receives
-the physical action list. The brief prioritizes safe repairs within
+With `--qwen4`, try `--network-order "Check the light at (6,3). Switch it off, verify and restore it."`
+in the workshop. Supply one nonblank line of up to 512 UTF-8 bytes. This
+option enables all connected device commands available to the AI for the
+round. The order guides Opal. It cannot restrict access to a single device.
+The server rechecks each command. Chat cannot grant controls.
+To include the separate camera toolbar, this option sends the core's full
+visible UI text to the model, including other open panels. It sends no
+camera images. The pilot still gets the focused console view.
+
+The launcher renders `tools/station-ai.txt` at temperature 0.2. By default
+Opal sees the console, scene, hands and incoming speech, with device
+commands disabled. Only the pilot receives the physical action list.
+The brief prioritizes safe repairs within
 eight tiles per axis on the same deck. Opal should recall on recovery,
 press **Report on Common** for a matching repair and combine current
 **Deadly air detected** locations into a separate warning. Check reports
 against live readings. The model can make mistakes.
 
 Opal can prepare, browse, deploy for a repair and report a cleared alert.
-Manual device commands and idle patrols stay available to human players.
+Only humans can take a Cyborg on an idle patrol.
 While piloting, Opal can press only **Recall**. Movement, examination and
 hand tools require one `ai/pilot/repair` notice in the full control tree.
 The harness checks the controls when offering tools and again before use.
