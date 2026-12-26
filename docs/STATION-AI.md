@@ -169,13 +169,15 @@ Check the device and location against the live readings.
 The model uses the delivered interface and disclosed scene. It receives
 no server ledger or privileged controls. The two players have separate
 identities. Let the model take the AI seat and choose another job.
-For hand use, the model chooses a visible target with
-`approach_or_interact`. If the object is already within one tile on
-each axis of the same deck, the shell tries to use its active hand.
-Otherwise it walks up to four ordinary steps and stops. The model
-must check the new view and choose the target again to use its hand.
-For a special gesture such as picking up a paper bin, `approach`
-just walks. The launcher waits 1.25 seconds between decisions so the
+For ordinary hand use, call `approach_or_interact` with the visible
+target's numeric ID. Within one tile per axis on the same deck, it uses
+the active hand. At a distance it walks up to four steps and stops.
+Check the new view before calling again. For paper-bin pickup,
+`approach` only walks. When adjacent, call `use_item` with `alt_primary`
+and a `Ground` address containing the bin entity ID and tile position.
+A normal click takes one sheet. `use_item` is exposed only for a
+visible adjacent Ground target with an allowed gesture.
+The launcher waits 1.25 seconds between decisions so the
 console can refresh. After a lone wait in a body, the client keeps
 checking locally for up to two minutes. New chat, a changed reading,
 movement or another change in view wakes it for a decision. An

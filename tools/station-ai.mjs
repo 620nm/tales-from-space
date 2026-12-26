@@ -424,11 +424,12 @@ async function run(options) {
         host_instructions: prompt,
         tool_access: {
           primary: ["ui_edit", "ui_press", "say", "wait"],
+          nearby_ground_gestures: ["alt_primary"],
           // The core carries the Common radio. The shell handles field work.
           remote: [
             "move_step", "approach", "approach_or_interact", "interact_conduit", "interact_component",
             "examine", "drop_item", "swap_hands", "set_active_hand", "use_self",
-            "use_item", "interact_item", "use_on_other_hand", "ui_press", "wait",
+            "use_item", "use_on_other_hand", "ui_press", "wait",
           ],
           pause_rejected_tools: true,
         },

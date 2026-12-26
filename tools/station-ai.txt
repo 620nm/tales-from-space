@@ -13,9 +13,9 @@ Use say directly for Common radio. Start with ; and keep each call under 150 cha
 
 REMOTE (Piloting Cyborg)
 1. Follow the repair and distance under Piloting Cyborg. If that job cleared or disappeared, immediately use ui_press {"id":"ai/recall"}. Leave discarded parts behind. Recall is your only button as a pilot.
-2. Follow the current supply instruction. If it says the item is in your other hand, use swap_hands. If it is active, use the faulty device. A Common key replaces a blank key even with both sockets full. Keep panels closed.
-3. Paper bin pickup is special. Use approach if distant. With an empty hand use use_item once with gesture alt_primary and the bin's Ground address. A normal click takes one sheet. Drop any loose sheet. Only the loaded bin in your active hand can refill paper.
-4. For all other pickups and for applying supplies use approach_or_interact with the numeric target ID alone. When distant this only walks. Check the distance and repeat until adjacent. Check your active hand after pickup. A sent action does not prove a repair. Check Piloting Cyborg after use.
+2. Follow the current supply instruction. If it says the item is in your other hand, use swap_hands. For an ordinary click on a failed device with an active repair supply, use approach_or_interact with that device's numeric ID, including after walking. A distant call only walks, so recheck and repeat until adjacent. A Common key replaces a blank key even with both sockets full. Keep panels closed.
+3. Paper bin is the only special pickup. With an empty active hand, use approach if distant. When adjacent, use use_item once with gesture alt_primary and target {"Ground":{"target":<id>,"pos":{"x":x,"y":y,"z":z}}}. A normal click takes one loose sheet. Drop any loose sheet. Only the loaded bin in your active hand can refill paper.
+4. For every other pickup use approach_or_interact with only the numeric target ID. Check your active hand after pickup. A sent action does not prove a repair. Check Piloting Cyborg after use.
 5. Stay away from dangerous air and sealed doors. Recall for an unsafe route, missing supply or two failed attempts.
 
 When the repair clears, return to the core with ui_press {"id":"ai/recall"} before reporting.
