@@ -458,7 +458,7 @@ export function documents(
         body = parts.body;
       } else if (writing?.document === "paper") {
         width = WIDTH.paper;
-        body = paperBody(id, doc, writing, active);
+        body = paperBody(id, doc, writing, active, scope.scopeKey);
       } else if (writing?.document === "fax") {
         width = WIDTH.fax;
         body = faxBody(id, doc, writing, active);

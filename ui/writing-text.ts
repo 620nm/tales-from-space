@@ -1,4 +1,5 @@
 import { Stack, Table, type UiNode, type UiInlineRun } from "@lunatic/ui";
+import { hudCache } from "./hud-scope";
 import type { WritingFragment } from "./document-model";
 import { text } from "./view";
 import { parseWritingMarkup } from "./writing-markup";
@@ -296,8 +297,96 @@ export function writingMarkupNodes(
 
 /** Undefined leaves the empty sheet's controls and placeholder to its owner. */
 export function writingPreview(id: string, raw: unknown): UiNode[] | undefined {
-  const bounded = fragmentList(raw);
+  return previewNodes(id, fragmentList(raw));
+}
+
+function previewNodes(id: string, bounded: WritingFragment[]): UiNode[] | undefined {
   if (!bounded.length) return undefined;
   const classes = ["paper-line", "paper-committed"];
   return writingMarkupNodes(id, bounded, classes) ?? markdownText(id, bounded, classes).nodes;
+}
+
+interface CommittedPreview {
+  source: WritingFragment[];
+  nodes: UiNode[] | undefined;
+  shown: boolean;
+}
+
+let previews: Map<string, Map<string, CommittedPreview>> | undefined;
+
+// Retain only bounded scalars. Malformed or overlong input always takes
+// the ordinary clipping path without keeping the provider's objects.
+function paperSource(raw: unknown, bounded: WritingFragment[]): WritingFragment[] | undefined {
+  if (!Array.isArray(raw) || raw.length !== bounded.length) return undefined;
+  let remaining = BODY_LIMIT;
+  const source: WritingFragment[] = [];
+  for (let i = 0; i < bounded.length; i++) {
+    // Normalization replaces a clipped fragment and drops invalid ones.
+    if (raw[i] !== bounded[i]) return undefined;
+    const { text, style } = bounded[i];
+    remaining -= text.length;
+    if (remaining < 0) return undefined;
+    if (!style) {
+      source.push({ text });
+      continue;
+    }
+    const { font_family, color, weight } = style;
+    if (typeof style !== "object" || Array.isArray(style)
+      || (font_family !== undefined && typeof font_family !== "string")
+      || (color !== undefined && typeof color !== "string")
+      || (weight !== undefined && !Number.isFinite(weight))) return undefined;
+    remaining -= (font_family?.length ?? 0) + (color?.length ?? 0);
+    if (remaining < 0) return undefined;
+    source.push({ text, style: { font_family, color, weight } });
+  }
+  return source;
+}
+
+function unchangedPaper(raw: unknown, source: WritingFragment[]): boolean {
+  if (!Array.isArray(raw) || raw.length !== source.length) return false;
+  for (let i = 0; i < source.length; i++) {
+    const saved = source[i];
+    const value = raw[i];
+    if (value?.text !== saved.text || Boolean(value.style) !== Boolean(saved.style)
+      || value.style?.font_family !== saved.style?.font_family
+      || value.style?.color !== saved.style?.color
+      || !Object.is(value.style?.weight, saved.style?.weight)) return false;
+  }
+  return true;
+}
+
+/** Share inert committed nodes across guest renders of the same paper. */
+export function committedPaper(scopeKey: string, id: string, raw: unknown): UiNode[] | undefined {
+  let entries = previews?.get(scopeKey);
+  const previous = entries?.get(id);
+  if (previous && unchangedPaper(raw, previous.source)) {
+    previous.shown = true;
+    return previous.nodes;
+  }
+  const bounded = fragmentList(raw);
+  const nodes = previewNodes(`${id}/paper/committed`, bounded);
+  const source = nodes && paperSource(raw, bounded);
+  if (source) {
+    if (!entries) {
+      previews ??= hudCache<Map<string, CommittedPreview>>();
+      entries = new Map();
+      previews.set(scopeKey, entries);
+    }
+    entries.set(id, { source, nodes, shown: true });
+  } else {
+    entries?.delete(id);
+  }
+  return nodes;
+}
+
+/** Drop closed sheets, including hidden primary papers when a viewport takes over. */
+export function finishPaperPreviews(): void {
+  if (!previews?.size) return;
+  for (const [key, entries] of previews) {
+    for (const [id, entry] of entries) {
+      if (entry.shown) entry.shown = false;
+      else entries.delete(id);
+    }
+    if (!entries.size) previews.delete(key);
+  }
 }

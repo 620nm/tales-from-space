@@ -3,12 +3,12 @@ import { Stack } from "@lunatic/ui";
 import type { DocumentIdentity, PaperState } from "./document-model";
 import { scriptAction } from "./document-action";
 import { entry, press, text } from "./view";
-import { sliceUtf8, writingPreview, TEXT_LIMIT } from "./writing-text";
+import { committedPaper, sliceUtf8, TEXT_LIMIT } from "./writing-text";
 import * as S from "./strings";
 
 /** Writing continues on the sheet after its existing marks. */
-export function paperBody(id: string, doc: DocumentIdentity, state: PaperState, active: boolean): UiNode[] {
-  const committedPreview = writingPreview(`${id}/paper/committed`, state.committed);
+export function paperBody(id: string, doc: DocumentIdentity, state: PaperState, active: boolean, scopeKey: string): UiNode[] {
+  const committedPreview = committedPaper(scopeKey, id, state.committed);
   const sourceDraft = typeof state.draft === "string" ? state.draft
     : "";
   const draft = sliceUtf8(sourceDraft, TEXT_LIMIT);

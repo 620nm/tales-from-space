@@ -12,6 +12,16 @@ const MAX_INPUT_BYTES = 8192;
 const MAX_TOKENS = 1024;
 const markupPath = path.join(pack, "ui/writing-markup.ts");
 const markupSource = await readFile(markupPath, "utf8");
+function instrumentTokens(configuredSource) {
+  const tokenizerStart = "function tokenize(source: string): Token[] | undefined {";
+  assert.ok(configuredSource.includes(tokenizerStart), "the test transform finds the production tokenizer");
+  const instrumentedSource = configuredSource.replace(
+    tokenizerStart,
+    `let writingMarkupTokenizeCalls = 0;\n${tokenizerStart}\n  writingMarkupTokenizeCalls++;`,
+  );
+  assert.notEqual(instrumentedSource, configuredSource, "the test transform instruments the production tokenizer");
+  return `${instrumentedSource}\nexport { tokenize };\nexport const tokenizeCalls = () => writingMarkupTokenizeCalls;\nexport const resetTokenizeCalls = () => { writingMarkupTokenizeCalls = 0; };`;
+}
 async function loadMarkupWithTokenLimit(tokenLimit) {
   const limitSetting = "const MAX_TOKENS = 1024;";
   assert.ok(markupSource.includes(limitSetting), "the test transform finds the tokenizer limit");
@@ -21,16 +31,9 @@ async function loadMarkupWithTokenLimit(tokenLimit) {
   if (tokenLimit !== MAX_TOKENS) {
     assert.notEqual(configuredSource, markupSource, "the test transform raises the tokenizer limit");
   }
-  const tokenizerStart = "function tokenize(source: string): Token[] | undefined {";
-  assert.ok(configuredSource.includes(tokenizerStart), "the test transform finds the production tokenizer");
-  const instrumentedSource = configuredSource.replace(
-    tokenizerStart,
-    `let writingMarkupTokenizeCalls = 0;\n${tokenizerStart}\n  writingMarkupTokenizeCalls++;`,
-  );
-  assert.notEqual(instrumentedSource, configuredSource, "the test transform instruments the production tokenizer");
   const bundle = await build({
     stdin: {
-      contents: `${instrumentedSource}\nexport { tokenize };\nexport const tokenizeCalls = () => writingMarkupTokenizeCalls;\nexport const resetTokenizeCalls = () => { writingMarkupTokenizeCalls = 0; };`,
+      contents: instrumentTokens(configuredSource),
       loader: "ts",
       resolveDir: path.dirname(markupPath),
       sourcefile: path.basename(markupPath),
@@ -52,11 +55,21 @@ async function loadWritingText() {
   assert.notEqual(instrumentedSource, writingSource, "the test transform instruments production preview work");
   const bundle = await build({
     stdin: {
-      contents: `${instrumentedSource}\nexport { fragmentList, markdownText as testMarkdownText, tableProjection as testTableProjection, Stack as testStack };\nexport const writingCounters = () => ({ utf8LengthCalls: writingUtf8LengthCalls, markdownTextCalls: writingMarkdownTextCalls });\nexport const resetWritingCounters = () => { writingUtf8LengthCalls = 0; writingMarkdownTextCalls = 0; };`,
+      contents: `${instrumentedSource}\nexport { sweepHudCaches } from "./hud-scope";\nexport { tokenizeCalls, resetTokenizeCalls } from "./writing-markup";\nexport { fragmentList, markdownText as testMarkdownText, tableProjection as testTableProjection, Stack as testStack };\nexport const writingCounters = () => ({ utf8LengthCalls: writingUtf8LengthCalls, markdownTextCalls: writingMarkdownTextCalls });\nexport const resetWritingCounters = () => { writingUtf8LengthCalls = 0; writingMarkdownTextCalls = 0; };`,
       loader: "ts",
       resolveDir: path.dirname(writingPath),
       sourcefile: path.basename(writingPath),
     },
+    plugins: [{
+      name: "writing-tokenizer",
+      setup(plugin) {
+        plugin.onLoad({ filter: /[/\\]writing-markup\.ts$/ }, () => ({
+          contents: instrumentTokens(markupSource),
+          loader: "ts",
+          resolveDir: path.dirname(markupPath),
+        }));
+      },
+    }],
     alias: { "@lunatic/ui": path.join(engine, "pack-ui/sdk/index.ts") },
     bundle: true, platform: "node", format: "esm", write: false,
   });
@@ -232,6 +245,50 @@ assert.equal(
   "short fragments need only one UTF-8 sizing pass at admission",
 );
 
+// Exercise a fresh guest parse on every render, including revisions that
+// reuse an existing ID. Only the inert committed part may be reused.
+const sheet = JSON.parse(JSON.stringify(ordinaryFragments));
+function projectSheet(scopeKey, expectedCalls, source = sheet, tokens = 0) {
+  const id = "test/cached-paper/4";
+  const expected = writing.writingPreview(`${id}/paper/committed`, source);
+  writing.resetWritingCounters();
+  writing.resetTokenizeCalls();
+  const preview = writing.committedPaper(scopeKey, id, JSON.parse(JSON.stringify(source)));
+  assert.deepEqual(preview, expected, "cached paper must match a fresh projection");
+  assert.equal(writing.tokenizeCalls(), tokens);
+  assert.equal(writing.writingCounters().markdownTextCalls, expectedCalls);
+  if (!expectedCalls) assert.equal(writing.writingCounters().utf8LengthCalls, 0);
+}
+projectSheet("main", 1);
+writing.finishPaperPreviews();
+projectSheet("main", 0);
+sheet[0].text += " Changed without a revision bump.";
+projectSheet("main", 1);
+sheet[0].style = { color: "#713b94", weight: 500 };
+projectSheet("main", 1);
+sheet[0].style.weight = 700;
+projectSheet("main", 1);
+projectSheet("main", 0);
+projectSheet("remote:1:a", 1);
+projectSheet("remote:1:b", 1);
+writing.finishPaperPreviews();
+writing.sweepHudCaches({ scopeKey: "remote:1:b" });
+projectSheet("remote:1:b", 0);
+projectSheet("remote:1:a", 1);
+projectSheet("main", 0);
+writing.finishPaperPreviews();
+writing.finishPaperPreviews();
+projectSheet("main", 1);
+const overlong = [{ text: "z".repeat(writing.BODY_LIMIT + 1) }];
+projectSheet("main", 1, overlong);
+projectSheet("main", 1, overlong);
+const clippedEmoji = [{ text: "🧪".repeat(writing.BODY_LIMIT / 2) }];
+projectSheet("main", 1, clippedEmoji);
+projectSheet("main", 1, clippedEmoji);
+const exactEmoji = [{ text: "🧪".repeat(writing.BODY_LIMIT / 4) }];
+projectSheet("main", 1, exactEmoji);
+projectSheet("main", 0, exactEmoji);
+
 const appendedFixture = JSON.parse(await readFile(
   path.join(pack, "ui/fixtures/document/document-blood-types-appended.json"),
   "utf8",
@@ -240,6 +297,14 @@ const mixedFragments = at(
   appendedFixture,
   ["view", "documents", "1", "state", "data", "committed"],
 );
+const table = structuredClone(mixedFragments);
+projectSheet("remote:7:a", table.length, table, 1);
+writing.finishPaperPreviews();
+projectSheet("remote:7:a", 0, table);
+table[0].text = alternateSource;
+projectSheet("remote:7:a", table.length, table, 1);
+projectSheet("remote:8:a", table.length, table, 1);
+projectSheet("remote:8:a", 0, table);
 const mixedId = "test/mixed";
 const mixedClasses = ["paper-line", "paper-committed"];
 const mixedProjection = writing.testTableProjection(`${mixedId}/markup/0`, parsed);

@@ -27,6 +27,7 @@ import { bodyTarget } from "./doll";
 import { HUD_CONTROLS_ANCHOR, closeStorage, presentInventory, storageRegion } from "./inventory-storage";
 import { pollContinuation } from "./files";
 import { documents, sweepRemoteDocumentState } from "./documents";
+import { finishPaperPreviews } from "./writing-text";
 import { claimedCameraKeys } from "./documents/camera-monitor";
 import { openRemoteDesktopCamera } from "./documents-desktop";
 import { openRemoteCockpitCamera } from "./documents/cockpit";
@@ -212,6 +213,7 @@ const ui: GuestUi = {
     if (view.state.round?.phase === "preparing" && !view.state.staff_view) {
       renderedRemote = undefined;
       sweepRemoteHud();
+      finishPaperPreviews();
       return Pane("gameplay", children, { cls: ["hud", "centered"] });
     }
     const stationAi = stationAiDocumentFor(view);
@@ -234,6 +236,7 @@ const ui: GuestUi = {
     if (stationAiWatch) children.push(stationAiWatch);
     const operatorPanel = stationAiPanel(view, stationAi);
     if (operatorPanel) children.push(operatorPanel);
+    finishPaperPreviews();
     return Pane("gameplay", children, { cls: ["hud", "centered"] });
   },
   onEvent(e, rawView) {
