@@ -77,6 +77,8 @@ type LitRecord = {
     level: number?, -- of its cell, in tenths, as its program was last told
     moved_at: number?, -- the tick its look last changed
 }
+-- A captured absence is false. With nil, relight must read the store itself.
+type StoreSample = FlowStore | false
 local lit: { [string]: LitRecord } = {}
 -- Where the drain stopped short: spawn order, nil for the start.
 local due_after: number? = nil
@@ -193,10 +195,14 @@ end
 -- power or no good tube is dark whatever its program says, so it asks nothing.
 -- Answers whether it burned an answer, and whether the tick's runs were spent and
 -- it is marked to ask again. The caller has seen to its rest and its fuel.
-local function relight(light: Handle): (boolean, boolean)
+local function relight(light: Handle, sample: StoreSample?): (boolean, boolean)
     local fields = sim.field.read(light, FIELDS)
     local memory: LightMemory = fields[MEMORY] or NO_MEMORY
-    local store, emission = sim.flow.store(light), sim.light.read(light)
+    local store: FlowStore? = if sample == nil
+        then sim.flow.store(light)
+        elseif sample == false then nil
+        else sample
+    local emission = sim.light.read(light)
     if memory.socket ~= nil or store == nil or emission == nil then
         return false, false
     end
@@ -270,13 +276,13 @@ end
 
 -- Relights one light now, or marks it: while its last change is fresh, and when
 -- this tick's lights have asked many different questions already.
-local function settle(light: Handle): boolean
+local function settle(light: Handle, sample: StoreSample?): boolean
     local rest = rest_ticks(light)
     if rest == 0 and light_program.busy() then
         rest = 1
     end
     if rest == 0 then
-        local burned = relight(light)
+        local burned = relight(light, sample)
         return burned
     end
     sim.tag.add({ entity = light, tag = DUE_TAG })
@@ -285,14 +291,15 @@ local function settle(light: Handle): boolean
 end
 
 -- Settles as many of `lights` as this handler's fuel reaches and marks the rest.
-local function settle_page(lights: { Handle }): ()
+-- Page samples go only to immediate relights; deferred lights read again later.
+local function settle_page(lights: { Handle }, samples: { StoreSample }?): ()
     local short = false
-    for _, light in lights do
+    for index, light in lights do
         short = short or sim.headroom() < SPARE_FUEL
         if short then
             sim.tag.add({ entity = light, tag = DUE_TAG })
         else
-            settle(light)
+            settle(light, if samples ~= nil then samples[index] else nil)
         end
     end
     if short then
@@ -505,6 +512,7 @@ local function on_program_page(ev: SweepPagePayload): ()
         end
     end
     local changed: { Handle } = {}
+    local samples: { StoreSample }? = nil
     for _, light in ev.entities do
         local record = record_of(light)
         local program = sim.disl.slot_program(light, light_program.SLOT) or false
@@ -515,9 +523,12 @@ local function on_program_page(ev: SweepPagePayload): ()
         if record.program ~= program or record.level ~= level then
             record.program = program
             changed[#changed + 1] = light
+            local captured: { StoreSample } = samples or {}
+            captured[#changed] = store or false
+            samples = captured
         end
     end
-    settle_page(changed)
+    settle_page(changed, samples)
 end
 
 -- Sets a light's color, its brightness, or both, both checked by the caller.
