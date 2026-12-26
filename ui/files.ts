@@ -3,8 +3,8 @@
 // connection management; Controls owns reached panels (docs/LAPTOP.md).
 import type { ScreenParts, ScrollAxis, UiNode } from "@lunatic/ui";
 import { Stack, Tabs, t } from "@lunatic/ui";
-import type { DeviceNetworkView, DocumentIdentity, FileRow, ModuleState, StoreRow } from "./document-model";
-import { driveLetter, drivePane, plainCopy, type CopyTarget } from "./files-drive";
+import type { DeviceNetworkView, DocumentIdentity, ModuleState, StoreRow } from "./document-model";
+import { driveLetter, drivePane, plainCopy, type DesktopDrives, type CopyTarget } from "./files-drive";
 import { editorGuard, editorPane, type DesktopApp, type DesktopAppLauncher } from "./files-editor";
 import { createFileDialog } from "./files-create";
 import { programPages, programResetDialog, programSlotRows, programSummary } from "./files-programs";
@@ -112,16 +112,26 @@ function appCaption(app: DesktopApp): string {
 
 /** Merge script-reported app metadata with the live host file list so copied
  *  or deleted `.app` files stay immediately accurate. */
-function liveDesktopApps(state: Partial<ModuleState>, launcher: DesktopAppLauncher | undefined): DesktopApp[] {
-  if (!launcher) return [];
+function liveDesktopApps(
+  state: Partial<ModuleState>, launcher: DesktopAppLauncher | undefined, showDrives: boolean,
+): { apps: DesktopApp[]; drives?: DesktopDrives } {
+  if (!launcher) return { apps: [] };
+  if (!state.files) return { apps: launcher.apps };
   const byUid = new Map<number, DesktopApp>();
   for (const app of launcher.apps) byUid.set(app.uid, app);
-  const hostFiles = (state.files ?? []).filter((file) => file.store === "host" && file.ext === "app");
-  if (!state.files) return launcher.apps;
-  return hostFiles.map((file) => {
-    const known = byUid.get(file.uid);
-    return known ?? { uid: file.uid, name: file.name, appId: file.name };
-  });
+  const drives: DesktopDrives | undefined = showDrives ? { byUid, host: [], media: [], pending: [] } : undefined;
+  const apps: DesktopApp[] = [];
+  for (const file of state.files) {
+    if (file.store === "host") {
+      drives?.host.push(file);
+      if (file.ext === "app") {
+        apps.push(byUid.get(file.uid) ?? { uid: file.uid, name: file.name, appId: file.name });
+      }
+    } else if (file.store === "media") {
+      drives?.media.push(file);
+    }
+  }
+  return { apps, drives };
 }
 
 function appsToolbar(
@@ -144,57 +154,6 @@ function appsToolbar(
       },
     )),
   ], { align: "center", gap: 6, cls: ["workspace-frame", "desktop-apps-bar"] });
-}
-
-/** Inject Launch buttons beside `.app` entries on the laptop's host drive and
- *  substitute each app's registered sprite for the fallback `file_disl` icon. */
-function attachAppFileActions(
-  node: UiNode,
-  id: string,
-  state: Partial<ModuleState>,
-  apps: DesktopApp[],
-  launcher: DesktopAppLauncher,
-  active: boolean,
-): UiNode {
-  const hostFiles = (state.files ?? []).filter((file) => file.store === "host");
-  const appByUid = new Map<number, DesktopApp>();
-  for (const app of apps) appByUid.set(app.uid, app);
-  const appByPrefix = new Map<string, { file: FileRow; app?: DesktopApp }>();
-  hostFiles.forEach((file, index) => {
-    if (file.ext === "app") {
-      appByPrefix.set(`${id}/drive/host/file/${index}`, { file, app: appByUid.get(file.uid) });
-    }
-  });
-  if (!appByPrefix.size) return node;
-
-  const visit = (current: UiNode): UiNode => {
-    if (current.id?.endsWith("/icon")) {
-      const prefix = current.id.slice(0, -"/icon".length);
-      const match = appByPrefix.get(prefix);
-      if (match) {
-        return { ...current, asset: match.app?.sprite ?? "file_disl" };
-      }
-    }
-    if (current.id?.endsWith("/actions")) {
-      const prefix = current.id.slice(0, -"/actions".length);
-      const match = appByPrefix.get(prefix);
-      if (match) {
-        const launchButton = press(
-          `${prefix}/launch`,
-          tfs("ui.desktop.launch_app"),
-          launcher.launch(match.file.uid),
-          { variant: "primary", disabled: !active },
-        );
-        return {
-          ...current,
-          children: [launchButton, ...(current.children ?? [])],
-        };
-      }
-    }
-    if (!current.children?.length) return current;
-    return { ...current, children: current.children.map(visit) };
-  };
-  return visit(node);
 }
 
 export function filePanes(
@@ -241,7 +200,7 @@ export function filePanes(
     tool ? tfs("ui.workspace.connected") : state.link ? undefined : tfs("ui.workspace.ready"),
     active, controls, showIdentity);
   const tabs = workspaceTabs(id, doc, state, page, hasDetails, hasControls, hasPrograms, hasNetwork, hasLogs);
-  const desktopApps = liveDesktopApps(state, appLauncher);
+  const { apps: desktopApps, drives } = liveDesktopApps(state, appLauncher, page === "files" && !tool);
   const appsBar = appLauncher ? appsToolbar(id, desktopApps, appLauncher, active) : null;
   const summary = hasPrograms
     ? programSummary(id, doc, state, active, localGuard(id, () => {
@@ -276,12 +235,13 @@ export function filePanes(
       cls: ["workspace-details-body"], style: { width: "100%" },
     })];
   } else {
-    const [rawLeft, right] = tool
+    const [left, right] = tool
       ? contactSides(id, doc, state, tool.name ?? "", device, active)
-      : plainSides(id, doc, state, active);
-    const left = rawLeft && appLauncher && !tool
-      ? { ...rawLeft, node: attachAppFileActions(rawLeft.node, id, state, desktopApps, appLauncher, active) }
-      : rawLeft;
+      : plainSides(id, doc, state, active, drives);
+    // Register Launch after both drives, in the host row order.
+    if (drives && appLauncher) {
+      for (const { id: launchId, uid } of drives.pending) bind(launchId, appLauncher.launch(uid));
+    }
     // The reader takes what the tree has left: two full drives alone can
     // approach the budget, and one node over faults the whole desktop.
     const spent = nodeCount(some(heading, appsBar, tabs, summary, left?.node ?? null, right?.node ?? null));
@@ -431,11 +391,20 @@ function storageCount(state: Partial<ModuleState>): number {
 
 /** A plain desktop: its own store on the left, the disk on the right,
  *  each file copying across to the other. */
-function plainSides(id: string, doc: DocumentIdentity, state: Partial<ModuleState>, active: boolean): (Side | null)[] {
+function plainSides(
+  id: string,
+  doc: DocumentIdentity,
+  state: Partial<ModuleState>,
+  active: boolean,
+  appFiles?: DesktopDrives,
+): (Side | null)[] {
   const host = state.stores?.find((row) => row.key === "host");
   const media = state.stores?.find((row) => row.key === "media");
   const side = (store: StoreRow | undefined, other: StoreRow | undefined): Side | null => store
-    ? { key: store.key ?? "host", node: drivePane(id, doc, state, store, active, other ? plainCopy(other) : undefined) }
+    ? {
+      key: store.key ?? "host",
+      node: drivePane(id, doc, state, store, active, other ? plainCopy(other) : undefined, appFiles),
+    }
     : null;
   return [side(host, media), side(media, host)];
 }

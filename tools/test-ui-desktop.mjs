@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { testDesktopFiles } from "./node/desktop-files.mjs";
 import { test } from "node:test";
 import { resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -17,6 +18,8 @@ const built = await build({
       export { default as hud, renderGameplayHud } from './main';
       export { documentPrefix, remoteHudScope } from './hud-scope';
       export { workspaceRules } from './theme/workspace';
+      export { programSlotRows, programResetDialog } from './files-programs';
+      export { filePanes } from './files';
       export { begin, event } from './view';`,
     resolveDir: fileURLToPath(new URL("../ui", import.meta.url)),
     loader: "ts",
@@ -37,6 +40,9 @@ const {
   documentPrefix,
   remoteHudScope,
   workspaceRules,
+  programSlotRows,
+  programResetDialog,
+  filePanes,
   begin,
   event,
 } = await import(
@@ -51,6 +57,8 @@ function walkNodes(node, out = []) {
   }
   return out;
 }
+
+testDesktopFiles({ programSlotRows, programResetDialog, filePanes, begin, event, walkNodes });
 
 test("readout text hides arbitrary JSON and resolves only explicit labels", () => {
   const cases = [

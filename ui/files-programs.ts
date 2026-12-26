@@ -3,7 +3,7 @@
 // the factory reset (docs/LAPTOP.md; engine `docs/tgui/editor.md`).
 import type { UiNode } from "@lunatic/ui";
 import { Dialog, Notice, Stack } from "@lunatic/ui";
-import type { DocumentIdentity, ModuleState, ProgramSlotRowState } from "./document-model";
+import type { DocumentIdentity, FileRow, ModuleState, ProgramSlotRowState } from "./document-model";
 import { documentAction } from "./document-action";
 import { guard } from "./files-buffer";
 import { renderLabel } from "./labels";
@@ -26,9 +26,42 @@ function rememberPage(id: string, change: ProgramPage): void {
   programPages.set(id, { ...programPages.get(id), ...change });
 }
 
+interface PreparedProgramFiles {
+  loadable: { uid: number; binding: string; label: string }[];
+  hostFilesByUid: ReadonlyMap<number, FileRow> | undefined;
+}
+
+function prepareProgramFiles(
+  files: ModuleState["files"],
+  slots: ProgramSlotRowState[],
+  contact: boolean,
+): PreparedProgramFiles {
+  const indexStockFiles = contact && slots.some((slot) => slot.altered && slot.stock != null && slot.uid != null);
+  const hostFilesByUid = indexStockFiles ? new Map<number, FileRow>() : undefined;
+  const loadable: PreparedProgramFiles["loadable"] = [];
+  if (slots.length) {
+    for (const file of files ?? []) {
+      if (file.store !== "host") continue;
+      if (hostFilesByUid && !hostFilesByUid.has(file.uid)) hostFilesByUid.set(file.uid, file);
+      if (SOURCE_EXTS.has(file.ext)) {
+        loadable.push({
+          uid: file.uid,
+          binding: file.binding,
+          label: S.programLoad(S.fileName(file.name, file.ext)),
+        });
+      }
+    }
+  }
+  return { loadable, hostFilesByUid };
+}
+
+function hostStoreBinding(state: Partial<ModuleState>): string {
+  return state.stores?.find((store) => store.key === "host")?.binding ?? "";
+}
+
 /** What a slot act names: the slot and the store the slots load from. */
-function slotOption(slot: ProgramSlotRowState, state: Partial<ModuleState>): string {
-  return `${slot.id}:${state.stores?.find((store) => store.key === "host")?.binding ?? ""}`;
+function slotOption(slot: ProgramSlotRowState, hostBinding: string): string {
+  return `${slot.id}:${hostBinding}`;
 }
 
 /** A read-only native summary that remains visible above every workspace page. */
@@ -62,10 +95,10 @@ export function programSlotRows(
   active: boolean,
   contact: boolean,
 ): UiNode {
-  const loadable = (state.files ?? []).filter(
-    (file) => file.store === "host" && SOURCE_EXTS.has(file.ext),
-  );
-  const rows = (state.program_slots ?? []).map((slot: ProgramSlotRowState, index) => {
+  const slots = state.program_slots ?? [];
+  const { loadable, hostFilesByUid } = prepareProgramFiles(state.files, slots, contact);
+  let hostBinding: string | undefined;
+  const rows = slots.map((slot: ProgramSlotRowState, index) => {
     const key = `${id}/program/${index}`;
     return column(
       key,
@@ -87,7 +120,7 @@ export function programSlotRows(
                   S.UNLOAD,
                   documentAction(doc, "toggle", {
                     field: "program_unload",
-                    option: slotOption(slot, state),
+                    option: slotOption(slot, hostBinding ??= hostStoreBinding(state)),
                   }),
                   { variant: "default", disabled: !active },
                 )
@@ -95,14 +128,14 @@ export function programSlotRows(
           ),
           { cls: ["list-row"] },
         ),
-        ...(contact ? stockRows(id, key, doc, state, slot, active) : []),
+        ...(contact ? stockRows(id, key, doc, slot, active, hostFilesByUid) : []),
         loadable.length
           ? Stack(
               `${key}/load`,
               loadable.map((file, i) =>
                 press(
                   `${key}/load/${i}`,
-                  S.programLoad(S.fileName(file.name, file.ext)),
+                  file.label,
                   documentAction(doc, "toggle", {
                     field: "program_load",
                     option: `${slot.id}:${file.uid}:${file.binding}`,
@@ -145,12 +178,12 @@ function stockRows(
   id: string,
   key: string,
   doc: DocumentIdentity,
-  state: Partial<ModuleState>,
   slot: ProgramSlotRowState,
   active: boolean,
+  hostFilesByUid: ReadonlyMap<number, FileRow> | undefined,
 ): UiNode[] {
   if (slot.stock == null) return [];
-  const file = (state.files ?? []).find((item) => item.store === "host" && item.uid === slot.uid);
+  const file = slot.altered && slot.uid != null ? hostFilesByUid?.get(slot.uid) : undefined;
   const open = slot.altered && slot.changes !== undefined && programPages.get(id)?.compared === slot.id;
   const compare = (): void => rememberPage(id, { compared: slot.id });
   // The differences are sent only for the open file, so showing them opens it.
@@ -164,7 +197,7 @@ function stockRows(
       text(`${key}/stock/state`, !slot.altered ? S.PROGRAM_STOCK
         : slot.uid == null ? S.programStopped(slot.stock) : S.programAltered(slot.stock),
       ["grow", slot.altered ? "tone-idle" : "tone-on"]),
-      !slot.altered || !file ? null : open
+      !file ? null : open
         ? press(`${key}/compare`, S.PROGRAM_COMPARE_HIDE,
             () => { rememberPage(id, { compared: undefined }); return undefined; }, { variant: "selected" })
         : press(`${key}/compare`, S.PROGRAM_COMPARE, show, { disabled: !active }),
@@ -251,7 +284,7 @@ export function programResetDialog(
     actions: [
       press(`${key}/cancel`, S.tfs("ui.files.cancel"), () => { close(); return undefined; }, { variant: "default" }),
       press(`${key}/confirm`, S.PROGRAM_RESET, guard(id, documentAction(doc, "toggle", {
-        field: "program_restore", option: slotOption(slot, state),
+        field: "program_restore", option: slotOption(slot, hostStoreBinding(state)),
       }), "host", close), { variant: "danger", disabled: !active }),
     ],
   }, { initialFocus: `${key}/cancel`, dismissEvent: `${key}/cancel`, dismissLabel: S.tfs("ui.files.cancel") });
