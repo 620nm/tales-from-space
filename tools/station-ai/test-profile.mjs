@@ -21,6 +21,7 @@ function assertPilotAccess(profile) {
   assert.deepEqual(profile.tool_access.remote_controls, ["ai/recall"]);
   assert.equal(profile.tool_access.fixed_target_ui, "ai/pilot/apply");
   assert.deepEqual(profile.tool_access.nearby_ground_gestures, ["alt_primary"]);
+  assert.deepEqual(profile.tool_access.nearby_ground_actions, ["pick_up"]);
   assert.deepEqual(profile.tool_access.remote, [...fieldTools, "ui_press", "wait"]);
   assert.deepEqual(
     profile.tool_access.required_ui,

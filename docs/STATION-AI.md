@@ -175,8 +175,8 @@ For a visible target ID, `approach_or_interact` walks up to four steps or
 uses the active hand within one tile per axis. For a paper bin, walk with
 `approach`, then send `use_item` with `alt_primary`, the bin ID and its tile.
 This tool needs `ai/pilot/lift_bin` (missing paper, active hand free, no
-usable refill held). Any adjacent visible ground item with that gesture
-can receive it. Check the name to avoid folding a loose sheet.
+usable refill held). Choose a loaded bin. The harness offers adjacent
+items with a disclosed `pick_up` action and rechecks it before sending.
 
 After Ready, requests resume on assignment, 1.25 seconds apart.
 Two identical UI refusals pause presses for one decision. A successful

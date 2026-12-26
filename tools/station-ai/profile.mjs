@@ -44,6 +44,7 @@ export function stationProfile(template, order) {
       remote_controls: ["ai/recall"],
       fixed_target_ui: "ai/pilot/apply",
       nearby_ground_gestures: ["alt_primary"],
+      nearby_ground_actions: ["pick_up"],
       pause_after_success: ["say"],
       required_ui: Object.fromEntries(fieldTools.map((tool) => [
         tool, tool === "use_item" ? "ai/pilot/lift_bin" : "ai/pilot/repair",
