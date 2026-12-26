@@ -74,18 +74,18 @@ if sim ~= nil then
         local bag: { Handle } = ev.subject.contents or {}
         -- One part fits one socket: a bag holding a single better laser
         -- upgrades the first laser socket and not both of them.
-        local spent: { [number]: boolean } = {}
+        local remaining: { ComponentView? } = {}
+        local multiple = #sockets > 1
         local fitted = 0
         for index, socket in sockets do
             local best, best_tier = nil, socket.tier
             for slot, held in bag do
-                local part = held.component
-                if
-                    not spent[slot]
-                    and part
-                    and part.kind == socket.kind
-                    and part.tier > best_tier
-                then
+                -- The first socket sees the whole bag before any transfers.
+                local part = if index == 1 then held.component else remaining[slot]
+                if index == 1 and multiple then
+                    remaining[slot] = part
+                end
+                if part and part.kind == socket.kind and part.tier > best_tier then
                     best, best_tier = slot, part.tier
                 end
             end
@@ -97,7 +97,7 @@ if sim ~= nil then
                     fallback_to = machine_tile,
                     reason = "part_swap",
                 })
-                spent[best] = true
+                remaining[best] = nil
                 fitted += 1
             end
         end

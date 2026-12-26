@@ -23,14 +23,19 @@ local function worth(slot: ui_controls.Record): (number, number)
     return ui_controls.number(slot.tier), ui_controls.number(slot.efficiency)
 end
 
--- The chamber's one part row, read off a panel opened with a BARE hand
--- -- a click with something in it is that thing being used.
-local function socket(p, x, y): ui_controls.Record
+-- Ordered socket rows come from a panel opened with a BARE hand -- a
+-- click with something in it is that thing being used.
+local function socket_rows(p: number, x: number, y: number, expected: number): { ui_controls.Record }
     t.click(p, x, y, assert(t.target_at(p, x, y)))
     t.tick()
     local rows = ui_controls.parts(t.ui(p))
-    assert(#rows == 1, "one socket, one row: got " .. #rows)
+    assert(#rows == expected, "expected socket rows: " .. #rows)
     t.ui_close(p)
+    return rows
+end
+
+local function socket(p: number, x: number, y: number): ui_controls.Record
+    local rows = socket_rows(p, x, y, 1)
     return rows[1]
 end
 
@@ -52,13 +57,20 @@ t.world(
             rows: [
                 "#######",
                 "#o.a#g#",
+                "#.#####",
                 "#######",
             ],
-            structures: [(2, 1, "chem_heater"), (1, 1, "player_spawn"), (3, 1, "apn")],
+            structures: [(2, 1, "chem_heater"), (1, 1, "player_spawn"), (1, 2, "thermomachine", "off")],
             items: [
                 (1, 1, "beaker.libital"),
                 (1, 1, "part_replacer"),
                 (1, 1, "micro_laser.tier3"),
+                (1, 1, "micro_laser.tier2"),
+                (1, 1, "micro_laser.tier3"),
+                (1, 1, "matter_bin.tier2"),
+                (1, 1, "matter_bin.tier3"),
+                (1, 1, "capacitor.tier4"),
+                (1, 1, "scanning_module.tier4"),
             ],
             conduits: [
                 (x: 1, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
@@ -75,6 +87,7 @@ t.world(
         ),
     ],
     roof: [
+        ".......",
         ".......",
         ".......",
         ".......",
@@ -278,3 +291,89 @@ assert(
     math.abs(ratio - 2.0) < 0.15,
     "a rung three laser closes the gap at twice the plain rate: " .. ratio
 )
+
+-- ---------------------------------------------------------------
+-- SIX: ONE CLICK REPLACES FOUR ORDERED SOCKETS FROM ONE BAG SNAPSHOT.
+--
+-- The heater left its old laser in the bag. Add two new lasers, both
+-- bins and two unrelated parts through the same held-item gesture. The
+-- four best matches upgrade the thermomachine in socket order; the
+-- displaced parts return to the bag and cannot be reused in this pass.
+-- ---------------------------------------------------------------
+local function store_part(id: string): ()
+    local item = assert(t.target_at(p, 1, 1, id), "expected " .. id .. " on the bench")
+    t.click(p, 1, 1, item)
+    t.run_ticks(2)
+    assert(t.hands(p).held == id, "picked up " .. id)
+    t.use_on_other(p)
+    t.run_ticks(2)
+    assert(t.hands(p).held == nil, "stored " .. id .. " in the exchanger")
+end
+
+-- Uncover each part before trying to click its sprite.
+store_part("scanning_module.tier4")
+store_part("capacitor.tier4")
+store_part("matter_bin.tier3")
+store_part("matter_bin.tier2")
+store_part("micro_laser.tier2")
+store_part("micro_laser.tier3")
+t.swap_hands(p)
+assert(t.examine_held_stored(p, 7) ~= nil, "the seven-slot bag is full")
+t.swap_hands(p)
+
+local _ = t.messages(p)
+local thermo = assert(t.target_at(p, 1, 2, "thermomachine"))
+local plain_rows = socket_rows(p, 1, 2, 4)
+for slot = 1, 4 do
+    assert(ui_controls.number(plain_rows[slot].tier) == 1, "all four sockets start at tier one")
+end
+
+t.swap_hands(p)
+t.click(p, 1, 2, thermo)
+t.run_ticks(2)
+assert(
+    table.concat(t.messages(p), " | "):find("swap out 4", 1, true) ~= nil,
+    "one click reports all four replacements"
+)
+
+local expected_names = {
+    "super matter bin",
+    "advanced matter bin",
+    "ultra-high-power micro-laser",
+    "high-power micro-laser",
+}
+local expected_tiers = { 3, 2, 3, 2 }
+local all_swaps = part_swaps()
+assert(#all_swaps == 5, "the four-slot machine adds four transfers: " .. #all_swaps)
+for slot = 2, 5 do
+    assert(all_swaps[slot].to_seat == "parts", "each ordered transfer names the parts seat")
+    assert(all_swaps[slot].name == expected_names[slot - 1], "transfers follow socket order")
+    assert(
+        t.same_target(ui_controls.number(all_swaps[slot].to_holder), thermo),
+        "each transfer belongs to the four-slot machine"
+    )
+end
+
+t.swap_hands(p)
+local upgraded_rows = socket_rows(p, 1, 2, 4)
+for slot = 1, 4 do
+    assert(
+        ui_controls.text(upgraded_rows[slot].name) == expected_names[slot],
+        "socket " .. slot .. " takes the best remaining match: " .. ui_controls.text(upgraded_rows[slot].name)
+    )
+    assert(
+        ui_controls.number(upgraded_rows[slot].tier) == expected_tiers[slot],
+        "socket " .. slot .. " keeps its ordered tier"
+    )
+end
+
+t.swap_hands(p)
+local stored_titles: { [string]: number } = {}
+for slot = 1, 7 do
+    local item = assert(t.examine_held_stored(p, slot), "every bag position is occupied")
+    stored_titles[item.title] = (stored_titles[item.title] or 0) + 1
+end
+assert(stored_titles["micro-laser"] == 3, "two displaced lasers join the original bag laser")
+assert(stored_titles["matter bin"] == 2, "both displaced bins return to the bag")
+assert(stored_titles["quadratic capacitor"] == 1, "the nonmatching capacitor stays in the bag")
+assert(stored_titles["triphasic scanning module"] == 1, "the nonmatching scanner stays in the bag")
