@@ -12,6 +12,8 @@
         ("bodyparts", "mob/human/bodyparts_greyscale.dmi"),
         ("organs", "obj/medical/organs/organs.dmi"),
         ("augments", "mob/augmentation/augments.dmi"),
+        ("mecha", "mob/rideables/mecha.dmi"),
+        ("mecha_equipment", "obj/devices/mecha_equipment.dmi"),
     ],
     sprites: [
         // The limbs come off tg's GRAYSCALE sheet, which is the sheet
@@ -89,6 +91,16 @@
         // What a gib leaves beside the parts and organs above.
         ("remains", Ase("art/items/materials/remains.aseprite", "flesh")),
         ("machine_remains", Ase("art/items/materials/remains.aseprite", "machine")),
+
+        // Pinned tgstation 5ee81d694bd1f15bb4f39e3da49918ead35de4ca.
+        // Ripley MK-I art: code/modules/vehicles/mecha/working/ripley.dm:4,
+        // code/modules/vehicles/mecha/mecha_wreckage.dm:164-166,
+        // code/modules/vehicles/mecha/equipment/tools/work_tools.dm:8.
+        // mob/rideables/mecha.dmi: "ripley-open" (1 dir), "ripley-broken" (1 dir).
+        ("ripley_open", Dmi("@mecha", "ripley-open", 0)),
+        ("ripley_broken", Dmi("@mecha", "ripley-broken", 0)),
+        // obj/devices/mecha_equipment.dmi: "mecha_clamp" (1 dir).
+        ("mecha_clamp", Dmi("@mecha_equipment", "mecha_clamp", 0)),
     ],
     groups: [
         (sheet: "augments", sprites: [
@@ -96,6 +108,10 @@
             Directions("android_chest", "robotic_chest"),
             Directions("android_l_leg", "robotic_l_leg"),
             Directions("android_r_leg", "robotic_r_leg"),
+        ]),
+        (sheet: "mecha", sprites: [
+            // mob/rideables/mecha.dmi: "ripley" (4 dirs).
+            Directions("ripley", "ripley"),
         ]),
     ],
 )

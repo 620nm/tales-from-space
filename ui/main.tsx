@@ -29,7 +29,7 @@ import { pollContinuation } from "./files";
 import { documents, sweepRemoteDocumentState } from "./documents";
 import { claimedCameraKeys } from "./documents/camera-monitor";
 import { openRemoteDesktopCamera } from "./documents-desktop";
-import { openRemoteCockpitCamera } from "./documents-cockpit";
+import { openRemoteCockpitCamera } from "./documents/cockpit";
 import { actionGroups } from "./actions";
 import { gearPower } from "./documents/gear-power";
 import { contactOnView, contactPanel } from "./contact/actions";

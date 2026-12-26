@@ -49,7 +49,7 @@ import {
   programmingWallpaper,
   type RemoteHudRenderer,
 } from "./documents-desktop";
-import { cockpitPane, isCockpit } from "./documents-cockpit";
+import { cockpitPane, isCockpit } from "./documents/cockpit";
 import {
   filePanes,
   guard,

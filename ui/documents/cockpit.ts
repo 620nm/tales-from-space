@@ -2,13 +2,13 @@
 // viewport and nested gameplay HUD when linked, with Resume/Exit/Eject and cargo rows.
 import type { Json, UiNode } from "@lunatic/ui";
 import { Pane, Stack, Viewport } from "@lunatic/ui";
-import type { DocumentIdentity, DocumentState, ModuleState, ScriptState } from "./document-model";
-import { documentAction, scriptAction } from "./document-action";
-import type { RemoteHudRenderer } from "./documents-desktop";
-import { isCameraGeneration, isValidCameraKey, remoteHudScope } from "./hud-scope";
-import type { GameplayView } from "./model";
-import { tfs } from "./strings";
-import { icon, panel, press, some, text } from "./view";
+import type { DocumentIdentity, DocumentState, ModuleState, ScriptState } from "../document-model";
+import { documentAction, scriptAction } from "../document-action";
+import type { RemoteHudRenderer } from "../documents-desktop";
+import { isCameraGeneration, isValidCameraKey, remoteHudScope } from "../hud-scope";
+import type { GameplayView } from "../model";
+import { tfs } from "../strings";
+import { icon, panel, press, some, text } from "../view";
 
 interface CockpitCargoRow {
   index?: number;

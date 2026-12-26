@@ -1,5 +1,5 @@
 -- Generic cockpit piloting lifecycle over the engine's remote-control path.
--- Vehicles register their enclosure seat, delays, and optional cargo/state hooks.
+-- Vehicles register their enclosure seat, delays, and optional cargo/state callbacks.
 
 local knockdown = require("@lib/knockdown")
 
@@ -92,7 +92,7 @@ type PendingExit = {
     finish_exit: boolean,
 }
 
-local hooks_registered = false
+local handlers_registered = false
 local next_unit_seq = 1
 local next_transfer_seq = 1
 local configs_by_proto: { [string]: VehicleConfig } = {}
@@ -419,11 +419,11 @@ local function on_player_rejoin(ev: PlayerRejoinDonePayload): ()
     open_or_update_cockpit(body, holder, cfg)
 end
 
-local function ensure_global_hooks(): ()
-    if hooks_registered then
+local function ensure_global_handlers(): ()
+    if handlers_registered then
         return
     end
-    hooks_registered = true
+    handlers_registered = true
     sim.define("entity_field", piloting.EXITING_FIELD, {
         schema = "bool",
         replicate = "server",
@@ -558,10 +558,10 @@ local function ensure_global_hooks(): ()
     end)
 end
 
--- Register a piloted vehicle configuration and ensure shared lifecycle hooks exist.
+-- Register a piloted vehicle configuration and ensure shared lifecycle handlers exist.
 function piloting.register(cfg: VehicleConfig): ()
     assert(#cfg.camera_prefix < MAX_CAMERA_KEY_BYTES - 4, "camera_prefix leaves no suffix room")
-    ensure_global_hooks()
+    ensure_global_handlers()
     configs_by_proto[cfg.prototype] = cfg
     configs_by_plan[cfg.body_plan] = cfg
     configs_by_prefix[cfg.camera_prefix] = cfg
