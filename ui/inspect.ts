@@ -162,13 +162,18 @@ export function inspectionPanels(view: GameplayView, scope: HudScope = MAIN_HUD_
     local.toastSequences = []; local.lastSequence = -1;
   }
   const records = state.inspections ?? [];
-  const live = new Set(records.map((look) => look.sequence));
-  for (const sequence of local.pins) if (!live.has(sequence)) local.pins.delete(sequence);
-  for (const sequence of local.dismissed) if (!live.has(sequence)) local.dismissed.delete(sequence);
-  for (const sequence of local.opened) if (!live.has(sequence)) local.opened.delete(sequence);
+  // Keep the first receipt when malformed input repeats a sequence.
+  const firstBySequence = new Map<number, Inspection>();
+  for (const look of records) {
+    const sequence = look.sequence;
+    if (!firstBySequence.has(sequence)) firstBySequence.set(sequence, look);
+  }
+  for (const sequence of local.pins) if (!firstBySequence.has(sequence)) local.pins.delete(sequence);
+  for (const sequence of local.dismissed) if (!firstBySequence.has(sequence)) local.dismissed.delete(sequence);
+  for (const sequence of local.opened) if (!firstBySequence.has(sequence)) local.opened.delete(sequence);
   const newest = [...records].reverse();
   for (const sequence of [...local.pins]) {
-    const pinned = records.find((look) => look.sequence === sequence);
+    const pinned = firstBySequence.get(sequence);
     const refreshed = pinned && newest.find((look) =>
       look.title === pinned.title && look.sprite === pinned.sprite && isMatterOnly(look) === isMatterOnly(pinned),
     );
@@ -187,8 +192,8 @@ export function inspectionPanels(view: GameplayView, scope: HudScope = MAIN_HUD_
     local.lastSequence = look.sequence;
     if (isMatterOnly(look)) continue;
     local.toastSequences = local.toastSequences.filter((sequence) => {
-      const held = records.find((record) => record.sequence === sequence);
-      return held && (held.title !== look.title || held.sprite !== look.sprite || isMatterOnly(held));
+      const held = firstBySequence.get(sequence);
+      return held !== undefined && (held.title !== look.title || held.sprite !== look.sprite || isMatterOnly(held));
     });
     local.toastSequences.push(look.sequence);
   }
