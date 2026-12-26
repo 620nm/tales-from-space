@@ -18,6 +18,7 @@ export type VehicleConfig = {
     cargo_capacity: number?,
     sprite: string?,
     on_before_board: ((vehicle: Handle, actor: Handle) -> ())?,
+    can_board: ((vehicle: Handle) -> boolean)?,
     on_occupancy: ((vehicle: Handle, occupied: boolean, actor: Handle?) -> ())?,
     on_ejected: ((vehicle: Handle, entity: Handle) -> ())?,
     build_cargo: ((vehicle: Handle) -> { CargoRow })?,
@@ -82,31 +83,11 @@ local SUSPEND_REASONS: { [string]: boolean } = {
 }
 
 local LANDING_OFFSETS: { { read x: number, read y: number } } = table.freeze({
-    table.freeze({ x = 0, y = 0 }),
-    table.freeze({ x = 0, y = -1 }),
-    table.freeze({ x = 0, y = 1 }),
-    table.freeze({ x = 1, y = 0 }),
-    table.freeze({ x = -1, y = 0 }),
-    table.freeze({ x = 1, y = -1 }),
-    table.freeze({ x = -1, y = -1 }),
-    table.freeze({ x = 1, y = 1 }),
-    table.freeze({ x = -1, y = 1 }),
-    table.freeze({ x = 0, y = -2 }),
-    table.freeze({ x = 1, y = -2 }),
-    table.freeze({ x = -1, y = -2 }),
-    table.freeze({ x = 2, y = -2 }),
-    table.freeze({ x = -2, y = -2 }),
-    table.freeze({ x = 2, y = -1 }),
-    table.freeze({ x = 2, y = 0 }),
-    table.freeze({ x = 2, y = 1 }),
-    table.freeze({ x = 2, y = 2 }),
-    table.freeze({ x = 1, y = 2 }),
-    table.freeze({ x = 0, y = 2 }),
-    table.freeze({ x = -1, y = 2 }),
-    table.freeze({ x = -2, y = 2 }),
-    table.freeze({ x = -2, y = 1 }),
-    table.freeze({ x = -2, y = 0 }),
-    table.freeze({ x = -2, y = -1 }),
+    table.freeze({ x = 0, y = 0 }), table.freeze({ x = 0, y = -1 }), table.freeze({ x = 0, y = 1 }), table.freeze({ x = 1, y = 0 }), table.freeze({ x = -1, y = 0 }),
+    table.freeze({ x = 1, y = -1 }), table.freeze({ x = -1, y = -1 }), table.freeze({ x = 1, y = 1 }), table.freeze({ x = -1, y = 1 }), table.freeze({ x = 0, y = -2 }),
+    table.freeze({ x = 1, y = -2 }), table.freeze({ x = -1, y = -2 }), table.freeze({ x = 2, y = -2 }), table.freeze({ x = -2, y = -2 }), table.freeze({ x = 2, y = -1 }),
+    table.freeze({ x = 2, y = 0 }), table.freeze({ x = 2, y = 1 }), table.freeze({ x = 2, y = 2 }), table.freeze({ x = 1, y = 2 }), table.freeze({ x = 0, y = 2 }),
+    table.freeze({ x = -1, y = 2 }), table.freeze({ x = -2, y = 2 }), table.freeze({ x = -2, y = 1 }), table.freeze({ x = -2, y = 0 }), table.freeze({ x = -2, y = -1 }),
 })
 
 type PendingEnter = {
@@ -471,21 +452,11 @@ local function ensure_global_hooks(): ()
         replicate = "server",
     })
     local messages = {
-        MSG_OCCUPIED,
-        MSG_HANDS_FULL,
-        MSG_ALREADY_PILOTING,
-        MSG_ENTER_START,
-        MSG_ENTER_ABORTED,
-        MSG_LINK_REFUSED,
-        MSG_NO_ROOM,
-        MSG_EXIT_START,
-        MSG_EXIT_ABORTED,
-        MSG_EJECTED,
-        MSG_PRY_START,
-        MSG_PRY_ABORTED,
-        MSG_PRY_EMPTY,
-        MSG_BUSY_EXITING,
-        MSG_SUSPENDED,
+        MSG_OCCUPIED, MSG_HANDS_FULL, MSG_ALREADY_PILOTING,
+        MSG_ENTER_START, MSG_ENTER_ABORTED, MSG_LINK_REFUSED,
+        MSG_NO_ROOM, MSG_EXIT_START, MSG_EXIT_ABORTED,
+        MSG_EJECTED, MSG_PRY_START, MSG_PRY_ABORTED,
+        MSG_PRY_EMPTY, MSG_BUSY_EXITING, MSG_SUSPENDED,
     }
     for i = 1, #messages do
         sim.define("message", messages[i], { placeholders = {} })
@@ -559,6 +530,7 @@ local function ensure_global_hooks(): ()
                 if vehicle ~= nil and vehicle.alive then
                     local cfg = config_of(vehicle)
                     if entry.finish_exit then
+                        sim.field.clear({ entity = vehicle, key = piloting.EXITING_FIELD })
                         dirty_cockpits[tostring(vehicle)] = nil
                         ui.close_all({ owner = vehicle, channel = piloting.CHANNEL })
                         if cfg ~= nil then
@@ -576,14 +548,20 @@ local function ensure_global_hooks(): ()
                     return
                 end
                 local cfg = config_of(vehicle)
-                if entry.finish_exit and cfg ~= nil and piloting.pilot_of(vehicle) == entity then
-                    open_or_update_cockpit(entity, vehicle, cfg)
+                if entry.finish_exit then
+                    sim.field.clear({ entity = vehicle, key = piloting.EXITING_FIELD })
+                    if cfg ~= nil and piloting.pilot_of(vehicle) == entity then
+                        open_or_update_cockpit(entity, vehicle, cfg)
+                    end
                 end
                 if cfg ~= nil and cfg.on_ejected ~= nil then
                     cfg.on_ejected(vehicle, entity)
                 end
                 notify(entity, MSG_NO_ROOM)
             elseif vehicle ~= nil and vehicle.alive then
+                if entry.finish_exit then
+                    sim.field.clear({ entity = vehicle, key = piloting.EXITING_FIELD })
+                end
                 local cfg = config_of(vehicle)
                 if cfg ~= nil and cfg.on_ejected ~= nil and entity ~= nil then
                     cfg.on_ejected(vehicle, entity)
@@ -595,6 +573,7 @@ end
 
 -- Register a piloted vehicle configuration and ensure shared lifecycle hooks exist.
 function piloting.register(cfg: VehicleConfig): ()
+    assert(#cfg.camera_prefix < MAX_CAMERA_KEY_BYTES - 4, "camera_prefix leaves no suffix room")
     ensure_global_hooks()
     configs_by_proto[cfg.prototype] = cfg
     configs_by_plan[cfg.body_plan] = cfg
@@ -718,6 +697,9 @@ function piloting.enter(actor: Handle, vehicle: Handle): boolean
     if cfg == nil or not actor_can_enter(actor) then
         return false
     end
+    if cfg.can_board ~= nil and not cfg.can_board(vehicle) then
+        return false
+    end
     if piloting.is_piloted(vehicle) then
         notify(actor, MSG_OCCUPIED)
         return false
@@ -760,6 +742,16 @@ function piloting.enter(actor: Handle, vehicle: Handle): boolean
             notify(actor, MSG_OCCUPIED)
             return
         end
+        if piloting.vehicle_of(actor) ~= nil then
+            entering_by_actor[actor_key] = nil
+            notify(actor, MSG_ALREADY_PILOTING)
+            return
+        end
+        if cfg.can_board ~= nil and not cfg.can_board(vehicle) then
+            entering_by_actor[actor_key] = nil
+            notify(actor, MSG_ENTER_ABORTED)
+            return
+        end
         if cfg.require_empty_hands and not hands_empty(actor) then
             entering_by_actor[actor_key] = nil
             notify(actor, MSG_HANDS_FULL)
@@ -791,6 +783,9 @@ end
 function piloting.resume(actor: Handle, vehicle: Handle): boolean
     local cfg = config_of(vehicle)
     if cfg == nil or piloting.pilot_of(vehicle) ~= actor or not actor_can_enter(actor) then
+        return false
+    end
+    if cfg.can_board ~= nil and not cfg.can_board(vehicle) then
         return false
     end
     if piloting.is_exiting(vehicle) then
@@ -857,8 +852,9 @@ function piloting.exit(actor: Handle, vehicle: Handle): boolean
             sim.control.remote_stop({ participant = participant, key = camera_key })
         end
         set_link_flag(vehicle, false)
-        sim.field.clear({ entity = vehicle, key = piloting.EXITING_FIELD })
         if not queue_transfer_out(actor, vehicle, origin, 1, true) then
+            sim.field.clear({ entity = vehicle, key = piloting.EXITING_FIELD })
+            open_or_update_cockpit(actor, vehicle, cfg)
             notify(actor, MSG_NO_ROOM)
             return
         end
@@ -894,6 +890,7 @@ function piloting.eject(vehicle: Handle, knockdown_seconds: number?): Handle?
         if cfg.on_ejected ~= nil then
             cfg.on_ejected(vehicle, pilot)
         end
+        return pilot
     end
     if knockdown_seconds ~= nil and knockdown_seconds > 0 and pilot.alive then
         knockdown.floor(pilot, knockdown_seconds)
@@ -962,17 +959,21 @@ end
 -- Handle `attack.swing` against a registered piloted vehicle: empty hand boards,
 -- crowbar forces out a seated pilot (or refuses boarding if empty), else declines.
 function piloting.on_attack_swing(actor: Handle, target: Handle, implement: Handle?): boolean
-    if config_of(target) == nil then
+    local cfg = config_of(target)
+    if cfg == nil then
         return false
     end
     if implement == nil then
+        if cfg.can_board ~= nil and not cfg.can_board(target) then
+            return false
+        end
         piloting.enter(actor, target)
         return true
     end
     if implement.prototype == "crowbar" then
         if piloting.is_piloted(target) then
             piloting.force_remove(actor, target)
-        else
+        elseif cfg.can_board == nil or cfg.can_board(target) then
             piloting.enter(actor, target)
         end
         return true

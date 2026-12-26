@@ -1,6 +1,6 @@
 -- Hydraulic clamp fitted to the APLU MK-I "Ripley".
 -- Pinned tgstation 5ee81d694bd1f15bb4f39e3da49918ead35de4ca:
---   code/modules/vehicles/mecha/equipment/tools/work_tools.dm:8-9,20,71-93,128-144.
+--   code/modules/vehicles/mecha/equipment/tools/work_tools.dm:8-9,20,71-93,131-140.
 local action_rules = require("@lib/action_rules")
 local piloting = require("@lib/remote/piloting")
 
@@ -172,6 +172,9 @@ if sim ~= nil then
     })
     behavior:handle("interaction.use", { kind = "replace", route = "use" }, on_use)
     behavior:handle("attack.swing", { kind = "replace", route = "attack" }, on_swing)
+    sim.handle("round.bootstrap", { kind = "react" }, function()
+        pending_loads = {}
+    end)
     sim.handle("entity.transfer.done", { kind = "react" }, function(ev: EntityTransferDonePayload)
         local tok = ev.token
         if type(tok) ~= "table" or tok.kind ~= "clamp_load" then
