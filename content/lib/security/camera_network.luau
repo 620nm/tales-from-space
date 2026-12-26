@@ -35,7 +35,13 @@ local cameras_by_mac: { [string]: Handle } = {}
 local watcher_counts: { [string]: number } = {}
 local advertised_mac: { [string]: string } = {}
 local advertised_label: { [string]: string } = {}
-local unavailable_listener: ((string) -> ())? = nil
+local unavailable_listeners: { (string) -> () } = {}
+
+local function notify_unavailable(mac: string): ()
+    for _, listener in unavailable_listeners do
+        listener(mac)
+    end
+end
 
 local function sorted_handle_keys(map: { [string]: Handle }): { string }
     local keys: { string } = {}
@@ -57,10 +63,7 @@ local function prune_dead_cameras(): ()
             if prev_mac ~= nil then
                 cameras_by_mac[prev_mac] = nil
                 watcher_counts[prev_mac] = nil
-                local notify_unavailable = unavailable_listener
-                if notify_unavailable ~= nil then
-                    notify_unavailable(prev_mac)
-                end
+                notify_unavailable(prev_mac)
             end
         end
     end
@@ -69,10 +72,7 @@ local function prune_dead_cameras(): ()
         if camera ~= nil and not camera.alive then
             cameras_by_mac[mac] = nil
             watcher_counts[mac] = nil
-            local notify_unavailable = unavailable_listener
-            if notify_unavailable ~= nil then
-                notify_unavailable(mac)
-            end
+            notify_unavailable(mac)
         end
     end
 end
@@ -88,7 +88,7 @@ function camera_network.message_keys(): { { key: string, placeholders: { string 
 end
 
 function camera_network.on_unavailable(cb: (string) -> ()): ()
-    unavailable_listener = cb
+    table.insert(unavailable_listeners, cb)
 end
 
 function camera_network.reset(): ()
@@ -179,10 +179,7 @@ local function update_advertisement(camera: Handle, mac: string?, live: boolean)
         advertised_mac[entity_key] = nil
         advertised_label[entity_key] = nil
         sim.link.advertise({ subject = camera })
-        local notify_unavailable = unavailable_listener
-        if notify_unavailable ~= nil then
-            notify_unavailable(prev_mac)
-        end
+        notify_unavailable(prev_mac)
     end
 end
 
@@ -282,7 +279,7 @@ function camera_network.discover_cameras(subject: Handle): { CameraEntry }
         return {}
     end
     local link = sim.link_state(subject)
-    if link == nil or link.suspended or link.parent == nil then
+    if link == nil or link.suspended or (link.parent == nil and link.role ~= "root") then
         return {}
     end
     local out: { CameraEntry } = {}

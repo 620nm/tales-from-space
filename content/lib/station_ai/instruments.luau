@@ -1,0 +1,292 @@
+-- Disclosed same-network device status, readings and actor-attributed controls.
+local atmos = require("@lib/station_ai/atmos")
+local light_flags = require("@lib/light_flags")
+local pipe_controls = require("@lib/station_ai/pipe_controls")
+local power = require("@lib/station_ai/power")
+local services = require("@lib/station_ai/services")
+local ui_label = require("@lib/ui_label")
+
+local instruments = {}
+
+export type UiLabel = ui_label.PackLabel
+export type Operation = { id: string, label: UiLabel }
+export type Reading = atmos.Reading
+
+local UI = "lunatic/tfs:ui.station_ai."
+local OPEN_REQUEST = "lunatic/tfs:station_ai:door_open"
+local CLOSE_REQUEST = "lunatic/tfs:station_ai:door_close"
+local LATCH_REQUEST = "lunatic/tfs:station_ai:door_latch"
+
+local function label(key: string): UiLabel
+    return ui_label.pack(UI .. key)
+end
+
+local function operation(id: string, key: string): Operation
+    return { id = id, label = label(key) }
+end
+
+local function online(target: Handle, link: LinkState): boolean
+    return target.alive and link.state == "online" and not link.suspended
+end
+
+local function append_reference(
+    out: { Reading },
+    key: string,
+    argument: string,
+    reference: string
+): ()
+    out[#out + 1] = {
+        keyed = {
+            reference = { pack = UI .. key },
+            args = { { name = argument, value = { ref = { pack = UI .. reference } } } },
+        },
+    }
+end
+
+local function static_reading(key: string): Reading
+    return { keyed = { reference = { pack = UI .. key }, args = {} } }
+end
+
+local function door_readings(out: { Reading }, door: DoorState): ()
+    append_reference(
+        out,
+        "reading.door.state",
+        "state",
+        if door.open then "value.open" else "value.closed"
+    )
+    append_reference(
+        out,
+        "reading.door.power",
+        "state",
+        if door.powered then "value.powered" else "value.unpowered"
+    )
+    append_reference(
+        out,
+        "reading.door.motion",
+        "state",
+        if door.moving then "value.moving" else "value.still"
+    )
+    local bolted = door.latches.bolted
+    if bolted ~= nil then
+        append_reference(
+            out,
+            "reading.door.bolted",
+            "state",
+            if bolted then "value.engaged" else "value.released"
+        )
+    end
+    local emergency = door.latches.emergency
+    if emergency ~= nil then
+        append_reference(
+            out,
+            "reading.door.emergency",
+            "state",
+            if emergency then "value.engaged" else "value.released"
+        )
+    end
+end
+
+local function door_operations(door: DoorState): { Operation }
+    local out: { Operation } = {}
+    if door.powered and not door.moving then
+        if door.open then
+            out[#out + 1] = operation("door.close", "operation.door.close")
+        elseif door.latches.bolted ~= true then
+            out[#out + 1] = operation("door.open", "operation.door.open")
+        end
+    end
+    if not door.moving then
+        local bolted = door.latches.bolted
+        if bolted ~= nil then
+            out[#out + 1] = if bolted
+                then operation("door.unbolt", "operation.door.unbolt")
+                else operation("door.bolt", "operation.door.bolt")
+        end
+        local emergency = door.latches.emergency
+        if emergency ~= nil then
+            out[#out + 1] = if emergency
+                then operation("door.emergency.off", "operation.door.emergency_off")
+                else operation("door.emergency.on", "operation.door.emergency_on")
+        end
+    end
+    return out
+end
+
+-- Returns one localized condition label and whether the device needs attention.
+function instruments.status(target: Handle, link: LinkState): (UiLabel, boolean)
+    if not online(target, link) then
+        return label("device.offline"), true
+    end
+    local atmos_label, atmos_alert = atmos.status(target, link)
+    if atmos_label ~= nil then
+        return atmos_label, atmos_alert
+    end
+    local door = sim.door.state(target)
+    if door ~= nil then
+        if not door.powered then
+            return label("door.unpowered"), true
+        elseif door.moving then
+            return label("door.moving"), false
+        elseif door.latches.bolted == true then
+            return label("door.bolted"), false
+        elseif door.open then
+            return label("door.open"), false
+        end
+        return label("door.closed"), false
+    end
+    if sim.tag.has({ entity = target, tag = light_flags.TAG }) then
+        local socket = light_flags.socket_of(target)
+        if socket ~= "ok" then
+            return label("light.socket." .. socket), true
+        end
+        local light = sim.light.read(target)
+        if light == nil then
+            return label("light.off"), false
+        elseif light.enabled and not light.lit then
+            return label("light.unpowered"), true
+        elseif light.enabled then
+            return label("light.on"), false
+        end
+        return label("light.off"), false
+    end
+    local power_label, power_alert = power.status(target, link)
+    if power_label ~= nil then
+        return power_label, power_alert
+    end
+    local service_label, service_alert = services.status(target, link)
+    if service_label ~= nil then
+        return service_label, service_alert
+    end
+    return label("device.online"), false
+end
+
+-- Returns numeric atmospheric measurements and supported safe live operations.
+function instruments.detail(target: Handle, link: LinkState): ({ Reading }, { Operation })
+    local readings = atmos.detail(target, link)
+    local operations = atmos.operations(target, link)
+    if not online(target, link) then
+        return readings, operations
+    end
+    for _, reading in power.detail(target, link) do
+        table.insert(readings, reading)
+    end
+    for _, reading in services.detail(target, link) do
+        table.insert(readings, reading)
+    end
+    if link.class == "atmos" then
+        local metrics, settings = pipe_controls.inspect(target)
+        for _, reading in metrics do
+            table.insert(readings, reading)
+        end
+        for _, setting in settings do
+            table.insert(operations, setting)
+        end
+    end
+    local door = sim.door.state(target)
+    if door ~= nil then
+        door_readings(readings, door)
+        for _, op in door_operations(door) do
+            operations[#operations + 1] = op
+        end
+        return readings, operations
+    end
+    if sim.tag.has({ entity = target, tag = light_flags.TAG }) then
+        local socket = light_flags.socket_of(target)
+        local light = sim.light.read(target)
+        if light ~= nil then
+            append_reference(
+                readings,
+                "reading.light.enabled",
+                "state",
+                if light.enabled then "value.on" else "value.off"
+            )
+            append_reference(
+                readings,
+                "reading.light.emission",
+                "state",
+                if light.lit then "value.lit" else "value.dark"
+            )
+        end
+        append_reference(readings, "reading.light.socket", "state", "light.socket." .. socket)
+        if socket == "ok" and light ~= nil then
+            operations[#operations + 1] = operation("light.toggle", "operation.light.toggle")
+        elseif socket ~= "ok" then
+            readings[#readings + 1] = static_reading("reading.light.physical_repair")
+        end
+    end
+    return readings, operations
+end
+
+-- Uses actor-attributed native door and latch commands; remote light control follows caller authorization.
+function instruments.operate(actor: Handle, target: Handle, op: string): boolean
+    if not actor.alive or not target.alive then
+        return false
+    end
+    if atmos.operate(actor, target, op) then
+        return true
+    end
+    local link = sim.link_state(target)
+    if link == nil or not online(target, link) then
+        return false
+    end
+    if link.class == "atmos" and string.sub(op, 1, 5) == "pipe." then
+        return pipe_controls.operate(target, op)
+    end
+    local door = sim.door.state(target)
+    if door ~= nil then
+        if
+            op == "door.open"
+            and door.powered
+            and not door.moving
+            and not door.open
+            and door.latches.bolted ~= true
+        then
+            return sim.door.open({ subject = target, request_id = OPEN_REQUEST, actor = actor }) == nil
+        elseif op == "door.close" and door.powered and not door.moving and door.open then
+            return sim.door.close({ subject = target, request_id = CLOSE_REQUEST, actor = actor }) == nil
+        elseif op == "door.bolt" and not door.moving and door.latches.bolted == false then
+            return sim.latch.set({
+                subject = target,
+                latch = "bolted",
+                on = true,
+                request_id = LATCH_REQUEST,
+                actor = actor,
+            }) == nil
+        elseif op == "door.unbolt" and not door.moving and door.latches.bolted == true then
+            return sim.latch.set({
+                subject = target,
+                latch = "bolted",
+                on = false,
+                request_id = LATCH_REQUEST,
+                actor = actor,
+            }) == nil
+        elseif op == "door.emergency.on" and not door.moving and door.latches.emergency == false then
+            return sim.latch.set({
+                subject = target,
+                latch = "emergency",
+                on = true,
+                request_id = LATCH_REQUEST,
+                actor = actor,
+            }) == nil
+        elseif op == "door.emergency.off" and not door.moving and door.latches.emergency == true then
+            return sim.latch.set({
+                subject = target,
+                latch = "emergency",
+                on = false,
+                request_id = LATCH_REQUEST,
+                actor = actor,
+            }) == nil
+        end
+        return false
+    end
+    local light = if sim.tag.has({ entity = target, tag = light_flags.TAG })
+        then sim.light.read(target)
+        else nil
+    if op == "light.toggle" and light ~= nil and light_flags.socket_of(target) == "ok" then
+        sim.light.set({ entity = target, enabled = not light.enabled })
+        return true
+    end
+    return false
+end
+
+return instruments

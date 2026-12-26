@@ -92,6 +92,7 @@ import { pyrolyzerBody } from "./documents/pyrolyzer";
 import { analyzerBody } from "./documents/analyzer";
 import { electrolyzerBody } from "./documents/electrolyzer";
 import { airAlarmBody, airAlarmView } from "./documents/air-alarm";
+import { isStationAiDocument } from "./documents/station-ai";
 
 const WIDTH: Record<string, number> = {
   modules: 420,
@@ -328,7 +329,7 @@ export function documents(
     const prefix = documentPrefix(scope);
     const nestedRemoteHud = scope.inViewport ? undefined : renderRemoteHud;
     const open = Object.values(view.documents ?? {}).filter((doc) => !actionSurface(doc) && !gearSurface(doc) && !isCrewDocument(doc)
-      && !isAfterlifeDocument(doc));
+      && !isAfterlifeDocument(doc) && !isStationAiDocument(doc));
     if (scope.inViewport) sweepRemoteDocumentState(prefix);
     retainOpenFileBuffers(open, prefix);
     retainWorkspaces(open, prefix);

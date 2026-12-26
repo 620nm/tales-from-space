@@ -13,11 +13,16 @@ export type PipePanelSpec = {
     decline_protos: { string }?,
 }
 
-type Row = { value: any, min: number?, max: number?, options: { string }? }
+export type RemoteValue = boolean | number | string | { string }
+export type RemoteRow = { value: RemoteValue, min: number?, max: number?, options: { string }? }
+export type RemoteKind = "toggle" | "choice" | "number"
+
+type Row = RemoteRow
 
 local CONTROLLED = "lunatic/tfs:ui.pipe.controlled_elsewhere"
 local CLICK = "click"
 local MAX_FILTER_SUBSTANCES = 16
+pipe_panel.MAX_FILTER_SUBSTANCES = MAX_FILTER_SUBSTANCES
 
 -- Explicit per-action allowlists for remote endpoint writes: read-only
 -- readings (`powered`, `line_kpa`, ...) and local-only flags (`overclocked`)
@@ -205,6 +210,58 @@ local function resolve_remote_write(
 end
 pipe_panel.resolve_remote_write = resolve_remote_write
 
+-- Reads only the properties declared for linked pipe endpoints.
+function pipe_panel.remote_read(target: Handle): { [string]: RemoteRow }?
+    if not target.alive then
+        return nil
+    end
+    local rows = sim.property.read(target, pipe_panel.LINKED_KEYS)
+    if rows == nil then
+        return nil
+    end
+    return rows :: { [string]: RemoteRow }
+end
+
+-- Returns the existing remote write policy for a declared field.
+function pipe_panel.remote_kind(key: string): RemoteKind?
+    if REMOTE_TOGGLES[key] then
+        return "toggle"
+    elseif REMOTE_CHOICES[key] then
+        return "choice"
+    elseif REMOTE_NUMBERS[key] then
+        return "number"
+    end
+    return nil
+end
+
+-- Re-reads, validates, and writes one allowlisted remote property.
+function pipe_panel.write_remote(
+    target: Handle,
+    action: string,
+    key: string,
+    arg: string?
+): (boolean, boolean)
+    if not target.alive or REMOTE_ACTIONS[action] == nil then
+        return false, false
+    end
+    if
+        (action == "remote_toggle" and not REMOTE_TOGGLES[key])
+        or (action == "remote_choice" and not REMOTE_CHOICES[key])
+        or (action == "remote_set" and not REMOTE_NUMBERS[key])
+    then
+        return false, false
+    end
+    local now = sim.property.read(target, { key })
+    if now == nil then
+        return false, false
+    end
+    local values, changes = resolve_remote_write(action, key, arg, now)
+    if values == nil then
+        return false, false
+    end
+    return sim.property.set({ subject = target, values = values, remote = true }) == nil, changes
+end
+
 -- Return a `interaction.use` opener callback suitable for `pipe_alternate.attach`'s `on_other`.
 function pipe_panel.opener(spec: PipePanelSpec): (InteractionUsePayload) -> boolean
     local declined: { [string]: boolean } = {}
@@ -289,13 +346,6 @@ function pipe_panel.remote_act(ev: any): any
         return true
     end
     local key = field :: string
-    if
-        (action == "remote_toggle" and not REMOTE_TOGGLES[key])
-        or (action == "remote_choice" and not REMOTE_CHOICES[key])
-        or (action == "remote_set" and not REMOTE_NUMBERS[key])
-    then
-        return true
-    end
     local recipients = sim.link.recipients(ev.subject)
     local target: any = nil
     for _, entry in recipients do
@@ -307,15 +357,8 @@ function pipe_panel.remote_act(ev: any): any
     if target == nil then
         return true
     end
-    local now = sim.property.read(target)
-    if now == nil then
-        return true
-    end
-    local values, changes = resolve_remote_write(action, key, arg, now)
-    if values == nil then
-        return true
-    end
-    if sim.property.set({ subject = target, values = values, remote = true }) == nil and changes then
+    local wrote, changes = pipe_panel.write_remote(target, action, key, arg)
+    if wrote and changes then
         sim.sound.play({ sound = CLICK, at = ev.at })
     end
     return true

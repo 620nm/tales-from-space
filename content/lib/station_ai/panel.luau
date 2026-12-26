@@ -1,0 +1,180 @@
+-- A rendered row carries a device address, never a simulation handle.
+local instruments = require("@lib/station_ai/instruments")
+local network = require("@lib/station_ai/network")
+local shell = require("@lib/station_ai/shell")
+local ui_label = require("@lib/ui_label")
+
+local panel = {}
+local PAGE_SIZE = 8
+local TITLE = "lunatic/tfs:ui.ai.title"
+local ACTIONS = {
+    refresh = 4, toggle = 4, tab = 12, page = 4, select = 40,
+    operate = 96, deploy = 96, recall = 4, stop_watch = 4,
+}
+panel.CHANNEL = "station_ai"
+
+export type Screen = {
+    player: Player,
+    core: EntityRef,
+    uplink: EntityRef?,
+    host: string?,
+    minimized: boolean,
+    tab: string,
+    page: number,
+    pages: number,
+    visible: { [string]: network.Address },
+    selected: network.Address?,
+    watching: network.Address?,
+    note: ui_label.PackLabel?,
+    opened: boolean,
+    next_input: number,
+}
+
+type Row = {
+    mac: string,
+    name: string,
+    x: number?,
+    y: number?,
+    z: number?,
+    status: instruments.UiLabel,
+    alert: boolean,
+    details: { instruments.Reading }?,
+    actions: { instruments.Operation }?,
+}
+
+function panel.new(player: Player, core: Handle): Screen
+    return {
+        player = player,
+        core = core:ref(),
+        uplink = nil,
+        host = nil,
+        minimized = false,
+        tab = "alerts",
+        page = 1,
+        pages = 1,
+        visible = {},
+        selected = nil,
+        watching = nil,
+        note = nil,
+        opened = false,
+        next_input = 0,
+    }
+end
+
+function panel.label(key: string): ui_label.PackLabel
+    return ui_label.pack("lunatic/tfs:ui.ai." .. key)
+end
+
+local function row(node: network.Node): Row
+    local at = node.target.tile
+    return {
+        mac = node.link.mac,
+        name = node.name,
+        x = if at then at.x else nil,
+        y = if at then at.y else nil,
+        z = if at then at.z else nil,
+        status = node.status,
+        alert = node.alert,
+        details = nil,
+        actions = nil,
+    }
+end
+
+local function reading(key: string, value: string): instruments.Reading
+    return {
+        keyed = {
+            reference = { pack = "lunatic/tfs:ui.ai." .. key },
+            args = { { name = "value", value = { plain = value } } },
+        },
+    }
+end
+
+local function focus(node: network.Node): Row
+    local selected = row(node)
+    local details, operations = instruments.detail(node.target, node.link)
+    if node.camera then
+        table.insert(operations, { id = "watch", label = panel.label("watch") })
+    end
+    local parent = node.link.parent
+    if parent ~= nil then
+        table.insert(details, reading("parent", parent))
+    else
+        table.insert(details, reading("members", tostring(node.link.members)))
+    end
+    selected.details = details
+    selected.actions = operations
+    return selected
+end
+
+local function belongs(tab: string, node: network.Node): boolean
+    return tab == "network" or (tab == "alerts" and node.alert) or (tab == "cameras" and node.camera)
+end
+
+local function list(screen: Screen, directory: network.Directory): { Row }
+    local choices: { network.Node } = {}
+    for _, node in directory.devices do
+        if belongs(screen.tab, node) then
+            table.insert(choices, node)
+        end
+    end
+    screen.pages = math.max(1, math.ceil(#choices / PAGE_SIZE))
+    screen.page = math.clamp(screen.page, 1, screen.pages)
+    local rows: { Row } = {}
+    table.clear(screen.visible)
+    for i = 1 + (screen.page - 1) * PAGE_SIZE, math.min(screen.page * PAGE_SIZE, #choices) do
+        local node = choices[i]
+        screen.visible[node.link.mac] = network.address(node)
+        table.insert(rows, row(node))
+    end
+    return rows
+end
+
+function panel.send(screen: Screen, directory: network.Directory, pilot: shell.Pilot?): ()
+    local devices = list(screen, directory)
+    local selected = network.resolve(directory, screen.selected)
+    if selected == nil then
+        screen.selected = nil
+    end
+    local camera = network.resolve(directory, screen.watching)
+    local view = {
+        kind = "station_ai",
+        online = directory.uplink ~= nil,
+        host = directory.mac,
+        minimized = screen.minimized,
+        count = #directory.devices,
+        faults = directory.faults,
+        tab = screen.tab,
+        page = screen.page,
+        pages = screen.pages,
+        devices = devices,
+        focus = if selected then focus(selected) else nil,
+        shells = if pilot == nil then shell.list(directory.relays) else {},
+        pilot = pilot,
+        watching = if camera then camera.name else nil,
+        note = screen.note,
+    }
+    if screen.opened then
+        local refusal = ui.update_participant({
+            participant = screen.player,
+            channel = panel.CHANNEL,
+            view = view,
+            actions = ACTIONS,
+        })
+        screen.opened = refusal == nil
+    else
+        local refusal = ui.open_participant({
+            participant = screen.player,
+            channel = panel.CHANNEL,
+            title = sim.msg(TITLE, {}),
+            view = view,
+            actions = ACTIONS,
+        })
+        screen.opened = refusal == nil
+    end
+end
+
+function panel.register(): ()
+    sim.define("message", TITLE, { placeholders = {} })
+end
+
+return panel

@@ -1,0 +1,223 @@
+{
+  "note": "The station AI operator keeps its network controls beside the active cyborg cockpit, and recall stays available through a lost feed.",
+  "viewport": { "width": 1024, "height": 768, "dpr": 1 },
+  "locale": "en",
+  "view": {
+    "version": 5,
+    "revision": 1,
+    "body": true,
+    "state": {
+      "identity": { "you": 41, "name": "Relay Operator" },
+      "round": { "phase": "playing" },
+      "cameras": [{ "key": "station_ai.watch", "label": "North corridor camera" }],
+      "inventory": {
+        "receipt": 1,
+        "active": 0,
+        "hands": [{ "name": "Wrench", "sprite": "toolbox" }, null],
+        "held": [null, null],
+        "equipment": []
+      },
+      "remote": {
+        "active": true,
+        "camera": "ai-cyborg",
+        "generation": 3,
+        "label": "Cyborg 01",
+        "body": true,
+        "state": {
+          "identity": { "you": 88, "name": "Cyborg 01" },
+          "inventory": {
+            "receipt": 1,
+            "active": 0,
+            "hands": [{ "name": "Wrench", "sprite": "toolbox" }, null],
+            "held": [null, null],
+            "equipment": []
+          },
+          "targets": { "zones": [] },
+          "players": [],
+          "inspections": []
+        },
+        "documents": {
+          "12": {
+            "id": 12,
+            "generation": 5,
+            "title": "Cyborg diagnostics",
+            "state": {
+              "document": "script",
+              "status": 2,
+              "data": { "kind": "diagnostics", "condition": { "plain": "Operational" } },
+              "actions": []
+            }
+          }
+        },
+        "log": [{ "kind": "say", "name": "Cyborg 01", "text": "Ready for instructions." }]
+      }
+    },
+    "documents": {
+      "90": {
+        "id": 90,
+        "generation": 1,
+        "title": "Station AI",
+        "state": {
+          "document": "script",
+          "channel": "station_ai",
+          "status": 2,
+          "data": {
+            "kind": "station_ai",
+            "online": true,
+            "host": "Router 01",
+            "minimized": false,
+            "count": 12,
+            "faults": 2,
+            "tab": "network",
+            "page": 1,
+            "pages": 3,
+            "devices": [
+              {
+                "mac": "device-07",
+                "name": "Atmosphere controller",
+                "x": 14,
+                "y": 28,
+                "z": 1,
+                "status": { "plain": "Needs attention" },
+                "alert": true
+              },
+              {
+                "mac": "camera-03",
+                "name": "North corridor camera",
+                "x": 19,
+                "y": 22,
+                "z": 1,
+                "status": { "plain": "Online" },
+                "alert": false
+              }
+            ],
+            "focus": {
+              "mac": "camera-03",
+              "name": "North corridor camera",
+              "x": 19,
+              "y": 22,
+              "z": 1,
+              "status": { "plain": "Online" },
+              "alert": false,
+              "details": [{ "plain": "Live feed available." }],
+              "actions": [{ "id": "watch", "label": { "plain": "Open camera" } }]
+            },
+            "shells": [{ "id": "cyborg-01", "name": "Cyborg shell", "x": 8, "y": 16, "z": 1 }],
+            "pilot": { "id": "cyborg-01", "name": "Cyborg 01", "camera_key": "ai-cyborg" },
+            "watching": "North corridor camera"
+          },
+          "actions": [
+            { "id": "refresh", "input": 0 },
+            { "id": "toggle", "input": 0 },
+            { "id": "tab", "input": 16 },
+            { "id": "page", "input": 16 },
+            { "id": "select", "input": 64 },
+            { "id": "operate", "input": 96 },
+            { "id": "deploy", "input": 64 },
+            { "id": "recall", "input": 0 },
+            { "id": "stop_watch", "input": 0 }
+          ]
+        }
+      }
+    },
+    "log": []
+  },
+  "expect": {
+    "visible": [
+      "ai/panel",
+      "ai/recall",
+      "ai/watch-pane",
+      "ai/watch",
+      "ai/stop_watch",
+      "ai/tab/network",
+      "ai/device/device-07",
+      "ai/do/watch",
+      "ai/deploy/cyborg-01",
+      "r/ec9750ed/doc/12/5",
+      "remote/3/ai-cyborg/hud-comms",
+      "remote/3/ai-cyborg/i1/hand/0/pick"
+    ],
+    "omitted": ["hud-comms", "hand/0/pick"],
+    "nodes": {
+      "ai/title": { "text": "STATION AI" },
+      "ai/recall": { "text": "Recall", "disabled": false },
+      "ai/device/device-07": { "text": "Atmosphere controller" }
+    },
+    "actions": []
+  },
+  "steps": [
+    {
+      "type": "click",
+      "id": "ai/tab/laws",
+      "expect": {
+        "actions": [{ "kind": "document", "document": 90, "generation": 1, "act": "tab", "payload": { "value": "laws" } }]
+      }
+    },
+    {
+      "type": "click",
+      "id": "ai/recall",
+      "expect": {
+        "actions": [{ "kind": "document", "document": 90, "generation": 1, "act": "recall", "payload": { "value": "" } }]
+      }
+    },
+    {
+      "type": "click",
+      "id": "ai/stop_watch",
+      "expect": {
+        "actions": [{ "kind": "document", "document": 90, "generation": 1, "act": "stop_watch", "payload": { "value": "" } }]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 2,
+        "body": true,
+        "state": {
+          "identity": { "you": 41, "name": "Relay Operator" },
+          "round": { "phase": "playing" }
+        },
+        "documents": {
+          "90": {
+            "id": 90,
+            "generation": 2,
+            "title": "Station AI",
+            "state": {
+              "document": "script",
+              "channel": "station_ai",
+              "status": 2,
+              "data": {
+                "kind": "station_ai",
+                "online": false,
+                "minimized": true,
+                "count": 0,
+                "faults": 0,
+                "tab": "network",
+                "page": 1,
+                "pages": 1,
+                "devices": {},
+                "shells": {},
+                "pilot": { "id": "cyborg-01", "name": "Cyborg 01", "camera_key": "ai-cyborg" },
+                "note": { "plain": "Network link unavailable." }
+              },
+              "actions": [
+                { "id": "toggle", "input": 0 },
+                { "id": "recall", "input": 0 }
+              ]
+            }
+          }
+        },
+        "log": []
+      },
+      "expect": {
+        "visible": ["ai/panel", "ai/recall", "ai/toggle", "ai/remote-pending"],
+        "omitted": ["ai/remote-hud", "ai/watch-pane", "ai/tab/network"],
+        "nodes": {
+          "ai/connection": { "text": "OFFLINE" },
+          "ai/recall": { "text": "Recall", "disabled": false },
+          "ai/toggle": { "text": "Restore", "disabled": false }
+        }
+      }
+    }
+  ]
+}

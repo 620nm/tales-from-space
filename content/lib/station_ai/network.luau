@@ -1,0 +1,113 @@
+-- A fresh directory is also the authority for one console action. Never
+-- resolve a client address by scanning the world or following a cached link.
+local camera_network = require("@lib/security/camera_network")
+local instruments = require("@lib/station_ai/instruments")
+
+local network = {}
+
+export type Node = {
+    target: Handle,
+    link: LinkState,
+    name: string,
+    status: instruments.UiLabel,
+    alert: boolean,
+    camera: boolean,
+}
+
+export type Directory = {
+    uplink: Handle?,
+    mac: string?,
+    devices: { Node },
+    by_mac: { [string]: Node },
+    relays: { Handle },
+    faults: number,
+}
+
+export type Address = { mac: string, entity: EntityRef }
+
+function network.address(node: Node): Address
+    return { mac = node.link.mac, entity = node.target:ref() }
+end
+
+function network.resolve(directory: Directory, address: Address?): Node?
+    if address == nil then
+        return nil
+    end
+    local node = directory.by_mac[address.mac]
+    if node ~= nil and sim.resolve(address.entity) == node.target then
+        return node
+    end
+    return nil
+end
+
+local function host(core: Handle): Handle?
+    local tile = core.tile
+    if tile == nil then
+        return nil
+    end
+    local uplinks = sim.query.range(tile, 0, { prototype = "station_ai_uplink" })
+    return if #uplinks == 1 then uplinks[1] else nil
+end
+
+local function online(link: LinkState?): boolean
+    return link ~= nil and link.state == "online" and not link.suspended and link.mac ~= ""
+end
+
+local function insert(directory: Directory, target: Handle, cameras: { [string]: Handle }): ()
+    if not target.alive then
+        return
+    end
+    local link = sim.link_state(target)
+    if link == nil or not online(link) or directory.by_mac[link.mac] ~= nil then
+        return
+    end
+    local status, alert = instruments.status(target, link)
+    local is_camera = cameras[link.mac] == target
+    local node: Node = {
+        target = target,
+        link = link,
+        name = if is_camera then camera_network.camera_label(target) else target.name or target.prototype or link.mac,
+        status = status,
+        alert = alert,
+        camera = is_camera,
+    }
+    directory.by_mac[link.mac] = node
+    table.insert(directory.devices, node)
+    if alert then
+        directory.faults += 1
+    end
+    if target.prototype == "cyborg_relay" then
+        table.insert(directory.relays, target)
+    end
+end
+
+function network.read(core: Handle): Directory
+    local directory: Directory = { uplink = nil, mac = nil, devices = {}, by_mac = {}, relays = {}, faults = 0 }
+    local uplink = host(core)
+    if uplink == nil then
+        return directory
+    end
+    local root = sim.link_state(uplink)
+    if root == nil or root.role ~= "hub" or root.parent == nil or not online(root) then
+        return directory
+    end
+    directory.uplink = uplink
+    directory.mac = root.mac
+    local cameras: { [string]: Handle } = {}
+    for _, camera in camera_network.discover_cameras(uplink) do
+        cameras[camera.mac] = camera.entity
+    end
+    insert(directory, uplink, cameras)
+    for _, target in sim.query.link_tree(uplink) do
+        insert(directory, target, cameras)
+    end
+    table.sort(directory.devices, function(a: Node, b: Node): boolean
+        if a.name ~= b.name then
+            return a.name < b.name
+        end
+        return a.link.mac < b.link.mac
+    end)
+    return directory
+end
+
+return network

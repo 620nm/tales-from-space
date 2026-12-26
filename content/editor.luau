@@ -725,6 +725,8 @@ add_group("structure", "power", "generation", {
 
 add_group("structure", "power", "links", {
     entry("access_point", { "access", "point", "ap", "network", "hub", "controller", "disl", "link" }, { "name", "mount", "access" }, { access_row("") }),
+    entry("station_ai_uplink", { "ai", "core", "silicon", "uplink", "network" }, { "name" }, nil),
+    entry("cyborg_relay", { "cyborg", "robot", "shell", "relay", "network", "link" }, { "name" }, nil),
     entry("security_camera", { "camera", "security", "cctv", "monitor", "network", "link" }, { "name", "mount" }, nil),
 })
 

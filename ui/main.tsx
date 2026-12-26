@@ -33,6 +33,15 @@ import { openRemoteCockpitCamera } from "./documents/cockpit";
 import { actionGroups } from "./actions";
 import { gearPower } from "./documents/gear-power";
 import { contactOnView, contactPanel } from "./contact/actions";
+import {
+  stationAiDocumentFor,
+  stationAiPanel,
+  stationAiRemoteContext,
+  stationAiWatchFeed,
+  stationAiViewport,
+  STATION_AI_WATCH_CAMERA,
+  type StationAiRemoteContext,
+} from "./documents/station-ai";
 
 /** World art still loading: file counts, or a plain failed-and-retrying
  *  line (the loader retries by itself, so there is no press). Gone once
@@ -129,13 +138,17 @@ export function renderGameplayHud(view: GameplayView, scope: HudScope = MAIN_HUD
   ];
 }
 
-function liveRemoteContext(view: GameplayView): { remoteView: GameplayView; scope: HudScope } | null {
+function liveRemoteContext(view: GameplayView): StationAiRemoteContext | null {
   if (view.state.round?.phase === "preparing" && !view.state.staff_view) return null;
+  const stationAi = stationAiDocumentFor(view);
+  if (stationAi?.data?.pilot) return stationAiRemoteContext(view, stationAi);
   const camera = openRemoteDesktopCamera(view) ?? openRemoteCockpitCamera(view);
   const remote = view.state?.remote;
   if (!camera || !remote || remote.active !== true || remote.camera !== camera) return null;
   return {
     scope: remoteHudScope(camera, remote.generation),
+    camera,
+    generation: remote.generation,
     remoteView: {
       body: remote.body,
       state: remote.state ?? {},
@@ -193,21 +206,34 @@ const ui: GuestUi = {
       sweepRemoteHud();
       return Pane("gameplay", children, { cls: ["hud", "centered"] });
     }
+    const stationAi = stationAiDocumentFor(view);
+    const stationAiPiloting = Boolean(stationAi?.data?.pilot);
     const activeRemote = liveRemoteContext(view);
     sweepRemoteHud(activeRemote?.scope);
     renderedRemote = activeRemote?.scope.scopeKey;
-    children.push(...renderGameplayHud(view, MAIN_HUD_SCOPE));
-    children.push(...documents(view, renderGameplayHud));
-    if (activeRemote) {
-      children.push(...documents(activeRemote.remoteView, undefined, activeRemote.scope));
+    if (stationAiPiloting) {
+      children.push(...stationAiViewport(stationAi, activeRemote, renderGameplayHud));
+      if (activeRemote) children.push(...documents(activeRemote.remoteView, undefined, activeRemote.scope));
+    } else {
+      children.push(...renderGameplayHud(view, MAIN_HUD_SCOPE));
+      children.push(...documents(view, renderGameplayHud));
+      if (activeRemote) children.push(...documents(activeRemote.remoteView, undefined, activeRemote.scope));
     }
-    children.push(...cameraViews(view, claimedCameraKeys(view)));
+    const stationAiWatch = stationAiWatchFeed(view);
+    const claimed = claimedCameraKeys(view);
+    if (stationAi) claimed.add(STATION_AI_WATCH_CAMERA);
+    children.push(...cameraViews(view, claimed));
+    if (stationAiWatch) children.push(stationAiWatch);
+    const operatorPanel = stationAiPanel(view);
+    if (operatorPanel) children.push(operatorPanel);
     return Pane("gameplay", children, { cls: ["hud", "centered"] });
   },
   onEvent(e, rawView) {
     const view = rawView as unknown as GameplayView;
     const activeRemote = liveRemoteContext(view);
     const command = shortcut(e.id, activeRemote?.remoteView ?? view);
+    const stationAiPiloting = Boolean(stationAiDocumentFor(view)?.data?.pilot);
+    if (command && stationAiPiloting && !activeRemote) return { action: undefined };
     if (command && renderedRemote !== activeRemote?.scope.scopeKey) return { action: undefined };
     if (command) return { action: activeRemote ? activeRemote.scope.wrap(command) : command };
     return event(e);

@@ -1,0 +1,467 @@
+// The station AI's operator panel and its single live, interactive remote view.
+import type { Json, StyleProps, UiLabel, UiNode } from "@lunatic/ui";
+import { Viewport } from "@lunatic/ui";
+import type { DocumentIdentity, PanelDocument, ScriptState } from "../document-model";
+import { scriptAction } from "../document-action";
+import { renderLabel } from "../labels";
+import { isCameraGeneration, isValidCameraKey, remoteHudScope, type HudScope } from "../hud-scope";
+import type { GameplayView } from "../model";
+import { tfs } from "../strings";
+import { stationAiStyle } from "../theme/station-ai";
+import { column, panel, press, row, screen, some, text } from "../view";
+
+export type StationAiTab = "alerts" | "network" | "cameras" | "laws";
+export const STATION_AI_WATCH_CAMERA = "station_ai.watch";
+
+export interface StationAiDevice {
+  mac: string;
+  name: string;
+  x?: number;
+  y?: number;
+  z?: number;
+  status: UiLabel;
+  alert: boolean;
+}
+
+export interface StationAiOperation {
+  id: string;
+  label: UiLabel;
+}
+
+export interface StationAiFocus extends StationAiDevice {
+  details: UiLabel[];
+  actions: StationAiOperation[];
+}
+
+export interface StationAiShell {
+  id: string;
+  name: string;
+  x: number;
+  y: number;
+  z: number;
+}
+
+export interface StationAiPilot {
+  id: string;
+  name: string;
+  camera_key: string;
+}
+
+export interface StationAiProjection {
+  kind: "station_ai";
+  online: boolean;
+  host?: string;
+  minimized: boolean;
+  count: number;
+  faults: number;
+  tab: StationAiTab;
+  page: number;
+  pages: number;
+  devices: StationAiDevice[];
+  focus?: StationAiFocus;
+  shells: StationAiShell[];
+  pilot?: StationAiPilot;
+  watching?: string;
+  note?: UiLabel;
+}
+
+export interface StationAiPanelContext {
+  document: DocumentIdentity;
+  state: Partial<ScriptState>;
+  data: StationAiProjection | null;
+  active: boolean;
+}
+
+export interface StationAiRemoteContext {
+  camera: string;
+  generation: number;
+  remoteView: GameplayView;
+  scope: HudScope;
+}
+
+export type RemoteHudRenderer = (view: GameplayView, scope: HudScope) => UiNode[];
+
+const TABS: readonly { id: StationAiTab; key: string }[] = [
+  { id: "alerts", key: "ui.ai.tab.alerts" },
+  { id: "network", key: "ui.ai.tab.network" },
+  { id: "cameras", key: "ui.ai.tab.cameras" },
+  { id: "laws", key: "ui.ai.tab.laws" },
+];
+
+function record(value: unknown): Record<string, unknown> | null {
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : null;
+}
+
+function list(value: unknown): unknown[] | null {
+  if (Array.isArray(value)) return value;
+  const empty = record(value);
+  return empty && Object.keys(empty).length === 0 ? [] : null;
+}
+
+function finite(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+function uiLabel(value: unknown): value is UiLabel {
+  const label = record(value);
+  return label !== null && (typeof label.plain === "string" || record(label.keyed) !== null);
+}
+
+function stationAiDevice(value: unknown): StationAiDevice | null {
+  const device = record(value);
+  if (!device || typeof device.mac !== "string" || typeof device.name !== "string"
+    || !uiLabel(device.status) || typeof device.alert !== "boolean") return null;
+  if (device.x !== undefined && !finite(device.x)) return null;
+  if (device.y !== undefined && !finite(device.y)) return null;
+  if (device.z !== undefined && !finite(device.z)) return null;
+  return device as unknown as StationAiDevice;
+}
+
+function stationAiFocus(value: unknown): StationAiFocus | undefined {
+  const focus = record(value);
+  if (!focus) return undefined;
+  const device = stationAiDevice(focus);
+  const details = list(focus.details);
+  const actions = list(focus.actions);
+  if (!device || !details || !actions) return undefined;
+  const labels = details.filter(uiLabel);
+  const operations: StationAiOperation[] = [];
+  for (const candidate of actions) {
+    const action = record(candidate);
+    if (action && typeof action.id === "string" && uiLabel(action.label)) {
+      operations.push({ id: action.id, label: action.label });
+    }
+  }
+  if (labels.length !== details.length || operations.length !== actions.length) return undefined;
+  return { ...device, details: labels, actions: operations };
+}
+
+function stationAiData(value: Json | undefined): StationAiProjection | null {
+  const data = record(value);
+  const tabs: readonly StationAiTab[] = ["alerts", "network", "cameras", "laws"];
+  if (!data || data.kind !== "station_ai" || typeof data.online !== "boolean"
+    || typeof data.minimized !== "boolean" || !finite(data.count) || !finite(data.faults)
+    || typeof data.tab !== "string" || !tabs.includes(data.tab as StationAiTab)
+    || !finite(data.page) || !finite(data.pages)) return null;
+  const deviceValues = list(data.devices);
+  const shellValues = list(data.shells);
+  if (!deviceValues || !shellValues) return null;
+  const devices = deviceValues.map(stationAiDevice);
+  if (devices.some((device) => device === null)) return null;
+  const shells: StationAiShell[] = [];
+  for (const candidate of shellValues) {
+    const shell = record(candidate);
+    if (!shell || typeof shell.id !== "string" || typeof shell.name !== "string"
+      || !finite(shell.x) || !finite(shell.y) || !finite(shell.z)) return null;
+    shells.push(shell as unknown as StationAiShell);
+  }
+  let pilot: StationAiPilot | undefined;
+  if (data.pilot !== undefined) {
+    const candidate = record(data.pilot);
+    if (!candidate || typeof candidate.id !== "string" || typeof candidate.name !== "string"
+      || typeof candidate.camera_key !== "string") return null;
+    pilot = candidate as unknown as StationAiPilot;
+  }
+  if (data.host !== undefined && typeof data.host !== "string") return null;
+  if (data.watching !== undefined && typeof data.watching !== "string") return null;
+  if (data.note !== undefined && !uiLabel(data.note)) return null;
+  const focus = data.focus === undefined ? undefined : stationAiFocus(data.focus);
+  return {
+    kind: "station_ai",
+    online: data.online,
+    ...(typeof data.host === "string" ? { host: data.host } : {}),
+    minimized: data.minimized,
+    count: data.count,
+    faults: data.faults,
+    tab: data.tab as StationAiTab,
+    page: data.page,
+    pages: data.pages,
+    devices: devices as StationAiDevice[],
+    ...(focus ? { focus } : {}),
+    shells,
+    ...(pilot ? { pilot } : {}),
+    ...(typeof data.watching === "string" ? { watching: data.watching } : {}),
+    ...(uiLabel(data.note) ? { note: data.note } : {}),
+  };
+}
+
+function stationAiKind(document: PanelDocument): boolean {
+  const state = record(document.state);
+  const data = record(state?.data);
+  return state?.document === "script" && data?.kind === "station_ai";
+}
+
+export function isStationAiDocument(document: PanelDocument): boolean {
+  return stationAiKind(document);
+}
+
+function stationAiDocument(view: GameplayView): StationAiPanelContext | null {
+  for (const document of Object.values(view.documents ?? {})) {
+    if (!stationAiKind(document)) continue;
+    const state = document.state as Partial<ScriptState>;
+    return {
+      document,
+      state,
+      data: stationAiData(state.data),
+      active: state.status === undefined || state.status >= 2,
+    };
+  }
+  return null;
+}
+
+function offered(state: Partial<ScriptState>, action: string): boolean {
+  return Array.isArray(state.actions) && state.actions.some((candidate) => candidate.id === action);
+}
+
+function actionPress(
+  id: string,
+  caption: string,
+  context: StationAiPanelContext,
+  action: string,
+  value = "",
+  style?: StyleProps,
+  variant: "default" | "ghost" | "primary" | "selected" = "default",
+  extraDisabled = false,
+): UiNode {
+  return press(id, caption, scriptAction(context.document, action, value), {
+    style,
+    variant,
+    disabled: extraDisabled || !context.active || !offered(context.state, action),
+  });
+}
+
+function deviceRow(context: StationAiPanelContext, device: StationAiDevice, index: number): UiNode {
+  const data = context.data!;
+  const id = `ai/device/${device.mac}`;
+  const selected = data.focus?.mac === device.mac;
+  const location = finite(device.x) && finite(device.y) && finite(device.z)
+    ? text(`${id}/location`, tfs("ui.ai.coordinates", { x: device.x, y: device.y, z: device.z }), undefined, stationAiStyle.location)
+    : null;
+  return row(`ai/device-row/${index}`, [
+    actionPress(id, device.name, context, "select", device.mac, stationAiStyle.deviceSelect, selected ? "selected" : "default"),
+    column(`${id}/summary`, some(
+      text(`${id}/status`, renderLabel(device.status), undefined, stationAiStyle.deviceStatus),
+      location,
+    ), { style: stationAiStyle.deviceSummary }),
+    ...some(device.alert ? text(`${id}/alert`, tfs("ui.ai.alert_badge"), undefined, stationAiStyle.alert) : null),
+  ], { style: stationAiStyle.deviceRow });
+}
+
+function focusCard(context: StationAiPanelContext): UiNode | null {
+  const focus = context.data?.focus;
+  if (!focus) return null;
+  const id = "ai/focus";
+  return column(id, [
+    row(`${id}/heading`, [
+      text(`${id}/name`, focus.name, undefined, stationAiStyle.focusName),
+      text(`${id}/address`, focus.mac, undefined, stationAiStyle.address),
+    ], { style: stationAiStyle.focusHeading }),
+    text(`${id}/status`, renderLabel(focus.status), undefined, stationAiStyle.deviceStatus),
+    ...focus.details.map((detail, index) => text(`${id}/detail/${index}`, renderLabel(detail), undefined, stationAiStyle.detail)),
+    ...some(focus.actions.length
+      ? text(`${id}/operations-title`, tfs("ui.ai.operations"), undefined, stationAiStyle.sectionTitle)
+      : null),
+    ...focus.actions.map((operation) => actionPress(
+      `ai/do/${operation.id}`,
+      renderLabel(operation.label),
+      context,
+      "operate",
+      `${focus.mac}/${operation.id}`,
+      stationAiStyle.operation,
+    )),
+  ], { style: stationAiStyle.focus });
+}
+
+function shellRows(context: StationAiPanelContext): UiNode[] {
+  const shells = context.data?.shells ?? [];
+  if (!shells.length) return [text("ai/shells/empty", tfs("ui.ai.shells_empty"), undefined, stationAiStyle.empty)];
+  return shells.map((shell, index) => row(`ai/shell/${index}`, [
+    column(`ai/shell/${index}/summary`, [
+      text(`ai/shell/${index}/name`, shell.name, undefined, stationAiStyle.shellName),
+      text(`ai/shell/${index}/location`, tfs("ui.ai.coordinates", { x: shell.x, y: shell.y, z: shell.z }), undefined, stationAiStyle.location),
+    ], { style: stationAiStyle.shellSummary }),
+    actionPress(`ai/deploy/${shell.id}`, tfs("ui.ai.deploy"), context, "deploy", shell.id, stationAiStyle.deploy, "primary"),
+  ], { style: stationAiStyle.shellRow }));
+}
+
+function lawCards(): UiNode[] {
+  return [
+    text("ai/law/crew", tfs("ui.ai.law.crew"), undefined, stationAiStyle.law),
+    text("ai/law/orders", tfs("ui.ai.law.orders"), undefined, stationAiStyle.law),
+    text("ai/law/systems", tfs("ui.ai.law.systems"), undefined, stationAiStyle.law),
+  ];
+}
+
+function tabNodes(context: StationAiPanelContext): UiNode[] {
+  return TABS.map(({ id, key }) => {
+    const selected = context.data?.tab === id;
+    return actionPress(
+      `ai/tab/${id}`,
+      tfs(key),
+      context,
+      "tab",
+      id,
+      { ...stationAiStyle.tab, ...(selected ? stationAiStyle.tabSelected : {}) },
+      selected ? "selected" : "default",
+    );
+  });
+}
+
+function panelBody(context: StationAiPanelContext): UiNode[] {
+  const data = context.data;
+  if (!data) return [text("ai/unavailable", tfs("ui.ai.unavailable"), undefined, stationAiStyle.empty)];
+  const body: UiNode[] = [
+    row("ai/summary", some(
+      text("ai/count", tfs("ui.ai.count", { count: data.count }), undefined, stationAiStyle.stat),
+      text("ai/faults", tfs("ui.ai.faults", { count: data.faults }), undefined,
+        data.faults ? { ...stationAiStyle.stat, ...stationAiStyle.alert } : stationAiStyle.stat),
+      data.host ? text("ai/host", tfs("ui.ai.host", { host: data.host }), undefined, stationAiStyle.host) : null,
+    ), { style: stationAiStyle.summary }),
+    ...(data.note ? [text("ai/note", renderLabel(data.note), undefined, stationAiStyle.note)] : []),
+    ...(data.pilot ? [text("ai/pilot", tfs("ui.ai.piloting", { name: data.pilot.name }), undefined, stationAiStyle.pilot)] : []),
+    ...(data.watching ? [row("ai/watching", [
+      text("ai/watching/label", tfs("ui.ai.watching", { target: data.watching }), undefined, stationAiStyle.watching),
+    ], { style: stationAiStyle.watchingRow })] : []),
+  ];
+
+  body.push(row("ai/tabs", tabNodes(context), { style: stationAiStyle.tabs }));
+  if (data.tab === "laws") {
+    body.push(column("ai/laws", lawCards(), { style: stationAiStyle.laws }));
+  } else {
+    const focused = focusCard(context);
+    if (focused) body.push(focused);
+    if (!data.pilot && (data.tab === "cameras" || data.tab === "alerts")) {
+      body.push(text("ai/shells/title", tfs("ui.ai.shells"), undefined, stationAiStyle.sectionTitle));
+      body.push(...shellRows(context));
+    }
+    const devices = data.devices;
+    body.push(text("ai/devices/title", tfs("ui.ai.devices"), undefined, stationAiStyle.sectionTitle));
+    body.push(...(devices.length
+      ? devices.map((device, index) => deviceRow(context, device, index))
+      : [text("ai/devices/empty", tfs("ui.ai.empty"), undefined, stationAiStyle.empty)]));
+  }
+  return body;
+}
+
+export function stationAiDocumentFor(view: GameplayView): StationAiPanelContext | null {
+  return stationAiDocument(view);
+}
+
+export function stationAiRemoteContext(
+  view: GameplayView,
+  context: StationAiPanelContext | null = stationAiDocument(view),
+): StationAiRemoteContext | null {
+  const pilot = context?.data?.pilot;
+  const remote = view.state.remote;
+  if (!context?.active || !pilot || !isValidCameraKey(pilot.camera_key)
+    || remote?.active !== true || remote.camera !== pilot.camera_key
+    || !isCameraGeneration(remote.generation)) return null;
+  return {
+    camera: pilot.camera_key,
+    generation: remote.generation,
+    scope: remoteHudScope(pilot.camera_key, remote.generation),
+    remoteView: {
+      body: remote.body,
+      state: remote.state ?? {},
+      documents: remote.documents ?? {},
+      log: remote.log ?? [],
+    },
+  };
+}
+
+export function stationAiViewport(
+  context: StationAiPanelContext | null,
+  remote: StationAiRemoteContext | null,
+  renderRemoteHud: RemoteHudRenderer,
+): UiNode[] {
+  const pilot = context?.data?.pilot;
+  if (!pilot) return [];
+  const children: UiNode[] = [];
+  if (remote) {
+    children.push(Viewport({
+      id: "ai/viewport",
+      camera: remote.camera,
+      interactive: true,
+      label: pilot.name,
+      cls: ["remote-viewport"],
+      style: stationAiStyle.remoteLayer,
+    }));
+    children.push(panel("ai/remote-hud", renderRemoteHud(remote.remoteView, remote.scope), {
+      cls: ["hud", "remote-hud-layer"],
+      style: stationAiStyle.remoteLayer,
+    }));
+  } else {
+    children.push(panel("ai/remote-pending", [
+      text("ai/remote-pending/text", tfs("ui.ai.remote_pending"), ["remote-status-note"]),
+    ], {
+      cls: ["hud", "remote-status-overlay"],
+      style: stationAiStyle.remoteLayer,
+    }));
+  }
+  return [panel("ai/remote-stage", children, { style: { ...stationAiStyle.remoteStage, ...stationAiStyle.remoteLayer } })];
+}
+
+export function stationAiPanel(view: GameplayView): UiNode | null {
+  const context = stationAiDocument(view);
+  if (!context) return null;
+  const data = context.data;
+  const toolbar = row("ai/header", some(
+    column("ai/heading", [
+      text("ai/title", tfs("ui.ai.title"), undefined, stationAiStyle.title),
+      text("ai/connection", tfs(data?.online ? "ui.ai.online" : "ui.ai.offline"),
+        undefined, { ...stationAiStyle.connection, ...(data?.online ? stationAiStyle.online : stationAiStyle.offline) }),
+    ], { style: stationAiStyle.heading }),
+    text("ai/spacer", "", ["grow"]),
+    actionPress("ai/refresh", tfs("ui.ai.refresh"), context, "refresh", "now", stationAiStyle.toolbarButton, "ghost"),
+    actionPress("ai/toggle", tfs(data?.minimized ? "ui.ai.restore" : "ui.ai.minimize"), context, "toggle", "flip", stationAiStyle.toolbarButton, "ghost"),
+    data?.pilot ? actionPress("ai/recall", tfs("ui.ai.recall"), context, "recall", "stop", stationAiStyle.recall, "primary") : null,
+  ), { style: stationAiStyle.toolbar });
+  const footer = data && !data.minimized && data.pages > 1
+    ? [row("ai/pager", [
+        actionPress("ai/prev", tfs("ui.ai.previous"), context, "page", "prev", stationAiStyle.pageButton, "ghost", data.page <= 1),
+        text("ai/page", tfs("ui.ai.page", { page: data.page, pages: data.pages }), undefined, stationAiStyle.page),
+        actionPress("ai/next", tfs("ui.ai.next"), context, "page", "next", stationAiStyle.pageButton, "ghost", data.page >= data.pages),
+      ], { style: stationAiStyle.pager })]
+    : undefined;
+  return screen("ai/panel", {
+    toolbar: [toolbar],
+    body: data?.minimized ? [] : panelBody(context),
+    ...(footer ? { footer } : {}),
+  }, {
+    cls: ["pane"],
+    style: {
+      ...stationAiStyle.panel,
+      position: "absolute",
+      left: 12,
+      top: 12,
+      width: 410,
+      maxWidth: "48%",
+      height: data?.minimized ? 53 : "52%",
+      maxHeight: "56%",
+    },
+  });
+}
+
+export function stationAiWatchFeed(view: GameplayView): UiNode | null {
+  const context = stationAiDocument(view);
+  const target = context?.data?.watching;
+  if (!context?.active || !target) return null;
+  return panel("ai/watch-pane", [
+    row("ai/watch-toolbar", [
+      text("ai/watch-title", tfs("ui.ai.watching", { target }), undefined, stationAiStyle.watchTitle),
+      text("ai/watch-spacer", "", ["grow"]),
+      actionPress("ai/stop_watch", tfs("ui.ai.stop_watch"), context, "stop_watch", "stop", stationAiStyle.stopWatch, "ghost"),
+    ], { style: stationAiStyle.watchToolbar }),
+    Viewport({
+      id: "ai/watch",
+      camera: STATION_AI_WATCH_CAMERA,
+      label: target,
+      style: stationAiStyle.watchViewport,
+    }),
+  ], {
+    cls: ["pane"],
+    style: { ...stationAiStyle.watchPane, position: "absolute", right: 12, top: 164, width: 320, height: 280 },
+  });
+}
