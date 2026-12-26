@@ -27,6 +27,7 @@
         // sheet -- a cell tg draws and no tg machine claims, which is
         // exactly what a pack inventing its own device network wants.
         ("network_card", Dmi("@circuitry", "net_wired", 0)),
+        ("station_ai_core", Anchored(Ase("art/machines/network/station_ai_core.aseprite", "idle"), Base)),
 
         // ---- the generic wall frame, three states x four faces ----
         // tg builds its APC out of this same ladder and paints each
