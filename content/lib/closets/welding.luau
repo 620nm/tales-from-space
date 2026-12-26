@@ -129,7 +129,7 @@ local function ready_welder(
 	return true
 end
 
-function welding.begin(
+function welding.begin_after_prune(
 	actor: Handle,
 	target: Handle,
 	tool: Handle,
@@ -142,7 +142,6 @@ function welding.begin(
 		((Handle, TileAddress) -> ())?
 	) -> boolean
 )
-	welding.prune_unusable_operations()
 	if not actor_context.actor_ready(actor)
 		or not ready_welder(actor, tool, FUEL_MINIMUM_MOL, true)
 	then

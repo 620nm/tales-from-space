@@ -203,7 +203,7 @@ function closet.attach(proto_id: string, opts: Options)
 
 		if implement ~= nil and implement_prototype == data.welder_prototype then
 			if target.state == data.open_state or target.state == data.closed_state then
-				welding.begin(
+				welding.begin_after_prune(
 					actor,
 					target,
 					implement,
