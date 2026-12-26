@@ -400,6 +400,7 @@ async function run(options) {
           endpoint: options.endpoint,
           model: "qwen4",
           thinking_level: "off",
+          temperature: 0.2,
           max_request_bytes: 114688,
           timeout_ms: 125000,
           max_tokens: 1536,
@@ -415,6 +416,9 @@ async function run(options) {
         settle_ms: 300,
         transcript_path: path.join(runDirectory, "transcript.jsonl"),
         host_instructions: prompt,
+        tool_access: {
+          primary: ["ui_edit", "ui_press", "ui_close", "examine", "say", "wait"],
+        },
       };
       writePrivate(llmConfig, `${JSON.stringify(modelConfig)}\n`);
       const playerItem = logChild(

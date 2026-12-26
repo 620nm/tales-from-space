@@ -15,7 +15,9 @@ shell, a working light and a broken one.
 1. Find the faulty light under **Alerts**. Select its row for the socket
    condition and location. Read the deck number as well as the coordinates.
 2. Use **Deploy** on the available Cyborg. The main scene and hands now
-   belong to the shell. Minimize the console to clear space.
+   belong to the shell. Minimize the console to clear space. On a larger
+   station, compare the position on each Deploy row with the fault's
+   location and choose a nearby shell on that deck.
 3. Pick up the light replacer on the floor with an empty hand. Stand beside
    the broken fixture and use the held tool on it. A spare tube works on
    an empty socket.
@@ -42,7 +44,9 @@ available operations. The server checks the selected device again for
 each command. An address grants no access to a separate tree, disconnected
 hardware or a replacement at the same address.
 
-* **Alerts** lists failures and hazards. A dangerous air sample beside
+* **Alerts** lists failures and hazards by when they first appeared,
+  newest first. Page through them when several occur at once.
+  A dangerous air sample beside
   a door calls for checking conditions on each side before opening it.
   A cleared notice lasts up to 45 seconds. It requires a healthy reading
   from the same device at the same address. Power loss can take a device
@@ -54,6 +58,10 @@ hardware or a replacement at the same address.
   sensors and operate supported atmospheric controls on a selected node.
   Alarm operations respect the panel lock. Remote pipe adjustments use
   the same allowed fields and live bounds as the alarm controls.
+* On a linked airlock button, **Request button press** asks the installed
+  controller to handle a press. The controller uses the core's own
+  engineering access and its usual interlocks. Check the door state after
+  a request. A busy, unprogrammed or isolated controller may do nothing.
 * Select a turbine core for a live, read-only `turbine.control` status
   request. It reports speed, output, integrity, intake and ratings.
   The console shows a waiting message until a fresh reply arrives. It
@@ -106,7 +114,10 @@ node tools/station-ai.mjs --map tests/maps/relay_workshop.ron --qwen4
 
 The default endpoint is `http://127.0.0.1:8084/v1`. See the engine's
 `docs/model-player.md` for SSH forwarding, profile admission and budgets.
-The host supplies `tools/station-ai.txt` as the player's instructions.
+The launcher requests a temperature of 0.2 for this player and supplies
+`tools/station-ai.txt` as its instructions. Individual decisions can vary.
+At the fixed core the model can use the interface, examine, speak and
+wait. During deployment it can also use the shell's movement and tools.
 The model uses the delivered interface and disclosed scene. It receives
 no server ledger or privileged controls. The two players have separate
 identities. Let the model take the AI seat and choose another job.
