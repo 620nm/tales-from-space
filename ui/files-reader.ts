@@ -22,36 +22,51 @@ export function fileReader(id: string, ext: string, body: string, limit = READER
     nodes.push(text(`${id}/access`, tfs("ui.files.reader.access"), undefined, { fontWeight: 700 }));
   let fenced = false;
   let consumed = 0;
-  const lines = body.slice(0, BODY_LIMIT).split("\n");
-  for (const line of lines) {
+  const source = body.slice(0, BODY_LIMIT);
+  let start = 0;
+  while (start <= source.length) {
     if (nodes.length >= NODE_LIMIT - 1) break;
+    const newline = source.indexOf("\n", start);
+    const hasNewline = newline >= 0;
+    const end = hasNewline ? newline : source.length;
+    const line = source.slice(start, end);
     consumed += line.length + 1;
     if (ext === "md" && /^\s*(```|~~~)/.test(line)) {
       fenced = !fenced;
-      continue;
-    }
-    const heading = ext === "md" && !fenced ? /^(#{1,6})\s+(.*)$/.exec(line) : null;
-    const quote = ext === "md" && !fenced && /^>\s?/.test(line);
-    const value = heading ? heading[2]! : quote ? line.replace(/^>\s?/, "") : line;
-    const cls = ["reader-line", ...(fenced || ext === "pem" ? ["mono"] : []), ...(heading ? ["reader-head"] : []), ...(quote ? ["reader-quote"] : [])];
-    // theme-lint: allow — a heading's size follows its level.
-    const style: StyleProps | undefined = heading ? { fontSize: Math.max(12, 22 - heading[1]!.length * 2) } : undefined;
-    for (let offset = 0; offset < Math.max(1, value.length); offset += TEXT_LIMIT) {
-      if (nodes.length >= NODE_LIMIT - 1) {
-        consumed -= value.length - offset;
-        break;
+    } else {
+      const heading = ext === "md" && !fenced ? /^(#{1,6})\s+(.*)$/.exec(line) : null;
+      const quote = ext === "md" && !fenced && /^>\s?/.test(line);
+      const value = heading ? heading[2]! : quote ? line.replace(/^>\s?/, "") : line;
+      const cls = ["reader-line", ...(fenced || ext === "pem" ? ["mono"] : []), ...(heading ? ["reader-head"] : []), ...(quote ? ["reader-quote"] : [])];
+      // theme-lint: allow — a heading's size follows its level.
+      const style: StyleProps | undefined = heading ? { fontSize: Math.max(12, 22 - heading[1]!.length * 2) } : undefined;
+      for (let offset = 0; offset < Math.max(1, value.length); offset += TEXT_LIMIT) {
+        if (nodes.length >= NODE_LIMIT - 1) {
+          consumed -= value.length - offset;
+          break;
+        }
+        const chunk = value.slice(offset, offset + TEXT_LIMIT);
+        const runs = ext === "md" && !fenced ? markdownRuns(chunk) : undefined;
+        nodes.push(text(`${id}/line/${nodes.length}`, runs?.map((run) => run.text).join("") ?? chunk, cls, style, runs));
       }
-      const chunk = value.slice(offset, offset + TEXT_LIMIT);
-      const runs = ext === "md" && !fenced ? markdownRuns(chunk) : undefined;
-      nodes.push(text(`${id}/line/${nodes.length}`, runs?.map((run) => run.text).join("") ?? chunk, cls, style, runs));
     }
+
+    if (nodes.length >= NODE_LIMIT - 1 || !hasNewline) break;
+    start = newline + 1;
   }
   if (body.length > BODY_LIMIT || consumed < body.length) {
-    const rest = body.slice(Math.min(consumed, BODY_LIMIT));
-    const lines = rest.split("\n").length - (rest.endsWith("\n") ? 1 : 0);
+    const lines = remainingLineCount(body, Math.min(consumed, BODY_LIMIT));
     nodes.push(text(`${id}/truncated`, tfs("ui.files.reader.truncated", { lines })));
   }
   return nodes;
+}
+
+function remainingLineCount(body: string, start: number): number {
+  let lines = 1;
+  for (let newline = body.indexOf("\n", start); newline >= 0; newline = body.indexOf("\n", newline + 1))
+    lines++;
+  if (start < body.length && body.charCodeAt(body.length - 1) === 10) lines--;
+  return lines;
 }
 
 function strangeDiskReader(id: string, readerOutput?: FileReaderOutput): UiNode[] | undefined {
@@ -73,14 +88,16 @@ function strangeDiskReader(id: string, readerOutput?: FileReaderOutput): UiNode[
 
 export function validBitmap(bitmap: FileReaderOutput): boolean {
   const pixels = bitmap.width * bitmap.height;
-  return Number.isInteger(bitmap.width) && bitmap.width > 0 && bitmap.width <= 128 &&
+  if (!(Number.isInteger(bitmap.width) && bitmap.width > 0 && bitmap.width <= 128 &&
     Number.isInteger(bitmap.height) && bitmap.height > 0 && bitmap.height <= 128 &&
     pixels <= 16384 && Array.isArray(bitmap.palette) && bitmap.palette.length > 0 && bitmap.palette.length <= 16 &&
     bitmap.palette.every((color) => typeof color === "string" && /^#[0-9a-fA-F]{6}$/.test(color)) &&
-    typeof bitmap.pixels === "string" && bitmap.pixels.length === pixels && [...bitmap.pixels].every((value) => {
-      const index = Number.parseInt(value, 16);
-      return Number.isInteger(index) && index < bitmap.palette.length;
-    });
+    typeof bitmap.pixels === "string" && bitmap.pixels.length === pixels)) return false;
+  for (let offset = 0; offset < bitmap.pixels.length; offset++) {
+    const index = Number.parseInt(bitmap.pixels.charAt(offset), 16);
+    if (!Number.isInteger(index) || index >= bitmap.palette.length) return false;
+  }
+  return true;
 }
 
 function committedReader(id: string, fragments: FileFragment[], limit: number): UiNode[] {
