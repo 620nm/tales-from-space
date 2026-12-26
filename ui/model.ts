@@ -1,4 +1,4 @@
-import type { Json, UiLabel } from "@lunatic/ui";
+import type { Json, UiLabel, WireUnitSpec } from "@lunatic/ui";
 import type { MatterBlock, PanelDocument } from "./document-model";
 import type { StaffState } from "./staff/model";
 import type { StaffContactState } from "./contact/model";
@@ -200,7 +200,7 @@ export interface GameplayView {
     throwing?: boolean;
     identity?: { you: number | null; name: string };
     vitals?: { values: { slot: number; value?: number }[] };
-    readouts?: { slots: { label: string; suffix?: string }[] };
+    readouts?: { slots: { label: string; suffix?: string; unit?: WireUnitSpec | null }[] };
     inspections?: {
       sequence: number;
       sprite?: string | null;

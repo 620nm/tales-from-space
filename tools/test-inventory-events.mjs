@@ -9,7 +9,8 @@ if (!engine) throw new Error("Set LUNATIC_ENGINE or pass the absolute engine che
 const { build } = await import(pathToFileURL(resolve(engine, "pack-ui/node_modules/esbuild/lib/main.js")));
 const result = await build({
   stdin: { contents: `export { closeStorage, HUD_CONTROLS_ANCHOR, openStorageSite, storedSlotHandler } from './inventory-storage';
-    export { equipmentSlotHandler, handSlotHandler, shortcut } from './inventory';
+    export { equipmentSlotHandler, handSlotHandler, shortcut, targetMeta } from './inventory';
+    export { NO_READING } from './strings';
     export { itemId, itemToken, remoteHudScope } from './hud-scope';
     export { default as hud } from './main';
     export { begin, bind, event } from './view';`,
@@ -314,4 +315,87 @@ test("remote drag tokens respect the native identifier budget without truncation
   }
   assert.equal(UI.itemToken(UI.remoteHudScope("a", 0xffffffff), 0xffffffff, "held/0"),
     "remote/4294967295/4294967295/1/a/held/0");
+});
+
+test("targetMeta formats typed vital units with degree symbol and respects locale/fallback", () => {
+  const flatten = (node) => (node ? [node, ...(node.children ?? []).flatMap(flatten)] : []);
+  const pressureUnit = {
+    dimension: { pressure_pa: { policy: "kpa_anchored" } },
+    precision: "adaptive_ladder",
+    scale: 1000.0,
+    offset: 0.0,
+  };
+  const tempUnit = {
+    dimension: { temperature_k: { mode: "celsius" } },
+    precision: "adaptive_ladder",
+    scale: 1.0,
+    offset: 273.15,
+  };
+  const view = {
+    version: 14,
+    revision: 1,
+    body: true,
+    state: {
+      readouts: {
+        slots: [
+          { label: "Temperature", suffix: " \u00b0C", unit: tempUnit },
+          { label: "Pressure", suffix: "", unit: pressureUnit },
+          { label: "Health", suffix: "%", unit: null },
+          { label: "Brute", suffix: "" },
+          { label: "MissingTemp", suffix: " \u00b0C", unit: tempUnit },
+          { label: "NanTemp", suffix: " \u00b0C", unit: tempUnit },
+          { label: "MissingLegacy", suffix: " \u00b0C" },
+        ],
+      },
+      vitals: {
+        values: [
+          { slot: 0, value: 20 },
+          { slot: 1, value: 101.32499694824219 },
+          { slot: 2, value: 97.6 },
+          { slot: 3, value: 0 },
+          { slot: 4, value: undefined },
+          { slot: 5, value: Number.NaN },
+          { slot: 6, value: undefined },
+        ],
+      },
+    },
+    log: [],
+    documents: {},
+  };
+  const readValues = () => {
+    const nodes = new Map(flatten(UI.targetMeta(view)).map((node) => [node.id, node]));
+    return [0, 1, 2, 3, 4, 5, 6].map((index) => nodes.get(`vital/${index}/value`)?.text);
+  };
+  const previousLocale = globalThis.__lunaticLocale;
+  try {
+    delete globalThis.__lunaticLocale;
+    const values = readValues();
+    assert.equal(values[0], "20 \u00b0C");
+    assert.ok(values[0].includes("\u00b0"));
+    assert.notEqual(values[0], "20C");
+    assert.equal(values[1], "101.3 kPa");
+    assert.equal(values[2], "98%");
+    assert.equal(values[3], "0");
+    assert.equal(values[4], UI.NO_READING);
+    assert.equal(values[5], UI.NO_READING);
+    assert.equal(values[6], UI.NO_READING);
+
+    globalThis.__lunaticLocale = {
+      numberFormat: {
+        decimal: ",",
+        group: "\u202f",
+        minGroupDigits: 4,
+        minus: "-",
+        unitSep: "\u00a0",
+        percentSep: "\u00a0",
+        rangeSep: " \u2013 ",
+      },
+    };
+    const frValues = readValues();
+    assert.equal(frValues[0], "20\u00a0\u00b0C");
+    assert.equal(frValues[1], "101,3\u00a0kPa");
+  } finally {
+    if (previousLocale === undefined) delete globalThis.__lunaticLocale;
+    else globalThis.__lunaticLocale = previousLocale;
+  }
 });

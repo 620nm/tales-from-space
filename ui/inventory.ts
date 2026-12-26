@@ -1,7 +1,7 @@
 // Hand, carry and equipment groups share the HUD control row. Individual
 // equipment cells retain their anatomical positions and native item claims.
-import type { UiEvent, UiNode } from "@lunatic/ui";
-import { Pane, Stack } from "@lunatic/ui";
+import type { UiEvent, UiNode, WireUnitSpec } from "@lunatic/ui";
+import { fmtWireUnit, Pane, Stack } from "@lunatic/ui";
 import { hudSlot } from "./slots";
 import type { GameplayView, InventoryState, ItemView } from "./model";
 import { bodySeatSite, inventoryEventHandler, openStorageSite } from "./inventory-storage";
@@ -191,6 +191,15 @@ function wornToggle(scope: HudScope, visible: boolean): UiNode {
 
 interface Reading { key: string; label: string; value: string }
 
+function formatVital(
+  value: number | undefined,
+  slot: { suffix?: string; unit?: WireUnitSpec | null },
+): string {
+  if (typeof value !== "number" || !Number.isFinite(value)) return S.NO_READING;
+  if (slot.unit) return fmtWireUnit(value, slot.unit);
+  return `${Math.round(value)}${slot.suffix ?? ""}`;
+}
+
 /** The readouts this body is sending, in the roster's own words. */
 function readings(view: GameplayView, scope: HudScope): Reading[] {
   const samples = view.state.vitals?.values ?? [];
@@ -198,11 +207,10 @@ function readings(view: GameplayView, scope: HudScope): Reading[] {
   return samples.flatMap((sample, index) => {
     const slot = roster[sample.slot] ?? roster[index];
     if (!slot) return [];
-    const value = sample.value;
     return [{
       key: scopeId(scope, `vital/${index}`),
       label: slot.label,
-      value: `${Number.isFinite(value) ? Math.round(value as number) : S.NO_READING}${slot.suffix ?? ""}`,
+      value: formatVital(sample.value, slot),
     }];
   });
 }

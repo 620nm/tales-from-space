@@ -557,7 +557,7 @@
           {
             "id": "temperature",
             "label": "Temperature",
-            "suffix": "C",
+            "suffix": " °C",
             "unit": {
               "dimension": {
                 "temperature_k": {

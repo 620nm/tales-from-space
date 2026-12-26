@@ -70,7 +70,7 @@ return {
         {
             id = "temperature",
             label = "Temperature",
-            suffix = "C",
+            suffix = " °C",
             port = "ambient_temperature_c",
             step = 0.1,
         },
