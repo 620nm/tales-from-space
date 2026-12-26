@@ -22,8 +22,11 @@ export function isAfterlifeDocument(doc: PanelDocument): boolean {
   return dataOf(doc).kind === "afterlife";
 }
 
-export function afterlifeOf(view: GameplayView): PanelDocument | undefined {
-  return Object.values(view.documents ?? {}).find(isAfterlifeDocument);
+export function afterlifeOf(
+  view: GameplayView,
+  panelDocuments?: readonly PanelDocument[],
+): PanelDocument | undefined {
+  return (panelDocuments ?? Object.values(view.documents ?? {})).find(isAfterlifeDocument);
 }
 
 /** Whether this person has asked for the job board, which then stands instead of the card. */

@@ -89,6 +89,7 @@ export interface StationAiPanelContext {
   state: Partial<ScriptState>;
   data: StationAiProjection | null;
   active: boolean;
+  offeredActions?: Set<string>;
 }
 
 export interface StationAiRemoteContext {
@@ -271,8 +272,11 @@ export function isStationAiDocument(document: PanelDocument): boolean {
   return stationAiKind(document);
 }
 
-export function stationAiDocumentFor(view: GameplayView): StationAiPanelContext | null {
-  for (const document of Object.values(view.documents ?? {})) {
+export function stationAiDocumentFor(
+  view: GameplayView,
+  panelDocuments?: readonly PanelDocument[],
+): StationAiPanelContext | null {
+  for (const document of panelDocuments ?? Object.values(view.documents ?? {})) {
     if (!stationAiKind(document)) continue;
     const state = document.state as Partial<ScriptState>;
     return {
@@ -343,8 +347,20 @@ function reportStationAiClearance(eventId: string, expected: StationAiReport, ra
   return { kind: "say", text: ";" + current.line };
 }
 
-function offered(state: Partial<ScriptState>, action: string): boolean {
-  return Array.isArray(state.actions) && state.actions.some((candidate) => candidate.id === action);
+function offered(context: StationAiPanelContext, action: string): boolean {
+  if (!context.offeredActions) {
+    const offeredActions = new Set<string>();
+    const actions: unknown = context.state.actions;
+    if (Array.isArray(actions)) {
+      for (const candidate of actions) {
+        if (!candidate || typeof candidate !== "object") continue;
+        const id = (candidate as { id?: unknown }).id;
+        if (typeof id === "string") offeredActions.add(id);
+      }
+    }
+    context.offeredActions = offeredActions;
+  }
+  return context.offeredActions.has(action);
 }
 
 function actionPress(
@@ -360,7 +376,7 @@ function actionPress(
   return press(id, caption, scriptAction(context.document, action, value), {
     style,
     variant,
-    disabled: extraDisabled || !context.active || !offered(context.state, action),
+    disabled: extraDisabled || !context.active || !offered(context, action),
   });
 }
 

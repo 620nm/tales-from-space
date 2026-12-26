@@ -3,6 +3,7 @@
 // fills an untouched draft (revision 0) after a server or game restart.
 import type { Json, UiNode } from "@lunatic/ui";
 import { clientReport, packageRecord, packageRecordWrite } from "@lunatic/ui";
+import type { PanelDocument } from "./document-model";
 import type {
   CharacterDraft,
   GameplayView,
@@ -512,8 +513,13 @@ function savedUnusable(view: LobbyView, crew: CrewScreen | null): boolean {
 /** Keeps the accepted server draft (name, ranked roles, fallback only) in
  *  this package's device record, and offers it back while the server
  *  holds an untouched one; none after the server states an issue. */
-export function draftOnView(view: GameplayView): Command | undefined {
-  const local = currentLocalDraft(view as LobbyView);
+export function draftOnView(
+  view: GameplayView,
+  panelDocuments?: readonly PanelDocument[],
+): Command | undefined {
+  const localCrew = localPreparationDraft && localDraftEditable(view)
+    ? crewScreenOf(view, panelDocuments) : undefined;
+  const local = currentLocalDraft(view, localCrew);
   const prep = preparationOf(view);
   const record = packageRecord(view);
   if (!prep || !record) {
@@ -561,7 +567,7 @@ export function draftOnView(view: GameplayView): Command | undefined {
   restoreAwaiting = false;
   if (local || !stored || emptyChoices(stored) || !emptyDraft(current) || !prep.can_edit || prep.ready
     || prep.issue || preparationPending(view)) return undefined;
-  const crew = crewScreenOf(view);
+  const crew = localCrew === undefined ? crewScreenOf(view, panelDocuments) : localCrew;
   if (!crew || restoreSeen >= SEEN_TRIES || restoreSends >= SEND_CAP) return undefined;
   const candidate = restorableDraft(view, crew);
   if (!candidate) return undefined;
@@ -627,9 +633,12 @@ function footer(view: LobbyView, local: CharacterDraft | null): UiNode[] {
 }
 
 /** The bounded preparation shell: OOC and contact share the left column. */
-export function preparationPanels(view: GameplayView): UiNode[] {
+export function preparationPanels(
+  view: GameplayView,
+  panelDocuments?: readonly PanelDocument[],
+): UiNode[] {
   const lobby = view as LobbyView;
-  const crew = crewScreenOf(lobby);
+  const crew = crewScreenOf(lobby, panelDocuments);
   const local = currentLocalDraft(lobby, crew);
   const contact = contactPanel(lobby);
   return [panel("lobby-preparation", [

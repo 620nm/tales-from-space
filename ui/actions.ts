@@ -23,11 +23,15 @@ export function actionSurface(doc: PanelDocument): Surface | undefined {
 }
 
 /** Each HUD collects worn gear and item-owned actions from its own documents. */
-export function hudControls(view: GameplayView, scope: HudScope): { nodes: UiNode[]; afterlife: boolean } {
+export function hudControls(
+  view: GameplayView,
+  scope: HudScope,
+  panelDocuments?: readonly PanelDocument[],
+): { nodes: UiNode[]; afterlife: boolean } {
   let afterlife = false;
   const pieces: GearPowerPiece[] = [];
   const groups = new Map<string, { label: UiLabel; buttons: UiNode[]; intent: boolean }>();
-  for (const doc of Object.values(view.documents ?? {})) {
+  for (const doc of panelDocuments ?? Object.values(view.documents ?? {})) {
     if (view.body && !afterlife) afterlife = isAfterlifeDocument(doc);
     const data = actionSurface(doc);
     if (!data) {

@@ -331,11 +331,12 @@ export function documents(
   view: GameplayView,
   renderRemoteHud?: RemoteHudRenderer,
   scope: HudScope = MAIN_HUD_SCOPE,
+  panelDocuments?: readonly PanelDocument[],
 ): UiNode[] {
   return withBindScope(scope, () => {
     const prefix = documentPrefix(scope);
     const nestedRemoteHud = scope.inViewport ? undefined : renderRemoteHud;
-    const open = Object.values(view.documents ?? {}).filter((doc) => !actionSurface(doc) && !gearSurface(doc) && !isCrewDocument(doc)
+    const open = (panelDocuments ?? Object.values(view.documents ?? {})).filter((doc) => !actionSurface(doc) && !gearSurface(doc) && !isCrewDocument(doc)
       && !isAfterlifeDocument(doc) && !isStationAiDocument(doc));
     if (scope.inViewport) sweepRemoteDocumentState(prefix);
     retainOpenFileBuffers(open, prefix);

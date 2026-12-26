@@ -2,7 +2,7 @@
 // native providers supply files.
 import type { Json, ScreenParts, UiNode } from "@lunatic/ui";
 import { Pane, Stack, Viewport } from "@lunatic/ui";
-import type { DeviceNetworkView, DocumentIdentity, DocumentState, ModuleState, ScriptState } from "./document-model";
+import type { DeviceNetworkView, DocumentIdentity, DocumentState, ModuleState, PanelDocument, ScriptState } from "./document-model";
 import { documentAction, scriptAction } from "./document-action";
 import type { AuditHistoryRow } from "./documents/audit-history";
 import { bodyId } from "./files-buffer";
@@ -75,10 +75,13 @@ function activeRemote(view?: GameplayView) {
 
 /** Returns the active camera key when a powered desktop document has the
  *  android app open against `view.state.remote`. */
-export function openRemoteDesktopCamera(view: GameplayView): string | null {
+export function openRemoteDesktopCamera(
+  view: GameplayView,
+  panelDocuments?: readonly PanelDocument[],
+): string | null {
   const remote = activeRemote(view);
   if (!remote) return null;
-  for (const doc of Object.values(view.documents ?? {})) {
+  for (const doc of panelDocuments ?? Object.values(view.documents ?? {})) {
     const state = doc.state as Partial<DocumentState> | undefined;
     if (!state || (state.status !== undefined && state.status < 2)) continue;
     const data = state.document === "script"

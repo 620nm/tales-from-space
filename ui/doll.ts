@@ -8,6 +8,7 @@
 import { afterlifeOf } from "./lobby/afterlife";
 import type { UiNode } from "@lunatic/ui";
 import { Stack } from "@lunatic/ui";
+import type { PanelDocument } from "./document-model";
 import type { GameplayView, TargetZone } from "./model";
 import { MAIN_HUD_SCOPE, act, id as scopeId, type HudScope } from "./hud-scope";
 import { bind, icon, panel, press, some, text, type Box } from "./view";
@@ -40,9 +41,10 @@ export function bodyTarget(
   view: GameplayView,
   place: Box = {},
   scope: HudScope = MAIN_HUD_SCOPE,
+  panelDocuments?: readonly PanelDocument[],
 ): UiNode | null {
   const zones = view.state.targets?.zones ?? [];
-  if (!view.body || !zones.length || afterlifeOf(view)) return null;
+  if (!view.body || !zones.length || afterlifeOf(view, panelDocuments)) return null;
   const cls = ["hudgroup", ...(place.cls ?? [])];
   const at = view.state.target?.zone ?? -1;
   const aimed = zones[at];

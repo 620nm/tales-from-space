@@ -2,7 +2,7 @@
 // viewport and nested gameplay HUD when linked, with Resume/Exit/Eject and cargo rows.
 import type { Json, UiNode } from "@lunatic/ui";
 import { Pane, Stack, Viewport } from "@lunatic/ui";
-import type { DocumentIdentity, DocumentState, ModuleState, ScriptState } from "../document-model";
+import type { DocumentIdentity, DocumentState, ModuleState, PanelDocument, ScriptState } from "../document-model";
 import { documentAction, scriptAction } from "../document-action";
 import type { RemoteHudRenderer } from "../documents-desktop";
 import { isCameraGeneration, isValidCameraKey, remoteHudScope } from "../hud-scope";
@@ -41,10 +41,13 @@ function activeRemote(view?: GameplayView) {
 }
 
 /** Returns the active camera key when an open cockpit document matches `view.state.remote`. */
-export function openRemoteCockpitCamera(view: GameplayView): string | null {
+export function openRemoteCockpitCamera(
+  view: GameplayView,
+  panelDocuments?: readonly PanelDocument[],
+): string | null {
   const remote = activeRemote(view);
   if (!remote) return null;
-  for (const doc of Object.values(view.documents ?? {})) {
+  for (const doc of panelDocuments ?? Object.values(view.documents ?? {})) {
     const state = doc.state as Partial<DocumentState> | undefined;
     if (!state || (state.status !== undefined && state.status < 2)) continue;
     const data = state.document === "script"

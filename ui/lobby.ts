@@ -66,8 +66,11 @@ function parseRole(raw: unknown): CrewRoleRow | null {
   return { id: raw.id, name: label || raw.id, taken, cap };
 }
 
-export function crewScreenOf(view: GameplayView): CrewScreen | null {
-  const doc = Object.values(view.documents ?? {}).find(isCrewDocument);
+export function crewScreenOf(
+  view: GameplayView,
+  panelDocuments?: readonly PanelDocument[],
+): CrewScreen | null {
+  const doc = (panelDocuments ?? Object.values(view.documents ?? {})).find(isCrewDocument);
   if (!doc) return null;
   const raw = (doc.state as Partial<ScriptState> | undefined)?.data;
   const data = isRecord(raw) ? raw : {};
@@ -98,7 +101,10 @@ function joinPress(view: GameplayView, crew: CrewScreen, role: string): Command 
 
 /** Re-press once when a live count update advances `crew` generation while our
  *  join press was in flight (`StaleGeneration`, C6). */
-export function joinOnView(view: GameplayView): Command | undefined {
+export function joinOnView(
+  view: GameplayView,
+  panelDocuments?: readonly PanelDocument[],
+): Command | undefined {
   if (!pendingJoin) return undefined;
   const state = view.state ?? {};
   const round = state.round?.round ?? null;
@@ -106,7 +112,7 @@ export function joinOnView(view: GameplayView): Command | undefined {
     pendingJoin = null;
     return undefined;
   }
-  const crew = crewScreenOf(view);
+  const crew = crewScreenOf(view, panelDocuments);
   if (!crew || crew.doc.id !== pendingJoin.docId || crew.reply !== pendingJoin.reply) {
     pendingJoin = null;
     return undefined;
@@ -129,15 +135,16 @@ function lobbyStage(card: UiNode): UiNode {
   ], { cls: ["lobby-stage"] });
 }
 
-export function crewPanels(view: GameplayView): UiNode[] {
+export function crewPanels(view: GameplayView, panelDocuments?: readonly PanelDocument[]): UiNode[] {
   const state = view.state ?? {};
   if (state.staff_view) return [];
-  if (state.round?.phase === "preparing") return preparationPanels(view);
+  if (state.round?.phase === "preparing") return preparationPanels(view, panelDocuments);
   const out: UiNode[] = [];
   const hasOwnedBody = state.identity?.you != null;
-  const gone = afterlifeOf(view);
+  const documents = panelDocuments ?? Object.values(view.documents ?? {});
+  const gone = afterlifeOf(view, documents);
   if (gone && !atBoard(gone)) return [afterlifeCard(gone)];
-  const crew = !hasOwnedBody ? crewScreenOf(view) : null;
+  const crew = !hasOwnedBody ? crewScreenOf(view, documents) : null;
   // Only a body has readings, and the last ones stay until the next greeting:
   // whoever has some without a body lost it and looks on.
   const lostBody = !hasOwnedBody && state.vitals != null;

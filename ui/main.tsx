@@ -3,6 +3,7 @@
 import type { ClientReport, GuestUi, Json, UiNode } from "@lunatic/ui";
 import { Pane, Stack, clientReport, recentLines } from "@lunatic/ui";
 import type { GameplayView } from "./model";
+import type { PanelDocument } from "./document-model";
 import {
   MAIN_HUD_SCOPE,
   documentPrefix,
@@ -103,7 +104,11 @@ function statusCluster(view: GameplayView, scope: HudScope = MAIN_HUD_SCOPE): Ui
 
 /** Renders the complete gameplay HUD for either the main view or an
  *  embedded interactive remote viewport. */
-export function renderGameplayHud(view: GameplayView, scope: HudScope = MAIN_HUD_SCOPE): UiNode[] {
+export function renderGameplayHud(
+  view: GameplayView,
+  scope: HudScope = MAIN_HUD_SCOPE,
+  panelDocuments?: readonly PanelDocument[],
+): UiNode[] {
   const remote = scope.inViewport;
   const presentation = view.body && view.state.inventory
     ? presentInventory(view.state.inventory, scope)
@@ -118,7 +123,7 @@ export function renderGameplayHud(view: GameplayView, scope: HudScope = MAIN_HUD
       ? { position: "absolute", left: 10, top: 10, bottom: 10, width: "31%", minWidth: 260, maxWidth: 360 }
       : { position: "absolute", left: 12, top: 18, bottom: 12, width: "32%", minWidth: 320, maxWidth: 420 },
   });
-  const controls = hudControls(view, scope);
+  const controls = hudControls(view, scope, panelDocuments);
   return [
     comms,
     column(scopeId(scope, HUD_CONTROLS_ANCHOR), [
@@ -127,7 +132,7 @@ export function renderGameplayHud(view: GameplayView, scope: HudScope = MAIN_HUD
         ...wornGroups(view, presentation),
         inventory(view, presentation),
         Stack(scopeId(scope, "target-block"), some(
-          bodyTarget(view, {}, scope),
+          bodyTarget(view, {}, scope, panelDocuments),
           controls.afterlife ? null : targetMeta(view, scope),
         ), { cls: ["hudgroup"], gap: 8, align: "center" }),
       ), { cls: ["hudgroup", "hud-controls"] }),
@@ -147,11 +152,13 @@ export function renderGameplayHud(view: GameplayView, scope: HudScope = MAIN_HUD
 function liveRemoteContext(
   view: GameplayView,
   stationAi?: StationAiPanelContext | null,
+  panelDocuments?: readonly PanelDocument[],
 ): StationAiRemoteContext | null {
   if (view.state.round?.phase === "preparing" && !view.state.staff_view) return null;
-  const resolvedStationAi = stationAi === undefined ? stationAiDocumentFor(view) : stationAi;
+  const documents = panelDocuments ?? Object.values(view.documents ?? {});
+  const resolvedStationAi = stationAi === undefined ? stationAiDocumentFor(view, documents) : stationAi;
   if (resolvedStationAi?.data?.pilot) return stationAiRemoteContext(view, resolvedStationAi);
-  const camera = openRemoteDesktopCamera(view) ?? openRemoteCockpitCamera(view);
+  const camera = openRemoteDesktopCamera(view, documents) ?? openRemoteCockpitCamera(view, documents);
   const remote = view.state?.remote;
   if (!camera || !remote || remote.active !== true || remote.camera !== camera) return null;
   return {
@@ -191,14 +198,18 @@ function remotePollContinuation(remoteView: GameplayView, scope: HudScope): Comm
 const ui: GuestUi = {
   onView(raw) {
     const view = raw as unknown as GameplayView;
-    const activeRemote = liveRemoteContext(view);
+    const preparing = view.state.round?.phase === "preparing" && !view.state.staff_view;
+    let panelDocuments = preparing ? undefined : Object.values(view.documents ?? {});
+    const activeRemote = liveRemoteContext(view, undefined, panelDocuments);
     sweepRemoteHud(activeRemote?.scope);
+    const contact = contactOnView(view);
+    if (contact != null) return { action: contact };
+    panelDocuments ??= Object.values(view.documents ?? {});
     return {
-      action: contactOnView(view)
-        ?? pollContinuation(Object.values(view.documents ?? {}))
+      action: pollContinuation(panelDocuments)
         ?? (activeRemote ? remotePollContinuation(activeRemote.remoteView, activeRemote.scope) : undefined)
-        ?? joinOnView(view)
-        ?? draftOnView(view),
+        ?? joinOnView(view, panelDocuments)
+        ?? draftOnView(view, panelDocuments),
     };
   },
   render(raw) {
@@ -207,7 +218,8 @@ const ui: GuestUi = {
     const children: UiNode[] = [];
     // The board and the condition card are the only nodes in flow, so
     // the root's own centring puts them where a modal belongs.
-    children.push(...crewPanels(view));
+    const panelDocuments = Object.values(view.documents ?? {});
+    children.push(...crewPanels(view, panelDocuments));
     // Preparation owns the whole bounded surface. Keeping the gameplay HUD
     // out of this branch leaves the OOC and setup columns unobscured.
     if (view.state.round?.phase === "preparing" && !view.state.staff_view) {
@@ -216,21 +228,26 @@ const ui: GuestUi = {
       finishPaperPreviews();
       return Pane("gameplay", children, { cls: ["hud", "centered"] });
     }
-    const stationAi = stationAiDocumentFor(view);
+    const stationAi = stationAiDocumentFor(view, panelDocuments);
     const stationAiPiloting = Boolean(stationAi?.data?.pilot);
-    const activeRemote = liveRemoteContext(view, stationAi);
+    const activeRemote = liveRemoteContext(view, stationAi, panelDocuments);
+    const remoteDocuments = activeRemote
+      ? Object.values(activeRemote.remoteView.documents ?? {})
+      : undefined;
+    const renderRemoteHud = (remoteView: GameplayView, scope: HudScope): UiNode[] =>
+      renderGameplayHud(remoteView, scope, remoteDocuments);
     sweepRemoteHud(activeRemote?.scope);
     renderedRemote = activeRemote?.scope.scopeKey;
     if (stationAiPiloting) {
-      children.push(...stationAiViewport(stationAi, activeRemote, renderGameplayHud));
-      if (activeRemote) children.push(...documents(activeRemote.remoteView, undefined, activeRemote.scope));
+      children.push(...stationAiViewport(stationAi, activeRemote, renderRemoteHud));
+      if (activeRemote) children.push(...documents(activeRemote.remoteView, undefined, activeRemote.scope, remoteDocuments));
     } else {
-      children.push(...renderGameplayHud(view, MAIN_HUD_SCOPE));
-      children.push(...documents(view, renderGameplayHud));
-      if (activeRemote) children.push(...documents(activeRemote.remoteView, undefined, activeRemote.scope));
+      children.push(...renderGameplayHud(view, MAIN_HUD_SCOPE, panelDocuments));
+      children.push(...documents(view, renderRemoteHud, MAIN_HUD_SCOPE, panelDocuments));
+      if (activeRemote) children.push(...documents(activeRemote.remoteView, undefined, activeRemote.scope, remoteDocuments));
     }
     const stationAiWatch = stationAiWatchFeed(stationAi);
-    const claimed = claimedCameraKeys(view);
+    const claimed = claimedCameraKeys(view, panelDocuments);
     if (stationAi) claimed.add(STATION_AI_WATCH_CAMERA);
     children.push(...cameraViews(view, claimed));
     if (stationAiWatch) children.push(stationAiWatch);
@@ -243,8 +260,9 @@ const ui: GuestUi = {
     const binding = shortcut(e.id);
     if (!binding) return event(e, rawView);
     const view = rawView as unknown as GameplayView;
-    const stationAi = stationAiDocumentFor(view);
-    const activeRemote = liveRemoteContext(view, stationAi);
+    const panelDocuments = Object.values(view.documents ?? {});
+    const stationAi = stationAiDocumentFor(view, panelDocuments);
+    const activeRemote = liveRemoteContext(view, stationAi, panelDocuments);
     const command = typeof binding === "function" ? binding(activeRemote?.remoteView ?? view) : binding;
     const stationAiPiloting = Boolean(stationAi?.data?.pilot);
     if (command && stationAiPiloting && !activeRemote) return { action: undefined };

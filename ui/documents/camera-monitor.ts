@@ -11,6 +11,7 @@ import type {
   DocumentIdentity,
   HelmState,
   IntakeState,
+  PanelDocument,
 } from "../document-model";
 import type { GameplayView } from "../model";
 import { documentAction, scriptAction } from "../document-action";
@@ -100,9 +101,12 @@ export function sweepRemoteCameraMonitorState(activePrefix: string | null): void
 }
 
 /** Collect every watch-camera key an open document draws in its own body. */
-export function claimedCameraKeys(view: GameplayView): Set<string> {
+export function claimedCameraKeys(
+  view: GameplayView,
+  panelDocuments?: readonly PanelDocument[],
+): Set<string> {
   const claimed = new Set<string>();
-  for (const doc of Object.values(view.documents ?? {})) {
+  for (const doc of panelDocuments ?? Object.values(view.documents ?? {})) {
     const state = doc.state as { document?: unknown; data?: unknown } | undefined;
     if (!state || state.document !== "script") continue;
     const instrument = state.data as HelmState | IntakeState | undefined;
