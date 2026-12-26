@@ -232,15 +232,17 @@ const ui: GuestUi = {
     if (stationAi) claimed.add(STATION_AI_WATCH_CAMERA);
     children.push(...cameraViews(view, claimed));
     if (stationAiWatch) children.push(stationAiWatch);
-    const operatorPanel = stationAiPanel(stationAi);
+    const operatorPanel = stationAiPanel(view, stationAi);
     if (operatorPanel) children.push(operatorPanel);
     return Pane("gameplay", children, { cls: ["hud", "centered"] });
   },
   onEvent(e, rawView) {
+    const binding = shortcut(e.id);
+    if (!binding) return event(e, rawView);
     const view = rawView as unknown as GameplayView;
     const stationAi = stationAiDocumentFor(view);
     const activeRemote = liveRemoteContext(view, stationAi);
-    const command = shortcut(e.id, activeRemote?.remoteView ?? view);
+    const command = typeof binding === "function" ? binding(activeRemote?.remoteView ?? view) : binding;
     const stationAiPiloting = Boolean(stationAi?.data?.pilot);
     if (command && stationAiPiloting && !activeRemote) return { action: undefined };
     if (command && renderedRemote !== activeRemote?.scope.scopeKey) return { action: undefined };

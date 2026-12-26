@@ -79,8 +79,10 @@ for (const [id, target, buildHandler] of sites) {
 
 test("target bindings use slash-free ids", () => {
   const view = { state: { equipment: { slots: [{ id: "belt", quick_store: true }] } } };
-  assert.deepEqual(UI.shortcut("target.1", view), { kind: "target_slot", slot: 1 });
-  assert.equal(UI.shortcut("target/1", view), undefined);
+  assert.deepEqual(UI.shortcut("target.1"), { kind: "target_slot", slot: 1 });
+  assert.equal(UI.shortcut("target/1"), undefined);
+  assert.deepEqual(UI.shortcut("quick_store")(view), { kind: "store", dest: { Equipment: "belt" } });
+  assert.equal(UI.shortcut("quick_store")({ state: {} }), undefined);
 });
 
 test("one HUD render snapshots inventory once and visits each worn row once", () => {

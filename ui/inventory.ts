@@ -253,12 +253,15 @@ export function targetMeta(view: GameplayView, scope: HudScope = MAIN_HUD_SCOPE)
   ), { dir: "column", gap: 7, align: "center", cls: ["hudgroup"] });
 }
 
-export function shortcut(id: string, view: GameplayView): Command | undefined {
+function quickStore(view: GameplayView): Command | undefined {
+  const slot = view.state.equipment?.slots?.find((row) => row.quick_store);
+  return slot ? { kind: "store", dest: { Equipment: slot.id } } : undefined;
+}
+
+/** Only keyboard shortcuts need the current controlled view for routing. */
+export function shortcut(id: string): Command | typeof quickStore | undefined {
   if (id.startsWith("target."))
     return { kind: "target_slot", slot: Number(id.slice(7)) };
-  if (id === "quick_store") {
-    const slot = view.state.equipment?.slots?.find((row) => row.quick_store);
-    return slot ? { kind: "store", dest: { Equipment: slot.id } } : undefined;
-  }
+  if (id === "quick_store") return quickStore;
   return directShortcuts.has(id) ? { kind: id } : undefined;
 }

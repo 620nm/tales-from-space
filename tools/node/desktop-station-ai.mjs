@@ -40,4 +40,20 @@ export function testStationAi({ hud, walkNodes }) {
     assert.deepEqual(click("ai/recall", next), { ...fixture.steps[1].expect.actions[0], generation: 2, attach: "value" });
     show({ ...next, documents: {} });
   });
+
+  test("reporting a repair rechecks the disclosed row at the click", () => {
+    const fixture = JSON.parse(readFileSync(new URL("../../ui/fixtures/hud/station-ai.json", import.meta.url), "utf8"));
+    const index = fixture.steps.findIndex((step) => step.id?.startsWith("ai/report/"));
+    const { id, expect } = fixture.steps[index];
+    const view = fixture.steps[index - 1].view;
+    const click = (raw) => hud.onEvent({ type: "click", id }, raw).action;
+    hud.onView(view);
+    assert.ok(walkNodes(hud.render(view)).some((node) => node.id === id));
+    const later = structuredClone(view);
+    later.documents["90"].state.data.cleared.report_tick++;
+    assert.equal(click(later), undefined);
+    assert.equal(click({ ...view, documents: {} }), undefined);
+    assert.deepEqual(click(structuredClone(view)), expect.actions[0]);
+    assert.equal(click(view), undefined);
+  });
 }

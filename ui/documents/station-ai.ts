@@ -334,7 +334,7 @@ function stationAiReport(view: GameplayView, context: StationAiPanelContext): St
 function reportStationAiClearance(eventId: string, expected: StationAiReport, rawView?: Json) {
   if (eventId !== expected.id || !record(rawView)) return undefined;
   const view = rawView as unknown as GameplayView;
-  const context = stationAiDocument(view);
+  const context = stationAiDocumentFor(view);
   const current = context && stationAiReport(view, context);
   if (!current || current.id !== expected.id || current.line !== expected.line
     || current.operator !== expected.operator || current.document !== expected.document
@@ -636,7 +636,7 @@ export function stationAiViewport(
   return [panel("ai/remote-stage", children, { style: { ...stationAiStyle.remoteStage, ...stationAiStyle.remoteLayer } })];
 }
 
-export function stationAiPanel(context: StationAiPanelContext | null): UiNode | null {
+export function stationAiPanel(view: GameplayView, context: StationAiPanelContext | null): UiNode | null {
   if (!context) return null;
   const data = context.data;
   const toolbar = row("ai/header", some(
