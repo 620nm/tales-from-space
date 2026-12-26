@@ -149,6 +149,18 @@ local function counts_equal(left: { [string]: number }?, right: { [string]: numb
     return true
 end
 
+local function counts_are_zero(counts: { [string]: number }?): boolean
+    if counts == nil then
+        return false
+    end
+    for _, spec in roles.list do
+        if counts[spec.id] ~= 0 then
+            return false
+        end
+    end
+    return true
+end
+
 local function build_view(player: Player, counts: { [string]: number }): JsonObjectInput
     local role_rows = {}
     for index, spec in roles.list do
@@ -424,6 +436,15 @@ end
 
 function join_board.on_second(_ev: ClockSecondPayload): ()
     if not is_playing() then
+        return
+    end
+    -- A refused last claim can leave the published snapshot nonzero.
+    if #mind_roles == 0
+        and #mind_pending == 0
+        and next(cohort_claims) == nil
+        and next(cooldown_drops) == nil
+        and counts_are_zero(last_counts)
+    then
         return
     end
     local minds = sim.query.minds({ current = true })

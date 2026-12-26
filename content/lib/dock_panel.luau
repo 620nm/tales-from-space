@@ -294,10 +294,9 @@ function dock_panel.act(
         return { replaced = false }
     end
 
-    local base_actions, actions_view = build_action_specs(opts)
-
     if action == "on" and opts.thermostat ~= nil then
         local next_on = dock_thermostat.toggle(ev.subject, opts.thermostat, ev.at)
+        local base_actions, actions_view = build_action_specs(opts)
         ui.update_all({
             owner = ev.subject,
             view = build_view(ev.subject, opts, actions_view, { on = next_on }),
@@ -310,6 +309,7 @@ function dock_panel.act(
         local clamped =
             dock_thermostat.set_temperature(ev.subject, opts.thermostat, ev.value, ev.at)
         if clamped ~= nil then
+            local base_actions, actions_view = build_action_specs(opts)
             ui.update_all({
                 owner = ev.subject,
                 view = build_view(ev.subject, opts, actions_view, { target_k = clamped }),
@@ -331,6 +331,7 @@ function dock_panel.act(
             sim.sound.play({ sound = "click", at = ev.at })
         end
         dial.value = clamped
+        local base_actions, actions_view = build_action_specs(opts)
         ui.update_all({
             owner = ev.subject,
             view = build_view(ev.subject, opts, actions_view, { amount = dial }),

@@ -573,13 +573,17 @@ function piloting.cleanup_key(vehicle_key: string, camera_key: string?): ()
 end
 
 -- Return the body currently seated in the vehicle's enclosure seat, if any.
+local function pilot_of_with_config(vehicle: Handle, cfg: VehicleConfig): Handle?
+    local occupants = sim.seat.contents(vehicle, cfg.seat)
+    return occupants[1]
+end
+
 function piloting.pilot_of(vehicle: Handle): Handle?
     local cfg = config_of(vehicle)
     if cfg == nil then
         return nil
     end
-    local occupants = sim.seat.contents(vehicle, cfg.seat)
-    return occupants[1]
+    return pilot_of_with_config(vehicle, cfg)
 end
 
 -- Return the registered vehicle whose enclosure seat currently holds `actor`.
@@ -745,9 +749,8 @@ function piloting.enter(actor: Handle, vehicle: Handle): boolean
 end
 
 -- Resume remote control for a seated pilot whose link was suspended.
-function piloting.resume(actor: Handle, vehicle: Handle): boolean
-    local cfg = config_of(vehicle)
-    if cfg == nil or piloting.pilot_of(vehicle) ~= actor or not actor_can_enter(actor) then
+local function resume_with_config(actor: Handle, vehicle: Handle, cfg: VehicleConfig): boolean
+    if not actor_can_enter(actor) then
         return false
     end
     if cfg.can_board ~= nil and not cfg.can_board(vehicle) then
@@ -771,13 +774,17 @@ function piloting.resume(actor: Handle, vehicle: Handle): boolean
     return true
 end
 
--- Begin delayed exit from `vehicle`, locking equipment during the exit wait.
--- Mirrors tgstation `mecha_mob_interaction.dm:219-227` (`is_currently_ejecting`).
-function piloting.exit(actor: Handle, vehicle: Handle): boolean
+function piloting.resume(actor: Handle, vehicle: Handle): boolean
     local cfg = config_of(vehicle)
-    if cfg == nil or piloting.pilot_of(vehicle) ~= actor then
+    if cfg == nil or pilot_of_with_config(vehicle, cfg) ~= actor then
         return false
     end
+    return resume_with_config(actor, vehicle, cfg)
+end
+
+-- Begin delayed exit from `vehicle`, locking equipment during the exit wait.
+-- Mirrors tgstation `mecha_mob_interaction.dm:219-227` (`is_currently_ejecting`).
+local function exit_with_config(actor: Handle, vehicle: Handle, cfg: VehicleConfig): boolean
     if piloting.is_exiting(vehicle) then
         notify(actor, MSG_BUSY_EXITING)
         return false
@@ -827,13 +834,21 @@ function piloting.exit(actor: Handle, vehicle: Handle): boolean
     return true
 end
 
--- Immediately eject any seated pilot, optionally knocking them down.
-function piloting.eject(vehicle: Handle, knockdown_seconds: number?): Handle?
+function piloting.exit(actor: Handle, vehicle: Handle): boolean
     local cfg = config_of(vehicle)
-    if cfg == nil then
-        return nil
+    if cfg == nil or pilot_of_with_config(vehicle, cfg) ~= actor then
+        return false
     end
-    local pilot = piloting.pilot_of(vehicle)
+    return exit_with_config(actor, vehicle, cfg)
+end
+
+-- Immediately eject any seated pilot, optionally knocking them down.
+local function eject_with_config(
+    vehicle: Handle,
+    cfg: VehicleConfig,
+    pilot: Handle?,
+    knockdown_seconds: number?
+): Handle?
     set_link_flag(vehicle, false)
     sim.field.clear({ entity = vehicle, key = piloting.EXITING_FIELD })
     if pilot == nil then
@@ -862,6 +877,14 @@ function piloting.eject(vehicle: Handle, knockdown_seconds: number?): Handle?
     end
     notify(pilot, MSG_EJECTED)
     return pilot
+end
+
+function piloting.eject(vehicle: Handle, knockdown_seconds: number?): Handle?
+    local cfg = config_of(vehicle)
+    if cfg == nil then
+        return nil
+    end
+    return eject_with_config(vehicle, cfg, pilot_of_with_config(vehicle, cfg), knockdown_seconds)
 end
 
 -- Outsider pry wait that forcibly ejects the current pilot.
@@ -899,15 +922,19 @@ function piloting.on_act(ev: InteractionActPayload): { replaced: boolean }
     local vehicle = ev.subject
     local actor = ev.actor
     local cfg = config_of(vehicle)
-    if cfg == nil or piloting.pilot_of(vehicle) ~= actor then
+    if cfg == nil then
+        return { replaced = true }
+    end
+    local pilot = pilot_of_with_config(vehicle, cfg)
+    if pilot ~= actor then
         return { replaced = true }
     end
     if ev.action == "resume" then
-        piloting.resume(actor, vehicle)
+        resume_with_config(actor, vehicle, cfg)
     elseif ev.action == "exit" then
-        piloting.exit(actor, vehicle)
+        exit_with_config(actor, vehicle, cfg)
     elseif ev.action == "eject" then
-        piloting.eject(vehicle, nil)
+        eject_with_config(vehicle, cfg, pilot, nil)
     elseif ev.action == "unload" and cfg.on_unload ~= nil then
         if piloting.is_exiting(vehicle) then
             notify(actor, MSG_BUSY_EXITING)

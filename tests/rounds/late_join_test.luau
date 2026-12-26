@@ -176,6 +176,39 @@ t.run_ticks(1)
 assert(not pcall(t.body, joiner), "capped joiner stays bodiless")
 assert(note_key(joiner) == "lunatic/tfs:ui.crew.full", "capped role reports full")
 
+-- A failed re-claim of the only held role must publish zero before the board goes idle.
+assert(t.set_composition(2, 1, "wall"), "block second spawn marker for the failed captain re-claim")
+assert(t.set_composition(1, 1, "bare"), "make the remaining marker fail body placement")
+-- Start just after a clock event so the failed claim reaches spawn.done before the next census.
+t.run_seconds(1)
+assert(
+    t.staff_action(captain, "lunatic/tfs:body_gib", { target = t.body_id(captain) }).ok,
+    "destroy the sole held-role body before its next census"
+)
+t.run_ticks(2)
+assert(not pcall(t.body, captain), "gibbed captain is bodiless")
+t.ui_press(captain, "afterlife/respawn")
+t.run_ticks(2)
+t.ui_press(captain, "job/assistant")
+t.run_ticks(1)
+assert(not pcall(t.body, captain), "failed last-role re-claim does not seat a body")
+assert(note_key(captain) == "lunatic/tfs:ui.crew.no_spawn_point", "failed re-claim reports no_spawn_point")
+assert(role_taken(joiner, "captain") == 1, "other participant still sees the previous published claim")
+t.run_seconds(1)
+assert(role_taken(joiner, "captain") == 0, "first census publishes the cleared last claim")
+t.run_seconds(3)
+assert(role_taken(joiner, "captain") == 0, "several empty census seconds preserve zero claims")
+
+assert(t.set_composition(1, 1, "floor"), "restore the late-join marker")
+t.ui_press(captain, "job/captain")
+t.run_seconds(1)
+assert(assert(t.body(captain), "captain can renew the claim after idle").animate)
+assert(role_taken(joiner, "captain") == 1, "successful renewal wakes and publishes the captain claim")
+step(captain, "south")
+step(captain, "east")
+step(captain, "east")
+assert(t.set_composition(2, 1, "floor"), "restore the second spawn marker")
+
 -- Serialized claim + cap in one tick: two bodiless players pressing `job/medic` (cap = 1)
 -- in the same tick seat exactly one medic; the second sees `full`.
 -- Caution C2: `sim.body.spawn{ kit }` mints and equips the kit BEFORE `entity.spawn.done`
