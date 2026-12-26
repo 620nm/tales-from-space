@@ -348,7 +348,6 @@ function panelBody(context: StationAiPanelContext): UiNode[] {
     ...(data.pilot ? [text("ai/pilot", tfs("ui.ai.piloting", { name: data.pilot.name }), undefined, stationAiStyle.pilot)] : []),
   ];
 
-  body.push(row("ai/tabs", tabNodes(context), { style: stationAiStyle.tabs }));
   if (data.tab === "laws") {
     body.push(column("ai/laws", lawCards(), { style: stationAiStyle.laws }));
   } else {
@@ -458,11 +457,15 @@ export function stationAiPanel(view: GameplayView): UiNode | null {
       ], { style: stationAiStyle.pager })]
     : undefined;
   return screen("ai/panel", {
-    toolbar: [toolbar],
+    toolbar: [column("ai/navigation", some(
+      toolbar,
+      data && !data.minimized ? row("ai/tabs", tabNodes(context), { style: stationAiStyle.tabs }) : null,
+    ), { cls: ["grow"] })],
     body: data?.minimized ? [] : panelBody(context),
     ...(footer ? { footer } : {}),
   }, {
     cls: ["pane"],
+    ...(data ? { bodyKey: `${data.tab}/${data.page}/${data.focus?.mac ?? "list"}` } : {}),
     style: {
       ...stationAiStyle.panel,
       position: "absolute",

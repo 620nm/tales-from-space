@@ -134,6 +134,8 @@
   "expect": {
     "visible": [
       "ai/panel",
+      "ai/navigation",
+      "ai/tabs",
       "ai/cleared",
       "ai/recall",
       "ai/watch-pane",
@@ -220,7 +222,7 @@
       },
       "expect": {
         "visible": ["ai/panel", "ai/recall", "ai/toggle", "ai/remote-pending"],
-        "omitted": ["ai/remote-hud", "ai/watch-pane", "ai/tab/network"],
+        "omitted": ["ai/remote-hud", "ai/watch-pane", "ai/tabs", "ai/tab/network"],
         "nodes": {
           "ai/connection": { "text": "OFFLINE" },
           "ai/recall": { "text": "Recall", "disabled": false },
