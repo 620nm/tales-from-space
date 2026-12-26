@@ -53,6 +53,14 @@ t.click(surgeon, PX, PY, t.body_target(surgeon, patient))
 t.run_ticks(2)
 assert(said(surgeon, "covered"), "a covered chest: obstructed")
 
+-- ---- both blockers: standing and covered ------------------------------
+-- The combined refusal keeps the historical lying-down precedence.
+t.rest(patient, false)
+t.run_ticks(2)
+t.click(surgeon, PX, PY, t.body_target(surgeon, patient))
+t.run_ticks(2)
+assert(said(surgeon, "lying down"), "both blockers: not_lying takes precedence")
+
 -- ---- not_lying: bare, but standing ------------------------------------
 t.unequip(patient, "uniform")
 t.rest(patient, false)

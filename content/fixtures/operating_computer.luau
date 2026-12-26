@@ -32,11 +32,14 @@ local LIVE: UiLiveFeed = {
     },
 }
 
-local function build_view(actor: Handle, zone_override: string?): OperatingComputerView
+local function build_view(
+    zone: string,
+    parts: { [string]: PartRead }?
+): OperatingComputerView
     return {
         kind = "operating_computer",
-        zone = zone_override or sim.zone(actor) or "chest",
-        zones = surgery.zones_for(actor),
+        zone = zone,
+        zones = surgery.zones_for(parts),
         ops = surgery.console_ops(),
         covers = surgery.clothing_covers(),
     }
@@ -49,10 +52,12 @@ local function on_interaction_use(ev: InteractionUsePayload): boolean | { replac
     if not sim.is_powered(ev.subject) then
         return true
     end
+    local zone = sim.zone(ev.actor) or "chest"
+    local parts = sim.parts(ev.actor)
     ui.open({
         viewer = ev.actor,
         owner = ev.subject,
-        view = build_view(ev.actor, nil),
+        view = build_view(zone, parts),
         actions = ACTIONS,
         live = LIVE,
         viewer_posture = "standing",
@@ -76,7 +81,7 @@ local function on_interaction_act(ev: InteractionActPayload): boolean
     ui.update({
         viewer = ev.actor,
         owner = ev.subject,
-        view = build_view(ev.actor, zone),
+        view = build_view(zone, parts),
         actions = ACTIONS,
         live = LIVE,
     })

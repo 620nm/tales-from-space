@@ -136,7 +136,7 @@ local function dispatch(surgeon: Handle, patient: Handle, implement: Handle?): b
 
     if execution.is_busy(surgeon) then
         local active_candidates =
-            catalog.collect_candidates(surgeon, patient, zone, implement, false, false)
+            catalog.collect_candidates(surgeon, patient, zone, implement, false)
         if is_surgical or #active_candidates > 0 then
             sim.message.send({
                 recipient = surgeon,
@@ -147,26 +147,19 @@ local function dispatch(surgeon: Handle, patient: Handle, implement: Handle?): b
         return false
     end
 
-    local candidates, blocked_by_organs =
-        catalog.collect_candidates(surgeon, patient, zone, implement, false, false)
+    local candidates, blocked_by_organs, reason =
+        catalog.collect_candidates(surgeon, patient, zone, implement, is_surgical)
     if #candidates == 0 then
-        if implement ~= nil and is_surgical and props ~= nil then
-            local key = catalog.diagnose_refusal(
-                surgeon,
-                patient,
-                zone,
-                implement,
-                props,
-                blocked_by_organs
-            )
-            sim.message.send({ recipient = surgeon, message = sim.msg(key, {}) })
-            return true
-        end
         if implement ~= nil and blocked_by_organs then
             sim.message.send({
                 recipient = surgeon,
                 message = sim.msg("lunatic/tfs:lib.surgery.limb_organs_present", {}),
             })
+            return true
+        end
+        if implement ~= nil and is_surgical and props ~= nil then
+            local key = reason or props.refuse_nothing_key or "lunatic/tfs:lib.surgery.nothing_to_do"
+            sim.message.send({ recipient = surgeon, message = sim.msg(key, {}) })
             return true
         end
         return false
@@ -222,7 +215,7 @@ function surgery.on_choice_act(ev: InteractionActPayload): boolean | { replaced:
     if implement ~= ctx.implement or zone == nil or zone ~= pick_zone then
         return true
     end
-    local candidates = catalog.collect_candidates(surgeon, patient, zone, implement, false, false)
+    local candidates = catalog.collect_candidates(surgeon, patient, zone, implement, false)
     for _, candidate in candidates do
         if candidate.id == pick_id then
             execution.start(surgeon, patient, zone, implement, candidate)
@@ -240,8 +233,8 @@ function surgery.clothing_covers(): { [string]: { string } }
     return tools.clothing_covers()
 end
 
-function surgery.zones_for(actor: Handle): { { id: string, label: string } }
-    return catalog.zones_for(actor)
+function surgery.zones_for(parts: { [string]: PartRead }?): { { id: string, label: string } }
+    return catalog.zones_for(parts)
 end
 
 function surgery.tool_actions(proto_id: string): { action_rules.Action }
