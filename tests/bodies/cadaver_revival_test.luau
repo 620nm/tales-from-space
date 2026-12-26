@@ -41,6 +41,7 @@ local ARENA = [==[(
             items: [
                 (4, 1, "scalpel"), (4, 1, "retractor"), (4, 1, "hemostat"),
                 (4, 1, "circular_saw"), (4, 1, "cautery"), (4, 1, "organ_heart"),
+                (4, 2, "defib"),
             ],
             structures: [
                 (1, 1, "player_spawn", { "jobs": "medic" }),
@@ -149,32 +150,37 @@ end
 
 assert(t.set_zone(surgeon, "chest"), "aiming at the chest")
 
--- ---- 1. treat the wound that killed it --------------------------------
--- One application of first aid is all it takes: the body is sitting
--- exactly ON the dead line (200 brute of a 200-brute chest), and
--- `tend_wounds` takes five off it. Under the old model that alone stood
--- the corpse up. Now it clears one line of two.
-step("hemostat", clock.deadline_ticks(6.5), function()
-    return ui_controls.number(assert(corpse().parts).chest.brute) < 200
-end, "tended")
-local past: { [string]: boolean } = {}
-for _, id in ipairs(corpse().thresholds) do
-    past[id] = true
-end
-assert(not past.dead, "the dead line is clear")
-assert(past.undone, "and the stopped heart is not")
-assert(corpse().animate == false, "STILL DEAD, and that is the point of the whole model")
-
--- ---- 2. open the chest ------------------------------------------------
+-- ---- 1. incise, then tend the wound that killed it --------------------
+-- In tgstation, `tend_bruises` requires cut or open skin and loops until
+-- canceled or healed. One pass clears the `dead` line; `deceased` keeps
+-- `undone` raised.
 step("scalpel", clock.deadline_ticks(1.6) + 8, function()
     return states().skin_cut
 end, "incised")
+step("hemostat", clock.deadline_ticks(2.5) + 4, function()
+    return ui_controls.number(assert(corpse().parts).chest.brute) < 200
+end, "tended")
+local past: { [string]: boolean } = {}
+for _, id in corpse().thresholds do
+    past[id] = true
+end
+assert(not past.dead, "the dead line is clear")
+assert(past.undone, "and the deceased latch is not")
+assert(corpse().animate == false, "STILL DEAD, and that is the point of the whole model")
+
+-- ---- 2. open the chest ------------------------------------------------
 step("retractor", clock.deadline_ticks(2.4) + 7, function()
     return states().skin_open
 end, "retracted")
-step("hemostat", clock.deadline_ticks(2.4) + 7, function()
-    return states().vessels_clamped
-end, "clamped")
+-- With brute > 0 on open skin, hemostat offers both tend_bruises and clamp_bleeders.
+hold("hemostat")
+t.click(surgeon, 3, 2, assert(t.target_at(surgeon, 3, 2, "name:" .. corpse_name)))
+t.run_ticks(2)
+surgery_window.pick(surgeon, function(choice)
+    return choice.op == "clamp_bleeders"
+end)
+t.run_ticks(clock.deadline_ticks(2.4) + 7)
+assert(states().vessels_clamped, "clamped")
 step("circular_saw", clock.deadline_ticks(5.4) + 7, function()
     return states().bone_sawed
 end, "sawed")
@@ -182,40 +188,42 @@ step("scalpel", clock.deadline_ticks(2.4) + 7, function()
     return states().organs_cut
 end, "organs cut")
 
--- ---- 3. take the stopped heart out ------------------------------------
+-- ---- 3. take the arrested heart out -----------------------------------
 hold("hemostat")
 t.click(surgeon, 3, 2, assert(t.target_at(surgeon, 3, 2, "name:" .. corpse_name)))
 t.run_ticks(2)
--- Matched on the OPERATION and not on the label, because a stopped
--- heart is a damaged organ and `repair_heart` is on this window too --
--- which is a third way back, and not the one this spec is about.
 surgery_window.pick(surgeon, function(choice)
     return choice.op == "remove_organ" and choice.socket == "heart"
 end)
 t.run_ticks(clock.deadline_ticks(3.0))
 assert(assert(corpse().parts).chest.organs.heart == false, "the socket is empty")
-assert(corpse().animate == false, "no heart at all is no more alive than a stopped one")
+assert(corpse().animate == false, "no heart at all is no more alive than an arrested one")
 
--- ---- 4. ...and put a living one in ------------------------------------
+-- ---- 4. ...put a fresh heart in, close up, and shock ------------------
 hold("organ_heart")
 t.click(surgeon, 3, 2, assert(t.target_at(surgeon, 3, 2, "name:" .. corpse_name)))
 t.run_ticks(clock.deadline_ticks(3.0))
 assert(assert(corpse().parts).chest.organs.heart ~= false, "a heart is seated")
-assert(
-    corpse().animate == true,
-    "AND THE CADAVER IS ALIVE: a living heart clears the viability line, "
-        .. "and the dead line was cleared before the first cut"
-)
+assert(corpse().animate == false, "deceased latch still needs paddles")
+
+step("cautery", clock.deadline_ticks(2.4) + 7, function()
+    return not states().skin_open and not states().skin_cut
+end, "closed")
+
+if t.hands(surgeon).held ~= nil then
+    t.drop(surgeon)
+    t.tick()
+end
+t.click(surgeon, 4, 2, assert(t.target_at(surgeon, 4, 2, "defib")))
+t.run_ticks(2)
+assert(t.hands(surgeon).held == "defib", "the surgeon holds the defib")
+t.click(surgeon, 3, 2, assert(t.target_at(surgeon, 3, 2, "name:" .. corpse_name)))
+t.run_ticks(clock.deadline_ticks(5.0) + 12)
+assert(corpse().animate == true, "AND THE CADAVER IS ALIVE after heart swap + paddles")
 assert(
     corpse().label == "Critical",
     "in crit, not on its feet -- it is still carrying the wound that killed it: "
         .. tostring(corpse().label)
 )
 
--- ---- 5. close up ------------------------------------------------------
-step("cautery", clock.deadline_ticks(2.4) + 7, function()
-    return not states().skin_open and not states().skin_cut
-end, "closed")
-assert(corpse().animate == true, "and it is still alive at the end of it")
-
-print("cadaver revival: tended, opened, and brought back with a new heart")
+print("cadaver revival: incised, tended, swapped, closed, and shocked back")

@@ -38,12 +38,12 @@ if initial_core_k ~= nil then
     t.run_seconds(4)
 end
 
--- The pack's death handler stops the heart when the dead line is crossed.
+-- The pack's death handler latches `deceased` and arrests the heart.
 t.set_health(patient, { brute = 200, burn = 0, oxy = 0, tox = 0 })
 t.run_ticks(2)
 local corpse = assert(t.body(patient))
 assert(not corpse.animate, "the damaged human is a corpse")
-assert(t.organ_damage(patient, "heart") == 100, "death stopped the heart")
+assert(t.capacity(patient, "blood") == 0, "death arrested the heart")
 
 -- Restore repairs the body resources and clears the pack's failed-heart
 -- latch, while keeping the same session and body handle.
@@ -317,8 +317,10 @@ assert(picked ~= nil, "heart removal option listed")
 t.run_ticks(clock.deadline_ticks(1.0) + 3)
 
 assert(t.organ_damage(surgical_patient, "heart") == nil, "heart socket is empty before restore")
+assert(t.capacity(surgical_patient, "blood") == 0, "missing heart drops blood capacity to zero")
+t.run_seconds(45)
 local surgical_corpse = assert(t.body(surgical_patient))
-assert(not surgical_corpse.animate, "missing heart leaves a non-viable corpse")
+assert(not surgical_corpse.animate, "cardiac arrest kills the heartless patient before restore")
 local resets_before_reseat = #t.ledger_rows("CoreTemperatureSet")
 
 local organ_restore = t.staff_action(

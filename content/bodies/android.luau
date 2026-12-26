@@ -134,10 +134,20 @@ local content = {
     -- tgstation retains robotic tongue/eyes/ears alongside the cybernetic brain
     -- (android.dm:30-38); only the cybernetic brain socket is modeled here.
     sockets = {
-        brain = { zone = "head", tags = { "brain" } },
+        brain = { zone = "head", tags = { "brain" }, requires = { "bone_sawed" } },
     },
     organs = {
         brain = "organ_cybernetic_brain",
+    },
+    part_flags = {
+        "skin_cut",
+        "skin_open",
+        "vessels_unclamped",
+        "vessels_clamped",
+        "organs_cut",
+        "bone_drilled",
+        "bone_sawed",
+        "cavity_open",
     },
 
     -- Every capacity evaluates to 1.0 on a healthy android; blood and
@@ -242,6 +252,7 @@ if sim ~= nil then
     local fall = require("@lib/fall")
     local map_boot = require("@lib/map_boot")
     local strip = require("@lib/strip")
+    local surgery = require("@lib/medical/surgery")
     local wading = require("@lib/wading")
 
     connected_clients.register()
@@ -289,7 +300,7 @@ if sim ~= nil then
         if ev.channel == "strip" then
             return strip.on_act(ev)
         end
-        return { replaced = false }
+        return surgery.on_choice_act(ev)
     end
 
     local function on_transfer_done(ev: EntityTransferDonePayload): ()
@@ -300,6 +311,9 @@ if sim ~= nil then
     local function on_attack_swing(ev: AttackSwingPayload): boolean
         local implement: Handle? = if ev.implement ~= ev.actor then ev.implement else nil
         if piloting.on_attack_swing(ev.actor, ev.target, implement) then
+            return true
+        end
+        if surgery.on_attack_swing(ev.actor, ev.target, implement) then
             return true
         end
         sim.message.send({
@@ -413,6 +427,18 @@ if sim ~= nil then
         end
     end
 
+    local function on_interaction_use(
+        ev: InteractionUsePayload
+    ): boolean | { replaced: boolean }
+        if ev.actor ~= ev.subject then
+            return { replaced = false }
+        end
+        if surgery.on_self_click(ev.actor) then
+            return true
+        end
+        return { replaced = false }
+    end
+
     local function install_behavior(def: Definition): ()
         def:handle("move.cross", { kind = "contribute" }, on_move_cross)
         def:handle("move.cross", { kind = "veto" }, climbing.on_cross_veto)
@@ -421,6 +447,11 @@ if sim ~= nil then
         def:handle("motion.land.done", { kind = "react", route = "land" }, map_boot.on_land_done)
         def:handle("interaction.drag", { kind = "replace", route = "drag" }, body_drag.on_drag)
         def:handle("interaction.act", { kind = "replace", route = "act" }, on_interaction_act)
+        def:handle("interaction.use", {
+            kind = "replace",
+            route = "interact",
+            hidden = "self-surgery click on robotic shell",
+        }, on_interaction_use)
         def:handle("entity.transfer.done", { kind = "react", issued_by_me = true }, on_transfer_done)
         def:handle("attack.swing", { kind = "replace", route = "attack" }, on_attack_swing)
         def:handle("climb.done", { kind = "react" }, climbing.on_done)

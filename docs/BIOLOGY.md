@@ -157,37 +157,26 @@ Surgical implements: `scalpel`, `hemostat`, `retractor`, `cautery`, `saw`,
 | `repair_heart` | 9 | `to_fraction` 0.6, failure 0.2 |
 | `repair_lungs` | 4.2 | `to_fraction` 0.6, failure 0.1 |
 | `repair_liver` | 5.2 | `to_fraction` 0.1, failure 0.15 |
-| `repair_brain` | 10 | `to_fraction` 0.25, failure 0.3 |
-| `tend_wounds` | 2.5 | flat brute 5 + burn 5, offered only on INTACT skin |
+| `repair_brain` / `repair_brain_mechanic` | 10 | looping `-0.25 * max` delta heal, failure 0.3 |
+| `repair_stomach` | 5.2 | `to_fraction` 0.2, failure 0.15, one-shot (`operated_on`) |
+| `repair_ears` / `repair_eyes` | 6.4 | repeatable, `to_fraction` 0, failure 70 brain dmg |
+| `tend_bruises` / `tend_burns` | 2.5 | looping, `5 + 0.07 * loss` (`0.2x` dead, `0.55x` covered), open skin |
+| `amputate_limb` / `attach_limb` | 6.4 / 3.2 | `non_chest`, organic attach +10 tox rejection |
+| `shock_brain` / `reboot_brain` | 5 | dead head, `skin_open + bone_sawed`, `defib` |
 
-**Divergences from the tg table.** `tend_wounds` applies once per click and
-heals a flat 5+5 rather than `5 + 0.07 x loss`, and inverts tg's
-availability on purpose so it does not crowd the mid-operation window.
-Organ repair models `heal_to` as set-to-fraction for every organ, the brain
-included, and the repair times are ours, not tg's. There is no `revival`
-operation: a defibrillator is an ITEM here
-(`content/items/surgery/defib.luau`). `amputate` waits on the engine's B5 wounds.
+Mechanical surgery covers robotic parts (`unscrew_shell`, `open_hatch`,
+`screw_shell`, `prepare_electronics`, `unwrench_endoskeleton`,
+`wrench_endoskeleton`, prosthetic organ swap, `disassemble_limb`,
+`reboot_brain`). `operating_computer` reads `surgery.console_ops()`.
 
-**The bone lock stays.** Chest sockets keep `requires = { "bone_sawed" }`,
-and no improvised edge under force 10 stands in for a saw
-(operation_generic.dm:344-346). So the charter's floor rescue is **not a
-heart swap**: on bare deck with a shard and wirecutters, incise, retract,
-clamp and close take 4, 6, 6 and 6 s at 32 %, 77 %, 20 % and 12 % failure —
-expected `4/0.68 + 6/0.23 + 6/0.80 + 6/0.88 ~= 46 s`, the open chest
-bleeding 1.5/s then 0.2/s at x 0.75 lying, about 40 units of blood, never
-near `BAD`. Dropping `requires` from the chest sockets would make the swap
-`4/0.68 + 6/0.23 + 6/0.52 + 2.5/0.89 + 2.5 ~= 49 s` against the 41 s arrest
-clock — a coin flip, and this file would have to say so.
+## Cardiac arrest and the death latch
 
-## The death latch
-
-The engine latches nothing. `organ_heart` is `vital`, so the `viability`
-port reads 0 the moment it is missing or failing; `human.luau`'s threshold
-handler calls `sim.component.fail` on the heart when its own `dead` line is
-crossed. Healing the parts clears the health line and leaves the heart
-stopped; the body returns only when a replacement is seated, a `repair`
-lands, or `content/items/surgery/defib.luau` heals it. The engine's account of why
-this shape is content's is `../lunatic/docs/surgery/as-built.md`.
+`organ_heart` is `vital` with `arrest_grace_s = 60`: removing a healthy heart
+leaves the patient alive under `blood.when_zero` (`+4 oxy/s`, `+1 brute/s`)
+until death or the grace lapses. Crossing `dead` or `undone` latches property
+`deceased = 1` (zeroing lethal `pulse`) and sets `arrested` on the heart
+(`band = { lo = 0, hi = 0 }`), keeping `organ.failing` for genuinely ruined
+hearts so `content/items/surgery/defib.luau` refuses them.
 
 ## Looks
 

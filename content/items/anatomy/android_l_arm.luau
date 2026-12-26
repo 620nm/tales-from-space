@@ -19,6 +19,7 @@ return {
         max = 50,
         coeff = 0.75,
         leak_scale = 0,
+        robotic = true,
         tags = { "arm", "robotic" },
         efficiency = { { 0, 1 }, { 1, 1 } },
         pool_mod = { brute = 0.8, burn = 0.8 },

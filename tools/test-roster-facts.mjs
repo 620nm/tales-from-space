@@ -62,7 +62,7 @@ function assertHumanBody(packRoster) {
     assert.equal(matches.length, 1, `human binds declared capacity role ${role} exactly once`);
   }
   const lethal = capacities.filter((capacity) => capacity.lethal === true).map((capacity) => capacity.id).sort();
-  assert.deepEqual(lethal, ["brain"], "brain is the human body's sole lethal capacity");
+  assert.deepEqual(lethal, ["brain", "pulse"], "brain and pulse are the human body's lethal capacities");
 }
 
 // Product rows do not carry their private trigger. These bare products end
@@ -168,6 +168,7 @@ function representativeRoster() {
     lethal: false,
   }));
   capacities.push({ id: "brain", lethal: true });
+  capacities.push({ id: "pulse", lethal: true });
   return {
     manifest: { id: "lunatic/tfs", name: "Tales from Space", version: "0.1.0", api_version: 1 },
     bodies: [{ id: "human", capacities }],

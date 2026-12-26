@@ -15,30 +15,14 @@ local preserved_organ = require("@lib/medical/preserved_organ")
 -- (code/modules/surgery/organs/internal/heart/_heart.dm:11): a heart
 -- out of a chest is on a clock.
 --
--- `vital = true` is what makes this organ the body's LIFE. The engine's
--- `viability` port reads 0 the moment a vital organ is missing or
--- FAILING (docs/BIOLOGY.md §5.41), the plan's `undone` threshold reads
--- that port, and the plan's own handler turns `undone` into `animate =
--- false`. So "the heart has stopped" and "this body is dead" are one
--- fact with one storage location, and nothing else has to be latched.
+-- `vital = true` with `arrest_grace_s = 60` gives a living patient missing
+-- their heart a cardiac arrest window while `blood.when_zero` accrues oxygen
+-- and brute loss (`human/life.dm:292-295`, `_heart.dm:113-160`).
 --
--- Which is how tg's beating/stopped heart arrives after all. It is NOT
--- ported as tg spells it -- a second boolean plus a 12-second timer
--- (_heart.dm:50-74) -- because this organ already has a state that
--- means "not working": ORGAN_FAILING, damage at `max_health`
--- (_organ.dm:283-305). A stopped heart IS a failing heart here.
--- Crossing the plan's `dead` line drives it there
--- (content/bodies/human.luau), and it comes back only the two ways tg
--- allows: a new heart in the socket, or a defibrillator
--- (content/items/defib.luau).
---
--- Consequences worth knowing, both deliberate:
---   * Healing a corpse's PARTS to full does not revive it. The dead
---     line clears; the heart is still failing.
---   * A heart heals itself while its body runs and decays while it does
---     not, so a heart torn out of a chest is on a clock -- but a
---     failing one never heals on its own (_organ.dm:296-299), which is
---     exactly the latch this needs.
+-- Death is latched separately by the plan's `deceased` property plus the
+-- `arrested` condition (`band = { lo = 0, hi = 0 }`), keeping `organ.failing`
+-- strictly for a genuinely ruined heart so the defibrillator can refuse one
+-- (`DEFIB_FAIL_FAILING_HEART`, `carbon.dm:812-822`).
 return {
     id = "organ_heart",
     category = "anatomy/organs",
@@ -49,7 +33,11 @@ return {
     name = "heart",
     sprite = "organ_heart",
     organ = {
-        conditions = preserved_organ.conditions,
+        conditions = {
+            { id = preserved_organ.condition, heals = false },
+            { id = preserved_organ.operated_on },
+            { id = "arrested", heals = false, band = { lo = 0, hi = 0 } },
+        },
         slot = "heart",
         max_health = 100,
         low = 10,
@@ -58,5 +46,6 @@ return {
         decay_per_s = 0.0027750,
         tags = { "heart" },
         vital = true,
+        arrest_grace_s = 60,
     },
 }

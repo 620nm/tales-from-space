@@ -227,13 +227,25 @@
     ("grenade_drop", "items/handling/grenade/grenade_drop.ogg"),
     // The defibrillator's three outcomes, off tg's own clips
     // (code/game/objects/items/tools/medical/defib.dm:543, :631, :539).
-    // Three and not seven: `defib_ready`, `defib_charge` and the two
-    // safety toggles belong to the paddle apparatus
-    // content/items/defib.luau does not model. Volumes are NOT PORTED --
-    // this roster carries no per-clip gain.
+    // Defibrillator clips; `defib_ready` and safety toggles remain deferred.
+    // Volumes are NOT PORTED -- this roster carries no per-clip gain.
+    ("defib_charge", "machines/defib/defib_charge.ogg"),
     ("defib_zap", "machines/defib/defib_zap.ogg"),
     ("defib_success", "machines/defib/defib_success.ogg"),
     ("defib_failed", "machines/defib/defib_failed.ogg"),
+    // tg code/modules/surgery/operations/ clips and mechanic hatch click.
+    ("surgery_scalpel1", "items/handling/surgery/scalpel1.ogg"),
+    ("surgery_scalpel2", "items/handling/surgery/scalpel2.ogg"),
+    ("surgery_retractor1", "items/handling/surgery/retractor1.ogg"),
+    ("surgery_retractor2", "items/handling/surgery/retractor2.ogg"),
+    ("surgery_hemostat1", "items/handling/surgery/hemostat1.ogg"),
+    ("surgery_cautery1", "items/handling/surgery/cautery1.ogg"),
+    ("surgery_cautery2", "items/handling/surgery/cautery2.ogg"),
+    ("surgery_saw", "items/handling/surgery/saw.ogg"),
+    ("surgery_organ1", "items/handling/surgery/organ1.ogg"),
+    ("surgery_organ2", "items/handling/surgery/organ2.ogg"),
+    ("surgery_bone_gel", "misc/soggy.ogg"),
+    ("doorclick", "machines/airlock/doorclick.ogg"),
     // tg code/game/objects/items/devices/scanners/health_analyzer.dm:99.
     ("health_analyzer_scan", "items/healthanalyzer.ogg"),
     // The grenade arming click: /obj/item/grenade declares it as

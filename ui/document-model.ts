@@ -284,6 +284,11 @@ export interface OperatingComputerOp {
   recommended_tool: string;
   part_any?: string[] | null;
   part_none?: string[] | null;
+  target_zone?: string | null;
+  non_chest?: boolean | null;
+  requires_head_bone_sawed?: boolean | null;
+  missing_part?: boolean | null;
+  needs_damage?: "brute" | "burn" | null;
   requires?: string[] | null;
   any?: string[] | null;
   blocked?: string[] | null;

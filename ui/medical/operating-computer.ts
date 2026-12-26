@@ -38,14 +38,24 @@ function nextStepsForPart(
   part: NearbyPart,
 ): ListRow[] {
   const body = entity.body;
-  if (!body || !part.present) return [];
+  if (!body) return [];
   const covered = isPartCovered(body.worn ?? [], covers, part.zone);
   const flags = part.flags ?? [];
   const tags = part.tags ?? [];
   const sockets = part.sockets ?? [];
+  const readouts = body.readouts ?? [];
   const out: ListRow[] = [];
 
   for (const op of ops) {
+    if (op.missing_part) {
+      if (part.present) continue;
+    } else if (!part.present) {
+      continue;
+    }
+    if (op.target_zone && part.zone !== op.target_zone) continue;
+    if (op.non_chest && part.zone === "chest") continue;
+    if (op.requires_head_bone_sawed && part.zone === "head" && !flags.includes("bone_sawed")) continue;
+    if (op.needs_damage && !readouts.some((r) => r.id === op.needs_damage && r.value > 0)) continue;
     if (op.self_only && !entity.self) continue;
     if (op.dead_only && body.animate) continue;
     if (!op.ignore_clothes && covered) continue;
@@ -109,7 +119,13 @@ function patientSection(
   const aimed = state.zone ?? "chest";
   const ops = Array.isArray(state.ops) ? state.ops : [];
   for (const part of body.parts ?? []) {
-    if (!part.present) continue;
+    if (!part.present) {
+      if (part.zone === aimed) {
+        rows.push({ label: part.label, value: S.tfs("module.procedure.missing") });
+        rows.push(...nextStepsForPart(ops, state.covers, entity, part));
+      }
+      continue;
+    }
     const flags = part.flags ?? [];
     if (flags.length === 0 && part.zone !== aimed) continue;
     let stateText = "\u{2014}";

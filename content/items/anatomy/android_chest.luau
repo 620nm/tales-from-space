@@ -19,6 +19,7 @@ return {
         max = 200,
         coeff = 1,
         leak_scale = 0,
+        robotic = true,
         tags = { "torso", "robotic" },
         efficiency = { { 0, 1 }, { 1, 1 } },
         pool_mod = { brute = 0.8, burn = 0.8 },

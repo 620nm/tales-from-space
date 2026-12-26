@@ -5,18 +5,6 @@ pointers, then a `Done:` paragraph that is the acceptance criterion. Finished
 work is deleted, not archived. Entries that wait on the engine say "once the
 engine offers X"; engine contracts are the engine's `docs/…`.
 
-## Vital organs: heart failure and brain removal
-
-`content/operations/repair_heart.luau`, `content/items/anatomy/organ_heart.luau`,
-`content/items/surgery/defib.luau` and `content/bodies/human.luau` treat a
-missing heart as death.
-
-Done: a missing heart is total heart failure. Oxygen damage accrues over time
-and the body dies only if the operator is too slow; paddles are needed only
-then (tg `life.dm:789-796`, `heart/_heart.dm:113-160`). The grace is an
-`arrest_grace_s` knob on the heart, once the engine offers it. Removing the
-brain is instant death that severs mind from body, and always needs paddles.
-
 ## Aim groupings and absent parts
 
 `content/part_tree.luau` and `content/bodies/human.luau` (`target_slot`) lay

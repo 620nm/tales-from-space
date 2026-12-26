@@ -115,9 +115,15 @@ local function on_spawned(ev: EntitySpawnDonePayload): ()
     dress(body)
     local name = name_of()
     strike(body)
-    -- tg's `death()`: the blows alone need not kill, so the heart is stopped,
-    -- the latch that keeps a corpse dead (`bodies/human.luau`).
-    sim.component.fail({ host = body, selector = { tag = "heart" } })
+    -- tg's `death()`: the blows alone need not kill, so latch `deceased` and
+    -- arrest the heart without ruining it (`bodies/human.luau`).
+    sim.body.set_property({ entity = body, property = "deceased", value = 1 })
+    sim.component.set_condition({
+        host = body,
+        selector = "heart",
+        condition = "arrested",
+        held = true,
+    })
     sim.body.set_facts({
         entity = body,
         facts = { animate = false, settled = true, controllable = false, name = name },

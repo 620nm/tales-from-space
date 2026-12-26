@@ -21,6 +21,7 @@ return {
         high = 120,
         heal_per_s = 0,
         decay_per_s = 0,
+        robotic = true,
         tags = { "brain", "robotic" },
         curve = { { 0, 1 }, { 0.6, 1 }, { 1, 0 } },
         vital = true,

@@ -1,36 +1,25 @@
 local physical_profiles = require("@lib/physical_profiles")
 local action_rules = require("@lib/action_rules")
+local surgery = require("@lib/medical/surgery")
+local surgery_tools = require("@lib/medical/surgery_tools")
 
--- The defibrillator: the other way a stopped heart starts again
--- (docs/SURGERY.md §6.8; tg code/game/objects/items/tools/medical/
--- defib.dm).
+-- The defibrillator: restarts an arrested heart (`carbon.dm:784-835`,
+-- `defib.dm:564-645`). Death latches `deceased` and holds `arrested` on
+-- the heart without ruining it, so `organ.failing` stays a genuine
+-- `DEFIB_FAIL_FAILING_HEART` refusal. Clicking an open, sawed dead head
+-- delegates to `shock_brain` / `reboot_brain` in `@lib/medical/surgery`.
 --
--- Life in this pack is the heart organ (content/items/organ_heart.luau:
--- `vital = true`), and a heart that has stopped is a heart at
--- `max_health` -- FAILING, and unable to heal itself. There are exactly
--- two ways out of that: a new heart in the socket, which is surgery, and
--- this, which is not.
---
--- ONE REFUSAL IS DELIBERATELY INVERTED. tg refuses to shock a failing
--- heart (`DEFIB_FAIL_FAILING_HEART`, carbon.dm:812-822): there, a
--- failing heart is an organ too ruined to restart and the answer is
--- surgery. Here failing IS stopped -- it is the state death puts the
--- heart in -- so a failing heart is the only thing this shock has any
--- business fixing, and refusing it would mean refusing every patient.
--- The refusal tg spends on the heart is spent on the BRAIN instead
--- (`DEFIB_FAIL_FAILING_BRAIN`, :825-835), which is the organ still on a
--- decay clock and therefore the one that can be too far gone.
---
--- WHAT IS NOT PORTED, deliberately: tg's defibrillator is a back-worn
--- unit with detachable paddles you wield in both hands, a cell, a charge
--- meter, a safety, a cooldown and a combat mode (defib.dm:14-45,
--- :312-670). None of that is here. This is the plain gesture the engine
--- already has -- hold the thing, click the patient -- because the
--- paddle apparatus is a whole interaction of its own and is deferred.
--- What IS ported is the part that decides outcomes: `can_defib`'s
--- refusals (code/modules/mob/living/carbon/carbon.dm:784-835), the
--- 5-second charge-and-shock (defib.dm:564-568, 3 s + 2 s), and the
--- three clips that say which of the three things happened.
+-- NOT PORTED: back-worn unit, detachable wielded paddles, cell, safety,
+-- and cooldown.
+local MAX_REVIVE_BRUTE_DAMAGE = 180
+local MAX_REVIVE_FIRE_DAMAGE = 180
+local MAX_REVIVE_NON_OXY = 200
+local BLOOD_DEAD_BELOW = 2.8
+local HALFWAY_CRIT_HEALTH = -50
+local MAX_HEAL_CHUNK = 40.0
+local CHARGE_PHASE_ONE_S = 3.0
+local CHARGE_PHASE_TWO_S = 2.0
+
 local content = {
     id = "defib",
     category = "medical/devices",
@@ -42,54 +31,71 @@ local content = {
     sprite = "defib",
 }
 
--- tg's `can_defib` in this pack's own words, in tg's own order
--- (carbon.dm:784-835). Returns nil when the shock should land, and the
--- sentence to say when it should not.
---
--- `DEFIB_FAIL_TISSUE_DAMAGE` (:798) is the one that reads differently
--- here and means the same thing: tg compares brute and burn against
--- MAX_REVIVE_BRUTE_DAMAGE / MAX_REVIVE_FIRE_DAMAGE 180
--- (code/__DEFINES/mobs.dm:554-555), and this plan already has a line
--- for "too hurt to be alive" -- `dead`. Restarting a heart under a body
--- still past that line would revive it into a corpse on the next
--- evaluation, so the refusal is the same refusal.
+local function play_at(sound: string, at: TileAddress?): ()
+    if at ~= nil then
+        sim.sound.play({ sound = sound, at = at })
+    end
+end
+
+local function heal_oxy_chunked(patient: Handle, total: number): ()
+    local left = total
+    while left > 1e-6 do
+        local chunk = if left < MAX_HEAL_CHUNK then left else MAX_HEAL_CHUNK
+        sim.healing.apply({ target = patient, amounts = { oxy = chunk } })
+        left -= chunk
+    end
+end
+
+local function still_holding(user: Handle, patient: Handle, implement: Handle): boolean
+    return user.alive == true
+        and patient.alive == true
+        and implement.alive == true
+        and surgery_tools.active_held(user) == implement
+        and user.tile ~= nil
+end
+
+-- tg's `can_defib` (`carbon.dm:784-835`): returns nil when shockable.
 local function refusal(patient: Handle): Message?
+    if patient.alive ~= true then
+        return sim.msg("lunatic/tfs:items.defib.cannot_defib", {})
+    end
     local body = sim.body.read(patient)
     if body == nil then
-        return nil -- not a body at all; the swing is somebody else's business
+        return nil
     end
     if body.animate then
-        return sim.msg("lunatic/tfs:items.defib.beating", {}) -- tg refuses the living
+        return sim.msg("lunatic/tfs:items.defib.beating", {})
     end
-    for _, id in body.thresholds do
-        if id == "dead" then
-            return sim.msg("lunatic/tfs:items.defib.too_severe", {})
-        end
+    if surgery_tools.is_chest_thick_covered(patient) then
+        return sim.msg("lunatic/tfs:items.defib.chest_blocked", {})
     end
-    local heart: Handle?, brain: Handle? = nil, nil
-    for _, part in assert(sim.parts(patient)) do
-        local found_heart = part.organs.heart
-        if found_heart then
-            heart = heart or found_heart
-        end
-        local found_brain = part.organs.brain
-        if found_brain then
-            brain = brain or found_brain
-        end
+    local brute = body.pools.brute or 0
+    local burn = body.pools.burn or 0
+    local tox = body.pools.tox or 0
+    if brute >= MAX_REVIVE_BRUTE_DAMAGE or burn >= MAX_REVIVE_FIRE_DAMAGE or (brute + burn + tox) >= MAX_REVIVE_NON_OXY then
+        return sim.msg("lunatic/tfs:items.defib.too_severe", {})
     end
-    if not heart then
-        return sim.msg("lunatic/tfs:items.defib.no_heart", {}) -- DEFIB_FAIL_NO_HEART
+    if body.fluid ~= nil and body.fluid <= BLOOD_DEAD_BELOW then
+        return sim.msg("lunatic/tfs:items.defib.no_blood", {})
     end
-    if not brain then
-        return sim.msg("lunatic/tfs:items.defib.no_brain", {}) -- DEFIB_FAIL_NO_BRAIN
+    local sockets = sim.sockets(patient)
+    local heart_sock = if sockets ~= nil then sockets.heart else nil
+    if heart_sock == nil then
+        return sim.msg("lunatic/tfs:items.defib.cannot_defib", {})
     end
-    -- DEFIB_FAIL_FAILING_BRAIN (carbon.dm:830-831), and the reason the
-    -- cadaver chamber matters: a brain in a corpse DECAYS
-    -- (content/items/organ_brain.luau, half the standard rate), and a
-    -- shut, powered chamber holds that decay off (`lib/closets/
-    -- chamber_watch.luau`). The revival window is therefore a real clock,
-    -- and a preserved cadaver has no clock at all.
-    if assert(sim.organ(brain)).failing then
+    if heart_sock.seated == false then
+        return sim.msg("lunatic/tfs:items.defib.no_heart", {})
+    end
+    local heart = sim.organ(heart_sock.seated)
+    if heart == nil or heart.failing then
+        return sim.msg("lunatic/tfs:items.defib.heart_failing", {})
+    end
+    local brain_sock = if sockets ~= nil then sockets.brain else nil
+    if brain_sock == nil or brain_sock.seated == false then
+        return sim.msg("lunatic/tfs:items.defib.no_brain", {})
+    end
+    local brain = sim.organ(brain_sock.seated)
+    if brain == nil or brain.failing then
         return sim.msg("lunatic/tfs:items.defib.brain_gone", {})
     end
     return nil
@@ -102,12 +108,16 @@ if sim ~= nil then
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
     script_definition:handle("attack.swing", { kind = "replace", route = "attack" }, function(ev)
         local user, patient = ev.actor, ev.target
+        local implement = ev.implement
         if sim.body.read(patient) == nil then
             return { replaced = false }
         end
+        if implement ~= user and surgery.on_attack_swing(user, patient, implement) then
+            return true
+        end
         local why = refusal(patient)
         if why ~= nil then
-            sim.sound.play({ sound = "defib_failed", at = ev.at })
+            play_at("defib_failed", ev.at)
             sim.message.send({ recipient = user, message = why })
             return true
         end
@@ -115,54 +125,65 @@ if sim ~= nil then
             recipient = user,
             message = sim.msg("lunatic/tfs:items.defib.you_charge_the_defibrillator", {}),
         })
-        -- `ev` belongs to the occurrence that spawned this task and does
-        -- not survive into it (docs/SCRIPTING.md §6: each resume segment
-        -- is a separate transaction), so every tile below comes off the
-        -- surgeon's own live handle.
         sim.spawn_task(user, function()
-            -- 3 s to place the paddles and 2 s of held charge, which is
-            -- tg's five seconds end to end (defib.dm:564-568) minus the
-            -- pause that exists so bystanders can step clear of the arc.
-            -- The patient is the wait's SECOND party: a body effect is
-            -- applied without a reach test, so without naming them here
-            -- a medic could charge over a patient, have them dragged
-            -- three rooms off or shut in a chamber, and still land the
-            -- shock. `options.subject` ends the wait the moment they
-            -- stop being in front of the medic (docs/LUAU-API.md §6).
-            if sim.do_after(user, 5, { subject = patient }) ~= "ok" then
-                sim.sound.play({ sound = "defib_failed", at = user.tile })
+            if sim.do_after(user, CHARGE_PHASE_ONE_S, { subject = patient }) ~= "ok" then
+                play_at("defib_failed", user.tile)
                 sim.message.send({
                     recipient = user,
                     message = sim.msg("lunatic/tfs:items.defib.the_paddles_slip", {}),
                 })
                 return
             end
-            -- Everything is revalidated: five seconds is long enough for
-            -- the patient to have been moved, opened, or shocked by
-            -- somebody else.
+            if not still_holding(user, patient, implement) then
+                play_at("defib_failed", user.tile)
+                sim.message.send({
+                    recipient = user,
+                    message = sim.msg("lunatic/tfs:items.defib.the_paddles_slip", {}),
+                })
+                return
+            end
+            play_at("defib_charge", user.tile)
+            if sim.do_after(user, CHARGE_PHASE_TWO_S, { subject = patient }) ~= "ok" then
+                play_at("defib_failed", user.tile)
+                sim.message.send({
+                    recipient = user,
+                    message = sim.msg("lunatic/tfs:items.defib.the_paddles_slip", {}),
+                })
+                return
+            end
+            if not still_holding(user, patient, implement) then
+                play_at("defib_failed", user.tile)
+                sim.message.send({
+                    recipient = user,
+                    message = sim.msg("lunatic/tfs:items.defib.the_paddles_slip", {}),
+                })
+                return
+            end
             local still = refusal(patient)
             if still ~= nil then
-                sim.sound.play({ sound = "defib_failed", at = user.tile })
+                play_at("defib_failed", user.tile)
                 sim.message.send({ recipient = user, message = still })
                 return
             end
-            sim.sound.play({ sound = "defib_zap", at = user.tile })
-            -- The shock itself: it takes the heart out of failure and
-            -- nothing else. It does not heal a part, close a wound or
-            -- clear a threshold -- if the body is otherwise fit to live,
-            -- the engine's own `viability` says so on this write and the
-            -- plan's handler says the word.
-            for _, part in assert(sim.parts(patient)) do
-                local found_heart = part.organs.heart
-                if found_heart then
-                    sim.component.mend({
-                        host = patient,
-                        selector = "heart",
-                        amount = assert(sim.organ(found_heart)).max,
-                    })
+            play_at("defib_zap", user.tile)
+            local body = sim.body.read(patient)
+            if body ~= nil then
+                local oxy = body.pools.oxy or 0
+                if body.health < HALFWAY_CRIT_HEALTH and oxy > 0 then
+                    local lift = HALFWAY_CRIT_HEALTH - body.health
+                    heal_oxy_chunked(patient, if oxy < lift then oxy else lift)
+                end
+                if body.properties.deceased ~= nil then
+                    sim.body.set_property({ entity = patient, property = "deceased", value = 0 })
                 end
             end
-            sim.sound.play({ sound = "defib_success", at = user.tile })
+            sim.component.set_condition({
+                host = patient,
+                selector = "heart",
+                condition = "arrested",
+                held = false,
+            })
+            play_at("defib_success", user.tile)
             sim.message.send({
                 recipient = user,
                 message = sim.msg("lunatic/tfs:items.defib.the_patient_s_heart_restarts", {}),

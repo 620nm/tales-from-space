@@ -128,45 +128,32 @@ local picked = surgery_window.pick(surgeon, function(choice)
 end)
 assert(picked ~= nil, "the window lists the heart among the organs to remove")
 
--- Take the heart out, and the patient dies on the table -- because in
--- this pack the heart IS the boolean life state
--- (content/items/organ_heart.luau: `vital = true`), and the engine's
--- `viability` port reads 0 for a vital organ that is missing exactly as
--- it does for one that has failed.
---
--- A DIVERGENCE from tg worth naming: tg gives a heartless patient a
--- cardiac-arrest grace period to work in, and this does not. The
--- surgeon has no clock -- they have a dead patient who comes back when
--- the new heart seats, which is the next thing this spec does. The two
--- are the same procedure with the tension moved: nothing decays while
--- `animate` is false, so an interrupted swap leaves a corpse that keeps
--- indefinitely rather than one that spoils.
+-- Take the heart out: with `arrest_grace_s = 60` on `organ_heart`, the
+-- patient stays alive in cardiac arrest while `blood.when_zero` accrues
+-- oxygen and brute damage (`human/life.dm:292-295`, `_heart.dm:113-160`).
 t.run_ticks(clock.deadline_ticks(1.0) + 3) -- the 1 s removal
 assert(t.organ_damage(patient, "heart") == nil, "the heart socket is empty")
-assert(not assert(t.body(patient)).controllable, "the heart is out and the patient is under")
-assert(not assert(t.body(patient)).animate, "and dead of the missing heart, not of any wound")
--- The wound did NOT stop the heart there is no heart to stop: the latch
--- fires on the `dead` HEALTH line (content/bodies/human.luau), and this
--- patient's health never moved. So the donor heart will take.
-local past: { [string]: boolean } = {}
-for _, id in ipairs(assert(t.body(patient)).thresholds) do
-    past[id] = true
-end
-assert(past.undone and not past.dead, "dead of viability alone")
+assert(assert(t.capacity(patient, "blood")) == 0, "no blood circulates without a heart")
+assert(assert(t.body(patient)).animate == true, "cardiac arrest grace keeps the patient alive")
+local oxy_before = assert(t.body(patient)).properties.oxy or 0
+local health_before = assert(t.body(patient)).health
+t.run_seconds(6.0)
+local after_arrest = assert(t.body(patient))
+assert(after_arrest.animate == true, "still inside the arrest grace window")
+assert((after_arrest.properties.oxy or 0) > oxy_before, "cardiac arrest accrues oxygen loss")
+assert(after_arrest.health < health_before - 20, "cardiac arrest accrues oxy and brute loss")
 assert(t.count_items("organ_heart") >= 2, "the old heart is on the deck beside the donor")
 
--- Seat the donor heart. The socket fills, the blood capacity returns, and
--- the body comes back to the state its numbers say.
+-- Seat the donor heart before death: circulation returns with no paddles needed.
 hold("organ_heart")
 t.click(surgeon, PX, PY, t.body_target(surgeon, patient))
 t.run_ticks(clock.deadline_ticks(1.0) + 3) -- the 1 s insertion
--- Seated (the donor picked up a little decay lying on the deck, which is
--- why a spare organ is kept cold in tg); what matters is that it beats.
 assert(t.organ_damage(patient, "heart") ~= nil, "a heart is seated in the socket")
 assert(assert(t.organ_damage(patient, "heart")) < 40, "and it is in good order")
+assert(assert(t.capacity(patient, "blood")) > 0, "blood circulates again")
 assert(
     assert(t.body(patient)).animate and assert(t.body(patient)).controllable,
-    "ALIVE AGAIN: a living heart in the socket clears the viability line"
+    "STILL ALIVE: timely donor heart needs no paddles"
 )
 
 -- Close up. The bone states and the incision clear, and 40 of the saw's

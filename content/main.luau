@@ -18,6 +18,7 @@ local body_gib = require("@lib/staff_actions/body_gib")
 local body_kill = require("@lib/staff_actions/body_kill")
 local body_restore = require("@lib/staff_actions/body_restore")
 local strip = require("@lib/strip")
+local surgery = require("@lib/medical/surgery")
 
 matter_examine.define()
 
@@ -145,6 +146,7 @@ sim.handle("round.bootstrap", { kind = "react" }, function()
     bloodshed.reset()
     crew_record.reset()
     strip.reset()
+    surgery.reset()
 end)
 
 sim.handle("round.end", { kind = "react" }, function()
@@ -257,6 +259,7 @@ shift_end_timer:handle("timer.fire", { kind = "react" }, shift.on_timer_fire)
 
 -- Breathing, internals, and inhalation (`content/lib/breathing.luau`).
 breathing.register()
+surgery.register_messages()
 
 -- Staff body actions the pack declares and draws (`lib/staff_actions/`).
 body_kill.register()

@@ -249,11 +249,13 @@ t.run_ticks(WATCH_TICKS)
 assert(assert(t.structure_at(2, 1)).state == "closed_bodies", "the new watch lights the lamp")
 assert(preserved(patient), "and holds the corpse")
 
--- A corpse revived inside: the next pass reads somebody alive, so the lamp
--- gives the exact `closed` back, the hold lets go and the alarm starts again.
+-- A corpse revived inside: staff restore clears `deceased`, `arrested`,
+-- and damage so the watch drops the lamp, releases the hold, and alarms.
 t.sounds(attendant)
-t.set_health(patient, { brute = 0, burn = 0, oxy = 0, tox = 0 })
-t.set_organ_damage(patient, "heart", 0)
+assert(
+    t.staff_action(attendant, "lunatic/tfs:body_restore", { target = t.body_id(patient) }).ok,
+    "restore revives the corpse inside the chamber"
+)
 t.run_seconds(3)
 assert(assert(t.body(patient)).animate, "the patient is back, inside the chamber")
 local revived = assert(t.structure_at(2, 1))

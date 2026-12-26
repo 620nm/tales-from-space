@@ -12,10 +12,27 @@ end
 
 local function kill(ev: StaffActionPayload): boolean | { refused: string }
     local body = ev.target
-    if body == nil or sim.body.read(body) == nil then
+    if body == nil then
+        return { refused = "lunatic/tfs:staff.not_a_body" }
+    end
+    local snap = sim.body.read(body)
+    if snap == nil then
         return { refused = "lunatic/tfs:staff.not_a_body" }
     end
     stop(body)
+    if snap.properties.deceased ~= nil then
+        sim.body.set_property({ entity = body, property = "deceased", value = 1 })
+    end
+    local sockets = sim.sockets(body)
+    local heart = if sockets ~= nil then sockets.heart else nil
+    if heart ~= nil and heart.seated ~= false then
+        sim.component.set_condition({
+            host = body,
+            selector = "heart",
+            condition = "arrested",
+            held = true,
+        })
+    end
     for _, tag in VITAL_TAGS do
         sim.component.fail({ host = body, selector = { tag = tag } })
     end

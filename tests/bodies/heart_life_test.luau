@@ -1,28 +1,12 @@
--- LIFE IS THE HEART.
+-- LIFE IS THE LATCHED DEATH + HEART.
 --
--- This pack's answer to "is this body alive" is one organ: the heart is
--- `vital` (content/items/organ_heart.luau), so the engine's `viability`
--- port reads 0 while it is missing or FAILING, the plan's `undone`
--- threshold reads that port, and the plan's handler turns `undone` into
--- `animate = false` (content/bodies/human.luau).
---
--- The latch is the other half: crossing the plan's `dead` line calls
--- `sim.component.fail` on the heart. That is what makes death stick. Before
--- it, death was a line the numbers sat on one side of, and a hemostat
--- to a corpse's bruises walked it back over and stood it up.
---
--- So this spec is four assertions in one sentence: a corpse's heart is
--- stopped, healing its PARTS does not restart it, and the two things
--- that do are a new heart and a defibrillator.
---
--- tg reaches the same place with two mechanisms this pack does not
--- need: a latched `stat` and a 0.2 dead-healing multiplier
--- (operation_healing.dm:190). Neither is ported, because neither has
--- anything to do once life is an organ rather than a sum of damage.
+-- Crossing `dead` (or `undone`) latches the plan's `deceased` property and
+-- holds `arrested` on the seated heart (`band = { lo = 0, hi = 0 }`) rather
+-- than destroying it. Healing parts clears `dead` but leaves `deceased` and
+-- `arrested` raised, so a corpse stays dead until shocked (or given a new
+-- heart + shocked). `organ.failing` stays strictly for a genuinely ruined
+-- heart, which `defib` refuses (`DEFIB_FAIL_FAILING_HEART`).
 
--- The chamber is here for one assertion at the very bottom -- a patient
--- shut in one mid-charge -- and it is unpowered on purpose: what this
--- spec needs is a door that opens and shuts, not a lamp.
 local clock = require("@helpers/clock")
 local ARENA = [==[(
     name: "theater",
@@ -30,7 +14,7 @@ local ARENA = [==[(
     levels: [
         (
             rows: [ "######", "#....#", "#....#", "######" ],
-            items: [ (1, 1, "hemostat"), (1, 1, "defib") ],
+            items: [ (1, 1, "hemostat"), (1, 1, "defib"), (2, 1, "eva_suit") ],
             structures: [
                 (1, 1, "player_spawn", { "jobs": "medic" }),
                 (2, 1, "player_spawn", { "jobs": "assistant" }),
@@ -69,10 +53,10 @@ t.run_ticks(2)
 assert(assert(t.body(patient)).animate == false, "200 brute is past the dead line")
 assert(assert(t.body(patient)).label == "Dead", "and the plan says the word")
 assert(
-    assert(t.organ_damage(patient, "heart")) == 100,
-    "...and the crossing STOPPED THE HEART: " .. assert(t.organ_damage(patient, "heart"))
+    assert(t.organ_damage(patient, "heart")) == 0,
+    "...and death arrested rather than ruined the heart: " .. assert(t.organ_damage(patient, "heart"))
 )
-assert(assert(t.capacity(patient, "blood")) == 0, "a failing heart circulates nothing")
+assert(assert(t.capacity(patient, "blood")) == 0, "an arrested heart circulates nothing")
 
 -- Now heal every part back to nothing. Under the old model this alone
 -- brought them back; now it clears one line and leaves the other.
@@ -81,9 +65,9 @@ t.run_ticks(2)
 assert(assert(t.parts(patient)).chest.brute == 0, "the parts are whole again")
 assert(
     assert(t.body(patient)).animate == false,
-    "PARTS HEALED, STILL DEAD: the dead line cleared and the heart did not"
+    "PARTS HEALED, STILL DEAD: the dead line cleared and the latch did not"
 )
-assert(assert(t.organ_damage(patient, "heart")) == 100, "the heart is where the death left it")
+assert(assert(t.capacity(patient, "blood")) == 0, "heart remains arrested")
 
 -- =====================================================================
 -- REVIVAL A: a defibrillator restarts the heart.
@@ -113,16 +97,54 @@ t.click(medic, 2, 1, t.body_target(medic, patient))
 t.run_ticks(3)
 assert(said(medic, "heart is beating"), "you do not shock the living")
 
--- Too hurt to shock through: tg compares brute and burn against
--- MAX_REVIVE_BRUTE_DAMAGE 180 (code/__DEFINES/mobs.dm:554-555); here the
--- plan's own `dead` line is the same claim, and it is still crossed.
+-- Thick chest suit blocks paddles (`THICKMATERIAL`).
+t.click(patient, 2, 1, assert(t.target_at(patient, 2, 1, "eva_suit")))
+t.run_ticks(2)
+assert(t.hands(patient).held == "eva_suit", "patient picks up EVA suit")
+t.equip(patient)
+t.run_ticks(2)
+assert(t.worn(patient).suit == "eva_suit", "patient wears EVA suit")
 t.set_health(patient, { brute = 200 })
 t.run_ticks(2)
-assert(assert(t.body(patient)).animate == false, "dead again")
+t.set_health(patient, { brute = 0, burn = 0, oxy = 0, tox = 0 })
+t.run_ticks(2)
+assert(assert(t.body(patient)).animate == false, "dead in EVA suit")
+t.messages(medic)
+t.click(medic, 2, 1, t.body_target(medic, patient))
+t.run_ticks(3)
+assert(said(medic, "heavy suit"), "EVA suit blocks defibrillator")
+assert(
+    t.staff_action(medic, "lunatic/tfs:body_restore", { target = t.body_id(patient) }).ok,
+    "restore revives patient so they can remove the EVA suit"
+)
+t.run_ticks(2)
+t.unequip(patient, "suit")
+t.run_ticks(2)
+assert(t.worn(patient).suit == nil, "EVA suit removed")
+t.set_health(patient, { brute = 200 })
+t.run_ticks(2)
+assert(assert(t.body(patient)).animate == false, "dead again with bare chest")
+
+-- Too hurt to shock through: tg compares brute and burn against
+-- MAX_REVIVE_BRUTE_DAMAGE 180 (code/__DEFINES/mobs.dm:554-555).
+t.messages(medic)
 t.click(medic, 2, 1, t.body_target(medic, patient))
 t.run_ticks(3)
 assert(said(medic, "too severe"), "treat them before you shock them")
-assert(assert(t.organ_damage(patient, "heart")) == 100, "and nothing was restarted")
+
+-- Heal back to 0 damage while dead, then test genuinely ruined heart.
+t.set_health(patient, { brute = 0, burn = 0, oxy = 0, tox = 0 })
+t.run_ticks(2)
+
+-- Genuinely ruined heart: DEFIB_FAIL_FAILING_HEART (`carbon.dm:812-822`).
+t.set_organ_damage(patient, "heart", 100)
+t.run_ticks(2)
+t.messages(medic)
+t.click(medic, 2, 1, t.body_target(medic, patient))
+t.run_ticks(3)
+assert(said(medic, "too damaged"), "defib refuses a genuinely failing heart")
+t.set_organ_damage(patient, "heart", 0)
+t.run_ticks(2)
 
 -- A brain too far gone: DEFIB_FAIL_FAILING_BRAIN (carbon.dm:830-831).
 -- This is the revival WINDOW, and it is a real clock — a brain

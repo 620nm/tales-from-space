@@ -103,6 +103,9 @@ local function repair_seated(
     if current ~= nil and current.properties.core_temperature_k ~= nil then
         sim.body.set_temperature({ body = body })
     end
+    if current ~= nil and current.properties.deceased ~= nil then
+        sim.body.set_property({ entity = body, property = "deceased", value = 0 })
+    end
 
     sim.healing.apply({
         target = body,

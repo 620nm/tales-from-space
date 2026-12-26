@@ -1,9 +1,12 @@
--- The organ condition cold storage holds on a corpse: while held an organ
--- neither heals nor decays. Each organ prototype declares it; a loose organ
--- cannot hold it from a holder, because a condition is set by socket.
+-- Organ conditions shared by organic organs: `preserved` freezes heal/decay
+-- in cold storage, and `operated_on` marks a one-shot surgical repair.
 local preserved_organ = {}
 
 preserved_organ.condition = "preserved"
-preserved_organ.conditions = { { id = preserved_organ.condition, heals = false } }
+preserved_organ.operated_on = "operated_on"
+preserved_organ.conditions = table.freeze({
+    { id = preserved_organ.condition, heals = false },
+    { id = preserved_organ.operated_on },
+})
 
 return preserved_organ

@@ -280,8 +280,17 @@ local content = {
     -- because tg has no capacity model to copy.
     capacities = {
         -- No role: the seat's own pulse. Losing or destroying the brain
-        -- is death, and this is the only capacity allowed to say so.
+        -- is death, and this is the only organ capacity allowed to say so.
         brain = { lethal = true, formula = { "tag", "brain", absent = 1 } },
+        -- Latches death when `deceased` is set, keeping `undone` raised even
+        -- after wounds heal or a stopped heart is removed.
+        life_latch = {
+            formula = { "step", "deceased", 0.5, below = 1 },
+        },
+        pulse = {
+            lethal = true,
+            formula = { "cap", "life_latch" },
+        },
 
         consciousness = {
             role = "consciousness",
@@ -940,13 +949,13 @@ if sim ~= nil then
         { kind = "react", route = "threshold" },
         function(ev)
             local body = ev.body
-            local stop, hold, dead = false, false, false
+            local stop, hold, dead, undone = false, false, false, false
             local unconscious, deaf, mute, no_grip = false, false, false, false
             local snapshot = sim.body.read(body)
             if snapshot == nil then
                 return
             end
-            for _, id in ipairs(snapshot.thresholds) do
+            for _, id in snapshot.thresholds do
                 if STOP[id] then
                     stop = true
                 end
@@ -955,6 +964,8 @@ if sim ~= nil then
                 end
                 if id == "dead" then
                     dead = true
+                elseif id == "undone" then
+                    undone = true
                 elseif id == "unconscious" then
                     unconscious = true
                 elseif id == "deaf" then
@@ -965,11 +976,32 @@ if sim ~= nil then
                     no_grip = true
                 end
             end
-            -- Crossing `dead` fails the heart (_organ.dm:296-299), latching
-            -- `undone` via its `vital` flag so healing wounds alone never
-            -- revives a corpse; only on downward crossing.
-            if ev.edge == "dead" and dead then
-                sim.component.fail({ host = body, selector = { tag = "heart" } })
+            -- Crossing `dead` or `undone` latches `deceased` and arrests a
+            -- seated heart (`band = { lo = 0, hi = 0 }`) without destroying it,
+            -- leaving `organ.failing` strictly for genuinely ruined hearts.
+            if (ev.edge == "dead" and dead) or (ev.edge == "undone" and undone) then
+                if (snapshot.properties.deceased or 0) < 0.5 then
+                    sim.body.set_property({ entity = body, property = "deceased", value = 1 })
+                end
+                local sockets = sim.sockets(body)
+                local heart = if sockets ~= nil then sockets.heart else nil
+                if heart ~= nil and heart.seated ~= false then
+                    local has_arrested = false
+                    for _, cond in heart.conditions do
+                        if cond == "arrested" then
+                            has_arrested = true
+                            break
+                        end
+                    end
+                    if not has_arrested then
+                        sim.component.set_condition({
+                            host = body,
+                            selector = "heart",
+                            condition = "arrested",
+                            held = true,
+                        })
+                    end
+                end
             end
             local drop_edge = ev.edge == "unconscious"
                 or ev.edge == "no_grip"
@@ -979,7 +1011,9 @@ if sim ~= nil then
             if (stop or hold or unconscious or no_grip) and drop_edge then
                 local at = body.tile
                 if at ~= nil then
-                    for _, row in ipairs(sim.inventory(body, { nested = false })) do
+                    local rows = sim.inventory(body, { nested = false })
+                    for i = 1, #rows do
+                        local row = rows[i]
                         if row.location.kind == "hand" then
                             sim.entity.transfer({ entity = row.item, to = at, reason = "drop" })
                         end
