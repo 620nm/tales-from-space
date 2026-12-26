@@ -22,28 +22,33 @@ local NEAR_LIMIT_SHARE = 0.9
 -- Blinking red from this share of the damage that destroys the rotor.
 local NEAR_DESTRUCTION_SHARE = 0.8
 
-type HeatReading = { state: turbine_layers.HeatState, damage: number }
+local function damage_fraction(record: record_lib.RunRecord): number
+    return 1 - record_lib.integrity(record.damage) / 100
+end
 
--- The one answer about heat the lamps and the rotor's color share: what it
--- is doing, and the damage done, 0 sound to 1 destroyed. It reads the wear
--- the turns keep (`wear`, steam_turbine_turns), which moves only while the
--- rotor runs.
-local function read_heat(core: Handle, record: record_lib.RunRecord, running: boolean): HeatReading
-    local damage = 1 - record_lib.integrity(record.damage) / 100
-    local reading: HeatReading = { state = "nominal", damage = damage }
+-- The core lamps use the temperature behind the intake and the same
+-- damage fraction that colors the rotor.
+local function read_heat(
+    core: Handle,
+    compressor: Handle,
+    outlet: Handle,
+    record: record_lib.RunRecord,
+    running: boolean
+): turbine_layers.HeatState
     if not running then
-        return reading
+        return "nominal"
     end
-    local intake_k = record_lib.intake_k((turbine.ends(core)))
-    local _, max_k = record_lib.ratings(core)
+    local damage = damage_fraction(record)
+    local intake_k = record_lib.intake_k(compressor)
+    local _, max_k = record_lib.ratings(core, compressor, outlet)
     if intake_k > max_k then
-        reading.state = if damage >= NEAR_DESTRUCTION_SHARE then "near_destruction" else "damaging"
+        return if damage >= NEAR_DESTRUCTION_SHARE then "near_destruction" else "damaging"
     elseif intake_k >= NEAR_LIMIT_SHARE * max_k then
-        reading.state = "near_limit"
+        return "near_limit"
     elseif damage > 0 then
-        reading.state = "recovering"
+        return "recovering"
     end
-    return reading
+    return "nominal"
 end
 
 -- The tile's gas pressure, or nil where it is blocked: a shut door, a
@@ -65,44 +70,56 @@ end
 
 -- The shaft speed `kpa` at the inlet could make on this line's parts, with
 -- nothing ahead of it: no back-pressure, no valve, no switch.
-local function inlet_rpm(core: Handle, kpa: number?): number
+local function inlet_rpm(
+    core: Handle,
+    compressor: Handle,
+    outlet: Handle,
+    kpa: number?
+): number
     if kpa == nil then
         return 0
     end
-    local compressor, outlet = turbine.ends(core)
     local first = record_lib.efficiency(compressor)
     local second = record_lib.efficiency(core)
     local third = record_lib.efficiency(outlet)
     return steam_stages.pressure_rpm(kpa, first, second, third, record_lib.PASS_SECONDS)
 end
 
--- The core whose whole line `section` belongs to; nil for a line that is not
--- linked, or has a panel open.
-local function line_core(section: Handle): Handle?
+-- The core and endpoints of section's healthy line, or three nils when its
+-- core is absent, unlinked, broken, or has a panel open.
+local function line_core(section: Handle): (Handle?, Handle?, Handle?)
     local core = turbine.core_of(section)
-    if core == nil or core.state == turbine.OPEN or not record_lib.linked(core) then
-        return nil
+    if core == nil then
+        return nil, nil, nil
     end
-    return core
+    if core.state == turbine.OPEN then
+        return nil, nil, nil
+    end
+    local compressor, outlet = record_lib.linked_ends(core)
+    if compressor == nil or outlet == nil then
+        return nil, nil, nil
+    end
+    return core, compressor, outlet
 end
 
-local function read_line(core: Handle): turbine_layers.LineReading
+local function read_line(
+    core: Handle,
+    compressor: Handle,
+    outlet: Handle
+): turbine_layers.LineReading
     local bus = sim.flow.bus(core)
     local record = record_lib.read(core)
     local running = record.active and not record_lib.stalled(core, record)
-    local compressor, outlet = turbine.ends(core)
-    local inlet_kpa = if compressor ~= nil
-        then open_kpa(turbine.along(compressor, -1))
-        else nil
+    local inlet_kpa = open_kpa(turbine.along(compressor, -1))
     local link = sim.link_state(core)
     return {
         networked = link ~= nil and link.state == "online",
         -- The code knows no rotor lock: the run switch is what lets it turn.
         unlocked = running,
         inlet_kpa = inlet_kpa,
-        outlet_kpa = if outlet ~= nil then open_kpa(turbine.along(outlet, 1)) else nil,
-        inlet_rpm = inlet_rpm(core, inlet_kpa),
-        heat = read_heat(core, record, running).state,
+        outlet_kpa = open_kpa(turbine.along(outlet, 1)),
+        inlet_rpm = inlet_rpm(core, compressor, outlet, inlet_kpa),
+        heat = read_heat(core, compressor, outlet, record, running),
         power_w = if running then record.power_w else 0,
         bus = bus,
         short = turbine_layers.falls_short(bus),
@@ -112,27 +129,27 @@ end
 local NOTHING: turbine_layers.LayerStack = { layers = {}, colors = {} }
 
 local function inlet_stack(section: Handle, facing: string): turbine_layers.LayerStack
-    local core = line_core(section)
-    if core == nil then
+    local core, compressor, outlet = line_core(section)
+    if core == nil or compressor == nil or outlet == nil then
         return NOTHING
     end
-    local max_rpm = record_lib.ratings(core)
-    local rpm = inlet_rpm(core, open_kpa(turbine.along(section, -1)))
+    local max_rpm = record_lib.ratings(core, compressor, outlet)
+    local rpm = inlet_rpm(core, compressor, outlet, open_kpa(turbine.along(section, -1)))
     return turbine_layers.inlet_stack(facing, turbine_layers.needle_frame(rpm, max_rpm))
 end
 
 -- The shut picture has a cold, still rotor in it, so only a turning or a
 -- reddened one needs its layer there; a running exhaust always does.
 local function rotor_stack(section: Handle, facing: string): turbine_layers.LayerStack
-    local core = line_core(section)
+    local core, compressor, outlet = line_core(section)
     local speed: turbine_layers.RotorSpeed = "still"
     local damage = 0
-    if core ~= nil then
+    if core ~= nil and compressor ~= nil and outlet ~= nil then
         local record = record_lib.read(core)
         local running = record.active and not record_lib.stalled(core, record)
-        local max_rpm = record_lib.ratings(core)
+        local max_rpm = record_lib.ratings(core, compressor, outlet)
         speed = turbine_layers.rotor_speed(if running then record.rpm else 0, max_rpm)
-        damage = read_heat(core, record, running).damage
+        damage = damage_fraction(record)
     end
     local stack = turbine_layers.rotor_stack(facing, speed, damage)
     if section.state == turbine.CLOSED and speed == "still" and #stack.colors == 0 then
@@ -149,8 +166,10 @@ local function paint(section: Handle, short_looks: number): number
     local left = 0
     if facing ~= nil and section.state ~= turbine.OPEN then
         if turbine.is_core(section) then
-            local core = line_core(section)
-            local line = if core ~= nil then read_line(core) else nil
+            local core, compressor, outlet = line_core(section)
+            local line = if core ~= nil and compressor ~= nil and outlet ~= nil
+                then read_line(core, compressor, outlet)
+                else nil
             if line ~= nil and line.power_w > 0 then
                 left = if line.short then SHORT_LOOKS else short_looks - 1
                 line.short = left > 0

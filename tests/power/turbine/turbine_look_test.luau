@@ -195,6 +195,11 @@ local function rows_at(y: number): number
     for _, row in t.ledger_rows("structure_layers_set") do
         local at = row.pos
         if at ~= nil and at[2] == y then
+            if at[1] == 4 then
+                local colors = row.colors
+                assert(type(colors) == "table" and next(colors) == nil,
+                    "the undamaged rotor keeps its original color")
+            end
             count += 1
         end
     end

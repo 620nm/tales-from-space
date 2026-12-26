@@ -269,22 +269,7 @@ function turbine.core_of(section: Handle): Handle?
     return section_at(along(section, sign), turbine.CORE)
 end
 
--- tg's `core_rotor/activate_parts` (turbine.dm:497-572), its checks in its
--- order: nil when the line is whole, else the refusal it names. The part
--- checks fall away: a section's socket cannot stand empty here.
-local function inspect(core: Handle): string?
-    local tile = core.tile
-    local facing = facing_of(core)
-    local behind, ahead = beside(tile, facing, -1), beside(tile, facing, 1)
-    local inlet = section_at(behind, turbine.INLET)
-    local exhaust = section_at(ahead, turbine.EXHAUST)
-    if inlet == nil and exhaust == nil then
-        local reversed = section_at(ahead, turbine.INLET) ~= nil
-            or section_at(behind, turbine.EXHAUST) ~= nil
-        if reversed then
-            return "wrong_way"
-        end
-    end
+local function section_refusal(facing: string, inlet: Handle?, exhaust: Handle?): string?
     if inlet == nil then
         return "missing_inlet"
     end
@@ -311,6 +296,37 @@ local function inspect(core: Handle): string?
         return "not_facing_away"
     end
     return nil
+end
+
+-- Only for endpoints just returned by ends on the same line.
+function turbine.linked_sections(core: Handle, inlet: Handle?, exhaust: Handle?): boolean
+    return sim.field.get(core, turbine.LINKED) == true
+        and inlet ~= nil
+        and exhaust ~= nil
+        and section_refusal(facing_of(core), inlet, exhaust) == nil
+end
+
+-- tg's `core_rotor/activate_parts` (turbine.dm:497-572), its checks in its
+-- order: nil when the line is whole, else the refusal it names. The part
+-- checks fall away: a section's socket cannot stand empty here.
+local function inspect(core: Handle): (string?, Handle?, Handle?)
+    local tile = core.tile
+    local facing = facing_of(core)
+    local behind, ahead = beside(tile, facing, -1), beside(tile, facing, 1)
+    local inlet = section_at(behind, turbine.INLET)
+    local exhaust = section_at(ahead, turbine.EXHAUST)
+    if inlet == nil and exhaust == nil then
+        local reversed = section_at(ahead, turbine.INLET) ~= nil
+            or section_at(behind, turbine.EXHAUST) ~= nil
+        if reversed then
+            return "wrong_way", nil, nil
+        end
+    end
+    local refusal = section_refusal(facing, inlet, exhaust)
+    if refusal ~= nil then
+        return refusal, nil, nil
+    end
+    return nil, inlet, exhaust
 end
 turbine.inspect = inspect
 

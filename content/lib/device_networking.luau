@@ -30,6 +30,12 @@ export type NetworkSnapshot = {
     hubs: { HubRow },
 }
 
+-- Scoped to one entity and default setting during one synchronous refresh.
+export type NetworkSnapshotCache = {
+    network_link: LinkState?,
+    network_auto_discover: boolean?,
+}
+
 type PendingOpKind = "join" | "release"
 
 type PendingOp = {
@@ -543,15 +549,31 @@ end
 function device_networking.snapshot(
     entity: Handle,
     actor: Handle?,
-    default_auto_discover: boolean
+    default_auto_discover: boolean,
+    cache: NetworkSnapshotCache?
 ): NetworkSnapshot
-    local link = if entity.alive then sim.link_state(entity) else nil
+    local link: LinkState? = nil
+    local auto_discover = default_auto_discover
+    local cached = if cache ~= nil then cache.network_auto_discover else nil
+    if cache ~= nil and cached ~= nil then
+        link = cache.network_link
+        auto_discover = cached
+    else
+        if entity.alive then
+            link = sim.link_state(entity)
+            auto_discover = device_networking.auto_discover_enabled(entity, default_auto_discover)
+        end
+        if cache ~= nil then
+            cache.network_link = link
+            cache.network_auto_discover = auto_discover
+        end
+    end
     local online = link ~= nil and link.state == "online"
     local parent_mac = if link ~= nil then link.parent else nil
     local parent_name = if link ~= nil and link.parent_name ~= nil and link.parent_name ~= ""
         then link.parent_name
         else nil
-    if online and parent_mac ~= nil then
+    if cached == nil and online and parent_mac ~= nil then
         last_parent[tostring(entity)] = {
             entity = entity,
             mac = parent_mac,
@@ -560,7 +582,7 @@ function device_networking.snapshot(
         }
     end
     local hubs: { HubRow } = {}
-    if entity.alive and link ~= nil then
+    if link ~= nil then
         local resolved_actor = device_networking.effective_actor(entity, actor)
         local raw_hubs = sim.query.link_hubs(entity, resolved_actor)
         for i = 1, #raw_hubs do
@@ -587,9 +609,7 @@ function device_networking.snapshot(
         online = online,
         parent_mac = parent_mac,
         parent_name = parent_name,
-        auto_discover = if entity.alive
-            then device_networking.auto_discover_enabled(entity, default_auto_discover)
-            else default_auto_discover,
+        auto_discover = auto_discover,
         hardwired = link ~= nil and link.hardwired == true,
         can_manage = link ~= nil and not link.hardwired,
         hubs = hubs,

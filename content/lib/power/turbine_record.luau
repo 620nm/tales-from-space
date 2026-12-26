@@ -125,10 +125,19 @@ function turbine_record.integrity(damage: number): number
     return if pct > 0 then pct else 0
 end
 
--- Whether the rotor's line is linked and still whole, read without writing;
--- `turbine.connected` clears a stale flag once it is found broken.
+-- The inspected endpoints of a linked line. Use them in the current
+-- operation only. A section may be replaced while a task sleeps.
+function turbine_record.linked_ends(rotor: Handle): (Handle?, Handle?)
+    if sim.field.get(rotor, turbine.LINKED) ~= true then
+        return nil, nil
+    end
+    local _, inlet, outlet = turbine.inspect(rotor)
+    return inlet, outlet
+end
+
+-- A read-only test. turbine.connected also clears a stale flag.
 function turbine_record.linked(rotor: Handle): boolean
-    return sim.field.get(rotor, turbine.LINKED) == true and turbine.inspect(rotor) == nil
+    return turbine_record.linked_ends(rotor) ~= nil
 end
 
 local function part_of(section: Handle): PartSlotView?
@@ -138,8 +147,7 @@ end
 
 -- The parts' mean rated rpm and temperature over the three sockets
 -- (`activate_parts`, turbine.dm:568-569); zero with no line to read.
-function turbine_record.ratings(rotor: Handle): (number, number)
-    local compressor, outlet = turbine.ends(rotor)
+function turbine_record.ratings(rotor: Handle, compressor: Handle?, outlet: Handle?): (number, number)
     if compressor == nil or outlet == nil then
         return 0, 0
     end

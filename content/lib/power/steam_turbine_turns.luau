@@ -113,16 +113,17 @@ local function await_pass(
     run: number,
     stage: PassStage,
     first: RunRecord?
-): RunRecord?
+): (RunRecord?, Handle?, Handle?)
     local record = first or record_lib.current(rotor, run)
     while record ~= nil do
-        if not sections_present(rotor) then
+        local inlet, outlet = turbine.ends(rotor)
+        if inlet == nil or outlet == nil then
             -- Only the core shuts down an incomplete line. The exhaust
             -- waits for the turbine stage and can only end its own task.
             if stage ~= "turbine" then
                 record_lib.halt(rotor, record)
             end
-            return nil
+            return nil, nil, nil
         end
         local passes = record_lib.read_pass(rotor)
         local completed = if stage == "compressor"
@@ -130,12 +131,12 @@ local function await_pass(
             elseif stage == "turbine" then passes.turbine
             else passes.outlet
         if completed == record.beat then
-            return record
+            return record, inlet, outlet
         end
         sim.sleep(sim.seconds(1))
         record = record_lib.current(rotor, run)
     end
-    return nil
+    return nil, nil, nil
 end
 
 local function failure_blast(rpm: number): blast.BlastSize
@@ -220,15 +221,13 @@ local function forward_all(from: Handle, to: MatterOwner | Handle): boolean
     return refused == nil
 end
 
-local function check(rotor: Handle, record: RunRecord): boolean
-    local inlet, outlet = turbine.ends(rotor)
-    local whole = inlet ~= nil and outlet ~= nil and record_lib.linked(rotor)
-    if not whole then
+local function check(rotor: Handle, record: RunRecord, inlet: Handle, outlet: Handle): boolean
+    if not turbine.linked_sections(rotor, inlet, outlet) then
         turbine.connected(rotor)
         record_lib.halt(rotor, record)
         return false
     end
-    local _, max_k = record_lib.ratings(rotor)
+    local _, max_k = record_lib.ratings(rotor, inlet, outlet)
     if not wear(rotor, record, record_lib.intake_k(inlet), max_k) then
         return false
     end
@@ -240,17 +239,18 @@ end
 local function core_loop(rotor: Handle, run: number, epoch: number): ()
     while true do
         sleep_to(epoch, CHECK_PHASE)
-        local record = await_pass(rotor, run, "outlet", nil)
-        if record == nil or not check(rotor, record) then
-            return
+        do
+            local current, inlet, outlet = await_pass(rotor, run, "outlet", nil)
+            if current == nil or inlet == nil or outlet == nil or not check(rotor, current, inlet, outlet) then
+                return
+            end
         end
 
         sleep_to(epoch, ROTOR_PHASE)
-        record = await_pass(rotor, run, "compressor", nil)
+        local record, inlet, outlet = await_pass(rotor, run, "compressor", nil)
         if record == nil then
             return
         end
-        local inlet, outlet = turbine.ends(rotor)
         local pass = record.beat
         if inlet ~= nil and inlet.alive then
             forward_all(inlet, rotor)
@@ -397,8 +397,8 @@ local function exhaust_loop(outlet: Handle, rotor: Handle, run: number, epoch: n
                 })
             end
             if gas_moved and out_info.steam_moles > 0 then
-                local inlet = turbine.ends(rotor)
-                local max_rpm = record_lib.ratings(rotor)
+                local inlet, current_outlet = turbine.ends(rotor)
+                local max_rpm = record_lib.ratings(rotor, inlet, current_outlet)
                 local steam_temp_k = if state.intake_temp_k > 0
                     then (if state.intake_temp_k < out_info.temp_k then state.intake_temp_k else out_info.temp_k)
                     else out_info.temp_k

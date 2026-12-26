@@ -47,11 +47,12 @@ t.world(
                 (4, 4, "player_spawn", { "jobs": "assistant" }),
                 (5, 3, "player_spawn", { "jobs": "medic" }),
                 (1, 2, "apn", { "device_link_1": "network_card" }),
-                (4, 1, "access_point", { "device_link_1": "network_card", "mount": "north" }),
+                (4, 1, "access_point", { "device_link_1": "network_card", "access": "station.medical", "mount": "north" }),
                 (2, 3, "steam_inlet", "closed", { "dir": "east" }),
                 (3, 3, "steam_core", "closed", { "dir": "east" }),
                 (4, 3, "steam_exhaust", "closed", { "dir": "east" }),
             ],
+            labels: [(4, 1, "Medical AP")],
             machines: [
                 (3, 4, "turbine_computer"),
                 (5, 4, "turbine_computer"),
@@ -78,6 +79,30 @@ t.tick()
 local function script_data(reader: number?): ui_controls.Record
     local panel = ui_controls.record(assert(t.ui(reader or p, CHANNEL), "the console's window is open"))
     return ui_controls.record(panel.data)
+end
+
+local function hub_row(data: ui_controls.Record, name: string): ui_controls.Record
+    local network = ui_controls.record(data.network)
+    for _, hub in ui_controls.rows(network.hubs) do
+        if hub.name == name then
+            return hub
+        end
+    end
+    error("expected nearby hub: " .. name)
+end
+
+local function check_hub_access(): ()
+    local assistant_hub = hub_row(script_data(p), "Medical AP")
+    local medic_hub = hub_row(script_data(q), "Medical AP")
+    assert(
+        assistant_hub.available == false and assistant_hub.refusal == "access_denied",
+        "the assistant keeps the medical access point denied"
+    )
+    assert(
+        medic_hub.available == true and medic_hub.refusal == nil,
+        "the medic keeps its medical access point available"
+    )
+    assert(assistant_hub.mac == medic_hub.mac, "each reader gets its own verdict for the same hub")
 end
 
 local function same_history(left: ui_controls.Record, right: ui_controls.Record): boolean
@@ -189,6 +214,7 @@ assert(ui_controls.find(p, "/toggle_power", scope()), "the power switch is drawn
 t.click(q, 5, 4, assert(t.target_at(q, 5, 4, "turbine_computer")))
 t.run_ticks(2)
 assert(script_data(q).active == false, "the second reader sees the idle rotor")
+check_hub_access()
 
 -- The switch starts the rotor.
 t.ui_press(p, control("/toggle_power"))
@@ -251,3 +277,19 @@ assert(
     same_history(script_data(p), script_data(q)),
     "both readers receive the same complete ordered history"
 )
+
+-- A closed panel stays closed through the remaining reader's next refresh.
+check_hub_access()
+t.ui_close(q, CHANNEL)
+t.move(q, "north")
+t.run_seconds(2.2)
+assert(t.ui(q, CHANNEL) == nil, "the departed reader's console window is closed")
+t.move(q, "south")
+t.run_ticks(2)
+t.click(q, 5, 4, assert(t.target_at(q, 5, 4, "turbine_computer")))
+t.run_ticks(2)
+assert(script_data(p).network_online == true, "the surviving reader still receives refreshes")
+assert(t.ui(q, CHANNEL) ~= nil, "the returning medic reopened the console")
+assert(script_data(q).network_online == true, "the returning reader has a current console view")
+t.run_seconds(2.2)
+check_hub_access()

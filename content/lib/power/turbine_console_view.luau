@@ -29,7 +29,7 @@ export type SessionSnapshot = {
 }
 
 -- Viewer-independent values shared only during one synchronous refresh.
-export type RefreshCache = {
+export type RefreshCache = device_networking.NetworkSnapshotCache & {
     regular: { turbine_service.Candidate }?,
     silicon: { turbine_service.Candidate }?,
     device_history: { connected_clients.HistoryEntry }?,
@@ -206,7 +206,8 @@ function turbine_console_view.view(
     local network = device_networking.snapshot(
         console,
         viewer,
-        turbine_console_view.default_auto_discover(watch)
+        turbine_console_view.default_auto_discover(watch),
+        refresh_cache
     )
     local network_online = network.online
     local silicon = turbine_console_view.is_silicon_viewer(watch, viewer)

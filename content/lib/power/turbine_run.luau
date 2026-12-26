@@ -111,14 +111,14 @@ function turbine_run.start(rotor: Handle, _actor: Handle?): (boolean, string?)
     if turning(rotor, record) then
         return refuse("running")
     end
-    if not record_lib.linked(rotor) then
+    local compressor, outlet = record_lib.linked_ends(rotor)
+    if compressor == nil or outlet == nil then
         turbine.connected(rotor)
         return refuse_start(rotor, record, "not_linked")
     end
     if record_lib.integrity(record.damage) <= 0 then
         return refuse_start(rotor, record, "wrecked")
     end
-    local compressor, outlet = turbine.ends(rotor)
     sim.field.clear({ entity = rotor, key = turbine.STEAM_STATE })
     record.active = true
     record.run += 1
@@ -223,16 +223,17 @@ end
 -- and a stalled run as inactive.
 function turbine_run.readout(rotor: Handle): Readout
     local record = record_lib.read(rotor)
-    local max_rpm, max_k = record_lib.ratings(rotor)
+    local compressor, outlet = turbine.ends(rotor)
+    local max_rpm, max_k = record_lib.ratings(rotor, compressor, outlet)
     return {
-        connected = record_lib.linked(rotor),
+        connected = turbine.linked_sections(rotor, compressor, outlet),
         active = turning(rotor, record),
         rpm = record.rpm,
         power_w = record.power_w,
         integrity = record_lib.integrity(record.damage),
         max_rpm = max_rpm,
         max_temperature_k = max_k,
-        intake_k = record_lib.intake_k((turbine.ends(rotor))),
+        intake_k = record_lib.intake_k(compressor),
         intake = record.intake,
     }
 end
