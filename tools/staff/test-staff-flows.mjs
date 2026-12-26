@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { test } from "node:test";
+import "../node/sdk-preamble.mjs";
 
 const engine = process.argv[2] ?? process.env.LUNATIC_ENGINE;
 if (!engine) throw Error("Pass the engine checkout path.");
@@ -12,6 +13,8 @@ const output = await build({
     contents: [
       "export { createCaseRequest, resetStaffFlows, staffViewAction } from './staff/flows';",
       "export { readStaff } from './staff/model';",
+      "export { casesWorkspace } from './staff/cases';",
+      "export { resetStaffLocal, staffLocal } from './staff/actions';",
       "export { cachedCase, contextFullRows, contextPageFor, MAX_CASE_ENTRIES, MAX_CASE_NESTED_ROWS, MAX_CONTEXT_ENTRIES, MAX_CONTEXT_PAGES, MAX_CONTEXT_PROFILES, MAX_CONTEXT_ROWS, rememberRecordResponse, resetRecordCaches, responseProfileFor } from './staff/cases/records';",
     ].join("\n"),
     resolveDir: fileURLToPath(new URL("../../ui", import.meta.url)),
@@ -23,15 +26,12 @@ const output = await build({
   platform: "node",
   write: false,
 });
-const { cachedCase, createCaseRequest, readStaff, resetStaffFlows, staffViewAction, contextFullRows, contextPageFor, MAX_CASE_ENTRIES, MAX_CASE_NESTED_ROWS, MAX_CONTEXT_ENTRIES, MAX_CONTEXT_PAGES, MAX_CONTEXT_PROFILES, MAX_CONTEXT_ROWS, rememberRecordResponse, resetRecordCaches } = await import(
+const staffModules = await import(
   `data:text/javascript;base64,${Buffer.from(output.outputFiles[0].text).toString("base64")}`,
 );
-globalThis.__lunaticLocale = {
-  tag: "en",
-  catalog: JSON.parse(await readFile(new URL("../../locale/en.json", import.meta.url))),
-};
-
+const { cachedCase, casesWorkspace, createCaseRequest, readStaff, resetStaffFlows, resetStaffLocal, staffLocal, staffViewAction, contextFullRows, contextPageFor, MAX_CASE_ENTRIES, MAX_CASE_NESTED_ROWS, MAX_CONTEXT_ENTRIES, MAX_CONTEXT_PAGES, MAX_CONTEXT_PROFILES, MAX_CONTEXT_ROWS, rememberRecordResponse, resetRecordCaches } = staffModules;
 const fixture = JSON.parse(await readFile(new URL("../../ui/staff/fixtures/staff-live.json", import.meta.url))).view;
+const caseContextFixture = JSON.parse(await readFile(new URL("../../ui/staff/fixtures/staff-case-context-chain.json", import.meta.url)));
 const anchor = { round: "84", kind: "body", id: "4294967297" };
 const secondAnchor = { round: "84", kind: "item", id: "4294967300" };
 const account = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
@@ -82,6 +82,55 @@ test("historical case references stay exact while opening", { concurrency: false
   response(payload, create.request.request_id, { op: "create_case" }, { kind: "case_created", case: caseRecord.reference });
   const action = staffViewAction(readStaff(view));
   assert.deepEqual(queryOf(action), { op: "case", case: caseRecord.reference, limit: 64 });
+});
+
+test("case workspace shares its context projection in fixture order", { concurrency: false }, () => {
+  resetStaffLocal();
+  resetRecordCaches();
+  const responses = caseContextFixture.steps
+    .filter((step) => step.type === "view")
+    .map((step) => step.view.state.staff.payload.records?.response)
+    .filter(Boolean);
+  const caseResponse = responses.find((item) => item.result?.kind === "case");
+  const contextResponses = responses.filter((item) => item.result?.kind === "context");
+  assert.ok(caseResponse);
+  assert.equal(contextResponses.length, 2, "the fixture keeps its two direct-anchor context pages");
+
+  const view = structuredClone(caseContextFixture.steps.at(-1).view);
+  const payload = view.state.staff.payload;
+  payload.workspace = "cases";
+  payload.records.cases = [caseResponse.result.case];
+  payload.records.response = caseResponse;
+  const session = readStaff(view);
+  assert.ok(session);
+  for (const response of contextResponses) {
+    session.records.response = response;
+    rememberRecordResponse(session);
+  }
+  session.records.response = contextResponses.at(-1);
+  staffLocal(session).selectedRef = { round: "84", kind: "event", id: "12" };
+
+  const events = session.events ?? [];
+  let scans = 0;
+  session.events = new Proxy(events, {
+    get(target, key, receiver) {
+      if (key === Symbol.iterator) scans++;
+      return Reflect.get(target, key, receiver);
+    },
+  });
+  const rendered = casesWorkspace(session);
+  assert.equal(scans, 1, "timeline, chain, and selected-event inspector share one history scan");
+
+  const nodes = [rendered];
+  for (let index = 0; index < nodes.length; index += 1) nodes.push(...(nodes[index].children ?? []));
+  const byId = new Map(nodes.map((node) => [node.id, node]));
+  assert.deepEqual(nodes.map((node) => node.id).filter((id) => /^staff\/cases\/event\/\d+$/.test(id)), [
+    "staff/cases/event/11",
+    "staff/cases/event/12",
+  ]);
+  assert.equal(byId.get("staff/cases/event/11/profile/username")?.text, "Rowan");
+  assert.equal(byId.get("staff/cases/event/12/action/name")?.text, "row 12");
+  assert.ok(byId.has("staff/cases/event-inspector"), "the exact selected context event remains in the inspector");
 });
 
 test("record caches use LRU and per-context bounds", { concurrency: false }, () => {

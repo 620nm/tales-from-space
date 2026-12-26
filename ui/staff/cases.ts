@@ -17,10 +17,13 @@ import * as S from "./strings";
 export function casesWorkspace(session: StaffSession): UiNode {
   const state = staffLocal(session);
   const selected = selectedCase(session);
+  const rail = caseRail(session, selected);
+  const allRows = selected ? allCaseEvents(session, selected) : [];
+  const timeline = caseTimeline(session, selected, allRows);
   return {
     id: "staff/cases/layout", type: "row", class: ["staff-cases-layout"],
     // The shell's inspector toggle is also the compact rail collapse affordance.
-    children: [caseRail(session, selected), caseTimeline(session, selected), ...(state.inspectorOpen ? [evidenceInspector(session, selected)] : [])],
+    children: [rail, timeline, ...(state.inspectorOpen ? [evidenceInspector(session, selected, allRows)] : [])],
   };
 }
 
@@ -89,10 +92,9 @@ function refsForCaseRows(session: StaffSession, item: StaffCase, kind: string): 
   return uniqueRefs(out);
 }
 
-function caseTimeline(session: StaffSession, item: StaffCase | null): UiNode {
+function caseTimeline(session: StaffSession, item: StaffCase | null, allRows: StaffEvent[]): UiNode {
   const state = staffLocal(session);
   if (!item) return Card("staff/cases/timeline", [textNode("staff/cases/timeline/empty-case", S.CHOOSE_CASE, "staff-muted")], { cls: ["staff-case-timeline"] });
-  const allRows = allCaseEvents(session, item);
   const rows = allRows.filter((event) => !state.recordFilter || eventMatchesRef(event, state.recordFilter));
   const page = caseRef(session, item) ? casePageFor(session, caseRef(session, item)!) : pageFor(session, "case");
   const target = caseRef(session, item);
@@ -102,7 +104,7 @@ function caseTimeline(session: StaffSession, item: StaffCase | null): UiNode {
   return Card("staff/cases/timeline", [
     Stack("staff/cases/timeline/head", [textNode("staff/cases/timeline/kicker", S.HISTORY, "staff-eyebrow"), textNode("staff/cases/timeline/title", `${caseId(item)} · ${caseLabel(item)}`, "staff-section-title"), textNode("staff/cases/timeline/count", S.RECORD_COUNT(rows.length, allRows.length), "staff-muted"), target ? staffPress("staff/cases/timeline/query", S.ALL_RECORDS, session, caseQuery(session, item), { variant: "ghost" }) : null].filter(Boolean) as UiNode[], { cls: ["staff-timeline-heading"], gap: 6, align: "center" }),
     anchors.length ? Stack("staff/cases/timeline/anchors", anchors.map((ref, index) => contextPress(`staff/cases/timeline/anchor/${index}`, `${S.ALL_RECORDS} · ${refCaption(session, ref)}`, session, ref)), { cls: ["staff-action-row"], gap: 4, wrap: true }) : null,
-    evidenceChain(session, item),
+    evidenceChain(session, item, allRows),
     state.recordFilter ? Stack("staff/cases/timeline/filter", [textNode("staff/cases/timeline/filter/text", state.recordFilter, "staff-muted"), localPress("staff/cases/timeline/filter/clear", S.ALL_RECORDS, () => { state.recordFilter = null; }, { variant: "ghost" })], { cls: ["staff-filter-banner"], gap: 5, align: "center" }) : null,
     rows.length ? Table("staff/cases/timeline/table", ["auto", "1fr", "1fr", "1fr"], rows.map((event) => eventRow(session, event)), { header: [S.TIME, S.ACTION_TARGET, S.INCLUSION, S.ACCOUNT_PROFILE] }) : textNode("staff/cases/timeline/empty", S.EMPTY_FILTER, "staff-muted"),
     page.error ? textNode("staff/cases/timeline/error", page.error, "staff-warning") : null,
@@ -157,10 +159,10 @@ function unknownAccount(id: string, accountId: string | undefined): UiNode {
   ], { cls: ["staff-profile", "staff-profile-empty"] });
 }
 
-function evidenceChain(session: StaffSession, item: StaffCase): UiNode {
+function evidenceChain(session: StaffSession, item: StaffCase, allRows: StaffEvent[]): UiNode {
   const refs = orderedEvidence(session, item);
   const anchor = caseAnchorRefs(session, item)[0];
-  return Card("staff/cases/chain", [textNode("staff/cases/chain/title", anchor ? `${S.ANCHOR_HISTORY} · ${refCaption(session, anchor)}` : S.ANCHOR_HISTORY, "staff-eyebrow"), Stack("staff/cases/chain/refs", refs.map((ref, index) => caseRecordButton(`staff/cases/chain/ref/${index}`, ref, false, session)), { cls: ["staff-chain"], gap: 4, wrap: true }), textNode("staff/cases/chain/source", S.SOURCE_ROWS(allCaseEvents(session, item).length), "staff-muted")], { cls: ["staff-evidence-chain"] });
+  return Card("staff/cases/chain", [textNode("staff/cases/chain/title", anchor ? `${S.ANCHOR_HISTORY} · ${refCaption(session, anchor)}` : S.ANCHOR_HISTORY, "staff-eyebrow"), Stack("staff/cases/chain/refs", refs.map((ref, index) => caseRecordButton(`staff/cases/chain/ref/${index}`, ref, false, session)), { cls: ["staff-chain"], gap: 4, wrap: true }), textNode("staff/cases/chain/source", S.SOURCE_ROWS(allRows.length), "staff-muted")], { cls: ["staff-evidence-chain"] });
 }
 
 function caseRecordButton(id: string, ref: StaffRef, selected: boolean, session: StaffSession): UiNode {
@@ -196,13 +198,13 @@ function itemActions(session: StaffSession, target: StaffRef | null, anchor: Sta
   return Stack("staff/cases/actions", actions, { cls: ["staff-action-row"], gap: 5 });
 }
 
-function evidenceInspector(session: StaffSession, item: StaffCase | null): UiNode {
+function evidenceInspector(session: StaffSession, item: StaffCase | null, allRows: StaffEvent[]): UiNode {
   const state = staffLocal(session);
   const ref = state.selectedRef;
   if (ref?.kind === "account") return profileDrill(session, ref.id);
   const entity = ref?.kind === "entity" || ref?.kind === "body" ? entityFor(session, ref.id) : null;
   const profile = entity?.accountId ? accountProfile(session, entity.accountId) : null;
-  const event = ref?.kind === "event" && item ? allCaseEvents(session, item).find((row) => row.reference.round === ref.round && row.id === ref.id) : null;
+  const event = ref?.kind === "event" && item ? allRows.find((row) => row.reference.round === ref.round && row.id === ref.id) : null;
   const target = item ? caseRef(session, item) : null;
   return Card("staff/cases/evidence", [
     textNode("staff/cases/evidence/kicker", S.INSPECTOR, "staff-eyebrow"),
