@@ -163,15 +163,24 @@ local function focus(node: network.Node, uplink: Handle, uplink_link: LinkState)
     return selected
 end
 
-local function belongs(tab: string, node: network.Node): boolean
-    return tab == "network" or (tab == "alerts" and node.alert) or (tab == "cameras" and node.camera)
-end
-
 local function list(screen: Screen, directory: network.Directory): { Row }
-    local choices: { network.Node } = {}
-    for _, node in directory.devices do
-        if belongs(screen.tab, node) then
-            table.insert(choices, node)
+    local choices: { network.Node }
+    if screen.tab == "network" then
+        choices = directory.devices
+    else
+        choices = {}
+        if screen.tab == "alerts" then
+            for _, node in directory.devices do
+                if node.alert then
+                    choices[#choices + 1] = node
+                end
+            end
+        elseif screen.tab == "cameras" then
+            for _, node in directory.devices do
+                if node.camera then
+                    choices[#choices + 1] = node
+                end
+            end
         end
     end
     if screen.tab == "alerts" then

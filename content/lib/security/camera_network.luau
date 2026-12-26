@@ -13,6 +13,8 @@ export type CameraEntry = {
     entity: Handle,
 }
 
+export type CameraVisitor = (mac: string, advertised_name: string?, camera: Handle) -> ()
+
 camera_network.PROTOTYPE = "security_camera"
 camera_network.SERVICE = "camera.feed"
 camera_network.TAG_FIELD = "lunatic/tfs:camera_tag"
@@ -273,16 +275,19 @@ function camera_network.on_directory_changed(): ()
     end
 end
 
--- Discover every live camera advertised across the entire connected device tree.
-function camera_network.discover_cameras(subject: Handle): { CameraEntry }
+-- Visit each live camera advertised across the connected device tree.
+function camera_network.visit_cameras(
+    subject: Handle,
+    known_link: LinkState?,
+    visitor: CameraVisitor
+): ()
     if not subject.alive then
-        return {}
+        return
     end
-    local link = sim.link_state(subject)
+    local link = if known_link ~= nil then known_link else sim.link_state(subject)
     if link == nil or link.suspended or (link.parent == nil and link.role ~= "root") then
-        return {}
+        return
     end
-    local out: { CameraEntry } = {}
     local seen: { [string]: boolean } = {}
     local cursor = 0
     repeat
@@ -292,14 +297,7 @@ function camera_network.discover_cameras(subject: Handle): { CameraEntry }
                 seen[row.mac] = true
                 local camera = camera_network.resolve_mac(row.mac)
                 if camera ~= nil and camera_network.is_feed_live(camera) then
-                    local label = if row.name ~= nil and row.name ~= ""
-                        then row.name
-                        else camera_network.camera_label(camera)
-                    out[#out + 1] = {
-                        mac = row.mac,
-                        name = label,
-                        entity = camera,
-                    }
+                    visitor(row.mac, row.name, camera)
                 end
             end
         end
@@ -308,6 +306,21 @@ function camera_network.discover_cameras(subject: Handle): { CameraEntry }
         end
         cursor = page.next
     until cursor >= MAX_DIRECTORY_CURSOR
+end
+
+-- Discover every live camera advertised across the entire connected device tree.
+function camera_network.discover_cameras(subject: Handle): { CameraEntry }
+    local out: { CameraEntry } = {}
+    camera_network.visit_cameras(subject, nil, function(
+        mac: string,
+        advertised_name: string?,
+        camera: Handle
+    ): ()
+        local label = if advertised_name ~= nil and advertised_name ~= ""
+            then advertised_name
+            else camera_network.camera_label(camera)
+        out[#out + 1] = { mac = mac, name = label, entity = camera }
+    end)
     table.sort(out, function(a: CameraEntry, b: CameraEntry)
         if a.name ~= b.name then
             return a.name < b.name

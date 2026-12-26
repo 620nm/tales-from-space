@@ -115,23 +115,24 @@ local function paired_shell(relay: Handle): (string?, Handle?)
     return id, target
 end
 
-local function usable_shell(target: Handle): boolean
+local function usable_shell_tile(target: Handle): TileAddress?
     if not target.alive or not android_shell.is_android(target) or target.mind ~= nil then
-        return false
+        return nil
     end
-    if target.tile == nil then
-        return false
+    local tile = target.tile
+    if tile == nil then
+        return nil
     end
     local body = sim.body.read(target)
     if body == nil or not body.viable then
-        return false
+        return nil
     end
     for _, threshold in body.thresholds do
         if threshold == "dead" or threshold == "undone" then
-            return false
+            return nil
         end
     end
-    return true
+    return tile
 end
 
 local function relay_is_current(relay: Handle): boolean
@@ -194,7 +195,7 @@ local function commission(
     local eligible: Handle? = nil
     local eligible_count = 0
     for _, target in sim.query.range(tile, 0, {}) do
-        if target.alive and android_shell.is_android(target) and usable_shell(target) then
+        if usable_shell_tile(target) then
             local existing = android_shell.id_of(target)
             if existing == nil or paired_ids[existing] ~= true then
                 eligible = target
@@ -249,13 +250,13 @@ function shell.register(): ()
 end
 
 -- The tile distance on this deck promises no walkable route.
--- The directory orders equal distances by device name and address.
-local function device_distance(at: TileAddress, node: network.Node): number?
+-- Break distance ties by device name and address.
+local function device_distance(at: TileAddress, node: network.Node): (number?, TileAddress?)
     local tile = node.target.tile
     if tile == nil or tile.instance ~= at.instance or tile.z ~= at.z then
-        return nil
+        return nil, nil
     end
-    return math.max(math.abs(tile.x - at.x), math.abs(tile.y - at.y))
+    return math.max(math.abs(tile.x - at.x), math.abs(tile.y - at.y)), tile
 end
 
 -- The directory contains only online devices in the core's tree. Keep parked
@@ -273,10 +274,9 @@ local function covered(at: TileAddress, directory: network.Directory): boolean
     return false
 end
 
-local function repair_view(at: TileAddress, node: network.Node, distance: number): Repair?
-    local tile = node.target.tile
+local function repair_view(tile: TileAddress, node: network.Node, distance: number): Repair?
     local instruction = node.instruction
-    if tile == nil or instruction == nil or tile.instance ~= at.instance or tile.z ~= at.z then
+    if instruction == nil then
         return nil
     end
     return {
@@ -291,17 +291,26 @@ local function repair_view(at: TileAddress, node: network.Node, distance: number
     }
 end
 
-local function nearest_repair(at: TileAddress, repairs: { network.Node }): (network.Node?, number?)
+local function nearest_repair(
+    at: TileAddress,
+    repairs: { network.Node }
+): (network.Node?, number?, TileAddress?)
     local best: network.Node? = nil
     local best_distance: number? = nil
+    local best_tile: TileAddress? = nil
     for _, node in repairs do
-        local distance = device_distance(at, node)
-        if distance ~= nil and (best_distance == nil or distance < best_distance) then
+        local distance, tile = device_distance(at, node)
+        local previous = best
+        if distance ~= nil and (best_distance == nil
+            or distance < best_distance
+            or (distance == best_distance and previous ~= nil and network.by_name(node, previous)))
+        then
             best = node
             best_distance = distance
+            best_tile = tile
         end
     end
-    return best, best_distance
+    return best, best_distance, best_tile
 end
 
 local function pinned_repair(
@@ -314,11 +323,11 @@ local function pinned_repair(
     if node == nil then
         return nil
     end
-    local distance = device_distance(at, node)
-    if distance == nil then
+    local distance, tile = device_distance(at, node)
+    if distance == nil or tile == nil then
         return nil
     end
-    local repair = repair_view(at, node, distance)
+    local repair = repair_view(tile, node, distance)
     if repair ~= nil then
         local instruction, hand_action = services.pilot_instruction(node.target, node.link, pilot)
         if instruction ~= nil then
@@ -334,30 +343,34 @@ function shell.list(directory: network.Directory): { Row }
     local out: { Row } = {}
     local seen: { [string]: boolean } = {}
     for _, relay in directory.relays do
-        if relay_is_current(relay) and text_field(relay, PILOT_KEY_FIELD) == nil then
-            local id, target = paired_shell(relay)
-            if
-                id ~= nil
-                and not seen[id]
-                and target ~= nil
-                and usable_shell(target)
-                and same_instance(relay, target)
-            then
-                seen[id] = true
-                local tile = target.tile
-                if tile ~= nil and covered(tile, directory) then
-                    local node, distance = nearest_repair(tile, directory.repairs)
-                    local repair = if node ~= nil and distance ~= nil then repair_view(tile, node, distance) else nil
-                    out[#out + 1] = {
-                        id = id,
-                        name = target.name or id,
-                        x = tile.x,
-                        y = tile.y,
-                        z = tile.z,
-                        repair = repair,
-                    }
-                end
+        if not relay_is_current(relay) or text_field(relay, PILOT_KEY_FIELD) ~= nil then
+            continue
+        end
+        local id, target = paired_shell(relay)
+        if id == nil or seen[id] or target == nil then
+            continue
+        end
+        local tile = usable_shell_tile(target)
+        if tile == nil then
+            continue
+        end
+        local relay_tile = relay.tile
+        if relay_tile ~= nil and relay_tile.instance == tile.instance then
+            seen[id] = true
+            if not covered(tile, directory) then
+                continue
             end
+            local node, distance, destination = nearest_repair(tile, directory.repairs)
+            local repair = if node ~= nil and distance ~= nil and destination ~= nil
+                then repair_view(destination, node, distance) else nil
+            out[#out + 1] = {
+                id = id,
+                name = target.name or id,
+                x = tile.x,
+                y = tile.y,
+                z = tile.z,
+                repair = repair,
+            }
         end
     end
     table.sort(out, function(left: Row, right: Row): boolean
@@ -391,7 +404,7 @@ function shell.deploy(player: Player, directory: network.Directory, id: string):
     for _, relay in directory.relays do
         if relay_is_current(relay) and in_uplink_tree(uplink, relay) and same_instance(uplink, relay) then
             local paired_id, target = paired_shell(relay)
-            if paired_id == id and target ~= nil and usable_shell(target) and same_instance(relay, target) then
+            if paired_id == id and target ~= nil and usable_shell_tile(target) and same_instance(relay, target) then
                 local owner = text_field(relay, PILOT_KEY_FIELD)
                 if owner == nil or owner == player.key then
                     chosen_relay = relay
@@ -464,7 +477,7 @@ function shell.reconcile(player: Player, directory: network.Directory): Pilot?
     local target = if active.target ~= nil then sim.resolve(active.target) else nil
     local actor = player.body
     local valid = uplink ~= nil and actor ~= nil and online_node(uplink, "hub") and same_tile(actor, uplink)
-    if relay == nil or target == nil or not relay_is_current(relay) or not usable_shell(target) then
+    if relay == nil or target == nil or not relay_is_current(relay) or not usable_shell_tile(target) then
         valid = false
     end
     if relay ~= nil and uplink ~= nil and (not in_uplink_tree(uplink, relay) or not same_instance(uplink, relay)) then

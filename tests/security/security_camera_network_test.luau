@@ -180,6 +180,15 @@ assert(
     end, 6),
     "console joins keyed Security AP and discovers both cameras across keyed APs + router"
 )
+local cameras = ui_controls.rows(console_data(p).cameras or {})
+local first_mac = ui_controls.text(cameras[1].mac)
+local second_mac = ui_controls.text(cameras[2].mac)
+assert(first_mac < second_mac, "duplicate camera labels sort by MAC")
+assert(
+    ui_controls.text(cameras[1].name) == "security camera [" .. first_mac .. "]"
+        and ui_controls.text(cameras[2].name) == "security camera [" .. second_mac .. "]",
+    "duplicate camera labels retain their MAC suffixes"
+)
 local sec_ap = assert(hub_by_name(p, "Security AP"), "Security AP listed in console network")
 assert(sec_ap.rooted == true and sec_ap.connected == true, "Security AP reports rooted and connected")
 

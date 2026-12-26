@@ -148,9 +148,13 @@ function network.read(core: Handle): Directory
     directory.uplink_link = root
     directory.mac = root.mac
     local cameras: { [string]: Handle } = {}
-    for _, camera in camera_network.discover_cameras(uplink) do
-        cameras[camera.mac] = camera.entity
-    end
+    camera_network.visit_cameras(
+        uplink,
+        root,
+        function(mac: string, _advertised_name: string?, camera: Handle): ()
+            cameras[mac] = camera
+        end
+    )
     local tree = sim.query.link_tree(uplink)
     local parents: { [string]: boolean } = { [root.mac] = true }
     local entries: { TreeEntry } = {}
@@ -168,7 +172,6 @@ function network.read(core: Handle): Directory
         end
     end
     table.sort(directory.devices, network.by_name)
-    table.sort(directory.repairs, network.by_name)
     return directory
 end
 

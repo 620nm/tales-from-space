@@ -40,7 +40,7 @@ local MAP = [==[(
                 (10, 1, "light", "broken", { "mount": "north" }),
                 (11, 1, "light", "broken", { "mount": "north" }),
                 (12, 1, "light", "broken", { "mount": "north" }),
-                (13, 1, "light", "broken", { "mount": "north" }),
+                (7, 3, "light", "broken", { "mount": "south" }),
                 (15, 1, "access_point", { "device_link_1": "network_card", "mount": "north" }),
                 (2, 2, "apn", { "device_link_1": "network_card" }),
                 (5, 2, "player_spawn", { "jobs": "assistant" }),
@@ -58,6 +58,7 @@ local MAP = [==[(
                 (x: 4, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 5, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 7, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 7, y: 3, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 11, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 15, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 5, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
@@ -224,3 +225,25 @@ local unassigned = ui_controls.record(assert(after_loss.pilot))
 assert(t.remote(ai) ~= nil and unassigned.id == shell_id, "loss of the fixture preserves shell control")
 assert(after_loss.faults == OLD_FAULTS and after_loss.cleared == nil, "loss is distinct from repair")
 assert(unassigned.repair == nil, "the pilot stays unassigned even with other repairs available")
+
+-- Removing the empty socket leaves two broken fittings at equal distance.
+local socket = assert(t.structure_at(6, 1))
+assert(t.destroy(socket.entity) == nil, "remove the empty socket")
+t.run_seconds(2)
+t.ui_press(ai, "ai/recall")
+t.run_ticks(2)
+local tied = panel_data(ai)
+local north, south = "", ""
+for _, light in ui_controls.rows(tied.devices) do
+    if light.x == 7 then
+        if light.y == 1 then
+            north = ui_controls.text(light.mac)
+        elseif light.y == 3 then
+            south = ui_controls.text(light.mac)
+        end
+    end
+end
+assert(north ~= "" and south ~= "" and north ~= south, "the equally near faults have distinct addresses")
+local nearest = ui_controls.record(assert(assert(ui_controls.rows(tied.shells)[1]).repair))
+local expected_y = if north < south then 1 else 3
+assert(nearest.x == 7 and nearest.y == expected_y and nearest.distance == 3, "the lower address wins a distance tie")
