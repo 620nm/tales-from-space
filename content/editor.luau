@@ -936,36 +936,16 @@ add_group("mob", "mobs", "robotics", {
         { "id" },
         nil
     ),
-    entry(
-        "service_worker",
-        { "android", "worker", "npc", "engineering", "mob" },
-        { "id" },
-        nil
-    ),
-    entry(
-        "security_probe",
-        { "android", "probe", "npc", "security", "mob" },
-        { "id" },
-        nil
-    ),
-    entry(
-        "warden_probe",
-        { "android", "probe", "npc", "warden", "mob" },
-        { "id" },
-        nil
-    ),
 })
 
 -- The devils are drawn by facing alone, so the palette shows them from the south.
 local DEVIL_SPECS: { EntrySpec } = {
     entry("devil", { "devil", "demon", "hell", "creature", "mob" }, { "id" }, nil),
     entry("arch_devil", { "arch", "devil", "demon", "hell", "creature", "mob" }, { "id" }, nil),
-    entry("stalker_devil", { "devil", "stalker", "hunter", "npc", "mob" }, { "id" }, nil),
 }
 for _, spec in DEVIL_SPECS do
     local row_keywords: { string }? = spec.keywords
-    local preview_base = if spec.id == "stalker_devil" then "devil" else spec.id
-    local row_previews: { PreviewRule }? = { { layers = { preview_base .. "_s" } } }
+    local row_previews: { PreviewRule }? = { { layers = { spec.id .. "_s" } } }
     add_proto({
         kind = "mob",
         id = spec.id,
