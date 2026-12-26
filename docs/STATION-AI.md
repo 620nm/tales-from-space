@@ -131,66 +131,47 @@ initial state before the placement properties.
 
 ## Local play
 
-Use the engine and pack builds described in [README](../README.md).
-Build the engine's `lunatic-llm` binary as well for model play. The
-launcher uses prebuilt debug binaries, a stamped browser bundle and
-the pack's current web assets under `target/web`. The launcher finds a
-sibling engine checkout. For a different checkout, set `LUNATIC_ENGINE`
-to its absolute path.
+Follow [README](../README.md) for the debug binaries, stamped browser
+bundle and pack assets in `target/web`. Set `LUNATIC_ENGINE` to an
+absolute path if the engine is outside the sibling checkout.
 
 ```sh
 node tools/station-ai.mjs --map tests/maps/relay_workshop.ron
 ```
 
-Open the printed loopback URL. To play alongside a model, provide an
-OpenAI-compatible Qwen4 server on loopback and use the model flag.
+Open the printed loopback URL. To play alongside Opal, build the engine's
+`lunatic-llm` binary and add `--qwen4` to the command. Choose another job.
+The OpenAI-compatible server at `http://127.0.0.1:8084/v1` must support
+required tool calls. See the engine's `docs/model-player.md` for SSH
+forwarding and profile admission. Use `--turns` to set the request budget.
 
-```sh
-node tools/station-ai.mjs --map tests/maps/relay_workshop.ron --qwen4
-```
+The launcher uses `tools/station-ai.txt` and temperature 0.2. Opal sees
+the console, scene, hands and incoming speech. Only the pilot receives
+the physical action list. The brief prioritizes safe repairs within
+eight tiles per axis on the same deck. Opal should recall on recovery,
+press **Report on Common** for a matching repair and combine current
+**Deadly air detected** locations into a separate warning. Check reports
+against live readings. The model can make mistakes.
 
-The default endpoint is `http://127.0.0.1:8084/v1`. See the engine's
-`docs/model-player.md` for SSH forwarding, profile admission and budgets.
-The launcher uses a temperature of 0.2 and `tools/station-ai.txt`.
-The endpoint must support required tool calls. After Ready is confirmed,
-the client waits through preparation without spending requests. Let the
-model take Station AI and choose another job. It sees the player view,
-has no staff controls and can use the core and pilot the shell.
-
-While connected, the model sees the console, visible scene, hands and
-incoming speech. Only the pilot gets the physical action list. The
-brief prioritizes safe repairs within eight tiles per axis on the shell's
-deck. Human pilots can travel farther. Opal should recall as soon as the
-job clears, press **Report on Common** for a matching repair and combine
-current **Deadly air detected** locations into a separate warning.
-The model can make mistakes. Check reports against live readings.
-
-At the core, the launcher lets Opal prepare, browse the console,
-deploy a shell with a repair call and report a cleared alert. Manual
-device commands and idle deployments stay available to human players.
+Opal can prepare, browse, deploy for a repair and report a cleared alert.
+Manual device commands and idle patrols stay available to human players.
 While piloting, Opal can press only **Recall**. Movement, examination and
 hand tools require one `ai/pilot/repair` notice in the full control tree.
-The harness checks the controls when it offers tools and again before use.
-Opal chooses its own physical target while a job is active.
+The harness checks the controls when offering tools and again before use.
+Opal chooses its physical target. It has no staff access.
 
-Two identical button refusals pause button presses for one decision.
-After a successful `say`, the next decision in that view omits `say` so
-the model can check for work. Human controls are unchanged.
+For ordinary hand use, `approach_or_interact` takes the visible target ID.
+Within one tile per axis it uses the active hand. Otherwise it walks up
+to four steps. To collect a paper bin, use `approach` to walk, then
+`use_item` with `alt_primary`. The `Ground` address needs the bin ID and tile.
+Only adjacent visible targets with that gesture qualify.
 
-For ordinary hand use, call `approach_or_interact` with the visible
-target's numeric ID. Within one tile per axis on the same deck, it uses
-the active hand. At a distance it walks up to four steps and stops.
-Check the new view before calling again. For paper-bin pickup,
-`approach` only walks. When adjacent, call `use_item` with `alt_primary`
-and a `Ground` address containing the bin entity ID and tile position.
-A normal click takes one sheet. `use_item` is exposed only for a
-visible adjacent Ground target with an allowed gesture.
-The launcher waits 1.25 seconds between decisions for the console to
-refresh. After a lone wait in a body, the client keeps
-checking locally for up to 15 seconds. New chat, a changed reading,
-movement or another change in view wakes it for a decision. An
-unchanged check uses no model request. Use `--turns` to change the
-request budget.
+The client defers requests after confirmed readiness until assignment.
+Decisions are 1.25 seconds apart. Two identical UI refusals pause presses
+for one decision. A successful `say` pauses that tool for one decision in
+the same view. After a lone wait in a body, the client checks locally
+for up to 15 seconds. Changes in chat, readings, scene or controls wake
+it. An unchanged check costs no requests.
 
 ## Design references
 
