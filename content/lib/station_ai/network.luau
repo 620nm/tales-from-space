@@ -81,6 +81,13 @@ local function insert(directory: Directory, target: Handle, cameras: { [string]:
     end
 end
 
+function network.by_name(a: Node, b: Node): boolean
+    if a.name ~= b.name then
+        return a.name < b.name
+    end
+    return a.link.mac < b.link.mac
+end
+
 function network.read(core: Handle): Directory
     local directory: Directory = { uplink = nil, mac = nil, devices = {}, by_mac = {}, relays = {}, faults = 0 }
     local uplink = host(core)
@@ -101,12 +108,7 @@ function network.read(core: Handle): Directory
     for _, target in sim.query.link_tree(uplink) do
         insert(directory, target, cameras)
     end
-    table.sort(directory.devices, function(a: Node, b: Node): boolean
-        if a.name ~= b.name then
-            return a.name < b.name
-        end
-        return a.link.mac < b.link.mac
-    end)
+    table.sort(directory.devices, network.by_name)
     return directory
 end
 

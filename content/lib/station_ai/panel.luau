@@ -14,6 +14,11 @@ local ACTIONS = {
 }
 panel.CHANNEL = "station_ai"
 
+type FaultSeen = {
+    address: network.Address,
+    first_tick: number,
+}
+
 export type Screen = {
     player: Player,
     core: EntityRef,
@@ -24,7 +29,7 @@ export type Screen = {
     page: number,
     pages: number,
     visible: { [string]: network.Address },
-    faults_seen: { [string]: network.Address },
+    faults_seen: { [string]: FaultSeen },
     cleared: network.Address?,
     clear_until: number,
     selected: network.Address?,
@@ -92,13 +97,17 @@ end
 local function recently_cleared(screen: Screen, directory: network.Directory): Row?
     local now = sim.tick()
     local previous = screen.faults_seen
-    local current: { [string]: network.Address } = {}
+    local current: { [string]: FaultSeen } = {}
     for _, node in directory.devices do
         local mac = node.link.mac
+        local seen: FaultSeen? = previous[mac]
+        if seen and network.resolve(directory, seen.address) ~= node then
+            seen = nil
+        end
         if node.alert then
-            current[mac] = network.address(node)
-        elseif network.resolve(directory, previous[mac]) == node then
-            screen.cleared = previous[mac]
+            current[mac] = seen or { address = network.address(node), first_tick = now }
+        elseif seen then
+            screen.cleared = seen.address
             screen.clear_until = now + sim.ticks(45)
         end
     end
@@ -148,6 +157,16 @@ local function list(screen: Screen, directory: network.Directory): { Row }
             table.insert(choices, node)
         end
     end
+    if screen.tab == "alerts" then
+        table.sort(choices, function(a: network.Node, b: network.Node): boolean
+            local a_seen = screen.faults_seen[a.link.mac]
+            local b_seen = screen.faults_seen[b.link.mac]
+            if a_seen.first_tick ~= b_seen.first_tick then
+                return a_seen.first_tick > b_seen.first_tick
+            end
+            return network.by_name(a, b)
+        end)
+    end
     screen.pages = math.max(1, math.ceil(#choices / PAGE_SIZE))
     screen.page = math.clamp(screen.page, 1, screen.pages)
     local rows: { Row } = {}
@@ -161,6 +180,7 @@ local function list(screen: Screen, directory: network.Directory): { Row }
 end
 
 function panel.send(screen: Screen, directory: network.Directory, pilot: shell.Pilot?): ()
+    local cleared = recently_cleared(screen, directory)
     local devices = list(screen, directory)
     local selected = network.resolve(directory, screen.selected)
     if selected == nil then
@@ -178,7 +198,7 @@ function panel.send(screen: Screen, directory: network.Directory, pilot: shell.P
         minimized = screen.minimized,
         count = #directory.devices,
         faults = directory.faults,
-        cleared = recently_cleared(screen, directory),
+        cleared = cleared,
         tab = screen.tab,
         page = screen.page,
         pages = screen.pages,

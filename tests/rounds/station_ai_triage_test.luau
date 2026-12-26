@@ -1,0 +1,150 @@
+local ui_controls = require("@helpers/ui_controls")
+
+local CHANNEL = "station_ai"
+local OLD_FAULTS = 8
+local NEW_LIGHT_X = 13
+local NEW_LIGHT_Y = 1
+
+-- A separate powered network leaves one working fixture for the crew to break.
+local MAP = [==[(
+    name: "station AI late fault pagination",
+    environment: (gravity_m_s2: Exact(9.80665)),
+    legend: {
+        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+        'G': (composition: (components: [(component: "station_base"), (component: "floor_tiles")]), fixture: Some(Generator)),
+        'o': (composition: (components: [(component: "station_base"), (component: "floor_tiles")]), fixture: Some(Outlet)),
+    },
+    levels: [
+        (
+            rows: [
+                "####################",
+                "#..................#",
+                "#G.o...o...o...o...#",
+                "#..................#",
+                "####################",
+            ],
+            structures: [
+                (3, 1, "station_ai_uplink"),
+                (4, 1, "cyborg_relay"),
+                (5, 1, "light", "broken", { "mount": "north" }),
+                (6, 1, "light", "broken", { "mount": "north" }),
+                (7, 1, "light", "broken", { "mount": "north" }),
+                (8, 1, "light", "broken", { "mount": "north" }),
+                (9, 1, "light", "broken", { "mount": "north" }),
+                (10, 1, "light", "broken", { "mount": "north" }),
+                (11, 1, "light", "broken", { "mount": "north" }),
+                (12, 1, "light", "broken", { "mount": "north" }),
+                (13, 1, "light", { "mount": "north" }),
+                (15, 1, "access_point", { "device_link_1": "network_card", "mount": "north" }),
+                (2, 2, "apn", { "device_link_1": "network_card" }),
+                (13, 2, "player_spawn", { "jobs": "assistant" }),
+            ],
+            machines: [(2, 1, "network_router", { "device_link_1": "network_card" })],
+            mobs: [(4, 1, "android_shell")],
+            links: [(2, 1, 3, 1), (2, 1, 4, 1), (2, 1, 2, 2), (2, 1, 15, 1)],
+            conduits: [
+                (x: 1, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 2, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 2, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 3, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 4, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 5, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 7, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 11, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 15, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 5, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 6, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 7, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 8, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 9, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 10, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 11, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 12, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 13, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 14, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 15, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            ],
+        ),
+    ],
+    roof: [
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+    ],
+)]==]
+
+local function panel_data(player: number): ui_controls.Record
+    local panel = ui_controls.record(assert(t.ui(player, CHANNEL), "station AI panel is open"))
+    return ui_controls.record(panel.data)
+end
+
+t.world(MAP, 0, "space_station")
+local ai = t.join("ai")
+local crew = t.join("assistant")
+t.run_seconds(3)
+
+local initial = panel_data(ai)
+assert(initial.online == true and initial.tab == "alerts", "AI opens its live Alerts panel")
+assert(initial.faults == OLD_FAULTS, "eight powered fittings start with broken tubes")
+assert(initial.page == 1 and initial.pages == 1, "the startup faults fill one page")
+assert(#ui_controls.rows(initial.devices) == OLD_FAULTS, "the Alerts panel shows all eight startup faults")
+local working = assert(t.light_at(NEW_LIGHT_X, NEW_LIGHT_Y), "the ninth fixture is present")
+assert(working.enabled, "the ninth fixture starts working")
+
+local shell_rows = ui_controls.rows(initial.shells)
+assert(#shell_rows == 1, "the network offers one commissioned shell")
+local shell = assert(shell_rows[1], "the commissioned shell is on the panel")
+local shell_id = ui_controls.text(shell.id)
+t.ui_press(ai, "ai/deploy/" .. shell_id)
+t.run_ticks(2)
+assert(t.remote(ai) ~= nil, "the AI deploys the shell from Alerts")
+local piloting = panel_data(ai)
+local pilot = ui_controls.record(assert(piloting.pilot, "the panel names the deployed shell"))
+assert(pilot.id == shell_id, "the AI is piloting the commissioned shell")
+
+t.unequip(crew, "id")
+t.run_ticks(2)
+assert(t.hands(crew).held == "id_assistant", "the crew member holds an ordinary ID")
+local target = assert(t.target_at(crew, NEW_LIGHT_X, NEW_LIGHT_Y, "light"), "the working fixture is in reach")
+t.click(crew, NEW_LIGHT_X, NEW_LIGHT_Y, target)
+t.run_ticks(2)
+assert(assert(t.structure_at(NEW_LIGHT_X, NEW_LIGHT_Y)).state == "broken", "the crew strike breaks the working fixture")
+t.run_seconds(2)
+
+local crowded = panel_data(ai)
+assert(crowded.pilot ~= nil and t.remote(ai) ~= nil, "the late fault leaves shell control live")
+local current_pilot = ui_controls.record(crowded.pilot)
+assert(current_pilot.id == shell_id, "the same shell remains under AI control")
+assert(
+    crowded.faults == OLD_FAULTS + 1 and crowded.tab == "alerts" and crowded.page == 1 and crowded.pages == 2,
+    "the ninth fault raises the Alerts count without changing the current page"
+)
+local first_page = ui_controls.rows(crowded.devices)
+assert(#first_page == 8, "page one remains full after the ninth fault")
+local newest = assert(first_page[1], "page one has a first alert")
+assert(
+    newest.alert == true and newest.x == NEW_LIGHT_X and newest.y == NEW_LIGHT_Y,
+    "the newly broken fitting leads the eight older faults"
+)
+
+t.ui_press(ai, "ai/next")
+t.run_ticks(2)
+local second_page = panel_data(ai)
+assert(second_page.page == 2 and second_page.pages == 2, "the AI can open Alerts page two")
+local older_alerts = ui_controls.rows(second_page.devices)
+assert(#older_alerts == 1, "page two retains the one older overflow alert")
+local overflow = assert(older_alerts[1], "page two has its older fault")
+assert(overflow.alert == true and overflow.x ~= NEW_LIGHT_X, "page two shows an older fault, not the new fixture")
+assert(second_page.pilot ~= nil and t.remote(ai) ~= nil, "page navigation keeps the shell controllable")
+
+t.ui_press(ai, "ai/prev")
+t.run_ticks(2)
+t.ui_press(ai, "ai/recall")
+t.run_ticks(2)
+assert(t.remote(ai) == nil, "the AI recalls while Alerts are paginated")
+local recalled = panel_data(ai)
+local available = ui_controls.rows(recalled.shells)
+assert(recalled.pilot == nil and #available == 1 and available[1].id == shell_id, "the same shell is available again")
