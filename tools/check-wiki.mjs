@@ -4,7 +4,16 @@ import { existsSync, readFileSync } from "node:fs";
 
 const release = JSON.parse(readFileSync(process.argv[2], "utf8"));
 const manifest = JSON.parse(readFileSync(new URL("../wiki/public.json", import.meta.url), "utf8"));
-assert.equal(release.schema, 2);
+const sharedFields = [
+  "label", "molar_mass", "melting_point", "boiling_point",
+  "sublimation_point", "critical_temperature", "solid_density",
+  "liquid_density", "solid_heat_capacity", "liquid_heat_capacity",
+  "gas_heat_capacity", "heat_of_fusion", "heat_of_vaporization",
+  "viscosity", "surface_tension", "contact_angle", "decay_heat",
+];
+const swatchesSelected = manifest.field_sets.some(({ fields }) => fields.includes("swatch"));
+if (swatchesSelected) sharedFields.push("swatch");
+assert.equal(release.schema, swatchesSelected ? 3 : 2);
 assert.equal(release.release.pack_id, "lunatic/tfs");
 assert.equal(release.documents.default_locale, "en");
 assert.deepEqual(release.documents.locales.map(({ locale }) => locale), manifest.locales);
@@ -28,15 +37,16 @@ const autoignitionRules = new Map([
   ["hydrogen", "hydrogen_autoignition"],
   ["methane", "methane_autoignition"],
 ]);
-const sharedFields = [
-  "label", "molar_mass", "melting_point", "boiling_point",
-  "sublimation_point", "critical_temperature", "solid_density",
-  "liquid_density", "solid_heat_capacity", "liquid_heat_capacity",
-  "gas_heat_capacity", "heat_of_fusion", "heat_of_vaporization",
-  "viscosity", "surface_tension", "contact_angle", "decay_heat",
-];
 assert.equal(new Set(substanceIds).size, 64);
 assert.deepEqual(manifest.field_sets, [{ id: "substance-physics", fields: sharedFields }]);
+
+const representativeSwatches = new Map([
+  ["water", { source: "substance", hex: "#AAAAAA" }],
+  ["salt", { source: "substance", hex: "#FFFFFF" }],
+  ["plasma", { source: "gas", hex: "#BF59F2" }],
+  ["tritium", { source: "untinted" }],
+]);
+const expectedSwatchCounts = new Map([["substance", 62], ["gas", 1], ["untinted", 1]]);
 
 const manifestSubstances = manifest.entries.filter((entry) => entry.kind === "substance");
 assert.deepEqual(manifestSubstances.map(({ id }) => id), substanceIds);
@@ -90,7 +100,8 @@ function rejectSourceAndRuleFields(value, where = "documents") {
     value.forEach((item, index) => rejectSourceAndRuleFields(item, `${where}[${index}]`));
   } else if (value && typeof value === "object") {
     for (const [key, item] of Object.entries(value)) {
-      assert.ok(!forbiddenOutputKeys.test(key), `${where} exposes ${key}`);
+      const selectedSwatchSource = key === "source" && where.endsWith(".swatch");
+      assert.ok(selectedSwatchSource || !forbiddenOutputKeys.test(key), `${where} exposes ${key}`);
       rejectSourceAndRuleFields(item, `${where}.${key}`);
     }
   }
@@ -104,6 +115,7 @@ for (const { locale, pages, entries } of release.documents.locales) {
   const facts = new Map(entries.map((entry) => [entry.page, entry]));
   const substances = entries.filter((entry) => entry.kind === "substance");
   assert.deepEqual(substances.map(({ id }) => id).sort(), substanceIds);
+  const swatchCounts = new Map([["substance", 0], ["gas", 0], ["untinted", 0]]);
 
   for (const entry of entries) {
     const page = articles.get(entry.page);
@@ -122,7 +134,7 @@ for (const { locale, pages, entries } of release.documents.locales) {
     assert.ok(!Object.hasOwn(entry, "field_set"));
     assert.ok(!Object.hasOwn(entry, "autoignition_rule"));
 
-    const selected = new Set(sharedFields.slice(1));
+    const selected = new Set(sharedFields.slice(1).filter((field) => field !== "swatch"));
     if (autoignitionRules.has(entry.id)) selected.add("autoignition_temperature");
     const values = new Map();
     for (const fact of entry.facts) {
@@ -155,6 +167,31 @@ for (const { locale, pages, entries } of release.documents.locales) {
     }
     const autoignition = values.has("autoignition_temperature");
     assert.equal(autoignition, autoignitionRules.has(entry.id), `${entry.id} autoignition selection is incorrect`);
+    if (swatchesSelected) {
+      assert.ok(entry.swatch && typeof entry.swatch === "object", `${entry.id} has no swatch`);
+      const expectedSource = entry.id === "plasma" ? "gas" : entry.id === "tritium" ? "untinted" : "substance";
+      assert.equal(entry.swatch.source, expectedSource, `${entry.id} has the wrong swatch source`);
+      const expectedShape = expectedSource === "untinted" ? ["source"] : ["hex", "source"];
+      assert.deepEqual(Object.keys(entry.swatch).sort(), expectedShape,
+        `${entry.id} has an invalid swatch shape`);
+      if (expectedSource !== "untinted") {
+        assert.match(entry.swatch.hex, /^#[0-9A-F]{6}$/, `${entry.id} has an invalid swatch hex`);
+      }
+      if (representativeSwatches.has(entry.id)) {
+        assert.deepEqual(entry.swatch, representativeSwatches.get(entry.id),
+          `${entry.id} has the wrong representative swatch`);
+      }
+      swatchCounts.set(expectedSource, swatchCounts.get(expectedSource) + 1);
+    } else {
+      assert.ok(!Object.hasOwn(entry, "swatch"), `${entry.id} has an unselected swatch`);
+    }
+  }
+  if (swatchesSelected) {
+    assert.deepEqual(swatchCounts, expectedSwatchCounts, `${locale} has the wrong swatch counts`);
+  }
+
+  for (const entry of entries.filter((row) => row.kind === "item")) {
+    assert.ok(!Object.hasOwn(entry, "swatch"), `${entry.id} item has a substance swatch`);
   }
 
   const generatedIds = substanceIds.filter((id) => id !== "naphtha" && id !== "water");

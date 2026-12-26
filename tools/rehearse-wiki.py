@@ -12,6 +12,7 @@ import time
 
 PACK = Path(__file__).resolve().parents[1]
 WATER = "content/lib/matter/water_energy.luau"
+WATER_DEFINITION = "content/substances/water.luau"
 BURNS = "content/lib/fuel_burns.luau"
 WELDER = "content/items/tools/welder.luau"
 CANARY = "canary_721"
@@ -46,6 +47,10 @@ def page(release, name):
 
 def item(release, name):
     return next(row for row in language(release)["entries"] if row["page"] == name)
+
+
+def substance_ids(disclosure):
+    return {row["id"] for row in disclosure["entries"] if row["kind"] == "substance"}
 
 
 def links(release, name, kind):
@@ -124,10 +129,49 @@ class Export:
         b = self.run(root, "water-b")
         water(a, 373.15)
         water(b, 374.15)
+        check(a["schema"] == 3 and b["schema"] == 3, "Selected swatches must use schema 3")
         check(page(a, "water") == page(b, "water"), "Water prose changed")
+        check(item(a, "water")["swatch"] == item(b, "water")["swatch"],
+              "A phase change changed the swatch")
         check(len(language(a)["pages"]) == len(language(b)["pages"]) == 1, "Unexpected pilot pages")
+        edit(root / WATER_DEFINITION, 'color = "#AAAAAA"', 'color = "#A9A9A9"')
+        color = self.run(root, "water-color")
+        check(item(a, "water")["swatch"] == {"source": "substance", "hex": "#AAAAAA"},
+              "Water did not publish its loaded fill color")
+        check(item(color, "water")["swatch"] == {"source": "substance", "hex": "#A9A9A9"},
+              "A loaded color edit did not reach the swatch")
+        check(page(a, "water") == page(color, "water"), "A swatch edit changed Water prose")
+        water(color, 374.15)
+        check(item(b, "water")["facts"] == item(color, "water")["facts"],
+              "A swatch edit changed Water's physical facts")
+        check(b["release"]["content_digest"] != color["release"]["content_digest"],
+              "A swatch edit did not change the game identity")
         shutil.copyfile(PACK / WATER, root / WATER)
+        shutil.copyfile(PACK / WATER_DEFINITION, root / WATER_DEFINITION)
         shutil.copytree(PACK / "wiki", root / "wiki", dirs_exist_ok=True)
+
+    def legacy_schema(self, root):
+        disclosure = load(root / "wiki/public.json")
+        expected_substances = substance_ids(disclosure)
+        expected_entries = {(row["kind"], row["id"]) for row in disclosure["entries"]}
+        expected_pages = {row["page"] for row in disclosure["entries"]}
+        check(len(expected_substances) == 64, "The roster must keep all 64 substances")
+        field_set = next(row for row in disclosure["field_sets"] if row["id"] == "substance-physics")
+        field_set["fields"].remove("swatch")
+        save(root / "wiki/public.json", disclosure)
+        legacy = self.run(root, "legacy-schema")
+        check(legacy["schema"] == 2, "A roster without swatches must use schema 2")
+        for locale in legacy["documents"]["locales"]:
+            actual_entries = {(row["kind"], row["id"]) for row in locale["entries"]}
+            check(actual_entries == expected_entries, f"Legacy schema lost entry IDs in {locale['locale']}")
+            actual_pages = {row["id"] for row in locale["pages"]}
+            check(expected_pages <= actual_pages, f"Legacy schema lost pages in {locale['locale']}")
+            actual_substances = {row["id"] for row in locale["entries"] if row["kind"] == "substance"}
+            check(actual_substances == expected_substances,
+                  f"Legacy schema lost substance IDs in {locale['locale']}")
+            check(not any("swatch" in row for row in locale["entries"]),
+                  f"Legacy schema emitted unselected swatches in {locale['locale']}")
+        shutil.copyfile(PACK / "wiki/public.json", root / "wiki/public.json")
 
     def publication_pair(self, root):
         a = self.run(PACK, "a")
@@ -242,6 +286,7 @@ def main():
         export.copy(root)
         export.first_pair(root)
         if not args.water_only:
+            export.legacy_schema(root)
             original = export.publication_pair(root)
             export.privacy(root, original)
             export.fuel(root)

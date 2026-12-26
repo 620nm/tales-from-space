@@ -24,7 +24,8 @@
         "viscosity",
         "surface_tension",
         "contact_angle",
-        "decay_heat"
+        "decay_heat",
+        "swatch"
       ]
     }
   ],
