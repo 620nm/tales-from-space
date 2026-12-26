@@ -229,6 +229,9 @@ export async function openGui(deps, chrome, { gatewayOrigin, apiOrigin, apiSecre
   const byExceptionId = new Map();
   const requestUrls = new Map();
   const cdp = await deps.Cdp.tab(chrome.endpoint, { timeout: 15_000 });
+  // An occluded macOS tab can receive keys while animation frames stay suspended.
+  await cdp.call("Page.bringToFront");
+  await cdp.call("Emulation.setFocusEmulationEnabled", { enabled: true });
   await cdp.call("Network.enable");
   await cdp.call("Log.enable");
   await cdp.call("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
