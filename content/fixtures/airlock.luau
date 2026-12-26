@@ -1,5 +1,6 @@
 local controller = require("@lib/controller")
 local door_pry = require("@lib/access/door_pry")
+local door_order = require("@lib/station_ai/door_order")
 
 local content = { id = "airlock" }
 
@@ -23,10 +24,6 @@ local function door_done(ev: DoorOperationDonePayload): ()
     controller.door(ev)
 end
 
--- The leaf's access policy over the engine's default verdict. A device
--- command carries no actor, and the host's policy is its gate
--- (docs/scripting/controllers.md); a hand, bumping or clicking, keeps the
--- engine's answer.
 local function permitted(actor: Handle?, allowed: boolean): boolean
     return actor == nil or allowed
 end
@@ -38,7 +35,7 @@ if sim ~= nil then
     def:handle("latch.set.done", { kind = "react" }, controller.latch)
     -- A transform must return a table; falling off the end faults it.
     def:handle("access.permission", { kind = "transform" }, function(ev)
-        return { allowed = permitted(ev.actor, ev.allowed) }
+        return { allowed = permitted(ev.actor, ev.allowed) or door_order.authorizes(ev) }
     end)
     def:handle(
         "interaction.use",

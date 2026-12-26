@@ -54,6 +54,7 @@ local MAP = [==[(
                 (x: 19, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 20, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 21, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 6, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 13, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
             ],
             structures: [
@@ -67,6 +68,7 @@ local MAP = [==[(
                 (20, 1, "security_camera", { "mount": "north" }),
                 (12, 1, "airlock_button", { "mount": "north" }),
                 (13, 2, "airlock.engineering"),
+                (6, 2, "windoor", { "dir": "west", "access": "station.engineering" }),
                 (21, 1, "airlock_button", { "mount": "north" }),
             ],
             machines: [
@@ -74,7 +76,7 @@ local MAP = [==[(
                 (16, 1, "network_router", { "device_link_1": "network_card" }),
             ],
             links: [
-                (8, 1, 7, 1), (8, 1, 5, 1), (5, 1, 4, 1),
+                (8, 1, 7, 1), (8, 1, 5, 1), (5, 1, 4, 1), (5, 1, 6, 2),
                 (8, 1, 11, 1), (11, 1, 12, 1), (11, 1, 13, 2),
                 (16, 1, 18, 1), (18, 1, 20, 1), (18, 1, 21, 1),
             ],
@@ -170,10 +172,18 @@ assert(
     "the foreign button exists on the separate router tree"
 )
 local network_data = panel_data(ai)
+assert(network_data.count == 9 and network_data.pages == 2, "the connected laptop and eight fixed nodes span two pages")
+t.ui_press(ai, "ai/next")
+t.run_ticks(2)
+local second = panel_data(ai)
+assert(second.page == 2 and device_at(ai, 6, 2) ~= nil, "the last device is the linked windoor")
 assert(
-    network_data.count == #ui_controls.rows(network_data.devices),
+    #ui_controls.rows(network_data.devices) + #ui_controls.rows(second.devices) == network_data.count,
     "the network tab lists every device in the AI uplink's own tree"
 )
+assert(device_named(ai, FOREIGN_CAMERA) == nil and device_at(ai, 21, 1) == nil, "the second page excludes the foreign tree")
+t.ui_press(ai, "ai/prev")
+t.run_ticks(2)
 
 t.ui_press(ai, "ai/device/" .. camera_mac)
 t.run_ticks(2)
@@ -232,3 +242,50 @@ t.run_seconds(1)
 local refreshed = ui_controls.record(assert(panel_data(ai).focus, "the selected door refreshes"))
 assert(refreshed.mac == door_mac and has_operation(refreshed, "door.close"), "the same door remains selected")
 assert(#t.script_errors() == 0, "door inspection and refresh read only declared properties")
+
+t.ui_press(ai, "ai/do/door.close")
+t.run_seconds(1)
+assert(not assert(t.door_at(13, 2)).open, "the AI's remote door operation closes the linked leaf")
+local closed_focus = ui_controls.record(assert(panel_data(ai).focus, "the closed door focus refreshes"))
+assert(closed_focus.mac == door_mac, "refresh keeps details on the same linked door")
+assert(has_operation(closed_focus, "door.open"), "refresh exposes the open action for the closed door")
+
+local changes = t.ledger_rows("door_operation")
+local close = changes[#changes]
+assert(close.success and not close.forced and close.operation == "close", "the motor closed without forcing the leaf")
+
+t.ui_press(ai, "ai/do/door.bolt")
+t.run_seconds(1)
+local bolted = ui_controls.record(assert(panel_data(ai).focus))
+assert(assert(t.door_at(13, 2)).latches.bolted, "the core can engage the connected latch")
+assert(has_operation(bolted, "door.unbolt") and not has_operation(bolted, "door.open"), "a bolt blocks remote opening")
+t.ui_press(ai, "ai/do/door.unbolt")
+t.run_seconds(1)
+assert(not assert(t.door_at(13, 2)).latches.bolted, "the core can release the same latch")
+
+-- Crew access still depends on the person's own badge.
+t.move(crew, "east")
+t.run_ticks(8)
+assert(t.pos(crew) == 12, "the assistant stands beside the leaf")
+local denials = #t.ledger_rows("door_denied")
+t.move(crew, "east")
+t.run_ticks(8)
+assert(#t.ledger_rows("door_denied") > denials and not assert(t.door_at(13, 2)).open, "the assistant is still denied")
+t.ui_press(ai, "ai/do/door.open")
+t.run_seconds(1)
+assert(assert(t.door_at(13, 2)).open, "an attributed AI order opens the same closed engineering leaf")
+local target = assert(t.target_at(crew, 13, 2, "airlock.engineering"))
+assert(t.field(target, "lunatic/tfs:station_ai_door_order") == nil, "no console grant remains on the leaf")
+
+local host = assert(t.structure_at(11, 1)).entity
+assert(t.destroy(host) == nil, "disconnect the branch")
+t.run_seconds(2)
+assert(panel_data(ai).focus == nil and device_at(ai, 13, 2) == nil, "disconnecting the host withdraws the door")
+local window = assert(device_at(ai, 6, 2), "the other branch still serves the restricted windoor")
+assert(not assert(t.door_on_face(6, 2, "west")).open, "orders for the first door left the windoor alone")
+t.ui_press(ai, "ai/device/" .. ui_controls.text(window.mac))
+t.run_ticks(2)
+t.ui_press(ai, "ai/do/door.open")
+t.run_seconds(1)
+assert(assert(t.door_on_face(6, 2, "west")).open, "the AI can operate a linked windoor")
+assert(#t.script_errors() == 0, "the connected door path completes cleanly")

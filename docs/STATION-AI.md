@@ -54,9 +54,12 @@ hardware or a replacement at the same address.
 * **Cameras** lists live advertised feeds. A watch is a separate picture
   with its own field of view. It carries no sound, chat, inspection or
   context-menu access. **Stop watching** releases the feed.
-* Switch working lights, request door movement and latch changes, inspect
-  sensors and operate supported atmospheric controls on a selected node.
-  Alarm operations respect the panel lock. Remote pipe adjustments use
+* Switch working lights, inspect sensors and operate supported atmospheric
+  controls. The core can operate connected restricted airlocks and windoors
+  under the [door policy](scripting/controllers.md). Bolts still hold,
+  motors need power and crew keep their own access. Check the live door
+  reading after a request.
+* Alarm operations respect the panel lock. Remote pipe adjustments use
   the same allowed fields and live bounds as the alarm controls.
 * On a linked airlock button, **Request button press** asks the installed
   controller to handle a press. The controller uses the core's own

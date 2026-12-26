@@ -2,6 +2,7 @@
 -- tgstation code/modules/mob/living/silicon/ai/ai.dm:998-1044,1064-1069.
 local join_board = require("@lib/crew/join_board")
 local camera_network = require("@lib/security/camera_network")
+local door_order = require("@lib/station_ai/door_order")
 local instruments = require("@lib/station_ai/instruments")
 local network = require("@lib/station_ai/network")
 local panel = require("@lib/station_ai/panel")
@@ -246,6 +247,7 @@ function console.install(behavior: Definition): ()
             screen.note = panel.label("refused")
         end
     end)
+    door_order.register()
     shell.register()
     panel.register()
     behavior:handle("entity.spawn.done", { kind = "react" }, function(ev: EntitySpawnDonePayload)

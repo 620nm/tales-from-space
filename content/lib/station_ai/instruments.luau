@@ -2,6 +2,7 @@
 local atmos = require("@lib/station_ai/atmos")
 local controller = require("@lib/controller")
 local light_flags = require("@lib/light_flags")
+local door_order = require("@lib/station_ai/door_order")
 local pipe_controls = require("@lib/station_ai/pipe_controls")
 local power = require("@lib/station_ai/power")
 local services = require("@lib/station_ai/services")
@@ -256,41 +257,17 @@ function instruments.operate(actor: Handle, target: Handle, op: string): boolean
             and not door.open
             and door.latches.bolted ~= true
         then
-            return sim.door.open({ subject = target, request_id = OPEN_REQUEST, actor = actor }) == nil
+            return door_order.motor(target, actor, "open", OPEN_REQUEST)
         elseif op == "door.close" and door.powered and not door.moving and door.open then
-            return sim.door.close({ subject = target, request_id = CLOSE_REQUEST, actor = actor }) == nil
+            return door_order.motor(target, actor, "close", CLOSE_REQUEST)
         elseif op == "door.bolt" and not door.moving and door.latches.bolted == false then
-            return sim.latch.set({
-                subject = target,
-                latch = "bolted",
-                on = true,
-                request_id = LATCH_REQUEST,
-                actor = actor,
-            }) == nil
+            return door_order.latch(target, actor, "bolted", true, LATCH_REQUEST)
         elseif op == "door.unbolt" and not door.moving and door.latches.bolted == true then
-            return sim.latch.set({
-                subject = target,
-                latch = "bolted",
-                on = false,
-                request_id = LATCH_REQUEST,
-                actor = actor,
-            }) == nil
+            return door_order.latch(target, actor, "bolted", false, LATCH_REQUEST)
         elseif op == "door.emergency.on" and not door.moving and door.latches.emergency == false then
-            return sim.latch.set({
-                subject = target,
-                latch = "emergency",
-                on = true,
-                request_id = LATCH_REQUEST,
-                actor = actor,
-            }) == nil
+            return door_order.latch(target, actor, "emergency", true, LATCH_REQUEST)
         elseif op == "door.emergency.off" and not door.moving and door.latches.emergency == true then
-            return sim.latch.set({
-                subject = target,
-                latch = "emergency",
-                on = false,
-                request_id = LATCH_REQUEST,
-                actor = actor,
-            }) == nil
+            return door_order.latch(target, actor, "emergency", false, LATCH_REQUEST)
         end
         return false
     end

@@ -38,11 +38,18 @@ cannot open by hand. The panel lock and host access govern installation.
 The device checks the sender against its linked parent and validates the
 commands before dispatch. The door's `access.permission` event carries
 no host identity. The airlock and windoor handlers therefore grant
-actorless orders. A named actor needs the leaf's access unless a manual
-windoor order comes from a configured free side. Only directions along
-the leaf's axis count. A person on the anchor tile uses the reverse
-direction. A bump gets no side grant. Damaged windoors deny every
-ordinary order.
+actorless orders. Named actors normally need the leaf's access.
+
+* A manual windoor order can use a configured free side along the
+  leaf's axis. A person on the anchor tile uses the reverse direction.
+  A bump gets no side grant.
+* The [Station AI](../STATION-AI.md) console can authorize one motor or
+  latch order after checking the operator, uplink and selected endpoint.
+  The leaf checks the core, tick and operation. A latch order must also
+  match the request ID, latch name and intended state. The console clears
+  that grant immediately after issuing the order.
+
+Damaged windoors deny every ordinary order.
 
 A windoor accepts open and close orders. A well-formed bolt or emergency
 order for a missing latch returns `success = false` and `reason = "unsupported"`

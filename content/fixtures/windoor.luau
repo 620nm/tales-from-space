@@ -4,6 +4,7 @@ local door_pry = require("@lib/access/door_pry")
 local windoor_panel = require("@lib/access/windoor_panel")
 local hold = require("@lib/access/windoor_hold")
 local sides = require("@lib/access/windoor_sides")
+local door_order = require("@lib/station_ai/door_order")
 
 local content = { id = "windoor" }
 
@@ -22,10 +23,11 @@ local function damaged(leaf: Handle): boolean
     return sim.field.get(leaf, DAMAGED) == true
 end
 
--- Only the validated parent command path and the leaf's own timer issue
--- actorless orders. A bump never carries the temporary manual grant.
 local function permission(ev: AccessPermissionPayload): { allowed: boolean }
-    return { allowed = not damaged(ev.subject) and (ev.actor == nil or ev.allowed or sides.authorizes(ev)) }
+    return {
+        allowed = not damaged(ev.subject)
+            and (ev.actor == nil or ev.allowed or sides.authorizes(ev) or door_order.authorizes(ev)),
+    }
 end
 
 local function controlled(leaf: Handle, operation: "open" | "close", id: string): DoorRefusal?
