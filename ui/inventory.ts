@@ -10,7 +10,6 @@ import {
 } from "./inventory-storage";
 import { MAIN_HUD_SCOPE, hudCache, act, directShortcuts, id as scopeId, itemId, itemToken, type HudScope } from "./hud-scope";
 import { bind, column, panel, press, row, some, text, type Command } from "./view";
-import { afterlifeOf } from "./lobby/afterlife";
 import * as S from "./strings";
 
 export function inventory(view: GameplayView, presentation?: InventoryPresentation): UiNode | null {
@@ -241,7 +240,7 @@ function readings(view: GameplayView, scope: HudScope): Reading[] {
 
 /** The body's own readouts sit beside the target figure. */
 export function targetMeta(view: GameplayView, scope: HudScope = MAIN_HUD_SCOPE): UiNode | null {
-  if (!view.body || afterlifeOf(view)) return null;
+  if (!view.body) return null;
   const lines = readings(view, scope);
   return Stack(scopeId(scope, "target-meta"), some(
     lines.length

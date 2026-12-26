@@ -1,9 +1,8 @@
 // The power readout of worn gear: each piece's charge, what it draws and how
 // long that leaves (content/lib/cell_gear.luau sends one document a piece).
 import type { UiLabel, UiNode } from "@lunatic/ui";
-import type { GameplayView } from "../model";
 import type { PanelDocument, ScriptState } from "../document-model";
-import { MAIN_HUD_SCOPE, id as scopeId, type HudScope } from "../hud-scope";
+import { id as scopeId, type HudScope } from "../hud-scope";
 import { renderLabel } from "../labels";
 import { column, row, some, text } from "../view";
 import { tfs } from "../strings";
@@ -12,7 +11,7 @@ interface GearInternals {
   connected: boolean;
   pressure_kpa?: number;
 }
-interface Gear {
+export interface Gear {
   label: UiLabel;
   order: number;
   status: "on" | "off" | "empty" | "flat";
@@ -23,6 +22,7 @@ interface Gear {
   internals?: GearInternals;
 }
 interface GearSurface { presentation: "gear"; gear?: Gear }
+export interface GearPowerPiece { doc: PanelDocument; gear: Gear }
 
 export function gearSurface(doc: PanelDocument): GearSurface | undefined {
   if (doc.state?.document !== "script") return undefined;
@@ -67,10 +67,8 @@ function gearRow(id: string, gear: Gear): UiNode {
 }
 
 /** Worn pieces in their declared order; nothing worn draws nothing. */
-export function gearPower(view: GameplayView, scope: HudScope = MAIN_HUD_SCOPE): UiNode | null {
-  const pieces = Object.values(view.documents ?? {})
-    .flatMap((doc) => { const gear = gearSurface(doc)?.gear; return gear ? [{ doc, gear }] : []; })
-    .sort((left, right) => left.gear.order - right.gear.order);
+export function gearPower(pieces: GearPowerPiece[], scope: HudScope): UiNode | null {
+  pieces.sort((left, right) => left.gear.order - right.gear.order);
   if (!pieces.length) return null;
   const core = pieces.find(({ gear }) => gear.core_c !== undefined)?.gear.core_c;
   const internals = pieces.find(({ gear }) => gear.internals !== undefined)?.gear.internals;

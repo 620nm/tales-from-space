@@ -30,8 +30,7 @@ import { documents, sweepRemoteDocumentState } from "./documents";
 import { claimedCameraKeys } from "./documents/camera-monitor";
 import { openRemoteDesktopCamera } from "./documents-desktop";
 import { openRemoteCockpitCamera } from "./documents/cockpit";
-import { actionGroups } from "./actions";
-import { gearPower } from "./documents/gear-power";
+import { hudControls } from "./actions";
 import { contactOnView, contactPanel } from "./contact/actions";
 import {
   stationAiDocumentFor,
@@ -108,26 +107,27 @@ export function renderGameplayHud(view: GameplayView, scope: HudScope = MAIN_HUD
   const presentation = view.body && view.state.inventory
     ? presentInventory(view.state.inventory, scope)
     : undefined;
+  const comms = column(scopeId(scope, "hud-comms"), [
+    ...inspectionPanels(view, scope),
+    ...some(remote ? null : contactPanel(view)),
+    ...chatPanel(view, remote ? { layout: "hud" } : {}, scope),
+  ], {
+    cls: ["hudgroup", "hud-comms", ...(remote ? ["remote-hud-comms"] : [])],
+    style: remote
+      ? { position: "absolute", left: 10, top: 10, bottom: 10, width: "31%", minWidth: 260, maxWidth: 360 }
+      : { position: "absolute", left: 12, top: 18, bottom: 12, width: "32%", minWidth: 320, maxWidth: 420 },
+  });
+  const controls = hudControls(view, scope);
   return [
-    column(scopeId(scope, "hud-comms"), [
-      ...inspectionPanels(view, scope),
-      ...some(remote ? null : contactPanel(view)),
-      ...chatPanel(view, remote ? { layout: "hud" } : {}, scope),
-    ], {
-      cls: ["hudgroup", "hud-comms", ...(remote ? ["remote-hud-comms"] : [])],
-      style: remote
-        ? { position: "absolute", left: 10, top: 10, bottom: 10, width: "31%", minWidth: 260, maxWidth: 360 }
-        : { position: "absolute", left: 12, top: 18, bottom: 12, width: "32%", minWidth: 320, maxWidth: 420 },
-    }),
+    comms,
     column(scopeId(scope, HUD_CONTROLS_ANCHOR), [
-      ...some(gearPower(view, scope)),
-      ...actionGroups(view, scope),
+      ...controls.nodes,
       row(scopeId(scope, "hud-controls"), some(
         ...wornGroups(view, presentation),
         inventory(view, presentation),
         Stack(scopeId(scope, "target-block"), some(
           bodyTarget(view, {}, scope),
-          targetMeta(view, scope),
+          controls.afterlife ? null : targetMeta(view, scope),
         ), { cls: ["hudgroup"], gap: 8, align: "center" }),
       ), { cls: ["hudgroup", "hud-controls"] }),
     ], {

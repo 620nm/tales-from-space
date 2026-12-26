@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { test } from "node:test";
+import "./node/sdk-preamble.mjs";
 
 const engine = process.argv[2] ?? process.env.LUNATIC_ENGINE;
 if (!engine) throw new Error("Set LUNATIC_ENGINE or pass the absolute engine checkout path.");
@@ -12,7 +13,7 @@ const result = await build({
     export { equipmentSlotHandler, handSlotHandler, shortcut, targetMeta } from './inventory';
     export { NO_READING } from './strings';
     export { MAIN_HUD_SCOPE, itemId, itemToken, remoteHudScope } from './hud-scope';
-    export { default as hud } from './main';
+    export { default as hud, renderGameplayHud } from './main';
     export { begin, bind, event } from './view';`,
     resolveDir: fileURLToPath(new URL("../ui", import.meta.url)), loader: "ts" },
   alias: { "@lunatic/ui": resolve(engine, "pack-ui/sdk/index.ts") },
@@ -104,6 +105,60 @@ test("one HUD render snapshots inventory once and visits each worn row once", ()
   UI.hud.render(view);
   assert.equal(copies, 1);
   assert.equal(reads, rows.length);
+});
+
+test("main and remote HUDs share one gear and action document traversal", () => {
+  const actionFixture = JSON.parse(readFileSync(new URL("../ui/fixtures/hud/hud-actions-expanded.json", import.meta.url), "utf8"));
+  const gearFixture = JSON.parse(readFileSync(new URL("../ui/fixtures/hud/hud-gear-power.json", import.meta.url), "utf8"));
+  const actionDocument = actionFixture.view.documents["90"];
+  const documents = {
+    ...gearFixture.view.documents,
+    ...actionFixture.view.documents,
+    "82": { id: 82, generation: 1, title: "paper", state: { document: "paper", status: 2 } },
+  };
+  const view = { ...gearFixture.view, documents };
+  const flatten = (node) => [node, ...(node.children ?? []).flatMap(flatten)];
+  const scopes = [UI.MAIN_HUD_SCOPE, UI.remoteHudScope("bay/left", 9)];
+
+  for (const scope of scopes) {
+    let documentEnumerations = 0;
+    view.documents = new Proxy(documents, {
+      ownKeys(target) {
+        documentEnumerations++;
+        return Reflect.ownKeys(target);
+      },
+    });
+    UI.begin();
+    const nodes = UI.renderGameplayHud(view, scope).flatMap(flatten);
+    assert.equal(documentEnumerations, 1, "gear, actions and target status share one document scan");
+
+    const gearNames = nodes.filter((node) => node.id === `${scope.prefix}gear/80/name` || node.id === `${scope.prefix}gear/81/name`);
+    assert.deepEqual(gearNames.map((node) => node.id), [
+      `${scope.prefix}gear/80/name`, `${scope.prefix}gear/81/name`,
+    ]);
+    const buttons = nodes.filter((node) => node.id.startsWith(`${scope.prefix}action/${actionDocument.id}/${actionDocument.generation}/`));
+    const expectedIds = actionDocument.state.data.groups.flatMap((group) =>
+      group.actions.map((action) => `${scope.prefix}action/${actionDocument.id}/${actionDocument.generation}/${action.id}`));
+    assert.deepEqual(buttons.map((node) => node.id), expectedIds);
+    assert.ok(nodes.findIndex((node) => node.id === `${scope.prefix}gear-power`)
+      < nodes.findIndex((node) => node.id === `${scope.prefix}action-anchor`));
+    assert.ok(!nodes.some((node) => node.id.includes("/82/")), "ordinary documents stay out of HUD controls");
+
+    const first = buttons[0];
+    assert.equal(first.actionKey, scope.inViewport ? undefined : "tools/tool0");
+    assert.equal(first.actionDocument, scope.inViewport ? undefined : 90);
+    assert.equal(first.actionGeneration, scope.inViewport ? undefined : 1);
+    const action = { kind: "document", document: 90, generation: 1, act: "tool0", payload: {} };
+    assert.deepEqual(UI.event({ id: first.event }).action, scope.inViewport
+      ? { kind: "remote", camera: "bay/left", generation: 9, action }
+      : action);
+    const targetId = scope.prefix + "target-meta";
+    assert.ok(nodes.some((node) => node.id === targetId));
+    const afterlife = { id: 83, generation: 1, state: { document: "script", data: { kind: "afterlife" } } };
+    UI.begin();
+    const dead = { ...view, documents: { ...documents, "83": afterlife } };
+    assert.ok(!UI.renderGameplayHud(dead, scope).flatMap(flatten).some((node) => node.id === targetId));
+  }
 });
 
 test("storage render reuses contents computed while retaining an open container", () => {

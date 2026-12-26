@@ -2,10 +2,12 @@ import type { Json, UiLabel, UiNode } from "@lunatic/ui";
 import type { GameplayView } from "./model";
 import type { PanelDocument, ScriptState } from "./document-model";
 import { renderLabel } from "./labels";
+import { isAfterlifeDocument } from "./lobby/afterlife";
 import { documentAction } from "./document-action";
-import { MAIN_HUD_SCOPE, act, id as scopeId, type HudScope } from "./hud-scope";
+import { act, id as scopeId, type HudScope } from "./hud-scope";
 import { column, panel, press, row, some, text } from "./view";
 import * as S from "./strings";
+import { gearPower, gearSurface, type GearPowerPiece } from "./documents/gear-power";
 
 interface Action { id: string; label: UiLabel; sprite?: string; state?: string; pinned?: boolean }
 interface Group { id: string; label: UiLabel; actions: Action[] }
@@ -20,12 +22,19 @@ export function actionSurface(doc: PanelDocument): Surface | undefined {
   return data as unknown as Surface;
 }
 
-/** Item-owned script documents grant the actions; the host remembers their order. */
-export function actionGroups(view: GameplayView, scope: HudScope = MAIN_HUD_SCOPE): UiNode[] {
+/** Each HUD collects worn gear and item-owned actions from its own documents. */
+export function hudControls(view: GameplayView, scope: HudScope): { nodes: UiNode[]; afterlife: boolean } {
+  let afterlife = false;
+  const pieces: GearPowerPiece[] = [];
   const groups = new Map<string, { label: UiLabel; buttons: UiNode[]; intent: boolean }>();
   for (const doc of Object.values(view.documents ?? {})) {
+    if (view.body && !afterlife) afterlife = isAfterlifeDocument(doc);
     const data = actionSurface(doc);
-    if (!data) continue;
+    if (!data) {
+      const gear = gearSurface(doc)?.gear;
+      if (gear) pieces.push({ doc, gear });
+      continue;
+    }
     for (const group of data.groups ?? []) {
       let merged = groups.get(group.id);
       if (!merged) { merged = { label: group.label, buttons: [], intent: data.presentation === "intent" }; groups.set(group.id, merged); }
@@ -64,13 +73,15 @@ export function actionGroups(view: GameplayView, scope: HudScope = MAIN_HUD_SCOP
       press(scopeId(scope, "stand"), S.tfs("ui.body.stand"), act(scope, { kind: "set_resting", on: false }), { cls: ["action-button"] }),
     ], scope,
   ));
-  return some(
+  const nodes = some(
+    gearPower(pieces, scope),
     actions.length
       ? panel(scopeId(scope, "action-anchor"), [row(scopeId(scope, "action-strip"), actions, { cls: ["hudgroup", "action-strip"] })],
         { cls: ["hudgroup"], style: { width: "100%" } })
       : null,
     intents.length ? row(scopeId(scope, "intent"), intents, { cls: ["hudgroup", "action-strip"] }) : null,
   );
+  return { nodes, afterlife };
 }
 
 /** One group in the strip: its word above it, its presses in a host row. */
