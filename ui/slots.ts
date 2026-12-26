@@ -16,16 +16,21 @@ export function hudSlot(id: string, opts: SlotOpts, slot = "", cls?: string): Ui
   const silhouette = !!opts.empty && silhouettes.has(slot);
   const frame = silhouette ? slot : small.has(slot) ? "template_small" : "template";
   const boxId = `${id}/box`;
-  const cellChildren = (node.children ?? [])
-    .filter((child) => !(silhouette && child.id === `${id}/label`));
-  const box = (node.id === boxId ? node : cellChildren.find((child) => child.id === boxId))!;
-  const label = cellChildren.find((child) => child.id === `${id}/label`);
-  const contents = (box.children ?? []).map((child) =>
+  const labelId = `${id}/label`;
+  let box = node.id === boxId ? node : undefined;
+  let label: UiNode | undefined;
+  for (const child of node.children ?? []) {
+    if (silhouette && child.id === labelId) continue;
+    if (box === undefined && child.id === boxId) box = child;
+    if (label === undefined && child.id === labelId) label = child;
+  }
+  const selectedBox = box!;
+  const contents = (selectedBox.children ?? []).map((child) =>
     cls === "hand-slot" && child.id === `${id}/fill`
       ? { ...child, style: { ...(child.style ?? {}), left: 14, top: 14 } }
       : child);
   const framedBox = {
-    ...box,
+    ...selectedBox,
     children: [
       ...(opts.active ? [{ id: `${id}/active`, type: "panel" as const, class: ["slot-active-ring"] }] : []),
       { id: `${id}/frame`, type: "image" as const, asset: `hud_${frame}`, class: ["slot-frame"] },

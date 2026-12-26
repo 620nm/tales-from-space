@@ -22,6 +22,15 @@ interface StorageContents {
   store?: InventoryStoreSeat;
 }
 
+export interface InventoryPresentation {
+  readonly current: InventoryState;
+  readonly scope: HudScope;
+}
+
+export function presentInventory(current: InventoryState, scope: HudScope): InventoryPresentation {
+  return { current: { ...current }, scope };
+}
+
 export const HUD_CONTROLS_ANCHOR = "hud-origin";
 
 const openedByScope = hudCache<Container[]>();
@@ -236,8 +245,10 @@ function contents(view: GameplayView, current: InventoryState, which: Container)
   const body = typeof which.site === "string" || !("Seat" in which.site)
     ? undefined
     : bodyItemAndContents(view, current, which.site);
-  const item = itemAtSite(view, current, which.site);
-  const items = contentsForOwner(view, current, owner);
+  const item = body ? body.item : itemAtSite(view, current, which.site);
+  const items = body
+    ? body.contents ?? body.item?.contents
+    : contentsForOwner(view, current, owner);
   if (!items) return undefined;
   const label = body?.label ?? item?.name ?? S.STORAGE;
   const sprite = item?.sprite || undefined;
@@ -273,10 +284,10 @@ function sameSite(left: ItemSite, right: ItemSite): boolean {
 }
 
 export function openStorageSite(
-  target: ItemSite | undefined, current: InventoryState, rootHint?: string,
-  scope: HudScope = MAIN_HUD_SCOPE,
+  target: ItemSite | undefined, presentation: InventoryPresentation, rootHint?: string,
 ): Command | undefined {
   if (!target) return undefined;
+  const { current, scope } = presentation;
   const route = routeForSite(current, target, rootHint);
   if (!route) return undefined;
   openStorage({ site: target, route }, scope.scopeKey);
@@ -293,14 +304,15 @@ function inventoryTarget(target: ItemSite, receipt: number): Json {
 
 export function inventoryEvent(
   event: UiEvent, target: ItemSite | undefined, item: ItemView | null | undefined,
-  current: InventoryState, navigate: () => Command | undefined,
-  activeSlot = false, rootHint?: string, scope: HudScope = MAIN_HUD_SCOPE,
+  presentation: InventoryPresentation, navigate: () => Command | undefined,
+  activeSlot = false, rootHint?: string,
 ): Command | undefined {
+  const { current, scope } = presentation;
   if (event.meta) return undefined;
   const shape = fromEvent(event);
   const container = item?.contents != null;
   if (shape?.id === "alt_primary" && container)
-    return openStorageSite(target, current, rootHint, scope);
+    return openStorageSite(target, presentation, rootHint);
   if (target && shape && (((item?.gestures ?? 0) >>> shape.rank) & 1) === 1)
     return { kind: "use_item", target, gesture: shape.id, receipt: current.receipt };
   if (event.type === "context" || (event.type === "activate" && event.shift))
@@ -313,12 +325,10 @@ export function inventoryEvent(
 }
 
 export function inventoryEventHandler(
-  target: ItemSite | undefined, item: ItemView | null | undefined, current: InventoryState,
+  target: ItemSite | undefined, item: ItemView | null | undefined, presentation: InventoryPresentation,
   navigate: () => Command | undefined, activeSlot = false, rootHint?: string,
-  scope: HudScope = MAIN_HUD_SCOPE,
 ): (event: UiEvent) => Command | undefined {
-  const presented: InventoryState = { ...current };
-  return (event) => inventoryEvent(event, target, item, presented, navigate, activeSlot, rootHint, scope);
+  return (event) => inventoryEvent(event, target, item, presentation, navigate, activeSlot, rootHint);
 }
 
 function close(which: Container, scopeKey: string): void {
@@ -374,22 +384,22 @@ function tokenFor(route: Route): string {
 }
 
 export function storedSlotHandler(
-  target: ItemSite | undefined, item: ItemView, root: string, current: InventoryState,
-  scope: HudScope = MAIN_HUD_SCOPE,
+  target: ItemSite | undefined, item: ItemView, root: string, presentation: InventoryPresentation,
 ): (event: UiEvent) => Command | undefined {
-  const presented: InventoryState = { ...current };
-  const hand = activeHandSite(presented, { Index: 0 });
-  return inventoryEventHandler(target, item, presented, () => {
-    if (item.contents) return openStorageSite(target, presented, root, scope);
+  const { current } = presentation;
+  const hand = activeHandSite(current, { Index: 0 });
+  return inventoryEventHandler(target, item, presentation, () => {
+    if (item.contents) return openStorageSite(target, presentation, root);
     if (!target || !hand) return undefined;
-    return { kind: "move_item", from: target, to: hand, receipt: presented.receipt };
-  }, false, root, scope);
+    return { kind: "move_item", from: target, to: hand, receipt: current.receipt };
+  }, false, root);
 }
 
 function storedSlot(
   index: number, item: ItemView, container: Container, disclosed: StorageContents,
-  current: InventoryState, scope: HudScope,
+  presentation: InventoryPresentation,
 ): UiNode {
+  const { current, scope } = presentation;
   const path = [...container.route.path, index];
   const route = { root: container.route.root, path };
   const target = siteAt(container, disclosed, index);
@@ -399,7 +409,7 @@ function storedSlot(
     label: S.short(item.name),
     ...(item.fill ? { fill: item.fill } : {}),
     item: itemToken(scope, current.receipt, tokenFor(route)),
-    event: bind(id, act(scope, storedSlotHandler(target, item, container.route.root, current, scope))),
+    event: bind(id, act(scope, storedSlotHandler(target, item, container.route.root, presentation))),
   });
 }
 
@@ -410,17 +420,22 @@ function isGround(site: ItemSite): site is Extract<ItemSite, { Ground: unknown }
 export function storageRegion(
   view: GameplayView,
   place: Box = {},
-  scope: HudScope = MAIN_HUD_SCOPE,
+  presentation: InventoryPresentation,
 ): UiNode | null {
-  const current = view.state.inventory;
-  if (!view.body || !current) { closeStorage(scope); return null; }
+  const { current, scope } = presentation;
+  if (!view.body) { closeStorage(scope); return null; }
 
   const refreshed: Container[] = [];
-  for (const container of getOpened(scope.scopeKey)) {
+  const before = getOpened(scope.scopeKey);
+  const refreshedContents = before.length ? new Map<Container, StorageContents>() : undefined;
+  for (const container of before) {
     const route = routeForSite(current, container.site, container.route.root);
     if (!route) continue;
     const next = { site: container.site, route };
-    if (contents(view, current, next)) refreshed.push(next);
+    const disclosed = contents(view, current, next);
+    if (!disclosed) continue;
+    refreshed.push(next);
+    refreshedContents?.set(next, disclosed);
   }
   setOpened(scope.scopeKey, refreshed);
 
@@ -433,7 +448,7 @@ export function storageRegion(
   }
 
   const panels = getOpened(scope.scopeKey).flatMap((which) => {
-    const disclosed = contents(view, current, which);
+    const disclosed = refreshedContents?.get(which) ?? contents(view, current, which);
     if (!disclosed) return [];
     const path = `storage/${routeKey(which.route)}`;
     const id = itemId(scope, null, path);
@@ -454,7 +469,7 @@ export function storageRegion(
     });
     if (!scope.inViewport) bind(`${actionId}/close`, closeAction);
     const body = disclosed.items.length
-      ? [row(`${id}/items`, disclosed.items.map((item, index) => storedSlot(index, item, which, disclosed, current, scope)), { cls: ["storage-grid"] })]
+      ? [row(`${id}/items`, disclosed.items.map((item, index) => storedSlot(index, item, which, disclosed, presentation)), { cls: ["storage-grid"] })]
       : [text(`${id}/empty`, S.tfs("ui.storage.empty"), ["hint"])];
     const remoteToolbar = some(
       text(`${id}/title`, S.storageTitle(disclosed.label), ["titlebar-title", "grow"]),

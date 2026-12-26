@@ -8,10 +8,10 @@ const engine = process.argv[2] ?? process.env.LUNATIC_ENGINE;
 if (!engine) throw new Error("Set LUNATIC_ENGINE or pass the absolute engine checkout path.");
 const { build } = await import(pathToFileURL(resolve(engine, "pack-ui/node_modules/esbuild/lib/main.js")));
 const result = await build({
-  stdin: { contents: `export { closeStorage, HUD_CONTROLS_ANCHOR, openStorageSite, storedSlotHandler } from './inventory-storage';
+  stdin: { contents: `export { closeStorage, HUD_CONTROLS_ANCHOR, openStorageSite, presentInventory, storageRegion, storedSlotHandler } from './inventory-storage';
     export { equipmentSlotHandler, handSlotHandler, shortcut, targetMeta } from './inventory';
     export { NO_READING } from './strings';
-    export { itemId, itemToken, remoteHudScope } from './hud-scope';
+    export { MAIN_HUD_SCOPE, itemId, itemToken, remoteHudScope } from './hud-scope';
     export { default as hud } from './main';
     export { begin, bind, event } from './view';`,
     resolveDir: fileURLToPath(new URL("../ui", import.meta.url)), loader: "ts" },
@@ -46,15 +46,15 @@ const inventorySeats = {
   ],
 };
 const sites = [
-  ["hand/1/pick", bodySite("right_grasper"), (inv) => UI.handSlotHandler(1, laptop, inv)],
-  ["equipment/belt/pick", bodySite("belt"), (inv) => UI.equipmentSlotHandler("belt", 1, { slot: 1, item: laptop, contents: null }, inv)],
+  ["hand/1/pick", bodySite("right_grasper"), (presentation) => UI.handSlotHandler(1, laptop, presentation)],
+  ["equipment/belt/pick", bodySite("belt"), (presentation) => UI.equipmentSlotHandler("belt", 1, { slot: 1, item: laptop, contents: null }, presentation)],
   ["stored/equipment/back/0-0/take", bodySite("storage", [
     { seat: "back", at: index(0) },
     { seat: "storage", at: index(0) },
-  ]), (inv) => UI.storedSlotHandler(bodySite("storage", [
+  ]), (presentation) => UI.storedSlotHandler(bodySite("storage", [
     { seat: "back", at: index(0) },
     { seat: "storage", at: index(0) },
-  ]), laptop, "equipment/back", inv)],
+  ]), laptop, "equipment/back", presentation)],
 ];
 
 for (const [id, target, buildHandler] of sites) {
@@ -64,13 +64,13 @@ for (const [id, target, buildHandler] of sites) {
       equipment: [{ slot: 1, item: laptop, contents: null }], seats: inventorySeats,
     };
     UI.begin();
-    UI.bind(id, buildHandler(inventory));
+    UI.bind(id, buildHandler(UI.presentInventory(inventory, UI.MAIN_HUD_SCOPE)));
     inventory.receipt = 99;
     assert.deepEqual(UI.event({ id, type: "activate" }).action,
       { kind: "interact_item", target, receipt: 47 });
 
     UI.begin();
-    UI.bind(id, buildHandler(inventory));
+    UI.bind(id, buildHandler(UI.presentInventory(inventory, UI.MAIN_HUD_SCOPE)));
     assert.deepEqual(UI.event({ id, type: "activate" }).action,
       { kind: "interact_item", target, receipt: 99 });
   });
@@ -80,6 +80,61 @@ test("target bindings use slash-free ids", () => {
   const view = { state: { equipment: { slots: [{ id: "belt", quick_store: true }] } } };
   assert.deepEqual(UI.shortcut("target.1", view), { kind: "target_slot", slot: 1 });
   assert.equal(UI.shortcut("target/1", view), undefined);
+});
+
+test("one HUD render snapshots inventory once and visits each worn row once", () => {
+  const fixture = new URL("../ui/fixtures/inventory/inventory-worn-roster.json", import.meta.url);
+  const { view } = JSON.parse(readFileSync(fixture, "utf8"));
+  const rows = view.state.inventory.equipment;
+  assert.ok(rows.length > 2);
+  let copies = 0;
+  let reads = 0;
+  view.state.inventory.equipment = new Proxy(rows, {
+    get(target, key, receiver) {
+      if (typeof key === "string" && /^[0-9]+$/.test(key)) reads++;
+      return Reflect.get(target, key, receiver);
+    },
+  });
+  view.state.inventory = new Proxy(view.state.inventory, {
+    ownKeys(target) {
+      copies++;
+      return Reflect.ownKeys(target);
+    },
+  });
+  UI.hud.render(view);
+  assert.equal(copies, 1);
+  assert.equal(reads, rows.length);
+});
+
+test("storage render reuses contents computed while retaining an open container", () => {
+  let equipmentScans = 0;
+  const bag = { name: "backpack", sprite: "backpack", contents: [laptop] };
+  const equipment = new Proxy([{ slot: 0, item: bag, contents: [laptop] }], {
+    get(target, property, receiver) {
+      if (property === "find") {
+        return (...args) => {
+          equipmentScans++;
+          return Array.prototype.find.apply(target, args);
+        };
+      }
+      return Reflect.get(target, property, receiver);
+    },
+  });
+  const inventory = { receipt: 47, active: 0, hands: [cartridge, laptop], equipment, seats: inventorySeats };
+  const { view } = JSON.parse(readFileSync(new URL("../ui/fixtures/hud/camera-mixed.json", import.meta.url), "utf8"));
+  view.state.inventory = inventory;
+  view.state.equipment = { slots: [{ id: "back", label: "back" }] };
+  view.state.remote.active = false;
+  const presentation = UI.presentInventory(inventory, UI.MAIN_HUD_SCOPE);
+  UI.closeStorage();
+  try {
+    UI.openStorageSite(bodySite("back"), presentation, "equipment/back");
+    equipmentScans = 0;
+    assert.ok(UI.storageRegion(view, {}, presentation));
+    assert.equal(equipmentScans, 1);
+  } finally {
+    UI.closeStorage();
+  }
 });
 
 test("HUD-anchored storage trays target the real controls region with above placement", () => {
@@ -125,9 +180,10 @@ test("HUD-anchored storage trays target the real controls region with above plac
   };
   UI.closeStorage();
   try {
-    UI.openStorageSite(bodySite("back"), inventory, "equipment/back");
-    UI.openStorageSite(bodySite("storage", [{ seat: "back", at: index(0) }]), inventory, "equipment/back");
-    UI.openStorageSite(bodySite("right_grasper"), inventory, "hand/1");
+    const presentation = UI.presentInventory(inventory, UI.MAIN_HUD_SCOPE);
+    UI.openStorageSite(bodySite("back"), presentation, "equipment/back");
+    UI.openStorageSite(bodySite("storage", [{ seat: "back", at: index(0) }]), presentation, "equipment/back");
+    UI.openStorageSite(bodySite("right_grasper"), presentation, "hand/1");
     // Exercise live hud.render callbacks alongside the direct handler tests above so
     // receipt mutation on the presented inventory cannot leak into openers or close.
     const tree = UI.hud.render(view);
@@ -158,8 +214,9 @@ test("HUD-anchored storage trays target the real controls region with above plac
       { kind: "close_storage", target: bodySite("back"), receipt: 47 },
     );
     inventory.receipt = 47;
-    UI.openStorageSite(bodySite("back"), inventory, "equipment/back");
-    UI.openStorageSite(bodySite("storage", [{ seat: "back", at: index(0) }]), inventory, "equipment/back");
+    const refreshedPresentation = UI.presentInventory(inventory, UI.MAIN_HUD_SCOPE);
+    UI.openStorageSite(bodySite("back"), refreshedPresentation, "equipment/back");
+    UI.openStorageSite(bodySite("storage", [{ seat: "back", at: index(0) }]), refreshedPresentation, "equipment/back");
 
     // Taking from storage or taking a container targets the active grasper at Index(0), never FirstFit.
     const emptyHandView = {

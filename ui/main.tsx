@@ -22,9 +22,9 @@ import { cameraViews } from "./cameras/watch";
 import { chatPanel } from "./chat";
 import { inspectionPanels } from "./inspect";
 import { worldOverlays } from "./world-overlays";
-import { inventory, shortcut, targetMeta, wornGroup } from "./inventory";
+import { inventory, shortcut, targetMeta, wornGroups } from "./inventory";
 import { bodyTarget } from "./doll";
-import { HUD_CONTROLS_ANCHOR, storageRegion } from "./inventory-storage";
+import { HUD_CONTROLS_ANCHOR, closeStorage, presentInventory, storageRegion } from "./inventory-storage";
 import { pollContinuation } from "./files";
 import { documents, sweepRemoteDocumentState } from "./documents";
 import { claimedCameraKeys } from "./documents/camera-monitor";
@@ -105,6 +105,9 @@ function statusCluster(view: GameplayView, scope: HudScope = MAIN_HUD_SCOPE): Ui
  *  embedded interactive remote viewport. */
 export function renderGameplayHud(view: GameplayView, scope: HudScope = MAIN_HUD_SCOPE): UiNode[] {
   const remote = scope.inViewport;
+  const presentation = view.body && view.state.inventory
+    ? presentInventory(view.state.inventory, scope)
+    : undefined;
   return [
     column(scopeId(scope, "hud-comms"), [
       ...inspectionPanels(view, scope),
@@ -120,9 +123,8 @@ export function renderGameplayHud(view: GameplayView, scope: HudScope = MAIN_HUD
       ...some(gearPower(view, scope)),
       ...actionGroups(view, scope),
       row(scopeId(scope, "hud-controls"), some(
-        wornGroup(view, false, scope),
-        wornGroup(view, true, scope),
-        inventory(view, scope),
+        ...wornGroups(view, presentation),
+        inventory(view, presentation),
         Stack(scopeId(scope, "target-block"), some(
           bodyTarget(view, {}, scope),
           targetMeta(view, scope),
@@ -134,7 +136,9 @@ export function renderGameplayHud(view: GameplayView, scope: HudScope = MAIN_HUD
         ? { position: "absolute", left: "37%", right: 10, bottom: 10 }
         : { position: "absolute", left: "35%", right: 12, bottom: 12 },
     }),
-    ...some(storageRegion(view, {}, scope), statusCluster(view, scope)),
+    ...some(presentation
+      ? storageRegion(view, {}, presentation)
+      : (closeStorage(scope), null), statusCluster(view, scope)),
     ...worldOverlays(view, scope),
   ];
 }
