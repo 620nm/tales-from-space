@@ -96,8 +96,7 @@ if sim ~= nil then
             temp_k = residue_kinds.ash_temp_k,
         })
         blast.apply(at)
-        blast.ground(at)
-        blast.cast(at)
+        blast.ground_and_cast(at)
         blast.burst(at)
     end
 

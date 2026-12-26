@@ -350,12 +350,10 @@ end
 -- Alarms on one hub share its fixtures, so every one of them shows the mode the
 -- fixtures were last put in: one left on Cycle would undo another's press.
 local function share_mode(
-    alarm: Handle,
-    link: LinkState,
-    mode: modes.AlarmModeId,
-    reach: network.Reach?
+    peers: { Handle },
+    mode: modes.AlarmModeId
 ): ()
-    for _, peer in network.peers(alarm, link, reach) do
+    for _, peer in peers do
         local theirs = read_status(peer)
         if theirs.mode ~= mode then
             theirs.mode = mode
@@ -380,8 +378,8 @@ local function settle(alarm: Handle, status: StatusRecord, now: Survey, dirty: b
     local link, own = now.link, now.read
     if link ~= nil and own ~= nil and modes.should_cycle_replace(mode, own.pressure_kpa) then
         status.mode = "filtering"
-        network.drive(alarm, link, "filtering", now.reach)
-        share_mode(alarm, link, "filtering", now.reach)
+        local _, peers = network.drive(alarm, link, "filtering", now.reach)
+        share_mode(peers, "filtering")
     end
     status.danger = if status.manual_alarm then "hazard" else readings.danger(now.worst.causes)
     if dirty or status.mode ~= mode or status.danger ~= danger then
@@ -533,8 +531,8 @@ local function set_mode(
     local reach: network.Reach? = if link.parent ~= nil
         then sim.query.link_reach(alarm)
         else nil
-    local driven = network.drive(alarm, link, mode, reach)
-    share_mode(alarm, link, mode, reach)
+    local driven, peers = network.drive(alarm, link, mode, reach)
+    share_mode(peers, mode)
     sim.ledger.record({
         kind = "lunatic/tfs:air_alarm_mode",
         fields = { alarm = alarm, mode = mode, members = driven },

@@ -4,9 +4,9 @@
 -- body within a tile and a half that the blast can reach, in two
 -- Chebyshev bands off the blast tile -- the tile itself and the ring
 -- round it -- with no aimed part, so each blow falls toward its
--- victim's own default zone. `ground` is the fallout: one blast's
--- worth of cloudy dirt over the same nine tiles, center-weighted, at
--- detonate time. `cast` is the part the room sees and hears: flash,
+-- victim's own default zone. `ground_and_cast` lays one blast's worth of
+-- center-weighted cloudy dirt and reuses the same ring for the sparks.
+-- `cast` alone gives the room what it sees and hears: flash,
 -- ring, sparks, shake, glow, one fire on the blast tile and the blast
 -- itself, every one of them on the FOV-filtered lanes. `apply` and
 -- `cast` take an optional `BlastSize` for a bigger blast; without one
@@ -121,7 +121,7 @@ end
 -- The shrapnel burst: fifteen pellets spawned and launched via
 -- `sim.entity.launch` (`items/weapons/shrapnel.luau`), their shards laid
 -- down where each pellet lands. The blast area wears its own cloudy dirt
--- instead (`ground` below), never shards.
+-- instead (`ground_and_cast` below), never shards.
 function blast.burst(at: TileAddress): ()
     local count = residue_kinds.pellets_per_volley
     local base_angle = burst_seq * GOLDEN_ANGLE
@@ -146,15 +146,20 @@ end
 -- the engine's force sentence -- dirt rests where a thing can lie --
 -- and the rest still land.
 local RING_SHARE = 1
-function blast.ground(at: TileAddress): ()
+local function ground_tiles(at: TileAddress): { TileAddress }
+    local ring = table.create(8) :: { TileAddress }
     local center_share = residue_kinds.cloudy_per_blast - 8 * RING_SHARE
     local at_x, at_y, at_z = at.x, at.y, at.z
     for dy = -1, 1 do
         for dx = -1, 1 do
             local share = if dx == 0 and dy == 0 then center_share else RING_SHARE
-            local target = if dx == 0 and dy == 0
-                then at
-                else sim.map_tile(at, at_x + dx, at_y + dy, at_z)
+            local target: TileAddress? = at
+            if dx ~= 0 or dy ~= 0 then
+                target = sim.map_tile(at, at_x + dx, at_y + dy, at_z)
+                if target ~= nil then
+                    ring[#ring + 1] = target
+                end
+            end
             if target ~= nil then
                 sim.residue.deposit({
                     at = target,
@@ -164,6 +169,7 @@ function blast.ground(at: TileAddress): ()
             end
         end
     end
+    return ring
 end
 
 local BLAST_EFFECT = "lunatic/tfs:blast"
@@ -172,13 +178,17 @@ local BLAST_EFFECT = "lunatic/tfs:blast"
 -- (content/visual_effects.luau — flash, ring, sparks, shake, glow and the
 -- nine-frame explosion sprite on the blast tile), scaled by a sized blast's
 -- `light` reach up to each layer's native ceiling, plus the explosion sound.
-function blast.cast(at: TileAddress, size: BlastSize?): ()
+local function cast_center(at: TileAddress, size: BlastSize?): ()
     bloodshed.note_blast(at)
     local scale = if size ~= nil and size.light > 1 then size.light else 1
     sim.visual.emit({ effect = BLAST_EFFECT, at = at, scale = scale })
     sim.sound.play({ sound = "explosion", at = at })
     -- A hotspot per flame tile (tg explosions.dm:703-704) at the spark's heat.
     ignition.expose(at, ignition.SPARK_K)
+end
+
+function blast.cast(at: TileAddress, size: BlastSize?): ()
+    cast_center(at, size)
     local at_x, at_y, at_z = at.x, at.y, at.z
     for dy = -1, 1 do
         for dx = -1, 1 do
@@ -189,6 +199,14 @@ function blast.cast(at: TileAddress, size: BlastSize?): ()
                 end
             end
         end
+    end
+end
+
+function blast.ground_and_cast(at: TileAddress): ()
+    local ring = ground_tiles(at)
+    cast_center(at, nil)
+    for _, near in ring do
+        ignition.expose(near, ignition.SPARK_K)
     end
 end
 

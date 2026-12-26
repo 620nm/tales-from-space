@@ -33,6 +33,7 @@ t.world(
             ],
             structures: [
                 (9, 2, "player_spawn"),
+                (8, 2, "air_alarm", { "device_link_1": "network_card", "mount": "south" }),
                 (10, 2, "air_alarm", { "device_link_1": "network_card", "mount": "south" }),
                 (13, 1, "access_point", { "device_link_1": "network_card", "mount": "north" }),
                 (13, 2, "air_alarm", { "device_link_1": "network_card", "mount": "south" }),
@@ -40,7 +41,7 @@ t.world(
                 (16, 1, "air_sensor", { "mount": "north" }),
                 (19, 1, "apn"),
             ],
-            links: [(13, 1, 13, 2), (13, 1, 14, 2), (19, 1, 16, 1)],
+            links: [(13, 1, 13, 2), (13, 1, 14, 2), (19, 1, 16, 1), (19, 1, 8, 2)],
             conduits: [
                 (x: 20, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
                 (x: 19, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
@@ -98,6 +99,25 @@ end
 local tube = lamp().color
 assert(lamp().lit and tube ~= RED, "the room is lit as usual: " .. tube)
 assert(danger(10) == "none" and danger(13) == "none", "and the air is good everywhere")
+
+-- The second alarm on the room's box ignores the air. Both alarms
+-- still show the same mode. The chamber's alarm has a different parent.
+t.use_item(p, assert(t.target_at(p, 8, 2, "air_alarm")), "secondary")
+t.run_ticks(3)
+t.click(p, 8, 2, assert(t.target_at(p, 8, 2, "air_alarm")))
+t.run_ticks(2)
+ui_controls.details(p)
+ui_controls.script_action(p, "preset_no_checks")
+t.run_ticks(2)
+ui_controls.script_action(p, "mode_off")
+t.run_ticks(2)
+local function mode(x: number): string
+    local alarm = assert(t.structure_at(x, 2))
+    return ui_controls.text(ui_controls.record(alarm.fields["lunatic/tfs:air_alarm_status"]).mode)
+end
+assert(mode(8) == "off" and mode(10) == "off", "a mode change reaches both alarms on the same box")
+assert(mode(13) == "filtering", "the chamber keeps its own mode")
+t.ui_close(p)
 
 -- 1. THE CHAMBER'S OWN BUSINESS.
 local quiet = asked()

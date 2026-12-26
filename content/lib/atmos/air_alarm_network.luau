@@ -58,13 +58,14 @@ table.freeze(DRIVEN)
 
 type Sibling = { entity: Handle, prototype: string, link: LinkState }
 
--- The online siblings under `parent` whose prototype is in `wanted`. Bounded by
--- the two hubs' member caps, 64 each.
+-- The direct online siblings with a wanted prototype. When `peers` is passed,
+-- direct alarm peers append there during this same reach walk.
 local function siblings(
     alarm: Handle,
     parent: string?,
     wanted: { [string]: boolean },
-    reach: Reach?
+    reach: Reach?,
+    peers: { Handle }?
 ): { Sibling }
     local out: { Sibling } = {}
     if parent == nil then
@@ -73,10 +74,15 @@ local function siblings(
     local nodes = reach or sim.query.link_reach(alarm)
     for _, node in nodes do
         local prototype = node.base or node.prototype
-        if prototype ~= nil and wanted[prototype] then
+        local collect_peer = prototype == air_alarm_network.PROTOTYPE and peers ~= nil
+        if prototype ~= nil and (wanted[prototype] or collect_peer) then
             local link = sim.link_state(node)
             if link ~= nil and link.parent == parent then
-                out[#out + 1] = { entity = node, prototype = prototype, link = link }
+                if wanted[prototype] then
+                    out[#out + 1] = { entity = node, prototype = prototype, link = link }
+                elseif collect_peer and peers ~= nil then
+                    peers[#peers + 1] = node
+                end
             end
         end
     end
@@ -92,7 +98,7 @@ function air_alarm_network.air_beside(
     reach: Reach?
 ): { FixtureAir }
     local out: { FixtureAir } = {}
-    for _, sibling in siblings(alarm, link.parent, MONITORED, reach) do
+    for _, sibling in siblings(alarm, link.parent, MONITORED, reach, nil) do
         local tile = sibling.entity.tile
         local read = if tile ~= nil then sim.matter_read(tile.matter) else nil
         if read ~= nil then
@@ -107,16 +113,20 @@ function air_alarm_network.air_beside(
     return out
 end
 
--- Writes `mode` to every vent and scrubber beside the alarm, and answers how
--- many took it.
+-- Writes `mode` to driven siblings; returns their count and direct alarm peers.
 function air_alarm_network.drive(
     alarm: Handle,
     link: LinkState,
     mode: modes.AlarmModeId,
     reach: Reach?
-): number
+): (number, { Handle })
+    local peers: { Handle } = {}
+    -- Collect both categories in one walk. Device effects stay in their own
+    -- phase below, before the caller writes any peer alarm status.
+    local driven_rows = siblings(alarm, link.parent, DRIVEN, reach, peers)
+
     local driven = 0
-    for _, sibling in siblings(alarm, link.parent, DRIVEN, reach) do
+    for _, sibling in driven_rows do
         local now = sim.property.read(sibling.entity)
         if now == nil then
             continue
@@ -131,21 +141,7 @@ function air_alarm_network.drive(
             driven += 1
         end
     end
-    return driven
-end
-
--- The other air alarms beside this one, which share the fixtures it drives.
-function air_alarm_network.peers(alarm: Handle, link: LinkState, reach: Reach?): { Handle }
-    local out: { Handle } = {}
-    for _, sibling in siblings(
-        alarm,
-        link.parent,
-        { [air_alarm_network.PROTOTYPE] = true },
-        reach
-    ) do
-        out[#out + 1] = sibling.entity
-    end
-    return out
+    return driven, peers
 end
 
 local function read_said(alarm: Handle): readings.Causes
