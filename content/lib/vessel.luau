@@ -280,9 +280,10 @@ local function charge(
     self: Handle,
     user: Handle,
     source: Handle,
-    at: TileAddress
+    at: TileAddress,
+    source_read: MatterRead?
 ): GestureResult
-    local line = sim.matter_read(source)
+    local line = source_read or sim.matter_read(source)
     local mine = sim.matter_read(self)
     if line == nil or mine == nil then
         return { replaced = false }
@@ -329,7 +330,7 @@ function vessel.charge(
     source: Handle,
     at: TileAddress
 ): GestureResult
-    return charge(spec, self, user, source, at)
+    return charge(spec, self, user, source, at, nil)
 end
 
 local function draw_reservoir(
@@ -338,7 +339,8 @@ local function draw_reservoir(
     user: Handle,
     source: Handle,
     pour_amount: number | "all",
-    at: TileAddress
+    at: TileAddress,
+    source_read: MatterRead
 ): GestureResult
     if source.state == "broken" then
         sim.message.send({
@@ -347,9 +349,8 @@ local function draw_reservoir(
         })
         return true
     end
-    local source_read = sim.matter_read(source)
     local mine = sim.matter_read(self)
-    if source_read == nil or mine == nil then
+    if mine == nil then
         return { replaced = false }
     end
     if mine.sealed then
@@ -693,7 +694,8 @@ function vessel.attach(spec: Spec): Definition
 
             -- 1 and 2. Something you pointed at.
             if spec.pour ~= nil and clicked ~= nil and clicked.entity ~= nil then
-                if total(clicked.entity) == nil then
+                local clicked_read = sim.matter_read(clicked.entity)
+                if clicked_read == nil then
                     return { replaced = false } -- not something that holds anything
                 end
                 -- A FIXTURE with an inside is a charge and not a pour: you
@@ -711,10 +713,11 @@ function vessel.attach(spec: Spec): Definition
                             user,
                             clicked.entity,
                             assert(pour_amount),
-                            at
+                            at,
+                            clicked_read
                         )
                     end
-                    return charge(spec, self, user, clicked.entity, at)
+                    return charge(spec, self, user, clicked.entity, at, clicked_read)
                 end
                 if clicked.entity.prototype ~= nil and NON_POURABLE_PROTOS[clicked.entity.prototype] == true then
                     return { replaced = false }

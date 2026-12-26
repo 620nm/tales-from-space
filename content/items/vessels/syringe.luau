@@ -127,8 +127,8 @@ if sim ~= nil then
     -- every other vessel asks, so they are asked in one place
     -- (`lib/vessel.luau`); the syringe's GESTURE stays its own, because
     -- a stroke with a direction is not a pour.
-    local function condensed_moles(obj: Handle): number?
-        local read = sim.matter_read(obj)
+    local function condensed_moles(obj: Handle, cached_read: MatterRead?): number?
+        local read = if cached_read ~= nil then cached_read else sim.matter_read(obj)
         if read == nil then
             return nil
         end
@@ -148,7 +148,8 @@ if sim ~= nil then
         user: Handle,
         other: Handle,
         mode: number,
-        into_body: boolean
+        into_body: boolean,
+        other_read: MatterRead?
     ): boolean
         if surgery_tools.active_held(user) ~= self then
             return false
@@ -161,7 +162,7 @@ if sim ~= nil then
                 })
                 return false
             end
-            if (condensed_moles(other) or 0) < 1e-9 then
+            if (condensed_moles(other, other_read) or 0) < 1e-9 then
                 sim.message.send({
                     recipient = user,
                     message = sim.msg("lunatic/tfs:items.syringe.there_is_nothing_there_to", {}),
@@ -183,7 +184,8 @@ if sim ~= nil then
             })
             return false
         end
-        if (vessel.headspace_l(other) or 0) <= 1e-9 then
+        local other_headspace_l = if other_read ~= nil then other_read.headspace_l else vessel.headspace_l(other)
+        if (other_headspace_l or 0) <= 1e-9 then
             sim.message.send({
                 recipient = user,
                 message = sim.msg("lunatic/tfs:items.syringe.there_is_no_room_in", {}),
@@ -249,7 +251,8 @@ if sim ~= nil then
             if tostring(clicked.entity) ~= tostring(user) then
                 return { replaced = false } -- other patients use the delayed attack route
             end
-            if sim.matter_read(clicked.entity) == nil then
+            local clicked_read = sim.matter_read(clicked.entity)
+            if clicked_read == nil then
                 return { replaced = false }
             end
             local dial = sim.mode.read(self)
@@ -257,7 +260,7 @@ if sim ~= nil then
                 return true
             end
             local mode = dial.index
-            if not stroke(self, user, clicked.entity, mode, true) then
+            if not stroke(self, user, clicked.entity, mode, true, clicked_read) then
                 return true
             end
             if mode == DRAW then
@@ -281,7 +284,7 @@ if sim ~= nil then
             return true
         end
         local mode = dial.index
-        if not stroke(self, user, clicked.entity, mode, false) then
+        if not stroke(self, user, clicked.entity, mode, false, clicked_read) then
             return true
         end
         if mode == DRAW then
@@ -312,7 +315,7 @@ if sim ~= nil then
         local mode = dial.index
         -- Yourself is immediate (`if(living_target != user)`, syringes.dm:77,122).
         if victim == user then
-            if stroke(self, user, victim, mode, true) then
+            if stroke(self, user, victim, mode, true, nil) then
                 if mode == DRAW then
                     sim.message.send({
                         recipient = user,
@@ -380,7 +383,7 @@ if sim ~= nil then
                 return
             end
             local active_mode = current_dial.index
-            if not stroke(self, user, victim, active_mode, true) then
+            if not stroke(self, user, victim, active_mode, true, nil) then
                 return
             end
             if active_mode == DRAW then
