@@ -176,8 +176,10 @@ async function waitForServer(serverOrigin, serverItem, readyMs) {
         signal: AbortSignal.timeout(700),
         redirect: "error",
       });
-      const body = await response.text();
-      if (response.ok || (response.status === 503 && body.includes("no round yet"))) return;
+      // The socket opens before the pack installs its map. A player who
+      // joins during "no round yet" is disconnected before preparation.
+      await response.body?.cancel();
+      if (response.ok) return;
     } catch {}
     await sleep(100);
   }
@@ -416,6 +418,7 @@ async function run(options) {
         // Let the one-second dashboard refresh after a hand action.
         turn_interval_ms: 1250,
         settle_ms: 300,
+        wait_while_ready: true,
         standby_after_wait_ms: 120_000,
         transcript_path: path.join(runDirectory, "transcript.jsonl"),
         host_instructions: prompt,
