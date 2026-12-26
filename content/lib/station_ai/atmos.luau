@@ -53,6 +53,15 @@ local function coordinate_reading(
     }
 end
 
+local function mode_reading(mode: air_alarm_modes.AlarmModeSpec): Reading
+    return {
+        keyed = {
+            reference = { pack = UI .. "reading.alarm.mode" },
+            args = { { name = "mode", value = { ref = { pack = mode.label_key } } } },
+        },
+    }
+end
+
 local function online(target: Handle, link: LinkState): boolean
     return target.alive and link.state == "online" and not link.suspended
 end
@@ -169,6 +178,13 @@ function atmos.detail(target: Handle, link: LinkState): { Reading }
     end
 
     if is_alarm(target, link) then
+        local status = sim.field.get(target, STATUS_FIELD)
+        if type(status) == "table" and type(status.mode) == "string" then
+            local mode = air_alarm_modes.MODE_BY_ID[status.mode]
+            if mode ~= nil then
+                out[#out + 1] = mode_reading(mode)
+            end
+        end
         local tile = target.tile
         if tile ~= nil then
             local local_air = sim.matter_read(tile.matter)
@@ -212,7 +228,7 @@ function atmos.operations(target: Handle, link: LinkState): { Operation }
         return out
     end
     if is_alarm(target, link) then
-        if not sim.is_powered(target) or device_link.locked(target) then
+        if not sim.is_powered(target) then
             return out
         end
         local status = sim.field.get(target, STATUS_FIELD)
@@ -222,8 +238,11 @@ function atmos.operations(target: Handle, link: LinkState): { Operation }
                 out[#out + 1] = { id = mode.action_key, label = ui_label.pack(mode.label_key) }
             end
         end
-        add_operation(out, "alarm_trigger", "operation.alarm.trigger")
-        add_operation(out, "alarm_reset", "operation.alarm.reset")
+        if type(status) == "table" and status.manual_alarm == true then
+            add_operation(out, "alarm_reset", "operation.alarm.reset")
+        else
+            add_operation(out, "alarm_trigger", "operation.alarm.trigger")
+        end
         return out
     end
     local air = sim.atmos.read(target)
@@ -250,30 +269,7 @@ function atmos.operate(actor: Handle, target: Handle, op: string): boolean
         if mode == nil and op ~= "alarm_trigger" and op ~= "alarm_reset" then
             return false
         end
-        if not sim.is_powered(target) or device_link.locked(target) then
-            return false
-        end
-        if mode ~= nil and mode.emag then
-            local status = sim.field.get(target, STATUS_FIELD)
-            if type(status) ~= "table" or status.emagged ~= true then
-                return false
-            end
-        end
-        local at = target.tile
-        if at == nil then
-            return false
-        end
-        return air_alarm_control.act({
-            implement = nil,
-            actor = actor,
-            subject = target,
-            channel = nil,
-            action = op,
-            value = nil,
-            docked = nil,
-            at = at,
-            canceled = false,
-        }) == true
+        return air_alarm_control.station_order(actor, target, op)
     end
     if op ~= "atmos.on" and op ~= "atmos.off" then
         return false

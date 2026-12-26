@@ -536,6 +536,58 @@ local function set_mode(
     return reach
 end
 
+local function update_control(
+    alarm: Handle,
+    status: StatusRecord,
+    action: string,
+    link: LinkState?
+): (boolean, network.Reach?, string?)
+    local mode = modes.MODE_BY_ACTION[action]
+    if mode ~= nil then
+        if link == nil or link.suspended then
+            return false, nil, REFUSALS.offline
+        elseif mode.emag and status.emagged ~= true then
+            return false, nil, REFUSALS.emag
+        end
+        return true, set_mode(alarm, status, link, mode.id), nil
+    elseif action == "alarm_trigger" then
+        status.manual_alarm = true
+    elseif action == "alarm_reset" then
+        status.manual_alarm = nil
+    else
+        return false, nil, nil
+    end
+    return true, nil, nil
+end
+
+local function finish_control(
+    alarm: Handle,
+    status: StatusRecord,
+    overrides: limits.LimitOverrides,
+    reach: network.Reach?
+): ()
+    local set = limits.set_of(overrides, status.preset)
+    local now = survey(alarm, set, reach)
+    settle(alarm, status, now, true)
+    refresh(alarm, facts_of(alarm, status, overrides, set, now))
+end
+
+local function live_station_ai(actor: Handle): boolean
+    if not actor.alive then
+        return false
+    end
+    local mind = actor.mind
+    if mind == nil or not mind.animate then
+        return false
+    end
+    local body = sim.body.read(actor)
+    return body ~= nil
+        and body.plan == "station_ai"
+        and body.viable
+        and body.animate
+        and table.find(body.thresholds, "crit") == nil
+end
+
 local function edit_limits(
     alarm: Handle,
     overrides: limits.LimitOverrides,
@@ -594,18 +646,13 @@ function air_alarm_control.act(ev: InteractionActPayload): any
     local status = read_status(alarm)
     local overrides = read_overrides(alarm)
     local reach: network.Reach? = nil
-    if mode ~= nil then
-        local link = sim.link_state(alarm)
-        if link == nil or link.suspended then
-            return refuse(ev.actor, REFUSALS.offline)
-        elseif mode.emag and status.emagged ~= true then
-            return refuse(ev.actor, REFUSALS.emag)
+    if mode ~= nil or action == "alarm_trigger" or action == "alarm_reset" then
+        local link = if mode ~= nil then sim.link_state(alarm) else nil
+        local applied, control_reach, why = update_control(alarm, status, action, link)
+        if not applied then
+            return if why ~= nil then refuse(ev.actor, why) else { replaced = false }
         end
-        reach = set_mode(alarm, status, link, mode.id)
-    elseif action == "alarm_trigger" then
-        status.manual_alarm = true
-    elseif action == "alarm_reset" then
-        status.manual_alarm = nil
+        reach = control_reach
     elseif preset ~= nil then
         status.preset = preset
         overrides = {}
@@ -627,10 +674,42 @@ function air_alarm_control.act(ev: InteractionActPayload): any
     end
 
     sim.sound.play({ sound = CLICK, at = ev.at })
-    local set = limits.set_of(overrides, status.preset)
-    local now = survey(alarm, set, reach)
-    settle(alarm, status, now, true)
-    refresh(alarm, facts_of(alarm, status, overrides, set, now))
+    finish_control(alarm, status, overrides, reach)
+    return true
+end
+
+-- The station AI console validates the current AI role and selected device.
+-- This boundary still checks the live body and only exposes alarm controls.
+function air_alarm_control.station_order(actor: Handle, alarm: Handle, action: string): boolean
+    if not live_station_ai(actor) or not alarm.alive or alarm.prototype ~= network.PROTOTYPE then
+        return false
+    end
+    local link = sim.link_state(alarm)
+    if
+        link == nil
+        or link.state ~= "online"
+        or link.suspended
+        or not sim.is_powered(alarm)
+    then
+        return false
+    end
+    if alarm.tile == nil then
+        return false
+    end
+
+    local status = read_status(alarm)
+    if
+        (action == "alarm_trigger" and status.manual_alarm == true)
+        or (action == "alarm_reset" and status.manual_alarm ~= true)
+    then
+        return false
+    end
+    local overrides = read_overrides(alarm)
+    local applied, reach = update_control(alarm, status, action, link)
+    if not applied then
+        return false
+    end
+    finish_control(alarm, status, overrides, reach)
     return true
 end
 
