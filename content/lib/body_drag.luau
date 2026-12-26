@@ -180,7 +180,8 @@ end
 -- Set `body` on `onto` now: settled at once on its tile, else after the move.
 local function set_on(place: RestingPlace, actor: Handle, body: Handle, onto: Handle): ()
     local at = onto.tile
-    if at == nil or seat_taken(onto) then
+    -- Somebody may have buckled the body in while the actor waited.
+    if at == nil or seat_taken(onto) or seats.holding(body) ~= nil then
         return
     end
     if same_tile(body.tile, at) then
@@ -320,6 +321,7 @@ local function entry_context_ready(actor: Handle, body: Handle, receiver: Handle
         or receiver.alive ~= true
         or receiver.state ~= "open"
         or sim.body.read(body) == nil
+        or seats.holding(body) ~= nil
     then
         return false
     end
@@ -330,6 +332,20 @@ local function begin_entry(ev: InteractionDragPayload): boolean
     local actor = ev.actor
     local body = ev.subject
     local receiver = ev.target
+    -- A tow trails its puller, so it is often a step short of the door. Say so
+    -- rather than let the click trade the tow for the closet.
+    if
+        lay_actor_ready(actor)
+        and adjacent(actor, body)
+        and adjacent(actor, receiver)
+        and not adjacent(body, receiver)
+    then
+        sim.message.send({
+            recipient = actor,
+            message = sim.msg("lunatic/tfs:lib.body_drag.too_far", { body = body.name or "" }),
+        })
+        return true
+    end
     if not entry_context_ready(actor, body, receiver) then
         return false
     end
@@ -432,7 +448,7 @@ function body_drag.on_transfer_done(ev: EntityTransferDonePayload): ()
         return
     end
     local place = RESTING_PLACES[onto.prototype or ""]
-    if place ~= nil and not seat_taken(onto) then
+    if place ~= nil and not seat_taken(onto) and seats.holding(body) == nil then
         place.settle(matched.actor, body, onto)
     end
 end

@@ -146,7 +146,6 @@ local function on_mob_life(ev: MobLifePayload): ()
     host_illness.on_life(ev)
     airborne.on_life(ev)
     wading.on_life(ev)
-    seats.tidy(ev.entity)
     if ev.entity.pulling ~= nil and not can_pull(ev.entity) then
         sim.pull.release({ puller = ev.entity })
     end

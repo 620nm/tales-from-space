@@ -354,7 +354,6 @@ if sim ~= nil then
     end
 
     local function on_mob_life(ev: MobLifePayload): ()
-        seats.tidy(ev.entity)
         if ev.entity.pulling ~= nil and not can_pull(ev.entity) then
             sim.pull.release({ puller = ev.entity })
         end

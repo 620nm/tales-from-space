@@ -20,6 +20,8 @@ t.world(
                 (1, 1, "player_spawn", { "jobs": "medic" }),
                 (2, 1, "player_spawn", { "jobs": "assistant" }),
                 (2, 2, "shuttle_seat", { "dir": "east" }),
+                (1, 2, "shuttle_seat"),
+                (4, 2, "locker", "open"),
                 (4, 1, "utility_outlet_port"),
                 (4, 1, "iv_drip"),
                 (4, 1, "security_camera", { "mount": "north" }),
@@ -125,5 +127,46 @@ assert(on_deck("wrench") < on_deck("security camera"), "the camera hangs over al
 -- One rank with the standing furniture would put the port, which was there
 -- first, over it, and over a body stepping off to the row above.
 assert(on_deck("utility outlet port") < on_deck("IV drip"), "a port in the deck covers nothing")
+
+-- ---- a wait never pulls somebody out of another seat -----------------
+walk(medic, "north")
+t.click(rider, 2, 2, assert(t.target_at(rider, 2, 2, "shuttle_seat")))
+t.run_ticks(2)
+walk(rider, "north")
+stands_at(medic, 1, 1, "beside both seats")
+stands_at(rider, 2, 1, "and beside the medic")
+t.drag(medic, 2, 1, t.body_target(medic, rider), 2, 2, seat)
+t.run_ticks(4)
+local other = assert(t.target_at(rider, 1, 2, "shuttle_seat"))
+t.drag(rider, 2, 1, t.body_target(rider, rider), 1, 2, other)
+t.run_ticks(BUCKLE_TICKS)
+stands_at(rider, 1, 2, "they sat down elsewhere meanwhile and stay there")
+assert(seat_state() == "empty" and assert(t.structure_at(1, 2)).state == "occupied")
+
+-- ---- a tow trailing behind is not traded for the closet -------------
+t.click(rider, 1, 2, other)
+t.run_ticks(2)
+t.pull(medic, 1, 2, t.body_target(medic, rider))
+t.tick()
+walk(medic, "east")
+walk(medic, "east")
+stands_at(rider, 2, 1, "a step short of the locker")
+t.messages(medic)
+local let_go = #t.ledger_rows("PullEnded")
+t.pull(medic, 4, 2, assert(t.target_at(medic, 4, 2, "locker")))
+t.run_ticks(2)
+assert(table.concat(t.messages(medic), " "):find("right beside it first", 1, true) ~= nil, "told why")
+assert(#t.ledger_rows("PullEnded") == let_go, "and still has them")
+
+-- ---- a sitter who is no more leaves the seat free -------------------
+t.drag(rider, 2, 1, t.body_target(rider, rider), 2, 2, assert(t.target_at(rider, 2, 2, "shuttle_seat")))
+t.run_ticks(3)
+assert(seat_state() == "occupied")
+t.staff_edit({ Move = { target = t.body_id(rider), pos = { x = 3, y = 3, z = 0 } } })
+t.run_seconds(1.5)
+stands_at(rider, 3, 3, "carried off")
+assert(seat_state() == "empty", "the seat lets go by itself")
+walk(rider, "west")
+stands_at(rider, 2, 3, "and so does the hold")
 
 assert(#t.script_errors() == 0, "no script errors")

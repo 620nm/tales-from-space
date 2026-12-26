@@ -52,6 +52,7 @@ sim.define("message", "lunatic/tfs:lib.analyzer_pathogens.rhinovirus_vessel", {
 sim.define("message", "lunatic/tfs:lib.analyzer_pathogens.none", { placeholders = {} })
 sim.define("message", "lunatic/tfs:lib.body_drag.hide_start", { placeholders = {} })
 sim.define("message", "lunatic/tfs:lib.body_drag.stuff_start", { placeholders = {} })
+sim.define("message", "lunatic/tfs:lib.body_drag.too_far", { placeholders = { "body" } })
 sim.define("message", "lunatic/tfs:lib.lay_body.start", { placeholders = { "body", "onto" } })
 sim.define("message", "lunatic/tfs:lib.lay_body.start_target", { placeholders = { "who", "onto" } })
 sim.define("message", "lunatic/tfs:lib.lay_body.done", { placeholders = { "body", "onto" } })

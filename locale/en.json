@@ -1028,6 +1028,7 @@
   "lunatic/tfs:lib.assembly.panel_opened": "The panel is open.",
   "lunatic/tfs:lib.body_drag.hide_start": "You start climbing into the container.",
   "lunatic/tfs:lib.body_drag.stuff_start": "You start stuffing them into the container.",
+  "lunatic/tfs:lib.body_drag.too_far": "Bring {body} right beside it first.",
   "lunatic/tfs:lib.breathing.no_apparatus": "You need a mask to connect internals.",
   "lunatic/tfs:lib.breathing.not_carried": "You must hold or wear the tank to use it.",
   "lunatic/tfs:lib.breathing.supply_lost": "Your internals disconnect.",
