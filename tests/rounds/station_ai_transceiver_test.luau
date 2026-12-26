@@ -183,7 +183,7 @@ assert(
         and ui_controls.label_reference(repair.instruction, "pack") == FIT_KEY,
     "the shell skips the nearer ready radio and breaks equal distances by address"
 )
-assert(repair.can_apply == nil, "a parked shell does not expose a hand action")
+assert(repair.hand_action == nil, "a parked shell does not expose a hand action")
 local shell_id = ui_controls.text(shell.id)
 t.ui_press(ai, "ai/deploy/" .. shell_id)
 t.run_ticks(2)
@@ -200,7 +200,7 @@ assert(
         and ui_controls.label_reference(pilot_repair.instruction, "pack") == FIT_KEY,
     "deployment preserves the previewed unkeyed radio and key fitting instruction"
 )
-assert(pilot_repair.can_apply == nil, "an empty active hand cannot apply the radio repair")
+assert(pilot_repair.hand_action == nil, "an empty active hand cannot apply the radio repair")
 
 t.ui_press(ai, "ai/tab/network")
 t.run_ticks(2)
@@ -216,7 +216,7 @@ assert(t.remote_target_at(ai, 4, 2, "encryption key (Common)") == nil, "the shel
 local held_key_pilot = ui_controls.record(assert(panel_data(ai).pilot, "the panel keeps the active pilot"))
 local held_key_repair = ui_controls.record(assert(held_key_pilot.repair, "the radio repair remains pinned"))
 assert(
-    ui_controls.label_reference(held_key_repair.instruction, "pack") == APPLY_KEY and held_key_repair.can_apply == true,
+    ui_controls.label_reference(held_key_repair.instruction, "pack") == APPLY_KEY and held_key_repair.hand_action == "apply",
     "an active Common key is ready to apply to the radio"
 )
 
@@ -234,7 +234,7 @@ assert(
         and ui_controls.label_reference(recalled_repair.instruction, "pack") == FIT_KEY,
     "recall leaves the same unkeyed radio repair outstanding"
 )
-assert(recalled_repair.can_apply == nil, "a parked shell cannot apply its held Common key")
+assert(recalled_repair.hand_action == nil, "a parked shell cannot apply its held Common key")
 
 t.ui_press(ai, "ai/tab/alerts")
 t.run_ticks(2)
@@ -246,7 +246,7 @@ local redeployed_pilot = ui_controls.record(assert(redeployed.pilot, "the redepl
 assert(redeployed_pilot.id == shell_id and redeployed.focus == nil, "deploy restores the same pilot without selecting a network device")
 local active_repair = ui_controls.record(assert(redeployed_pilot.repair, "the redeployed pilot keeps the radio repair"))
 assert(
-    ui_controls.label_reference(active_repair.instruction, "pack") == APPLY_KEY and active_repair.can_apply == true,
+    ui_controls.label_reference(active_repair.instruction, "pack") == APPLY_KEY and active_repair.hand_action == "apply",
     "redeployment restores the active Common key action"
 )
 t.ui_press(ai, "ai/tab/network")
@@ -275,7 +275,7 @@ assert(
         and closer_repair.distance == 1
         and ui_controls.label_reference(closer_repair.status, "pack") == UNKEYED
         and ui_controls.label_reference(closer_repair.instruction, "pack") == APPLY_KEY
-        and closer_repair.can_apply == true,
+        and closer_repair.hand_action == "apply",
     "moving toward the assigned radio updates its distance without retargeting"
 )
 try_tower(6, first_y)
@@ -325,7 +325,7 @@ assert(
         and ui_controls.label_reference(next_repair.instruction, "pack") == FIT_KEY,
     "recall shows the remaining silent radio from the shell's new position"
 )
-assert(next_repair.can_apply == nil, "a parked shell cannot apply the displaced blank key")
+assert(next_repair.hand_action == nil, "a parked shell cannot apply the displaced blank key")
 t.ui_press(ai, "ai/tab/alerts")
 t.run_ticks(2)
 t.ui_press(ai, "ai/deploy/" .. shell_id)
@@ -333,7 +333,7 @@ t.run_ticks(2)
 local wrong_key_pilot = ui_controls.record(assert(panel_data(ai).pilot, "the pilot is active for the remaining radio"))
 local wrong_key_repair = ui_controls.record(assert(wrong_key_pilot.repair, "the remaining radio needs a Common key"))
 assert(
-    ui_controls.label_reference(wrong_key_repair.instruction, "pack") == FIT_KEY and wrong_key_repair.can_apply == nil,
+    ui_controls.label_reference(wrong_key_repair.instruction, "pack") == FIT_KEY and wrong_key_repair.hand_action == nil,
     "an active blank key does not expose a radio repair action"
 )
 

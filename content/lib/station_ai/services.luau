@@ -11,6 +11,7 @@ local UI = "lunatic/tfs:ui.station_ai."
 
 type DeviceKind = "transceiver" | "fax" | "laptop"
 type FaxSupply = "paper" | "toner"
+export type HandAction = "apply" | "lift_bin"
 -- The array carries zero-based `active_hand` metadata; hand row slots use that index.
 type PilotInventory = { InventoryItem } & { active_hand: number }
 export type Condition = "healthy" | "alert" | { instruction: ui_label.PackLabel }
@@ -141,14 +142,14 @@ local function has_blank_encryption_key(target: Handle): boolean
     return false
 end
 
--- Returns the current repair instruction and whether the active hand can apply it.
+-- Returns the current repair instruction and an active-hand action when available.
 function services.pilot_instruction(
     target: Handle,
     link: LinkState,
     pilot: Handle
-): (ui_label.PackLabel?, boolean)
+): (ui_label.PackLabel?, HandAction?)
     if not online(link) or not pilot.alive or not target.alive then
-        return nil, false
+        return nil, nil
     end
     local kind = device_kind(target, link)
     if kind == "transceiver" then
@@ -157,56 +158,59 @@ function services.pilot_instruction(
             or device_link.locked(target)
             or not has_blank_encryption_key(target)
         then
-            return nil, false
+            return nil, nil
         end
         local active, other = held_hands(pilot)
         if common_key(active) then
-            return label("repair.apply_key"), true
+            return label("repair.apply_key"), "apply"
         elseif common_key(other) then
-            return label("repair.select_key"), false
+            return label("repair.select_key"), nil
         end
-        return nil, false
+        return nil, nil
     elseif kind == "fax" then
         if not sim.is_powered(target) then
-            return nil, false
+            return nil, nil
         end
         local paper, toner = fax_stock(target)
         local missing_paper, missing_toner = paper < 1, toner < 1
         if not missing_paper and not missing_toner then
-            return nil, false
+            return nil, nil
         end
 
         local active, other = held_hands(pilot)
         if missing_paper and fax_supply_ready(active, "paper") then
-            return label("repair.apply_paper"), true
+            return label("repair.apply_paper"), "apply"
         elseif missing_toner and fax_supply_ready(active, "toner") then
-            return label("repair.apply_toner"), true
+            return label("repair.apply_toner"), "apply"
         elseif missing_paper and fax_supply_ready(other, "paper") then
-            return label("repair.select_paper"), false
+            return label("repair.select_paper"), nil
         elseif missing_toner and fax_supply_ready(other, "toner") then
-            return label("repair.select_toner"), false
+            return label("repair.select_toner"), nil
         elseif missing_paper and (item_is(active, "paper") or item_is(other, "paper")) then
-            return label("repair.loose_sheet"), false
+            return label("repair.loose_sheet"), if active == nil then "lift_bin" else nil
         elseif missing_paper and (item_is(active, "paper_bin") or item_is(other, "paper_bin")) then
-            return label("repair.empty_bin"), false
+            return label("repair.empty_bin"), if active == nil then "lift_bin" else nil
         end
-        return nil, false
+        if missing_paper and active == nil then
+            return nil, "lift_bin"
+        end
+        return nil, nil
     elseif kind ~= nil then
-        return nil, false
+        return nil, nil
     end
 
     if sim.tag.has({ entity = target, tag = light_flags.TAG }) and light_flags.socket_of(target) ~= "ok" then
         local active, other = held_hands(pilot)
         local primary = light_supply(active)
         if primary ~= nil then
-            return label("repair.apply_" .. primary), true
+            return label("repair.apply_" .. primary), "apply"
         end
         local spare = light_supply(other)
         if spare ~= nil then
-            return label("repair.select_" .. spare), false
+            return label("repair.select_" .. spare), nil
         end
     end
-    return nil, false
+    return nil, nil
 end
 
 local function append_reference(

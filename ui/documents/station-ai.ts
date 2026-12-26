@@ -46,7 +46,7 @@ export interface StationAiRepair {
   y: number;
   z: number;
   distance: number;
-  can_apply?: boolean;
+  hand_action?: "apply" | "lift_bin";
 }
 
 export interface StationAiShell {
@@ -145,6 +145,9 @@ function stationAiRepair(value: unknown): StationAiRepair | undefined {
   if (!repair || typeof repair.name !== "string" || !uiLabel(repair.status)
     || !uiLabel(repair.instruction) || !finite(repair.x) || !finite(repair.y)
     || !finite(repair.z) || !finite(repair.distance)) return undefined;
+  const handAction = repair.hand_action === "apply" || repair.hand_action === "lift_bin"
+    ? repair.hand_action
+    : undefined;
   return {
     name: repair.name,
     status: repair.status,
@@ -153,7 +156,7 @@ function stationAiRepair(value: unknown): StationAiRepair | undefined {
     y: repair.y,
     z: repair.z,
     distance: repair.distance,
-    ...(typeof repair.can_apply === "boolean" ? { can_apply: repair.can_apply } : {}),
+    ...(handAction ? { hand_action: handAction } : {}),
   };
 }
 
@@ -451,9 +454,10 @@ function shellRows(context: StationAiPanelContext): UiNode[] {
 
 function pilotInstructionNode(repair: StationAiRepair, active: boolean): UiNode {
   const instruction = text("ai/pilot/instruction", renderLabel(repair.instruction), undefined, stationAiStyle.detail);
-  return active && repair.can_apply === true
-    ? column("ai/pilot/apply", [instruction])
-    : instruction;
+  if (!active) return instruction;
+  if (repair.hand_action === "apply") return column("ai/pilot/apply", [instruction]);
+  if (repair.hand_action === "lift_bin") return column("ai/pilot/lift_bin", [instruction]);
+  return instruction;
 }
 
 function lawCards(): UiNode[] {

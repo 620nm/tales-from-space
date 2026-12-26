@@ -45,7 +45,9 @@ export function stationProfile(template, order) {
       fixed_target_ui: "ai/pilot/apply",
       nearby_ground_gestures: ["alt_primary"],
       pause_after_success: ["say"],
-      required_ui: Object.fromEntries(fieldTools.map((tool) => [tool, "ai/pilot/repair"])),
+      required_ui: Object.fromEntries(fieldTools.map((tool) => [
+        tool, tool === "use_item" ? "ai/pilot/lift_bin" : "ai/pilot/repair",
+      ])),
       // The core carries the Common radio. The shell handles field work.
       remote: [...fieldTools, "ui_press", "wait"],
       pause_rejected_tools: true,

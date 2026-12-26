@@ -121,7 +121,7 @@
               "repair": {
                 "name": "Light fixture",
                 "status": { "plain": "Tube missing" },
-                "can_apply": true,
+                "hand_action": "apply",
                 "instruction": {
                   "keyed": {
                     "reference": { "pack": "lunatic/tfs:ui.station_ai.repair.apply_tube" },

@@ -9,7 +9,7 @@ local shell = {}
 type Repair = {
     name: string,
     instruction: ui_label.PackLabel,
-    can_apply: boolean?,
+    hand_action: services.HandAction?,
     status: ui_label.PackLabel,
     x: number,
     y: number,
@@ -257,7 +257,7 @@ local function repair_view(at: TileAddress, node: network.Node, distance: number
     return {
         name = node.name,
         instruction = instruction,
-        can_apply = nil,
+        hand_action = nil,
         status = node.status,
         x = tile.x,
         y = tile.y,
@@ -295,13 +295,11 @@ local function pinned_repair(
     end
     local repair = repair_view(at, node, distance)
     if repair ~= nil then
-        local instruction, can_apply = services.pilot_instruction(node.target, node.link, pilot)
+        local instruction, hand_action = services.pilot_instruction(node.target, node.link, pilot)
         if instruction ~= nil then
             repair.instruction = instruction
-            if can_apply then
-                repair.can_apply = true
-            end
         end
+        repair.hand_action = hand_action
     end
     return repair
 end

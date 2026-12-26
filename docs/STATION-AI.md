@@ -165,24 +165,24 @@ reports against live readings. The model can make mistakes.
 Opal can prepare, browse, deploy for a repair and report a cleared alert.
 Only humans can take a Cyborg on an idle patrol.
 While piloting, Opal can press only **Recall**. Movement, examination and
-hand tools require one `ai/pilot/repair` notice in the full control tree.
+ordinary hand tools require one `ai/pilot/repair` notice in the control tree.
 Until the active hand is ready (`ai/pilot/apply`), `approach_or_interact`
 offers visible movable targets only. The harness checks again before use
 and each step. A hand swap requires a fresh observation before use.
 Opal picks its own target and has no staff access.
 
-For ordinary hand use, `approach_or_interact` takes the visible target ID.
-Within one tile per axis it uses the active hand. Otherwise it walks up
-to four steps. To collect a paper bin, use `approach` to walk, then
-`use_item` with `alt_primary`. The `Ground` address needs the bin ID and tile.
-Only adjacent visible targets with that gesture qualify.
+For a visible target ID, `approach_or_interact` walks up to four steps or
+uses the active hand within one tile per axis. For a paper bin, walk with
+`approach`, then send `use_item` with `alt_primary`, the bin ID and its tile.
+This tool needs `ai/pilot/lift_bin` (missing paper, active hand free, no
+usable refill held). Any adjacent visible ground item with that gesture
+can receive it. Check the name to avoid folding a loose sheet.
 
-The client defers requests after confirmed readiness until assignment.
-Decisions are 1.25 seconds apart. Two identical UI refusals pause presses
-for one decision. A successful `say` pauses that tool for one decision in
-the same view. After a lone wait in a body, the client checks locally
-for up to 15 seconds. Changes in chat, readings, scene or controls wake
-it. An unchanged check costs no requests.
+After Ready, requests resume on assignment, 1.25 seconds apart.
+Two identical UI refusals pause presses for one decision. A successful
+`say` pauses that tool for one decision in the same view. After a lone
+wait in a body, the client checks locally for up to 15 seconds. Changes
+in chat, readings, scene or controls wake it without polling the model.
 
 ## Design references
 
