@@ -177,14 +177,14 @@ assert(after.open == before.open and after.latches.bolted == before.latches.bolt
 local _ = t.messages(p)
 press(p, 2, 1)
 t.run_ticks(2) -- The first packet leaves; its sender sleeps out the pacing.
-for _ = 1, 5 do
+for _ = 1, 16 do
     press(p, 2, 1)
 end
 t.run_seconds(1.5) -- the second packet leaves after the sender's pacing sleep
 lines = t.messages(p)
 assert(
     count(lines, UNPROGRAMMED) == 2,
-    "six presses in two packets hear two lines, got: " .. table.concat(lines, " | ")
+    "seventeen presses in two packets hear two lines, got: " .. table.concat(lines, " | ")
 )
 
 -- A laptop held against the host names the one step it is missing:

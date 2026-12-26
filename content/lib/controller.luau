@@ -59,6 +59,8 @@ type MessageEvent = {
     read correlation: LinkReplyToken?,
 }
 type MemberRow = controller_network.MemberRow
+type StopVentCommand = { op: "vent", mac: string, id: string, on: false }
+type ControllerMembers = controller_network.Members
 local controller = {}
 -- Opaque task resources only; deadlines and guest state remain entity-owned.
 local timers: { [string]: { host: Handle, task: Task } } = {}
@@ -72,15 +74,6 @@ local function clear_dead_services(): ()
     end
 end
 
--- Guest deadlines arrive in seconds: above zero through 60, the same
--- maximum `sim.sleep` documents. Nonfinite and negative fail here.
-local function duration(s: unknown): boolean
-    return type(s) == "number" and s == s and s > 0 and s <= 60
-end
--- Controller timers use `sim.ticks` ceiling rounding at the round's rate.
-local function deadline_ticks(seconds: number): number
-    return sim.ticks(seconds)
-end
 local function address(s: unknown): boolean
     return type(s) == "string"
         and #s == 17
@@ -88,6 +81,14 @@ local function address(s: unknown): boolean
         and s:match("^%x%x%-%x%x%-%x%x%-%x%x%-%x%x%-%x%x$") ~= nil
 end
 
+-- Use the same maximum as `sim.sleep`.
+local function duration(s: unknown): boolean
+    return type(s) == "number" and s == s and s > 0 and s <= 60
+end
+-- Controller timers use `sim.ticks` ceiling rounding at the round's rate.
+local function deadline_ticks(seconds: number): number
+    return sim.ticks(seconds)
+end
 local BUTTON_SEQUENCE_FIELD = "lunatic/tfs:button_sequence"
 local CONTROLLER_REQUEST_FIELD = "lunatic/tfs:controller_request"
 local CONTROLLER_STATUS_FIELD = "lunatic/tfs:controller_status"
@@ -126,14 +127,24 @@ local function status(host: Handle, value: string, voice: Voice?): ()
     })
 end
 
-local function fail(host: Handle, handles: { [string]: Handle }, why: string, voice: Voice?): ()
-    device_queue.clear(host)
-    local commands = {}
-    for mac, obj in handles do
-        if sim.atmos.read(obj) then
-            commands[#commands + 1] = { mac = mac, op = "vent", id = "fault", on = false }
+local function stop_vents(
+    handles: { [string]: Handle },
+    by_mac: { [string]: MemberRow },
+    id: string
+): { StopVentCommand }
+    local commands: { StopVentCommand } = {}
+    for mac in handles do
+        local row = by_mac[mac]
+        if row ~= nil and row.vent ~= nil then
+            commands[#commands + 1] = { mac = mac, op = "vent", id = id, on = false }
         end
     end
+    return commands
+end
+
+local function fail(host: Handle, network: ControllerMembers, why: string, voice: Voice?): ()
+    device_queue.clear(host)
+    local commands = stop_vents(network.handles, network.by_mac, "fault")
     if #commands > 0 then
         device_queue.send(host, { kind = "device.commands", commands = commands })
     end
@@ -177,8 +188,33 @@ local COMMAND_FIELDS: { [string]: { [string]: boolean } } = {
     },
 }
 
--- Validate the complete plan before applying any of it.
-local function valid(candidate: unknown, handles: { [string]: Handle }): boolean
+-- Only a local projection can establish membership in the same event.
+local function member_supports(
+    obj: Handle?,
+    mac: string?,
+    by_mac: { [string]: MemberRow }?,
+    kind: "door" | "vent"
+): boolean
+    if obj == nil then
+        return false
+    end
+    if by_mac ~= nil then
+        local row = if mac then by_mac[mac] else nil
+        if row == nil then
+            return false
+        end
+        return if kind == "door" then row.door ~= nil else row.vent ~= nil
+    end
+    return if kind == "door" then sim.door.state(obj) ~= nil else sim.atmos.read(obj) ~= nil
+end
+
+-- A supplied classification belongs only to the just-projected synchronous
+-- guest result. Receiver commands omit it and validate against live state.
+local function valid(
+    candidate: unknown,
+    handles: { [string]: Handle },
+    by_mac: { [string]: MemberRow }?
+): boolean
     if type(candidate) ~= "table" then
         return false
     end
@@ -231,24 +267,25 @@ local function valid(candidate: unknown, handles: { [string]: Handle }): boolean
         if allowed == nil or not guest_plan.fields(command, allowed) then
             return false
         end
-        local obj = if type(command.mac) == "string" then handles[command.mac] else nil
+        local mac = if type(command.mac) == "string" then command.mac else nil
+        local obj = if mac ~= nil then handles[mac] else nil
         if command.op ~= "service" and obj == nil then
             return false
         end
         if command.op == "open" or command.op == "close" or command.op == "toggle" then
-            if obj == nil or sim.door.state(obj) == nil then
+            if not member_supports(obj, mac, by_mac, "door") then
                 return false
             end
         elseif command.op == "bolt" then
-            if obj == nil or sim.door.state(obj) == nil or type(command.bolted) ~= "boolean" then
+            if not member_supports(obj, mac, by_mac, "door") or type(command.bolted) ~= "boolean" then
                 return false
             end
         elseif command.op == "emergency" then
-            if obj == nil or sim.door.state(obj) == nil or type(command.emergency) ~= "boolean" then
+            if not member_supports(obj, mac, by_mac, "door") or type(command.emergency) ~= "boolean" then
                 return false
             end
         elseif command.op == "vent" then
-            if obj == nil or sim.atmos.read(obj) == nil or type(command.on) ~= "boolean" then
+            if not member_supports(obj, mac, by_mac, "vent") or type(command.on) ~= "boolean" then
                 return false
             end
             if
@@ -262,8 +299,7 @@ local function valid(candidate: unknown, handles: { [string]: Handle }): boolean
             end
         elseif command.op == "watch" then
             if
-                obj == nil
-                or sim.atmos.read(obj) == nil
+                not member_supports(obj, mac, by_mac, "vent")
                 or not guest_plan.finite(command.target, 0, 1000)
                 or (command.comparison ~= "at_least" and command.comparison ~= "below")
                 or not duration(command.seconds)
@@ -271,10 +307,11 @@ local function valid(candidate: unknown, handles: { [string]: Handle }): boolean
                 return false
             end
         elseif command.op == "belt" then
-            local link = if obj ~= nil then sim.link_state(obj) else nil
+            local row = if by_mac ~= nil and mac ~= nil then by_mac[mac] else nil
+            local link = if by_mac == nil and obj ~= nil then sim.link_state(obj) else nil
             if
-                link == nil
-                or link.class ~= belt.CLASS
+                (by_mac ~= nil and (row == nil or row.class ~= belt.CLASS))
+                or (by_mac == nil and (link == nil or link.class ~= belt.CLASS))
                 or type(command.running) ~= "boolean"
                 or (command.reversed ~= nil and type(command.reversed) ~= "boolean")
             then
@@ -350,22 +387,20 @@ local function run_with_members(
     host_key: string,
     event: Event,
     voice: Voice?,
-    handles: { [string]: Handle },
-    rows: { MemberRow },
-    directory: { ServiceDescriptor }
+    network: ControllerMembers
 ): boolean
     local result = program_slot.run(host, "controller", {
         event = event,
-        devices = rows,
-        directory = directory,
+        devices = network.rows,
+        directory = network.directory,
     }, { memory = true })
     -- An empty slot stops the cycle like a fault, but names the cause.
     if result.outcome == "empty" then
-        fail(host, handles, "unprogrammed", voice)
+        fail(host, network, "unprogrammed", voice)
         return false
     end
-    if result.outcome ~= "ran" or not valid(result.value, handles) then
-        fail(host, handles, "fault", voice)
+    if result.outcome ~= "ran" or not valid(result.value, network.handles, network.by_mac) then
+        fail(host, network, "fault", voice)
         return false
     end
     local answer = result.value :: Plan
@@ -421,19 +456,14 @@ local function run_with_members(
         if
             not device_queue.send(host, { kind = "device.commands", commands = device_commands })
         then
-            fail(host, handles, "fault", voice)
+            fail(host, network, "fault", voice)
         end
     end
     -- A latched seal stops the fans from the bridge: the guest's six
     -- slots are already full of leaves, and a sealed room must not keep
     -- pumping. Queued behind the leaves, never instead of them.
     if answer.status == "failsafe" then
-        local halts = {}
-        for mac, obj in handles do
-            if sim.atmos.read(obj) then
-                halts[#halts + 1] = { mac = mac, op = "vent", id = "failsafe", on = false }
-            end
-        end
+        local halts = stop_vents(network.handles, network.by_mac, "failsafe")
         if #halts > 0 then
             if not device_queue.send(host, { kind = "device.commands", commands = halts }) then
                 -- A full outbox drops the halt; retry behind the drain so a
@@ -479,7 +509,7 @@ local function run(host: Handle, event: Event, voice: Voice?): boolean
         end
     end
     local network = controller_network.members(host)
-    return run_with_members(host, host_key, event, voice, network.handles, network.rows, network.directory)
+    return run_with_members(host, host_key, event, voice, network)
 end
 controller.run = run
 
@@ -547,7 +577,7 @@ function controller.device(ev: LinkMessageDonePayload, issue: OrderDoor?): ()
         end
     end
     local handles = { [state.mac] = ev.self }
-    if not valid({ commands = commands }, handles) then
+    if not valid({ commands = commands }, handles, nil) then
         return
     end
     local send = issue or order_door
@@ -599,6 +629,14 @@ function controller.device(ev: LinkMessageDonePayload, issue: OrderDoor?): ()
     end
 end
 
+local function device_event(request: unknown): boolean
+    if type(request) ~= "table" then
+        return false
+    end
+    local kind = (request :: { [string]: unknown }).kind
+    return kind == "button" or kind == "door" or kind == "pressure"
+end
+
 type SettledOrder = { endpoint: Handle, parent: string, guest_id: string }
 
 local function settle_order(
@@ -620,7 +658,12 @@ local function settle_order(
     return completed
 end
 
-local function receive_one(ev: MessageEvent, payload: unknown, said: { [string]: boolean }): ()
+local function receive_one(
+    ev: MessageEvent,
+    payload: unknown,
+    said: { [string]: boolean },
+    network: ControllerMembers
+): ()
     if type(payload) ~= "table" then
         return
     end
@@ -628,10 +671,9 @@ local function receive_one(ev: MessageEvent, payload: unknown, said: { [string]:
     if p.kind ~= "button" and p.kind ~= "door" and p.kind ~= "pressure" then
         return
     end
-    local network = controller_network.members(ev.self)
-    local handles, rows, directory = network.handles, network.rows, network.directory
-    local sender = handles[ev.from]
-    if sender == nil then
+    local sender = network.handles[ev.from]
+    local sender_row = network.by_mac[ev.from]
+    if sender == nil or sender_row == nil then
         return
     end
     local event: Event = { kind = p.kind, mac = ev.from }
@@ -663,7 +705,7 @@ local function receive_one(ev: MessageEvent, payload: unknown, said: { [string]:
         event.engineering = p.engineering
     elseif p.kind == "door" then
         if
-            not sim.door.state(sender)
+            sender_row.door == nil
             or not guest_plan.token(p.id)
             or type(p.success) ~= "boolean"
             or (
@@ -688,7 +730,7 @@ local function receive_one(ev: MessageEvent, payload: unknown, said: { [string]:
         end
     else
         if
-            not sim.atmos.read(sender)
+            sender_row.vent == nil
             or not guest_plan.token(p.id)
             or type(p.success) ~= "boolean"
         then
@@ -698,14 +740,14 @@ local function receive_one(ev: MessageEvent, payload: unknown, said: { [string]:
     end
     local sender_at = sender.tile
     local voice = if event.kind == "button" and sender_at ~= nil then { at = sender_at, said = said } else nil
-    local accepted = run_with_members(ev.self, tostring(ev.self), event, voice, handles, rows, directory)
+    local accepted = run_with_members(ev.self, tostring(ev.self), event, voice, network)
     if event.kind == "button" and accepted then
         local seen = sim.field.get(ev.self, CONTROLLER_REQUEST_FIELD) :: { SeenRequest }?
         local updated: { SeenRequest } = {}
         local replaced = false
         if seen ~= nil then
             for _, entry in seen do
-                if handles[entry.mac] ~= nil then
+                if network.handles[entry.mac] ~= nil then
                     if entry.mac == ev.from then
                         updated[#updated + 1] = { mac = ev.from, seq = event.sequence :: number }
                         replaced = true
@@ -780,24 +822,29 @@ function controller.message(ev: MessageEvent): ()
             return
         end
         local events = packet.events :: { unknown }
-        for _, request in events do
-            if
-                type(request) ~= "table"
-                or (
-                    request.kind ~= "button"
-                    and request.kind ~= "door"
-                    and request.kind ~= "pressure"
-                )
-            then
+        local count, dense = 0, true
+        for index, request in events do
+            if not device_event(request) then
                 return
             end
+            count += 1
+            dense = dense and index == count
         end
-        local said = {}
-        for _, request in events do
-            receive_one(ev, request, said)
+        local said: { [string]: boolean } = {}
+        -- Paced packets cannot change the link tree during delivery. Share the
+        -- device projection; guest memory and sequences stay live.
+        if dense and count > 1 and count <= 16 then
+            local network = controller_network.members(ev.self)
+            for _, request in events do
+                receive_one(ev, request, said, network)
+            end
+        else
+            for _, request in events do
+                receive_one(ev, request, said, controller_network.members(ev.self))
+            end
         end
-    else
-        receive_one(ev, p, {})
+    elseif device_event(p) then
+        receive_one(ev, p, {}, controller_network.members(ev.self))
     end
 end
 

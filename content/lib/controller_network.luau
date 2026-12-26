@@ -28,6 +28,7 @@ export type Members = {
     states: { [string]: LinkState },
     rows: { MemberRow },
     directory: { ServiceDescriptor },
+    by_mac: { [string]: MemberRow },
 }
 
 local DRAIN_CLASS = "drain"
@@ -38,9 +39,16 @@ local function members(host: Handle): Members
     local states: { [string]: LinkState } = {}
     local rows: { MemberRow } = {}
     local directory: { ServiceDescriptor } = {}
+    local by_mac: { [string]: MemberRow } = {}
     local root = sim.link_state(host)
     if root == nil or root.suspended then
-        return { handles = handles, states = states, rows = rows, directory = directory }
+        return {
+            handles = handles,
+            states = states,
+            rows = rows,
+            directory = directory,
+            by_mac = by_mac,
+        }
     end
     local reached: { [string]: boolean } = {}
     for _, obj in sim.query.link_reach(host) do
@@ -91,10 +99,8 @@ local function members(host: Handle): Members
                     )
                 )
             if kind then
-                handles[state.mac] = obj
-                states[state.mac] = state
                 local tile = assert(obj.tile)
-                rows[#rows + 1] = {
+                local row: MemberRow = {
                     mac = state.mac,
                     kind = kind,
                     class = state.class,
@@ -105,6 +111,10 @@ local function members(host: Handle): Members
                     air = air,
                     belt = if kind == "belt" then belt.settings(obj) else nil,
                 }
+                handles[state.mac] = obj
+                states[state.mac] = state
+                rows[#rows + 1] = row
+                by_mac[state.mac] = row
             end
         end
     end
@@ -122,7 +132,13 @@ local function members(host: Handle): Members
             pages += 1
         until cursor == nil or pages >= 32
     end
-    return { handles = handles, states = states, rows = rows, directory = directory }
+    return {
+        handles = handles,
+        states = states,
+        rows = rows,
+        directory = directory,
+        by_mac = by_mac,
+    }
 end
 
 controller_network.members = members

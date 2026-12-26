@@ -12,6 +12,12 @@ local DOOR_Y = 1
 local PROGRAM = [==[
 local c = {}
 if event.kind == 'button' then
+  if event.sequence > 1 then
+    local last = mem('last') or 1
+    local ok = event.sequence == last + 1
+    if ok then mem('last', event.sequence) end
+    return { commands = c, accepted = ok }
+  end
   for _, d in ipairs(devices) do
     if d.kind == 'door' then
       table.insert(c, { mac = d.mac, op = 'bolt', bolted = false, id = 'seal' })
@@ -117,5 +123,20 @@ assert(
     "the emergency completion reached the guest despite sharing the bolt's id"
 )
 assert(assert(t.door_on_face(7, 1, "west")).open, "the unsupported reply identifies its windoor")
+-- One full packet. The guest accepts only a gapless sequence and keeps
+-- its own watermark, separate from the receiver's deduplication field.
+local before_batch = #slot_rows.of("disl_run", "controller")
+local button = assert(t.target_at(crew, 6, 2, "airlock_button"))
+for _ = 1, 16 do
+    t.click(crew, 6, 2, button)
+end
+t.run_seconds(1.0)
+local batch = slot_rows.of("disl_run", "controller")
+assert(#batch == before_batch + 16, "all sixteen requests reached the guest")
+assert(batch[#batch].tick == batch[before_batch + 1].tick, "one delivery tick")
+local host = assert(t.target_at(crew, 4, 2, "access_point"))
+local seen = t.field(host, "lunatic/tfs:controller_request") :: { { seq: number } }
+assert(#seen == 1 and seen[1].seq == 17, "the guest accepted the entire packet in order")
+
 assert(#t.script_errors() == 0, "no handler faulted on the way")
 assert(#t.ledger_rows("disl_fault") == 0, "and the guest never faulted")
