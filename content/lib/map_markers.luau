@@ -32,9 +32,10 @@ local JOBS_FIELD = "lunatic/tfs:marker_jobs"
 local ROLES_FIELD = "lunatic/tfs:marker_roles"
 local FALLBACK_FIELD = "lunatic/tfs:marker_fallback"
 local ARRIVALS_FIELD = "lunatic/tfs:marker_arrivals"
+local PLAYER_SPAWN_POLICY_FIELDS = table.freeze({ WEIGHT_FIELD, ARRIVALS_FIELD })
+local PLAYER_SPAWN_FILTER_FIELDS = table.freeze({ JOBS_FIELD, ROLES_FIELD })
 
-local function weight(marker: Handle): number
-    local value = sim.field.get(marker, WEIGHT_FIELD)
+local function marker_weight_value(value: unknown): number
     if value == nil then
         value = 1
     end
@@ -63,7 +64,7 @@ local function choose(
     local total = 0
     local join = sim.join_instance()
     for _, marker in sim.query.all(definition) do
-        local marker_weight = weight(marker)
+        local marker_weight = marker_weight_value(sim.field.get(marker, WEIGHT_FIELD))
         if marker_weight > 0 and on_join(marker, join) and eligible(marker) then
             total += marker_weight
             candidates[#candidates + 1] = { marker = marker, weight = marker_weight }
@@ -169,7 +170,7 @@ local function station_ai_host(job: string?, join: MapInstance?): StationAiHost
         if at == nil or not on_join(marker, join) then
             continue
         end
-        if weight(marker) <= 0 then
+        if marker_weight_value(sim.field.get(marker, WEIGHT_FIELD)) <= 0 then
             continue
         end
         local raw_jobs = sim.field.get(marker, JOBS_FIELD)
@@ -263,9 +264,10 @@ local function pick_player_spawn(
     local best_score = -1
     local fallbacks: { Candidate } = {}
     for _, marker in sim.query.all("player_spawn") do
-        local marker_weight = weight(marker)
+        local policy = sim.field.read(marker, PLAYER_SPAWN_POLICY_FIELDS)
+        local marker_weight = marker_weight_value(policy[WEIGHT_FIELD])
         local at = marker.tile
-        local arriving = sim.field.get(marker, ARRIVALS_FIELD) == true
+        local arriving = policy[ARRIVALS_FIELD] == true
         local answers = if arriving then deck ~= nil and at ~= nil and deck(at) else on_join(marker, join)
         if marker_weight <= 0 or not answers then
             continue
@@ -279,11 +281,12 @@ local function pick_player_spawn(
         if arriving and (occupied or not breathing.is_fit(at)) then
             continue
         end
-        local raw_jobs = sim.field.get(marker, JOBS_FIELD)
+        local filters = sim.field.read(marker, PLAYER_SPAWN_FILTER_FIELDS)
+        local raw_jobs = filters[JOBS_FIELD]
         if raw_jobs == nil then
             raw_jobs = ""
         end
-        local raw_roles = sim.field.get(marker, ROLES_FIELD)
+        local raw_roles = filters[ROLES_FIELD]
         if raw_roles == nil then
             raw_roles = ""
         end
