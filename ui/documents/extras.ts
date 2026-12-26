@@ -46,8 +46,12 @@ export function actionNodes(
   actions: ModuleScriptAction[],
   active: boolean,
 ): UiNode[] {
-  const bare = actions.filter((item) => item.input_label == null && !(item.max_length && item.max_length > 0));
-  const inputs = actions.filter((item) => item.input_label != null || (item.max_length && item.max_length > 0));
+  const bare: ModuleScriptAction[] = [];
+  const inputs: ModuleScriptAction[] = [];
+  actions.forEach((item) => {
+    if (item.input_label != null || (item.max_length && item.max_length > 0)) inputs.push(item);
+    else bare.push(item);
+  });
   const out: UiNode[] = [];
   if (bare.length) {
     out.push(ChoiceGrid(

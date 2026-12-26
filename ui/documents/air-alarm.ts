@@ -187,12 +187,16 @@ function limitRows(id: string, doc: DocumentIdentity, state: AirAlarmState, limi
 }
 
 export function airAlarmBody(id: string, doc: DocumentIdentity, state: AirAlarmState, active: boolean): UiNode[] {
-  const actions = state.actions ?? [];
-  const named = (prefix: string): AirAlarmAction[] => actions.filter((action) => action.key.startsWith(prefix));
-  const modes = named("mode_");
-  const presets = named("preset_");
-  const alarms = named("alarm_");
-  const typed = actions.filter((action) => action.max_length !== undefined);
+  const modes: AirAlarmAction[] = [];
+  const presets: AirAlarmAction[] = [];
+  const alarms: AirAlarmAction[] = [];
+  const typed: AirAlarmAction[] = [];
+  state.actions?.forEach((action) => {
+    if (action.key.startsWith("mode_")) modes.push(action);
+    else if (action.key.startsWith("preset_")) presets.push(action);
+    else if (action.key.startsWith("alarm_")) alarms.push(action);
+    if (action.max_length !== undefined) typed.push(action);
+  });
   const limits = state.limits ?? [];
   const sources = state.sources ?? [];
   return some(

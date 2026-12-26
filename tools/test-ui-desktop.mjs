@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { testDesktopFiles } from "./node/desktop-files.mjs";
 import { testStationAi } from "./node/desktop-station-ai.mjs";
 import { test } from "node:test";
@@ -15,6 +16,7 @@ const built = await build({
     contents: `export { readoutText } from './labels';
       export { default as overlay } from "./overlay/main";
       export { desktopPane } from './documents-desktop';
+      export { airAlarmBody } from './documents/air-alarm';
       export { remoteWindowKey } from './documents';
       export { default as hud, renderGameplayHud } from './main';
       export { chatPanel } from './chat';
@@ -35,6 +37,7 @@ const built = await build({
 const {
   readoutText,
   desktopPane,
+  airAlarmBody,
   overlay,
   remoteWindowKey,
   hud,
@@ -63,6 +66,23 @@ function walkNodes(node, out = []) {
 
 testDesktopFiles({ programSlotRows, programResetDialog, filePanes, begin, event, walkNodes });
 testStationAi({ hud, walkNodes });
+
+test("air alarm groups actions in one pass and keeps typed choices in both sections", async () => {
+  const url = new URL("../ui/fixtures/device-workspace/air-alarm-open.json", import.meta.url);
+  const doc = JSON.parse(await readFile(url, "utf8")).view.documents["1"];
+  const data = doc.state.script.data;
+  const { actions } = data;
+  Object.assign(actions[0], { max_length: 0, input_label: actions.at(-1).input_label });
+  let visits = 0;
+  data.actions = new Proxy(actions, { get(rows, key) {
+    if (typeof key === "string" && /^\d+$/.test(key)) visits++;
+    return rows[key];
+  } });
+  begin();
+  const nodes = airAlarmBody("alarm", doc, data, true).flatMap((node) => walkNodes(node));
+  assert.equal(visits, actions.length);
+  assert.ok(nodes.some((n) => n.id === "alarm/act/mode_filtering/value"));
+});
 
 test("collapsed chat stops at the newest 40 matches and keeps original log keys", () => {
   begin();
