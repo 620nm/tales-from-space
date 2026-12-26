@@ -1,5 +1,6 @@
 -- Same-tree pipe readouts and bounded controls through the pipe-panel policy.
 local pipe_panel = require("@lib/pipe_panel")
+local pipe_choices = require("@lib/station_ai/pipe_choices")
 local atmos = require("@lib/station_ai/atmos")
 local ui_label = require("@lib/ui_label")
 
@@ -75,15 +76,6 @@ local function boolean_reading(key: string, value: boolean): Reading
     }
 end
 
-local function plain_reading(key: string, value: string): Reading
-    return {
-        keyed = {
-            reference = { pack = UI .. key },
-            args = { { name = "value", value = { plain = value } } },
-        },
-    }
-end
-
 local function atmospheric_duplicate(field: string, atmospheric: boolean): boolean
     return atmospheric
         and (
@@ -100,10 +92,6 @@ local function append_reading(out: { Reading }, field: string, row: pipe_panel.R
         out[#out + 1] = numeric_reading(metric.reading, row.value :: number, metric.unit)
     elseif BOOLEAN_READINGS[field] ~= nil and type(row.value) == "boolean" then
         out[#out + 1] = boolean_reading(BOOLEAN_READINGS[field], row.value)
-    elseif field == "service" and type(row.value) == "string" then
-        out[#out + 1] = plain_reading("reading.pipe.service", row.value)
-    elseif field == "filter" and type(row.value) == "table" then
-        out[#out + 1] = plain_reading("reading.pipe.filter_count", tostring(#row.value))
     end
 end
 
@@ -118,12 +106,6 @@ local function append_controls(
         local key = TOGGLE_LABELS[field]
         if key ~= nil and not (field == "on" and atmospheric) then
             append_operation(out, "pipe.toggle." .. field, key)
-        end
-    elseif kind == "choice" and row.options ~= nil then
-        if field == "service" and #row.options > 1 then
-            append_operation(out, "pipe.next.service", "operation.pipe.service.next")
-        elseif field == "filter" and #row.options > 0 then
-            append_operation(out, "pipe.cycle.filter", "operation.pipe.filter.cycle")
         end
     elseif kind == "number" then
         local metric = METRICS[field]
@@ -153,54 +135,6 @@ local function append_controls(
     end
 end
 
-local function next_service(row: pipe_panel.RemoteRow): string?
-    if type(row.value) ~= "string" or row.options == nil or #row.options < 2 then
-        return nil
-    end
-    for index, option in row.options do
-        if option == row.value then
-            local next_index = if index == #row.options then 1 else index + 1
-            local next_option = row.options[next_index]
-            return if next_option ~= row.value then next_option else nil
-        end
-    end
-    return nil
-end
-
-local function next_filter(row: pipe_panel.RemoteRow): string?
-    if type(row.value) ~= "table" or row.options == nil or #row.options == 0 then
-        return nil
-    end
-    local first_selected: number?, last_selected: number? = nil, nil
-    local selected_count, gap_after_selection, noncontiguous = 0, false, false
-    for index, option in row.options do
-        if table.find(row.value, option) ~= nil then
-            if gap_after_selection then noncontiguous = true end
-            first_selected = first_selected or index
-            last_selected = index
-            selected_count += 1
-        elseif first_selected ~= nil then
-            gap_after_selection = true
-        end
-    end
-
-    for _, selected in row.value do
-        if type(selected) ~= "string" or table.find(row.options, selected) == nil then return nil end
-    end
-    if selected_count >= pipe_panel.MAX_FILTER_SUBSTANCES or (not noncontiguous and last_selected == #row.options) then
-        return if first_selected ~= nil then row.options[first_selected] else nil
-    elseif noncontiguous or first_selected == nil then
-        for _, option in row.options do
-            if table.find(row.value, option) == nil then
-                return option
-            end
-        end
-    elseif last_selected ~= nil and last_selected < #row.options then
-        return row.options[last_selected + 1]
-    end
-    return nil
-end
-
 -- Returns declared linked readings and compact, currently valid pipe actions.
 function pipe_controls.inspect(target: Handle): ({ Reading }, { Operation })
     local readings: { Reading } = {}
@@ -219,6 +153,7 @@ function pipe_controls.inspect(target: Handle): ({ Reading }, { Operation })
             append_controls(operations, field, row, atmospheric)
         end
     end
+    pipe_choices.inspect(readings, operations, rows)
     return readings, operations
 end
 
@@ -247,18 +182,9 @@ function pipe_controls.operate(target: Handle, op: string): boolean
         return wrote
     end
 
-    local choice_field = if op == "pipe.next.service" then "service" elseif op == "pipe.cycle.filter" then "filter" else nil
-    if choice_field ~= nil then
-        local row = rows[choice_field]
-        local choice = if row == nil then nil elseif choice_field == "service" then next_service(row) else next_filter(row)
-        if choice == nil then return false end
-        local wrote = pipe_panel.write_remote(target, "remote_choice", choice_field, choice)
-        return wrote
-    end
-
     local direction, field = string.match(op, "^pipe%.([a-z]+)%.([a-z_]+)$")
     if (direction ~= "up" and direction ~= "down") or field == nil then
-        return false
+        return pipe_choices.operate(target, rows, op)
     end
     if pipe_panel.remote_kind(field) ~= "number" then
         return false

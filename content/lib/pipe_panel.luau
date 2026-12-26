@@ -14,7 +14,13 @@ export type PipePanelSpec = {
 }
 
 export type RemoteValue = boolean | number | string | { string }
-export type RemoteRow = { value: RemoteValue, min: number?, max: number?, options: { string }? }
+export type RemoteRow = {
+    value: RemoteValue,
+    min: number?,
+    max: number?,
+    options: { string }?,
+    names: { string }?,
+}
 export type RemoteKind = "toggle" | "choice" | "number"
 
 type Row = RemoteRow

@@ -1,0 +1,316 @@
+{
+  "note": "Station AI reads a scrubber's active filters and explicitly adds then removes one gas.",
+  "viewport": { "width": 1024, "height": 768, "dpr": 1 },
+  "locale": "en",
+  "view": {
+    "version": 5,
+    "revision": 1,
+    "body": true,
+    "state": {
+      "identity": { "you": 41, "name": "Relay Operator" },
+      "round": { "phase": "playing" }
+    },
+    "documents": {
+      "90": {
+        "id": 90,
+        "generation": 1,
+        "title": "Station AI",
+        "state": {
+          "document": "script",
+          "channel": "station_ai",
+          "status": 2,
+          "data": {
+            "kind": "station_ai",
+            "online": true,
+            "host": "Router 01",
+            "minimized": false,
+            "count": 1,
+            "faults": 0,
+            "tab": "network",
+            "page": 1,
+            "pages": 1,
+            "devices": [{
+              "mac": "scrubber-01",
+              "name": "Waste air scrubber",
+              "x": 64, "y": 60, "z": 0,
+              "status": { "keyed": { "reference": { "pack": "lunatic/tfs:ui.station_ai.sensor.online" }, "args": [] } },
+              "alert": false
+            }],
+            "shells": [],
+            "focus": {
+              "mac": "scrubber-01",
+              "name": "Waste air scrubber",
+              "x": 64, "y": 60, "z": 0,
+              "status": { "keyed": { "reference": { "pack": "lunatic/tfs:ui.station_ai.sensor.online" }, "args": [] } },
+              "alert": false,
+              "details": [
+                {
+                  "keyed": {
+                    "reference": { "pack": "lunatic/tfs:ui.station_ai.reading.pipe.filter_count" },
+                    "args": [{ "name": "value", "value": { "plain": "1" } }]
+                  }
+                },
+                {
+                  "keyed": {
+                    "reference": { "pack": "lunatic/tfs:ui.station_ai.reading.pipe.filter_names" },
+                    "args": [{ "name": "value", "value": { "plain": "carbon dioxide" } }]
+                  }
+                },
+                {
+                  "keyed": {
+                    "reference": { "pack": "lunatic/tfs:ui.station_ai.reading.pipe.service" },
+                    "args": [{
+                      "name": "value",
+                      "value": { "ref": { "pack": "lunatic/tfs:ui.station_ai.value.service.5" } }
+                    }]
+                  }
+                }
+              ],
+              "actions": [
+                {
+                  "id": "atmos.on",
+                  "label": { "keyed": { "reference": { "pack": "lunatic/tfs:ui.station_ai.operation.atmos.start" }, "args": [] } }
+                },
+                {
+                  "id": "pipe.service.1",
+                  "label": {
+                    "keyed": {
+                      "reference": { "pack": "lunatic/tfs:ui.station_ai.operation.pipe.service.set" },
+                      "args": [{ "name": "value", "value": { "ref": { "pack": "lunatic/tfs:ui.station_ai.value.service.1" } } }]
+                    }
+                  }
+                },
+                {
+                  "id": "pipe.service.9",
+                  "label": {
+                    "keyed": {
+                      "reference": { "pack": "lunatic/tfs:ui.station_ai.operation.pipe.service.set" },
+                      "args": [{ "name": "value", "value": { "ref": { "pack": "lunatic/tfs:ui.station_ai.value.service.9" } } }]
+                    }
+                  }
+                },
+                {
+                  "id": "pipe.filter.add.o2",
+                  "label": {
+                    "keyed": {
+                      "reference": { "pack": "lunatic/tfs:ui.station_ai.operation.pipe.filter.add" },
+                      "args": [{ "name": "value", "value": { "plain": "oxygen" } }]
+                    }
+                  }
+                },
+                {
+                  "id": "pipe.filter.remove.co2",
+                  "label": {
+                    "keyed": {
+                      "reference": { "pack": "lunatic/tfs:ui.station_ai.operation.pipe.filter.remove" },
+                      "args": [{ "name": "value", "value": { "plain": "carbon dioxide" } }]
+                    }
+                  }
+                },
+                {
+                  "id": "pipe.filter.add.plasma",
+                  "label": {
+                    "keyed": {
+                      "reference": { "pack": "lunatic/tfs:ui.station_ai.operation.pipe.filter.add" },
+                      "args": [{ "name": "value", "value": { "plain": "plasma" } }]
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "actions": [{ "id": "select", "input": 40 }, { "id": "operate", "input": 96 }]
+        }
+      }
+    },
+    "log": []
+  },
+  "expect": {
+    "visible": [
+      "ai/focus",
+      "ai/focus/service",
+      "ai/focus/filters",
+      "ai/do/atmos.on",
+      "ai/do/pipe.service.1",
+      "ai/do/pipe.service.9",
+      "ai/do/pipe.filter.add.o2",
+      "ai/do/pipe.filter.remove.co2",
+      "ai/do/pipe.filter.add.plasma"
+    ],
+    "nodes": {
+      "ai/focus/status": { "text": "Sensor online" },
+      "ai/focus/location": { "text": "64, 60, deck 0" },
+      "ai/focus/detail/0": { "text": "Filters selected · 1" },
+      "ai/focus/detail/1": { "text": "Selected · carbon dioxide" },
+      "ai/focus/detail/2": { "text": "Service area · Cross (5 tiles)" },
+      "ai/do/atmos.on": { "text": "Start atmospheric device" },
+      "ai/do/pipe.service.1": { "text": "Set area to One tile" },
+      "ai/do/pipe.service.9": { "text": "Set area to Ring (9 tiles)" },
+      "ai/do/pipe.filter.add.o2": { "text": "Add oxygen" },
+      "ai/do/pipe.filter.remove.co2": { "text": "Remove carbon dioxide" },
+      "ai/do/pipe.filter.add.plasma": { "text": "Add plasma" }
+    }
+  },
+  "steps": [
+    {
+      "type": "click",
+      "id": "ai/do/pipe.filter.add.plasma",
+      "expect": {
+        "actions": [{
+          "kind": "document",
+          "document": 90,
+          "generation": 1,
+          "act": "operate",
+          "payload": { "value": "scrubber-01/pipe.filter.add.plasma" }
+        }]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 2,
+        "body": true,
+        "state": {
+          "identity": { "you": 41, "name": "Relay Operator" },
+          "round": { "phase": "playing" }
+        },
+        "documents": {
+          "90": {
+            "id": 90,
+            "generation": 2,
+            "title": "Station AI",
+            "state": {
+              "document": "script",
+              "channel": "station_ai",
+              "status": 2,
+              "data": {
+                "kind": "station_ai",
+                "online": true,
+                "host": "Router 01",
+                "minimized": false,
+                "count": 1,
+                "faults": 0,
+                "tab": "network",
+                "page": 1,
+                "pages": 1,
+                "devices": [{
+                  "mac": "scrubber-01",
+                  "name": "Waste air scrubber",
+                  "x": 64, "y": 60, "z": 0,
+                  "status": { "keyed": { "reference": { "pack": "lunatic/tfs:ui.station_ai.sensor.online" }, "args": [] } },
+                  "alert": false
+                }],
+                "shells": [],
+                "focus": {
+                  "mac": "scrubber-01",
+                  "name": "Waste air scrubber",
+                  "x": 64, "y": 60, "z": 0,
+                  "status": { "keyed": { "reference": { "pack": "lunatic/tfs:ui.station_ai.sensor.online" }, "args": [] } },
+                  "alert": false,
+                  "details": [
+                    {
+                      "keyed": {
+                        "reference": { "pack": "lunatic/tfs:ui.station_ai.reading.pipe.filter_count" },
+                        "args": [{ "name": "value", "value": { "plain": "2" } }]
+                      }
+                    },
+                    {
+                      "keyed": {
+                        "reference": { "pack": "lunatic/tfs:ui.station_ai.reading.pipe.filter_names" },
+                        "args": [{ "name": "value", "value": { "plain": "carbon dioxide, plasma" } }]
+                      }
+                    },
+                    {
+                      "keyed": {
+                        "reference": { "pack": "lunatic/tfs:ui.station_ai.reading.pipe.service" },
+                        "args": [{
+                          "name": "value",
+                          "value": { "ref": { "pack": "lunatic/tfs:ui.station_ai.value.service.5" } }
+                        }]
+                      }
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "id": "atmos.on",
+                      "label": { "keyed": { "reference": { "pack": "lunatic/tfs:ui.station_ai.operation.atmos.start" }, "args": [] } }
+                    },
+                    {
+                      "id": "pipe.service.1",
+                      "label": {
+                        "keyed": {
+                          "reference": { "pack": "lunatic/tfs:ui.station_ai.operation.pipe.service.set" },
+                          "args": [{ "name": "value", "value": { "ref": { "pack": "lunatic/tfs:ui.station_ai.value.service.1" } } }]
+                        }
+                      }
+                    },
+                    {
+                      "id": "pipe.service.9",
+                      "label": {
+                        "keyed": {
+                          "reference": { "pack": "lunatic/tfs:ui.station_ai.operation.pipe.service.set" },
+                          "args": [{ "name": "value", "value": { "ref": { "pack": "lunatic/tfs:ui.station_ai.value.service.9" } } }]
+                        }
+                      }
+                    },
+                    {
+                      "id": "pipe.filter.add.o2",
+                      "label": {
+                        "keyed": {
+                          "reference": { "pack": "lunatic/tfs:ui.station_ai.operation.pipe.filter.add" },
+                          "args": [{ "name": "value", "value": { "plain": "oxygen" } }]
+                        }
+                      }
+                    },
+                    {
+                      "id": "pipe.filter.remove.co2",
+                      "label": {
+                        "keyed": {
+                          "reference": { "pack": "lunatic/tfs:ui.station_ai.operation.pipe.filter.remove" },
+                          "args": [{ "name": "value", "value": { "plain": "carbon dioxide" } }]
+                        }
+                      }
+                    },
+                    {
+                      "id": "pipe.filter.remove.plasma",
+                      "label": {
+                        "keyed": {
+                          "reference": { "pack": "lunatic/tfs:ui.station_ai.operation.pipe.filter.remove" },
+                          "args": [{ "name": "value", "value": { "plain": "plasma" } }]
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "actions": [{ "id": "select", "input": 40 }, { "id": "operate", "input": 96 }]
+            }
+          }
+        },
+        "log": []
+      },
+      "expect": {
+        "visible": ["ai/focus/filters", "ai/do/pipe.filter.remove.plasma"],
+        "nodes": {
+          "ai/focus/detail/0": { "text": "Filters selected · 2" },
+          "ai/focus/detail/1": { "text": "Selected · carbon dioxide, plasma" },
+          "ai/do/pipe.filter.remove.plasma": { "text": "Remove plasma" }
+        }
+      }
+    },
+    {
+      "type": "click",
+      "id": "ai/do/pipe.filter.remove.plasma",
+      "expect": {
+        "actions": [{
+          "kind": "document",
+          "document": 90,
+          "generation": 2,
+          "act": "operate",
+          "payload": { "value": "scrubber-01/pipe.filter.remove.plasma" }
+        }]
+      }
+    }
+  ]
+}

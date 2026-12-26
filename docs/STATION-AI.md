@@ -78,16 +78,16 @@ hardware or a replacement at the same address.
 * **Cameras** lists live advertised feeds. A watch is a separate picture
   with its own field of view. It carries no sound, chat, inspection or
   context-menu access. **Stop watching** releases the feed.
-* Switch working lights, inspect sensors and operate supported atmospheric
-  controls. The core can operate connected restricted airlocks and windoors
-  under the [door policy](scripting/controllers.md). Bolts still hold,
-  motors need power and crew keep their own access. Check the live door
-  reading after a request.
-* The AI can raise or reset a manual air alarm and select an available
-  operating mode. The local panel stays locked if it was locked. A reset
-  leaves hazards detected by the sensors in force. Thresholds, programs
-  and hardware access stay at the alarm. Remote pipe adjustments use
-  the same allowed fields and live bounds as the alarm controls.
+* Switch lights, inspect sensors and operate connected restricted airlocks
+  and windoors under the [door policy](scripting/controllers.md). Motors
+  need power. Release the bolts before opening or closing. Check the live
+  reading after a request. Crew keep their own access.
+* Raise or reset a manual air alarm or select an available mode. A reset
+  leaves sensor hazards in force. Locks, thresholds and programs stay local.
+  Remote pipe controls use the alarm's allowed fields and live limits.
+* Select a scrubber to see its service area and the names of its filters.
+  Set the area or add and remove substances by name. At 16 selections,
+  remove one before adding another.
 * On an [area power and network box](power/area-boxes.md), check supply
   and battery readings before using the main breaker. **Open** cuts
   power. **Close** enables delivery if power is available. A trip

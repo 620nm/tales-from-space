@@ -94,8 +94,9 @@ export const stationAiStyle = {
   focusHeading: { alignItems: "center", justifyContent: "space-between", gap: 6 },
   focusName: { minWidth: 0, fontSize: 13, fontWeight: 700, color: bright },
   address: { flexShrink: 0, fontFamily: "mono", fontSize: 10, color: dim },
-  detail: { fontSize: 11, color: ink },
+  detail: { minWidth: 0, fontSize: 11, color: ink, whiteSpace: "normal" },
   operation: { minHeight: 28, fontSize: 11, whiteSpace: "normal" },
+  choice: { minWidth: 0, minHeight: 28, paddingLeft: 7, paddingRight: 7, fontSize: 10, whiteSpace: "normal" },
   shellRow: {
     alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 3,
     paddingTop: 5, paddingBottom: 5, paddingLeft: 6, paddingRight: 6,

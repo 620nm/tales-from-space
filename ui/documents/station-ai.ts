@@ -1,6 +1,6 @@
 // The station AI's operator panel and its single live, interactive remote view.
 import type { Json, StyleProps, UiLabel, UiNode } from "@lunatic/ui";
-import { Viewport } from "@lunatic/ui";
+import { Stack, Viewport } from "@lunatic/ui";
 import type { DocumentIdentity, PanelDocument, ScriptState } from "../document-model";
 import { scriptAction } from "../document-action";
 import { renderLabel } from "../labels";
@@ -364,18 +364,29 @@ function actionPress(
   });
 }
 
+function serviceChoice(operation: StationAiOperation): boolean {
+  return /^pipe\.service\.\d+$/.test(operation.id);
+}
+
+function filterChoice(operation: StationAiOperation): boolean {
+  return /^pipe\.filter\.(?:add|remove)\.[a-z0-9_-]+$/.test(operation.id);
+}
+
+function deviceLocation(id: string, device: StationAiDevice): UiNode | null {
+  return finite(device.x) && finite(device.y) && finite(device.z)
+    ? text(`${id}/location`, tfs("ui.ai.coordinates", { x: device.x, y: device.y, z: device.z }), undefined, stationAiStyle.location)
+    : null;
+}
+
 function deviceRow(context: StationAiPanelContext, device: StationAiDevice, index: number): UiNode {
   const data = context.data!;
   const id = `ai/device/${device.mac}`;
   const selected = data.focus?.mac === device.mac;
-  const location = finite(device.x) && finite(device.y) && finite(device.z)
-    ? text(`${id}/location`, tfs("ui.ai.coordinates", { x: device.x, y: device.y, z: device.z }), undefined, stationAiStyle.location)
-    : null;
   return row(`ai/device-row/${index}`, [
     actionPress(id, device.name, context, "select", device.mac, stationAiStyle.deviceSelect, selected ? "selected" : "default"),
     column(`${id}/summary`, some(
       text(`${id}/status`, renderLabel(device.status), undefined, stationAiStyle.deviceStatus),
-      location,
+      deviceLocation(id, device),
     ), { style: stationAiStyle.deviceSummary }),
     ...some(device.alert ? text(`${id}/alert`, tfs("ui.ai.alert_badge"), undefined, stationAiStyle.alert) : null),
   ], { style: stationAiStyle.deviceRow });
@@ -385,24 +396,38 @@ function focusCard(context: StationAiPanelContext): UiNode | null {
   const focus = context.data?.focus;
   if (!focus) return null;
   const id = "ai/focus";
+  const ordinary = focus.actions.filter((operation) => !serviceChoice(operation) && !filterChoice(operation));
+  const services = focus.actions.filter(serviceChoice);
+  const filters = focus.actions.filter(filterChoice);
+  const operationNode = (operation: StationAiOperation, choice = false) => actionPress(
+    `ai/do/${operation.id}`,
+    renderLabel(operation.label),
+    context,
+    "operate",
+    `${focus.mac}/${operation.id}`,
+    choice ? stationAiStyle.choice : stationAiStyle.operation,
+    operation.id.startsWith("pipe.filter.remove.") ? "selected" : "default",
+  );
   return column(id, [
     row(`${id}/heading`, [
       text(`${id}/name`, focus.name, undefined, stationAiStyle.focusName),
       text(`${id}/address`, focus.mac, undefined, stationAiStyle.address),
     ], { style: stationAiStyle.focusHeading }),
-    text(`${id}/status`, renderLabel(focus.status), undefined, stationAiStyle.deviceStatus),
+    row(`${id}/condition`, some(
+      text(`${id}/status`, renderLabel(focus.status), undefined, stationAiStyle.detail),
+      deviceLocation(id, focus),
+    ), { style: stationAiStyle.focusHeading }),
     ...focus.details.map((detail, index) => text(`${id}/detail/${index}`, renderLabel(detail), undefined, stationAiStyle.detail)),
     ...some(focus.actions.length > 1
       ? text(`${id}/operations-title`, tfs("ui.ai.operations"), undefined, stationAiStyle.sectionTitle)
       : null),
-    ...focus.actions.map((operation) => actionPress(
-      `ai/do/${operation.id}`,
-      renderLabel(operation.label),
-      context,
-      "operate",
-      `${focus.mac}/${operation.id}`,
-      stationAiStyle.operation,
-    )),
+    ...ordinary.map((operation) => operationNode(operation)),
+    ...(services.length
+      ? [Stack(`${id}/service`, services.map((operation) => operationNode(operation, true)), { gap: 4, wrap: true })]
+      : []),
+    ...(filters.length
+      ? [Stack(`${id}/filters`, filters.map((operation) => operationNode(operation, true)), { gap: 4, wrap: true })]
+      : []),
   ], { style: stationAiStyle.focus });
 }
 
