@@ -16,8 +16,10 @@ shell, a working light and a broken one.
    condition and location. Read the deck number as well as the coordinates.
 2. Use **Deploy** on the available Cyborg. The main scene and hands now
    belong to the shell. Minimize the console to clear space. On a larger
-   station, compare the position on each Deploy row with the fault's
-   location and choose a nearby shell on that deck.
+   station, check **Nearest repair** beside each available shell.
+   Compare the device, reading, location and distance before deploying.
+   The estimate counts tiles along the longer axis on the same deck.
+   It ignores obstacles and hazards. Check the route as you move.
 3. Pick up the light replacer on the floor with an empty hand. Stand beside
    the broken fixture and use the held tool on it. A spare tube works on
    an empty socket.
@@ -34,6 +36,13 @@ A silent transceiver with no active channel needs a working radio key.
 Carry a spare Common encryption key and use it on the transceiver.
 The fitted blank drops onto the machine tile. The dashboard reports a
 working channel after the swap. An already keyed unit keeps its channels.
+
+A fax can run out of paper or toner. Select it to check its supplies.
+Use a loaded paper bin or a toner cartridge at the machine. If both are
+empty, replenish both. **Nearest repair** considers socket, radio and
+fax faults anywhere on the connected deck, including later alert pages.
+It updates when a device changes or a shell returns. Air and power
+warnings remain under **Alerts** for the operator to assess separately.
 
 ## Console and authority
 

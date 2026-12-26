@@ -33,12 +33,22 @@ export interface StationAiFocus extends StationAiDevice {
   actions: StationAiOperation[];
 }
 
+export interface StationAiRepair {
+  name: string;
+  status: UiLabel;
+  x: number;
+  y: number;
+  z: number;
+  distance: number;
+}
+
 export interface StationAiShell {
   id: string;
   name: string;
   x: number;
   y: number;
   z: number;
+  repair?: StationAiRepair;
 }
 
 export interface StationAiPilot {
@@ -162,7 +172,29 @@ function stationAiData(value: Json | undefined): StationAiProjection | null {
     const shell = record(candidate);
     if (!shell || typeof shell.id !== "string" || typeof shell.name !== "string"
       || !finite(shell.x) || !finite(shell.y) || !finite(shell.z)) return null;
-    shells.push(shell as unknown as StationAiShell);
+    let repair: StationAiRepair | undefined;
+    if (shell.repair !== undefined) {
+      const candidateRepair = record(shell.repair);
+      if (!candidateRepair || typeof candidateRepair.name !== "string" || !uiLabel(candidateRepair.status)
+        || !finite(candidateRepair.x) || !finite(candidateRepair.y) || !finite(candidateRepair.z)
+        || !finite(candidateRepair.distance)) return null;
+      repair = {
+        name: candidateRepair.name,
+        status: candidateRepair.status,
+        x: candidateRepair.x,
+        y: candidateRepair.y,
+        z: candidateRepair.z,
+        distance: candidateRepair.distance,
+      };
+    }
+    shells.push({
+      id: shell.id,
+      name: shell.name,
+      x: shell.x,
+      y: shell.y,
+      z: shell.z,
+      ...(repair ? { repair } : {}),
+    });
   }
   let pilot: StationAiPilot | undefined;
   if (data.pilot !== undefined) {
@@ -289,6 +321,20 @@ function shellRows(context: StationAiPanelContext): UiNode[] {
     column(`ai/shell/${index}/summary`, [
       text(`ai/shell/${index}/name`, shell.name, undefined, stationAiStyle.shellName),
       text(`ai/shell/${index}/location`, tfs("ui.ai.coordinates", { x: shell.x, y: shell.y, z: shell.z }), undefined, stationAiStyle.location),
+      ...(shell.repair ? [
+        text(`ai/shell/${index}/repair`, tfs(shell.repair.distance === 1
+          ? "ui.ai.shell_repair_singular"
+          : "ui.ai.shell_repair_plural", {
+          name: shell.repair.name,
+          distance: shell.repair.distance,
+          status: renderLabel(shell.repair.status),
+        }), undefined, stationAiStyle.shellRepair),
+        text(`ai/shell/${index}/repair/location`, tfs("ui.ai.coordinates", {
+          x: shell.repair.x,
+          y: shell.repair.y,
+          z: shell.repair.z,
+        }), undefined, stationAiStyle.location),
+      ] : []),
     ], { style: stationAiStyle.shellSummary }),
     actionPress(`ai/deploy/${shell.id}`, tfs("ui.ai.deploy"), context, "deploy", shell.id, stationAiStyle.deploy, "primary"),
   ], { style: stationAiStyle.shellRow }));

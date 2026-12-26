@@ -1,9 +1,21 @@
 -- Pairs each physical relay with its commissioned android and owns AI pilots.
 local android_shell = require("@lib/remote/android_shell")
+local network = require("@lib/station_ai/network")
+local ui_label = require("@lib/ui_label")
 
 local shell = {}
 
+type Repair = {
+    name: string,
+    status: ui_label.PackLabel,
+    x: number,
+    y: number,
+    z: number,
+    distance: number,
+}
+
 export type Row = {
+    repair: Repair?,
     id: string,
     name: string,
     x: number,
@@ -220,10 +232,33 @@ function shell.register(): ()
     sim.handle("round.start", { kind = "react" }, on_round_start)
 end
 
+-- The tile distance on this deck promises no walkable route.
+-- The directory orders equal distances by device name and address.
+local function nearest_repair(at: TileAddress, repairs: { network.Node }): Repair?
+    local best: Repair? = nil
+    for _, node in repairs do
+        local tile = node.target.tile
+        if tile ~= nil and tile.instance == at.instance and tile.z == at.z then
+            local distance = math.max(math.abs(tile.x - at.x), math.abs(tile.y - at.y))
+            if best == nil or distance < best.distance then
+                best = {
+                    name = node.name,
+                    status = node.status,
+                    x = tile.x,
+                    y = tile.y,
+                    z = tile.z,
+                    distance = distance,
+                }
+            end
+        end
+    end
+    return best
+end
+
 -- List healthy, placed shells on the supplied live relay set.
-function shell.list(relays: { Handle }): { Row }
+function shell.list(directory: network.Directory): { Row }
     local out: { Row } = {}
-    for _, relay in relays do
+    for _, relay in directory.relays do
         if relay_is_current(relay) and text_field(relay, PILOT_KEY_FIELD) == nil then
             local id, target = paired_shell(relay)
             if id ~= nil and target ~= nil and usable_shell(target) and same_instance(relay, target) then
@@ -235,6 +270,7 @@ function shell.list(relays: { Handle }): { Row }
                         x = tile.x,
                         y = tile.y,
                         z = tile.z,
+                        repair = nearest_repair(tile, directory.repairs),
                     }
                 end
             end

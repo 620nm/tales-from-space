@@ -20,6 +20,7 @@ export type Directory = {
     devices: { Node },
     by_mac: { [string]: Node },
     relays: { Handle },
+    repairs: { Node },
     faults: number,
 }
 
@@ -61,7 +62,8 @@ local function insert(directory: Directory, target: Handle, cameras: { [string]:
     if link == nil or not online(link) or directory.by_mac[link.mac] ~= nil then
         return
     end
-    local status, alert = instruments.status(target, link)
+    local status, condition = instruments.status(target, link)
+    local alert = condition ~= "healthy"
     local is_camera = cameras[link.mac] == target
     local node: Node = {
         target = target,
@@ -76,6 +78,9 @@ local function insert(directory: Directory, target: Handle, cameras: { [string]:
     if alert then
         directory.faults += 1
     end
+    if condition == "repair" then
+        table.insert(directory.repairs, node)
+    end
     if target.prototype == "cyborg_relay" then
         table.insert(directory.relays, target)
     end
@@ -89,7 +94,15 @@ function network.by_name(a: Node, b: Node): boolean
 end
 
 function network.read(core: Handle): Directory
-    local directory: Directory = { uplink = nil, mac = nil, devices = {}, by_mac = {}, relays = {}, faults = 0 }
+    local directory: Directory = {
+        uplink = nil,
+        mac = nil,
+        devices = {},
+        by_mac = {},
+        relays = {},
+        repairs = {},
+        faults = 0,
+    }
     local uplink = host(core)
     if uplink == nil then
         return directory
@@ -109,6 +122,7 @@ function network.read(core: Handle): Directory
         insert(directory, target, cameras)
     end
     table.sort(directory.devices, network.by_name)
+    table.sort(directory.repairs, network.by_name)
     return directory
 end
 

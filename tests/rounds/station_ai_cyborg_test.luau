@@ -3,6 +3,7 @@ local ui_controls = require("@helpers/ui_controls")
 -- The map supplies the rooted network and hardwired light branch; deployment,
 -- pickup, repair and recall use the AI's rendered controls and remote input.
 local CHANNEL = "station_ai"
+local BROKEN_LIGHT = "lunatic/tfs:ui.station_ai.light.socket.broken"
 
 local function station_data(player: number): ui_controls.Record
     local state = ui_controls.record(assert(t.ui(player, CHANNEL), "station AI panel is open"))
@@ -45,6 +46,16 @@ local shells = ui_controls.rows(online.shells)
 assert(#shells == 1, "AI sees the one commissioned shell on its network")
 local shell = assert(shells[1], "the commissioned shell row is present")
 local shell_id = ui_controls.text(shell.id)
+local repair = ui_controls.record(assert(shell.repair, "the available shell previews nearby work"))
+assert(
+    repair.name == "light fixture"
+        and repair.x == 5
+        and repair.y == 1
+        and repair.z == 0
+        and repair.distance == 1
+        and ui_controls.label_reference(repair.status, "pack") == BROKEN_LIGHT,
+    "the shell previews the broken light one tile away on its deck"
+)
 assert(
     ui_controls.number(shell.x) == 4 and ui_controls.number(shell.y) == 1,
     "relay commissions the shell on its own tile"
@@ -121,6 +132,7 @@ assert(
     ui_controls.text(recalled_shell.id) == shell_id,
     "the same shell remains available after recall"
 )
+assert(recalled_shell.repair == nil, "recall shows no repair after the light was fixed")
 
 local address: string? = nil
 for _, device in ui_controls.rows(recalled.devices) do

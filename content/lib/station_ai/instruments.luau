@@ -12,6 +12,7 @@ local ui_label = require("@lib/ui_label")
 local instruments = {}
 
 export type UiLabel = ui_label.PackLabel
+export type Condition = services.Condition
 export type Operation = { id: string, label: UiLabel }
 export type Reading = atmos.Reading
 
@@ -123,52 +124,52 @@ local function door_operations(door: DoorState): { Operation }
     return out
 end
 
--- Returns one localized condition label and whether the device needs attention.
-function instruments.status(target: Handle, link: LinkState): (UiLabel, boolean)
+-- Returns one localized condition label and its typed device condition.
+function instruments.status(target: Handle, link: LinkState): (UiLabel, Condition)
     if not online(target, link) then
-        return label("device.offline"), true
+        return label("device.offline"), "alert"
     end
     local atmos_label, atmos_alert = atmos.status(target, link)
     if atmos_label ~= nil then
-        return atmos_label, atmos_alert
+        return atmos_label, if atmos_alert then "alert" else "healthy"
     end
     local door = sim.door.state(target)
     if door ~= nil then
         if not door.powered then
-            return label("door.unpowered"), true
+            return label("door.unpowered"), "alert"
         elseif door.moving then
-            return label("door.moving"), false
+            return label("door.moving"), "healthy"
         elseif door.latches.bolted == true then
-            return label("door.bolted"), false
+            return label("door.bolted"), "healthy"
         elseif door.open then
-            return label("door.open"), false
+            return label("door.open"), "healthy"
         end
-        return label("door.closed"), false
+        return label("door.closed"), "healthy"
     end
     if sim.tag.has({ entity = target, tag = light_flags.TAG }) then
         local socket = light_flags.socket_of(target)
         if socket ~= "ok" then
-            return label("light.socket." .. socket), true
+            return label("light.socket." .. socket), "repair"
         end
         local light = sim.light.read(target)
         if light == nil then
-            return label("light.off"), false
+            return label("light.off"), "healthy"
         elseif light.enabled and not light.lit then
-            return label("light.unpowered"), true
+            return label("light.unpowered"), "alert"
         elseif light.enabled then
-            return label("light.on"), false
+            return label("light.on"), "healthy"
         end
-        return label("light.off"), false
+        return label("light.off"), "healthy"
     end
     local power_label, power_alert = power.status(target, link)
     if power_label ~= nil then
-        return power_label, power_alert
+        return power_label, if power_alert then "alert" else "healthy"
     end
-    local service_label, service_alert = services.status(target, link)
+    local service_label, service_condition = services.status(target, link)
     if service_label ~= nil then
-        return service_label, service_alert
+        return service_label, service_condition
     end
-    return label("device.online"), false
+    return label("device.online"), "healthy"
 end
 
 -- Returns numeric atmospheric measurements and supported safe live operations.

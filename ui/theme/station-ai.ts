@@ -97,6 +97,7 @@ export const stationAiStyle = {
   },
   shellSummary: { minWidth: 0, gap: 2 },
   shellName: { fontSize: 12, fontWeight: 700, color: ink },
+  shellRepair: { minWidth: 0, maxWidth: 248, fontSize: 11, lineHeight: 1.2, color: dim, whiteSpace: "normal" },
   deploy: { minHeight: 28, fontSize: 11, flexShrink: 0 },
   laws: { gap: 5 },
   law: {

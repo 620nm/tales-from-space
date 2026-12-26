@@ -4,6 +4,7 @@ local CHANNEL = "station_ai"
 local OLD_FAULTS = 8
 local NEW_LIGHT_X = 13
 local NEW_LIGHT_Y = 1
+local BROKEN_LIGHT = "lunatic/tfs:ui.station_ai.light.socket.broken"
 
 -- A separate powered network leaves one working fixture for the crew to break.
 local MAP = [==[(
@@ -140,11 +141,29 @@ local overflow = assert(older_alerts[1], "page two has its older fault")
 assert(overflow.alert == true and overflow.x ~= NEW_LIGHT_X, "page two shows an older fault, not the new fixture")
 assert(second_page.pilot ~= nil and t.remote(ai) ~= nil, "page navigation keeps the shell controllable")
 
-t.ui_press(ai, "ai/prev")
-t.run_ticks(2)
 t.ui_press(ai, "ai/recall")
 t.run_ticks(2)
 assert(t.remote(ai) == nil, "the AI recalls while Alerts are paginated")
 local recalled = panel_data(ai)
 local available = ui_controls.rows(recalled.shells)
 assert(recalled.pilot == nil and #available == 1 and available[1].id == shell_id, "the same shell is available again")
+local repair = ui_controls.record(assert(available[1].repair, "the recalled shell previews remaining local work"))
+assert(
+    repair.name == "light fixture"
+        and repair.x == 5
+        and repair.y == 1
+        and repair.z == 0
+        and repair.distance == 1
+        and ui_controls.label_reference(repair.status, "pack") == BROKEN_LIGHT,
+    "the nearest repair stays at x5 after recall from Alerts page two"
+)
+
+t.ui_press(ai, "ai/prev")
+t.run_ticks(2)
+local back = panel_data(ai)
+local first_shell = assert(ui_controls.rows(back.shells)[1], "the recalled shell remains available")
+local first_repair = ui_controls.record(assert(first_shell.repair, "the shell has work on either alert page"))
+assert(
+    back.page == 1 and first_repair.x == repair.x and first_repair.y == repair.y,
+    "changing alert pages leaves the nearest repair unchanged"
+)

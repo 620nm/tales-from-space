@@ -151,9 +151,22 @@ assert(key_socket_count(selected_common.details) == "2", "the Common key and bla
 
 t.ui_press(ai, "ai/tab/alerts")
 t.run_ticks(2)
+local other = assert(device_at(ai, 6, 3), "the second unkeyed radio joined the nearby access point")
+local first_y = if blank_mac < ui_controls.text(other.mac) then 1 else 3
 local shells = ui_controls.rows(panel_data(ai).shells)
 assert(#shells == 1, "the AI sees the commissioned Cyborg on this network")
-local shell_id = ui_controls.text(assert(shells[1]).id)
+local shell = assert(shells[1], "the commissioned Cyborg is available")
+local repair = ui_controls.record(assert(shell.repair, "the available shell previews local radio service"))
+assert(
+    repair.name == "radio transceiver"
+        and repair.x == 6
+        and repair.y == first_y
+        and repair.z == 0
+        and repair.distance == 2
+        and ui_controls.label_reference(repair.status, "pack") == UNKEYED,
+    "the shell skips the nearer ready radio and breaks equal distances by address"
+)
+local shell_id = ui_controls.text(shell.id)
 t.ui_press(ai, "ai/deploy/" .. shell_id)
 t.run_ticks(2)
 assert(t.remote(ai) ~= nil, "the AI deploys the shell through its panel")
@@ -200,3 +213,14 @@ t.run_ticks(2)
 assert(t.remote_target_at(ai, 6, 1, "encryption key") == nil, "the shell can pick up the displaced key")
 try_tower(6, 3)
 assert(t.remote_target_at(ai, 6, 3, "encryption key") == nil, "a blank key cannot refit a silent tower")
+
+t.ui_press(ai, "ai/recall")
+t.run_ticks(2)
+local repaired_shells = ui_controls.rows(panel_data(ai).shells)
+assert(#repaired_shells == 1, "the serviced Cyborg is available after recall")
+local next_repair = ui_controls.record(assert(assert(repaired_shells[1]).repair, "the second radio is still silent"))
+assert(
+    next_repair.x == 6 and next_repair.y == 3 and next_repair.distance == 1
+        and ui_controls.label_reference(next_repair.status, "pack") == UNKEYED,
+    "recall shows the remaining silent radio from the shell's new position"
+)

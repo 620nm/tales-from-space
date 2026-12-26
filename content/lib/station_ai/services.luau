@@ -8,6 +8,7 @@ local services = {}
 local UI = "lunatic/tfs:ui.station_ai."
 
 type DeviceKind = "transceiver" | "fax" | "laptop"
+export type Condition = "healthy" | "alert" | "repair"
 
 local function label(key: string): ui_label.PackLabel
     return ui_label.pack(UI .. key)
@@ -83,37 +84,37 @@ local function append_number(out: { atmos.Reading }, key: string, argument: stri
     }
 end
 
--- Returns a localized status only for the supported addressed device types.
-function services.status(target: Handle, link: LinkState): (ui_label.PackLabel?, boolean)
+-- Returns a localized status and typed condition for supported addressed devices.
+function services.status(target: Handle, link: LinkState): (ui_label.PackLabel?, Condition)
     local kind = device_kind(target, link)
     if kind == nil then
-        return nil, false
+        return nil, "healthy"
     elseif not online(link) then
-        return label("device.offline"), true
+        return label("device.offline"), "alert"
     elseif kind == "transceiver" then
         if not sim.is_powered(target) then
-            return label("transceiver.unpowered"), true
+            return label("transceiver.unpowered"), "alert"
         elseif radio.keyed_words(target) == nil then
-            return label("transceiver.unkeyed"), true
+            return label("transceiver.unkeyed"), "repair"
         end
-        return label("transceiver.ready"), false
+        return label("transceiver.ready"), "healthy"
     elseif kind == "fax" then
         if not sim.is_powered(target) then
-            return label("fax.unpowered"), true
+            return label("fax.unpowered"), "alert"
         end
         local paper, toner = fax_stock(target)
         if paper < 1 or toner < 1 then
-            return label("fax.out_of_stock"), true
+            return label("fax.out_of_stock"), "repair"
         end
-        return label("fax.supplied"), false
+        return label("fax.supplied"), "healthy"
     end
     local state = target.state
     if state == "closed" then
-        return label("laptop.closed"), false
+        return label("laptop.closed"), "healthy"
     elseif state == "off" then
-        return label("laptop.unpowered"), true
+        return label("laptop.unpowered"), "alert"
     end
-    return label("laptop.ready"), false
+    return label("laptop.ready"), "healthy"
 end
 
 -- Returns bounded power, readiness, socket and stock readings for one live device.

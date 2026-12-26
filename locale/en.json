@@ -3070,6 +3070,8 @@
   "lunatic/tfs:ui.ai.tab.cameras": "Cameras",
   "lunatic/tfs:ui.ai.tab.laws": "Laws",
   "lunatic/tfs:ui.ai.coordinates": "{x}, {y}, deck {z}",
+  "lunatic/tfs:ui.ai.shell_repair_singular": "Nearest repair · {name} · {distance} tile away · {status}.",
+  "lunatic/tfs:ui.ai.shell_repair_plural": "Nearest repair · {name} · {distance} tiles away · {status}.",
   "lunatic/tfs:ui.ai.alert_badge": "ALERT",
   "lunatic/tfs:ui.ai.operations": "Available actions",
   "lunatic/tfs:ui.ai.shells_empty": "No unoccupied cyborg shells are available.",

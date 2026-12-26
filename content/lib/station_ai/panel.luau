@@ -204,7 +204,7 @@ function panel.send(screen: Screen, directory: network.Directory, pilot: shell.P
         pages = screen.pages,
         devices = devices,
         focus = if selected and uplink then focus(selected, uplink) else nil,
-        shells = if pilot == nil then shell.list(directory.relays) else {},
+        shells = if pilot == nil then shell.list(directory) else {},
         pilot = pilot,
         watching = if camera then camera.name else nil,
         note = screen.note,

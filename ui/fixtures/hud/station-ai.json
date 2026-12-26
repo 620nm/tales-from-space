@@ -254,12 +254,37 @@
                 "online": true,
                 "minimized": false,
                 "count": 2,
-                "faults": 0,
+                "faults": 1,
                 "tab": "alerts",
                 "page": 1,
                 "pages": 1,
-                "devices": [],
-                "shells": [{ "id": "cyborg-01", "name": "Cyborg shell", "x": 8, "y": 16, "z": 1 }]
+                "devices": [{
+                  "mac": "light-01",
+                  "name": "Light fixture",
+                  "x": 10,
+                  "y": 14,
+                  "z": 1,
+                  "status": { "plain": "Tube missing" },
+                  "alert": true
+                }],
+                "shells": [
+                  {
+                    "id": "cyborg-01",
+                    "name": "Cyborg shell",
+                    "x": 8,
+                    "y": 16,
+                    "z": 1,
+                    "repair": {
+                      "name": "Light fixture",
+                      "status": { "plain": "Tube missing" },
+                      "x": 10,
+                      "y": 14,
+                      "z": 1,
+                      "distance": 2
+                    }
+                  },
+                  { "id": "cyborg-02", "name": "Reserve shell", "x": 28, "y": 16, "z": 2 }
+                ]
               },
               "actions": [{ "id": "deploy", "input": 96 }]
             }
@@ -268,9 +293,13 @@
         "log": []
       },
       "expect": {
-        "visible": ["ai/deploy/cyborg-01", "ai/core", "ai/shells/title"],
-        "omitted": ["ai/recall", "ai/remote-stage", "ai/cleared"],
-        "nodes": { "ai/deploy/cyborg-01": { "text": "Deploy", "disabled": false } }
+        "visible": ["ai/deploy/cyborg-01", "ai/deploy/cyborg-02", "ai/shell/0/repair", "ai/shell/0/repair/location", "ai/core", "ai/shells/title"],
+        "omitted": ["ai/recall", "ai/remote-stage", "ai/cleared", "ai/shell/1/repair"],
+        "nodes": {
+          "ai/deploy/cyborg-01": { "text": "Deploy", "disabled": false },
+          "ai/shell/0/repair": { "text": "Nearest repair · Light fixture · 2 tiles away · Tube missing." },
+          "ai/shell/0/repair/location": { "text": "10, 14, deck 1" }
+        }
       }
     },
     {
