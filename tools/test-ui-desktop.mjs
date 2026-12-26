@@ -17,6 +17,7 @@ const built = await build({
       export { desktopPane } from './documents-desktop';
       export { remoteWindowKey } from './documents';
       export { default as hud, renderGameplayHud } from './main';
+      export { chatPanel } from './chat';
       export { documentPrefix, remoteHudScope } from './hud-scope';
       export { workspaceRules } from './theme/workspace';
       export { programSlotRows, programResetDialog } from './files-programs';
@@ -38,6 +39,7 @@ const {
   remoteWindowKey,
   hud,
   renderGameplayHud,
+  chatPanel,
   documentPrefix,
   remoteHudScope,
   workspaceRules,
@@ -61,6 +63,25 @@ function walkNodes(node, out = []) {
 
 testDesktopFiles({ programSlotRows, programResetDialog, filePanes, begin, event, walkNodes });
 testStationAi({ hud, walkNodes });
+
+test("collapsed chat stops at the newest 40 matches and keeps original log keys", () => {
+  begin();
+  const rows = Array.from({ length: 64 }, (_, i) => ({ text: String(i), kind: i === 61 ? "system" : "ooc" }));
+  rows[62].sequence = 810;
+  delete rows[59];
+  let oldestRead = rows.length;
+  const log = new Proxy(rows, {
+    get(target, key, receiver) {
+      if (typeof key === "string" && /^\d+$/.test(key)) oldestRead = Math.min(oldestRead, Number(key));
+      return Reflect.get(target, key, receiver);
+    },
+  });
+  const [panel] = chatPanel({ state: {}, log }, { mode: "ooc" });
+  const ids = walkNodes(panel).map((node) => node.id).filter((id) => /^log\/\d+$/.test(id));
+  const matching = rows.flatMap((row, i) => row.kind === "ooc" ? ["log/" + (row.sequence ?? i)] : []);
+  assert.deepEqual(ids, matching.slice(-40));
+  assert.equal(oldestRead, 22);
+});
 
 test("readout text hides arbitrary JSON and resolves only explicit labels", () => {
   const cases = [

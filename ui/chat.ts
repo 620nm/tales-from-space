@@ -133,8 +133,10 @@ export function chatPanel(
   const tabs: [Tab, string][] = hasPlayers && options.mode !== "ooc"
     ? [...baseTabs, ["players", S.tfs("ui.comms.tab_players")]]
     : baseTabs;
-  const lines = activeTab === "players"
-    ? players.map((player, index) => {
+  const historyLimit = local.historyOpen ? 200 : 40;
+  let lines: UiNode[];
+  if (activeTab === "players") {
+    lines = players.map((player, index) => {
       const key = scopeId(scope, `player/${index}`);
       return row(
         key,
@@ -144,12 +146,15 @@ export function chatPanel(
         ),
         { cls: ["line"] },
       );
-    })
-    : (view.log ?? [])
-      .map((line, index) => [line, index] as const)
-      .filter(([line]) => belongs(line, activeTab))
-      .slice(-(local.historyOpen ? 200 : 40))
-      .map(([line, index]) => logLine(line, index, scope));
+    });
+  } else {
+    const log = view.log ?? [];
+    const recent: number[] = [];
+    for (let index = log.length - 1; index >= 0 && recent.length < historyLimit; index -= 1) {
+      if (index in log && belongs(log[index], activeTab)) recent.push(index);
+    }
+    lines = recent.reverse().map((index) => logLine(log[index], index, scope));
+  }
   const lobby = options.layout === "lobby";
   const remote = scope.inViewport;
   return [
