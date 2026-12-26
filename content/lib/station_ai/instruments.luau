@@ -41,6 +41,10 @@ local function button_press_available(target: Handle, link: LinkState): boolean
         and link.parent ~= nil
 end
 
+local function door_motor_available(door: DoorState): boolean
+    return door.powered and not door.moving and door.latches.bolted ~= true
+end
+
 local function append_reference(
     out: { Reading },
     key: string,
@@ -100,10 +104,10 @@ end
 
 local function door_operations(door: DoorState): { Operation }
     local out: { Operation } = {}
-    if door.powered and not door.moving then
+    if door_motor_available(door) then
         if door.open then
             out[#out + 1] = operation("door.close", "operation.door.close")
-        elseif door.latches.bolted ~= true then
+        else
             out[#out + 1] = operation("door.open", "operation.door.open")
         end
     end
@@ -290,15 +294,9 @@ function instruments.operate(actor: Handle, target: Handle, op: string): boolean
     end
     local door = sim.door.state(target)
     if door ~= nil then
-        if
-            op == "door.open"
-            and door.powered
-            and not door.moving
-            and not door.open
-            and door.latches.bolted ~= true
-        then
+        if op == "door.open" and door_motor_available(door) and not door.open then
             return door_order.motor(target, actor, "open", OPEN_REQUEST)
-        elseif op == "door.close" and door.powered and not door.moving and door.open then
+        elseif op == "door.close" and door_motor_available(door) and door.open then
             return door_order.motor(target, actor, "close", CLOSE_REQUEST)
         elseif op == "door.bolt" and not door.moving and door.latches.bolted == false then
             return door_order.latch(target, actor, "bolted", true, LATCH_REQUEST)

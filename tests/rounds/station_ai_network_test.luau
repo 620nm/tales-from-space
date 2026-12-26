@@ -9,7 +9,9 @@ local PRESS_LABEL = "lunatic/tfs:ui.station_ai.operation.button.press"
 local PROGRAM = "if event.kind ~= 'button' then return { commands = {} } end "
     .. "local c = {} "
     .. "for _, d in ipairs(devices) do "
-    .. "if d.kind == 'door' then table.insert(c, { mac = d.mac, op = 'open', id = 'open' }) end "
+    .. "if d.kind == 'door' then "
+    .. "if d.door.open then table.insert(c, { mac = d.mac, op = 'bolt', bolted = true, id = 'hold' }) "
+    .. "else table.insert(c, { mac = d.mac, op = 'open', id = 'open' }) end end "
     .. "end "
     .. "return { commands = c, accepted = true, status = 'idle' }"
 
@@ -105,8 +107,7 @@ assert(t.ui(crew, CHANNEL) == nil, "an ordinary crew member gets no station AI p
 
 t.run_seconds(3)
 
--- Install a tiny joined guest through ordinary laptop controls. Its only
--- answer to a button press opens the linked engineering leaf.
+-- The guest opens a closed leaf or bolts an open one on a button press.
 laptop.ready(crew, 11, 2)
 local connection = assert(laptop.connect(crew, 11, 1, "access_point"), "the button host is reachable")
 assert(connection.contact_locked, "the button host boots locked")
@@ -225,7 +226,7 @@ assert(press ~= nil, "the selected button offers its press operation")
 assert(ui_controls.label_reference(assert(press).label, "pack") == PRESS_LABEL, "the press uses its catalog label")
 local runs_before = #t.ledger_rows("disl_run")
 t.ui_press(ai, "ai/do/button.press")
-t.run_seconds(1)
+t.run_seconds(0.8)
 assert(assert(t.door_at(13, 2)).open, "the joined guest opens its controlled leaf")
 assert(#t.ledger_rows("disl_run") > runs_before, "the AI button request reaches the joined guest")
 
@@ -238,13 +239,47 @@ assert(door_focus.mac == door_mac, "the AI focus addresses the selected atmos-li
 assert(has_operation(door_focus, "door.close"), "the selected open door offers its live close operation")
 assert(assert(t.door_at(13, 2)).open, "the joined guest has opened the linked leaf")
 
-t.run_seconds(1)
+-- Cross the next refresh while leaving time before the three-second automatic close.
+t.run_ticks(t.tick_hz() - t.now() % t.tick_hz() + 1)
 local refreshed = ui_controls.record(assert(panel_data(ai).focus, "the selected door refreshes"))
 assert(refreshed.mac == door_mac and has_operation(refreshed, "door.close"), "the same door remains selected")
 assert(#t.script_errors() == 0, "door inspection and refresh read only declared properties")
 
+-- Another player bolts the open leaf between the panel refresh and the AI's click.
+t.click(crew, 12, 1, assert(t.target_at(crew, 12, 1, "airlock_button")))
+t.run_ticks(4)
+local held = assert(t.door_at(13, 2))
+assert(held.open and held.latches.bolted, "the crew button holds the open leaf")
+assert(has_operation(ui_controls.record(panel_data(ai).focus), "door.close"), "the panel still offers close")
+local before_close = #t.ledger_rows("door_operation")
 t.ui_press(ai, "ai/do/door.close")
-t.run_seconds(1)
+t.run_ticks(2)
+local rejected = panel_data(ai)
+assert(ui_controls.label_reference(rejected.note, "pack") == "lunatic/tfs:ui.ai.refused", "the stale close is refused")
+local bolted_open = ui_controls.record(rejected.focus)
+assert(
+    has_operation(bolted_open, "door.unbolt") and not has_operation(bolted_open, "door.close"),
+    "the refreshed panel only offers release for a bolted open leaf"
+)
+assert(
+    #t.ledger_rows("door_operation") == before_close and assert(t.door_at(13, 2)).open,
+    "the AI sends no motor order to the bolted leaf"
+)
+t.ui_press(ai, "ai/do/door.unbolt")
+t.run_ticks(2)
+local released = assert(t.door_at(13, 2))
+assert(not released.latches.bolted, "releasing a bolted open door withdraws the bolt")
+assert(released.open and not released.moving, "the leaf remains still until a motor command")
+t.ui_press(ai, "ai/refresh")
+t.run_ticks(2)
+local unbolted_open = ui_controls.record(assert(panel_data(ai).focus, "the released open door refreshes"))
+assert(has_operation(unbolted_open, "door.close"), "releasing the bolt restores remote closing")
+
+local commanded_at = t.now()
+t.ui_press(ai, "ai/do/door.close")
+t.run_ticks(2)
+assert(assert(t.door_at(13, 2)).moving, "the AI starts the motor before autoclose")
+t.run_seconds(2)
 assert(not assert(t.door_at(13, 2)).open, "the AI's remote door operation closes the linked leaf")
 local closed_focus = ui_controls.record(assert(panel_data(ai).focus, "the closed door focus refreshes"))
 assert(closed_focus.mac == door_mac, "refresh keeps details on the same linked door")
@@ -253,12 +288,32 @@ assert(has_operation(closed_focus, "door.open"), "refresh exposes the open actio
 local changes = t.ledger_rows("door_operation")
 local close = changes[#changes]
 assert(close.success and not close.forced and close.operation == "close", "the motor closed without forcing the leaf")
+local function cause_of(effect: SpecLedgerRow, kind: string): SpecLedgerRow
+    for _, entry in t.ledger_rows(kind) do
+        if entry.seq == effect.cause then
+            return entry
+        end
+    end
+    error("missing " .. kind .. " behind the motor operation")
+end
+local handler = cause_of(close, "script_provenance")
+local order = cause_of(handler, "participant_ui_action")
+local input = cause_of(order, "played")
+assert(order.channel == CHANNEL and order.action == "operate", "the motor answers a station console command")
+assert(input.tick >= commanded_at and input.actor.kind == "player" and input.actor.id == t.body_id(ai),
+    "the AI operator initiated the close")
+
 
 t.ui_press(ai, "ai/do/door.bolt")
 t.run_seconds(1)
 local bolted = ui_controls.record(assert(panel_data(ai).focus))
 assert(assert(t.door_at(13, 2)).latches.bolted, "the core can engage the connected latch")
-assert(has_operation(bolted, "door.unbolt") and not has_operation(bolted, "door.open"), "a bolt blocks remote opening")
+assert(
+    has_operation(bolted, "door.unbolt")
+        and not has_operation(bolted, "door.open")
+        and not has_operation(bolted, "door.close"),
+    "a closed bolt blocks both remote motor operations"
+)
 t.ui_press(ai, "ai/do/door.unbolt")
 t.run_seconds(1)
 assert(not assert(t.door_at(13, 2)).latches.bolted, "the core can release the same latch")
