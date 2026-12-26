@@ -418,7 +418,7 @@ async function run(options) {
         transcript_path: path.join(runDirectory, "transcript.jsonl"),
         host_instructions: prompt,
         tool_access: {
-          primary: ["ui_edit", "ui_press", "ui_close", "examine", "say", "wait"],
+          primary: ["ui_edit", "ui_press", "say", "wait"],
         },
       };
       writePrivate(llmConfig, `${JSON.stringify(modelConfig)}\n`);

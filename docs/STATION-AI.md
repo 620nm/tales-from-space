@@ -122,8 +122,8 @@ The default endpoint is `http://127.0.0.1:8084/v1`. See the engine's
 The launcher requests a temperature of 0.2 for this player and supplies
 `tools/station-ai.txt` as its instructions. Individual decisions can vary.
 The endpoint needs to support required tool calls. At the fixed core
-the model can use the interface, examine, speak and wait. During deployment
-it can also use the shell's movement and tools.
+the model can edit fields, press buttons, speak and wait. During deployment
+it can also examine, move and use the shell's tools.
 
 The default model brief prioritizes equipment within eight tiles on
 each axis of an available shell on that deck. It asks crew for help with
