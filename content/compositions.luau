@@ -342,6 +342,11 @@ local composition_declaration: { [string]: any } = {
         -- engine's docs/physics/residue.md; content/residue_appearances.luau).
         { id = "residue", parent = "world" },
         { id = "matter_ground", parent = "world" },
+        -- Fixtures set flush in the deck: outlet ports, vents, drains and the
+        -- devices in a pipe run. Over the pipes, cables and spills, and outside
+        -- `standing`, so whatever stands or lies near one draws over it from
+        -- any row.
+        { id = "floor_fixture", parent = "world" },
         { id = "fixture", parent = "world" },
         -- Closets, crates and freezers draw under items: tg seats an open
         -- closet at BELOW_OBJ_LAYER (`closets.dm:249`, `layers.dm:239`).

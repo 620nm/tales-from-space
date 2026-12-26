@@ -12,7 +12,7 @@ return {
     id = "utility_outlet_port",
     occupancy = {},
     entity_class = "installed",
-    visual_layer = "fixture",
+    visual_layer = "floor_fixture",
     energy_network = "power",
     name_label = "lunatic/tfs:entity.utility_outlet_port.name",
     name = "utility outlet port",

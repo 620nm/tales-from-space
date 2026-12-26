@@ -23,7 +23,7 @@
 return {
     id = "floor_drain",
     entity_class = "installed",
-    visual_layer = "fixture",
+    visual_layer = "floor_fixture",
     name_label = "lunatic/tfs:entity.floor_drain.name",
     name = "floor drain",
     sprite = "floor_drain",

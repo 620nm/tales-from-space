@@ -38,7 +38,7 @@ end
 return {
     id = "life_support_power_unit",
     entity_class = "installed",
-    visual_layer = "fixture",
+    visual_layer = "floor_fixture",
     energy_network = "power",
     category = "power",
     name_label = "lunatic/tfs:entity.life_support_power_unit.name",

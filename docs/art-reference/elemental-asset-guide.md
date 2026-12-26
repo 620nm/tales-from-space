@@ -59,13 +59,14 @@ From bottom (drawn first) to top (drawn last):
 3. `decal` — Trimlines, floor tile paint overlays, hazard stripes, floor markings, blood splatters.
 4. `residue` — Settled shrapnel shards (`Kind 0`) and fallout dust (`Kind 1`) from [`content/residue_appearances.luau`](../../content/residue_appearances.luau).
 5. `matter_ground` — Condensed liquid puddles/streams (drawn first) and solid powders/granules/crystals/chunks (drawn over liquids) from [`content/matter_appearances.luau`](../../content/matter_appearances.luau).
-6. `fixture` — Floor drains, vents, scrubbers, wall frames, APCs, doors.
-7. `low_object` — Tables, racks, chairs, closets, crates.
-8. `item` — Loose items on the floor.
-9. `large_object` — Girders, canisters, tanks.
-10. `lying_mob` -> `standing_mob` -> `above_mob` -> `overhead_entities`.
-11. `gas_haze` — Atmospheric visible gases + `wind_streak` overlay.
-12. `effects` — Transient sprite effects (`sim.visual.emit` with `kind = "sprite"` layers in [`content/visual_effects.luau`](../../content/visual_effects.luau), e.g., `blast_fire`, and ranged-use `spray_puff`) and procedural `scene_fx` layers (`field`, `plume`, `shimmer`, `sparks`, `ring`, `arc`, `flash`, `glow`, `flicker_glow`).
+6. `floor_fixture` — Devices flush in the deck: outlet ports, vents, scrubbers, drains, pumps, valves. Outside the row-sorted `standing` band.
+7. `fixture` — Tables, racks, seats, wall frames, APCs, doors.
+8. `low_object` — Closets, crates.
+9. `item` — Loose items on the floor.
+10. `large_object` — Girders, canisters, tanks.
+11. `lying_mob` -> `standing_mob` -> `above_mob` -> `overhead_entities`.
+12. `gas_haze` — Atmospheric visible gases + `wind_streak` overlay.
+13. `effects` — Transient sprite effects (`sim.visual.emit` with `kind = "sprite"` layers in [`content/visual_effects.luau`](../../content/visual_effects.luau), e.g., `blast_fire`, and ranged-use `spray_puff`) and procedural `scene_fx` layers (`field`, `plume`, `shimmer`, `sparks`, `ring`, `arc`, `flash`, `glow`, `flicker_glow`).
 
 ### 1.4 Importer Arms Available in `assets/sprites/*.ron` (the engine's `docs/assets/importers.md`)
 - **DMI single/animated**: `Dmi("@sheet", "state", dir)`, `DmiAnim("@sheet", "state", dir)` (looping), `DmiAnimOnce("@sheet", "state", dir)` (one-shot), `DmiRewind("@sheet", "state", dir)` (ping-pong loop), `DmiFrame("@sheet", "state", dir, frame)`.
