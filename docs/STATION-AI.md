@@ -148,27 +148,24 @@ node tools/station-ai.mjs --map tests/maps/relay_workshop.ron --qwen4
 
 The default endpoint is `http://127.0.0.1:8084/v1`. See the engine's
 `docs/model-player.md` for SSH forwarding, profile admission and budgets.
-The launcher requests a temperature of 0.2 and supplies
-`tools/station-ai.txt` as instructions. The endpoint must support
-required tool calls. After the server confirms Ready, the model waits
-through the countdown without spending requests. The model at the
-core can edit fields, press buttons, speak and wait. While piloting,
-the model can move, examine, use tools, press buttons and wait.
-A human keeps ordinary shell controls. The model sees which body it
-controls each turn. Two identical button refusals in a row withhold
-the button tool for one decision.
+The launcher uses a temperature of 0.2 and `tools/station-ai.txt`.
+The endpoint must support required tool calls. After Ready is confirmed,
+the client waits through preparation without spending requests. Let the
+model take Station AI and choose another job. It sees the player view,
+has no staff controls and can use the core and pilot the shell.
 
-The default model brief prioritizes equipment within eight tiles on
-each axis of an available shell on that deck. Human pilots can travel
-farther. After recall, the brief asks Opal to report the matching
-**Alert cleared** line on Common. It asks for help with distant or
-blocked work and reserves air warnings for a separate call based on
-a current **Deadly air detected** row. Model reports can be wrong.
-Check the device and location against the live readings.
+The brief prioritizes safe repairs within eight tiles per axis on the
+shell's deck. Human pilots can travel farther. Opal should report each
+matching **Alert cleared** notice on Common and combine all current
+**Deadly air detected** locations into one separate warning. It may
+repeat a still-active warning after repairing the radio. Check reports
+against live readings. The model can make mistakes.
 
-The model uses the delivered interface and disclosed scene. It receives
-no server ledger or privileged controls. The two players have separate
-identities. Let the model take the AI seat and choose another job.
+Two identical button refusals pause button presses for one decision.
+After a successful `say`, the model must finish the reply and make its
+next decision in that view without `say`. It can check for other repairs.
+Human controls are unchanged.
+
 For ordinary hand use, call `approach_or_interact` with the visible
 target's numeric ID. Within one tile per axis on the same deck, it uses
 the active hand. At a distance it walks up to four steps and stops.
@@ -177,8 +174,8 @@ Check the new view before calling again. For paper-bin pickup,
 and a `Ground` address containing the bin entity ID and tile position.
 A normal click takes one sheet. `use_item` is exposed only for a
 visible adjacent Ground target with an allowed gesture.
-The launcher waits 1.25 seconds between decisions so the
-console can refresh. After a lone wait in a body, the client keeps
+The launcher waits 1.25 seconds between decisions for the console to
+refresh. After a lone wait in a body, the client keeps
 checking locally for up to two minutes. New chat, a changed reading,
 movement or another change in view wakes it for a decision. An
 unchanged check uses no model request. Use `--turns` to change the

@@ -425,6 +425,7 @@ async function run(options) {
         tool_access: {
           primary: ["ui_edit", "ui_press", "say", "wait"],
           nearby_ground_gestures: ["alt_primary"],
+          pause_after_success: ["say"],
           // The core carries the Common radio. The shell handles field work.
           remote: [
             "move_step", "approach", "approach_or_interact", "interact_conduit", "interact_component",
