@@ -80,6 +80,30 @@ local function script_data(reader: number?): ui_controls.Record
     return ui_controls.record(panel.data)
 end
 
+local function same_history(left: ui_controls.Record, right: ui_controls.Record): boolean
+    local left_rows = ui_controls.rows(left.history)
+    local right_rows = ui_controls.rows(right.history)
+    if #left_rows == 0 or #left_rows ~= #right_rows then
+        return false
+    end
+    for index, entry in left_rows do
+        local other = right_rows[index]
+        if
+            other == nil
+            or entry.tick ~= other.tick
+            or entry.actor_kind ~= other.actor_kind
+            or entry.actor_name ~= other.actor_name
+            or entry.source_mac ~= other.source_mac
+            or entry.source_name ~= other.source_name
+            or entry.action ~= other.action
+            or entry.detail ~= other.detail
+        then
+            return false
+        end
+    end
+    return true
+end
+
 local function control(suffix: string): string
     local address = assert(t.ui_document(p, CHANNEL), "the window has an address")
     return "doc/" .. address.document .. "/" .. address.generation .. suffix
@@ -219,4 +243,11 @@ for _, reader in { p, q } do
     assert(data.available == true and #rows == 1, "the rotor stays available to each reader")
     assert(rows[1].mac == candidates[1].mac and rows[1].name == candidates[1].name, "same rotor")
     assert(rows[1].selected == true and data.selected == rows[1].mac, "selection survives refresh")
+    assert(data.network_online == true, "each reader keeps its own online network view")
+    ui_controls.text(data.self_mac)
 end
+
+assert(
+    same_history(script_data(p), script_data(q)),
+    "both readers receive the same complete ordered history"
+)

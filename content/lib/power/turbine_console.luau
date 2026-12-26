@@ -254,8 +254,10 @@ local function refresh(console: Handle): ()
     end
     local reader_count, reader_keys = prune(watch, true)
     local target = selected(console)
-    local candidate_cache: console_view.CandidateCache? =
-        if reader_count > 1 then { regular = nil, silicon = nil } else nil
+    local refresh_cache: console_view.RefreshCache? =
+        if reader_count > 1
+            then { regular = nil, silicon = nil, device_history = nil }
+            else nil
     for _, reader_key in reader_keys do
         local reader = watch.readers[reader_key]
         if reader == nil then
@@ -265,7 +267,7 @@ local function refresh(console: Handle): ()
             viewer = reader,
             owner = console,
             channel = watch.channel,
-            view = console_view.view(console, watch, target, reader, candidate_cache),
+            view = console_view.view(console, watch, target, reader, refresh_cache),
             actions = ACTIONS,
             token = {
                 kind = UI_UPDATE_TOKEN,

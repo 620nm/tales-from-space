@@ -28,9 +28,11 @@ export type SessionSnapshot = {
     status_pending_since: number,
 }
 
-export type CandidateCache = {
+-- Viewer-independent values shared only during one synchronous refresh.
+export type RefreshCache = {
     regular: { turbine_service.Candidate }?,
     silicon: { turbine_service.Candidate }?,
+    device_history: { connected_clients.HistoryEntry }?,
 }
 
 export type Watch = {
@@ -110,7 +112,7 @@ end
 local function candidate_rows(
     console: Handle,
     network_wide: boolean,
-    cache: CandidateCache?
+    cache: RefreshCache?
 ): { turbine_service.Candidate }
     if cache == nil then
         return turbine_console_view.candidates(console, network_wide)
@@ -125,6 +127,23 @@ local function candidate_rows(
     else
         cache.regular = rows
     end
+    return rows
+end
+
+local function device_history_rows(
+    console: Handle,
+    cache: RefreshCache?
+): { connected_clients.HistoryEntry }
+    if cache == nil then
+        return connected_clients.list_history(console)
+    end
+    -- An empty history is a completed snapshot. Only nil means unread.
+    local rows = cache.device_history
+    if rows ~= nil then
+        return rows
+    end
+    rows = connected_clients.list_history(console)
+    cache.device_history = rows
     return rows
 end
 
@@ -182,7 +201,7 @@ function turbine_console_view.view(
     watch: Watch,
     target: string?,
     viewer: Handle,
-    candidate_cache: CandidateCache?
+    refresh_cache: RefreshCache?
 ): { [string]: unknown }
     local network = device_networking.snapshot(
         console,
@@ -194,12 +213,12 @@ function turbine_console_view.view(
     local snap = if silicon then watch.silicon else watch.regular
     local rows: { { mac: string, name: string, selected: boolean } } = {}
     local available = false
-    for _, row in candidate_rows(console, silicon, candidate_cache) do
+    for _, row in candidate_rows(console, silicon, refresh_cache) do
         local mine = row.mac == target
         available = available or mine
         rows[#rows + 1] = { mac = row.mac, name = row.name, selected = mine }
     end
-    local device_history = connected_clients.list_history(console)
+    local device_history = device_history_rows(console, refresh_cache)
     local out: { [string]: unknown } = {
         kind = "turbine",
         source_mode = watch.source_mode,
