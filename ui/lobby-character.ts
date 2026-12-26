@@ -14,7 +14,7 @@ import type {
 import { column, entry, panel, press, row, screen, select, some, text, type Command } from "./view";
 import { chatPanel } from "./chat";
 import { contactPanel } from "./contact/actions";
-import { crewScreenOf } from "./lobby";
+import { crewScreenOf, type CrewScreen } from "./lobby";
 import * as S from "./strings";
 
 type LobbyView = GameplayView;
@@ -130,9 +130,8 @@ function draftOf(view: LobbyView): CharacterDraft {
   };
 }
 
-function localDraftChoicesFit(view: LobbyView, draft: CharacterDraft): boolean {
+function localDraftChoicesFit(view: LobbyView, draft: CharacterDraft, crew = crewScreenOf(view)): boolean {
   const prep = preparationOf(view);
-  const crew = crewScreenOf(view);
   if (!prep || !crew) return false;
   const limits = draftLimitsOf(prep);
   const known = new Set(crew.roles.map((role) => role.id));
@@ -161,7 +160,7 @@ function localDraftEditable(view: LobbyView): boolean {
 }
 
 /** Drops local selections when their authoritative preparation or roster changes. */
-function currentLocalDraft(view: LobbyView): CharacterDraft | null {
+function currentLocalDraft(view: LobbyView, crew?: CrewScreen | null): CharacterDraft | null {
   const prep = preparationOf(view);
   if (!localPreparationDraft) return null;
   if (!prep || !localDraftEditable(view)) {
@@ -173,7 +172,7 @@ function currentLocalDraft(view: LobbyView): CharacterDraft | null {
     staged.round !== prep.round
     || staged.revision !== prep.revision
     || staged.authoritative !== JSON.stringify(draftOf(view))
-    || !localDraftChoicesFit(view, staged.draft)
+    || !localDraftChoicesFit(view, staged.draft, crew)
   ) localPreparationDraft = null;
   return localPreparationDraft?.draft ?? null;
 }
@@ -226,15 +225,6 @@ function changeDraft(
   return named ? preparationCommand(view, next) : undefined;
 }
 
-function jobRows(view: LobbyView): { key: string; name: string }[] {
-  const crew = crewScreenOf(view);
-  return crew ? crew.roles.map((role) => ({ key: role.id, name: role.name })) : [];
-}
-
-function hasRoleRoster(view: LobbyView): boolean {
-  return crewScreenOf(view) !== null;
-}
-
 /** The disclosed preparation issue's words, for whichever lobby
  *  surface the session is looking at when the server states one.
  *  Locked has two faces: a ready player locked their own draft, or
@@ -254,8 +244,21 @@ function issueNotice(view: LobbyView): UiNode | null {
   return text("preparation/issue", label, ["lobby-notice"]);
 }
 
-function rankRows(view: LobbyView, editable: boolean, rankedList: string[]): UiNode[] {
-  const names = new Map(jobRows(view).map((job) => [job.key, job.name]));
+function rankRows(
+  view: LobbyView,
+  rankedList: string[],
+  names: ReadonlyMap<string, string>,
+  disabled: boolean,
+): UiNode[] {
+  function edit(index: number, step: -1 | 0 | 1): Command | undefined {
+    return changeDraft(view, (current) => {
+      const next = rankedOf(current);
+      const to = index + step;
+      if (step === 0) next.splice(index, 1);
+      else if (to >= 0 && to < next.length) [next[index], next[to]] = [next[to], next[index]];
+      return withChoices(current.name, next, fallbackOf(current));
+    });
+  }
   return rankedList.map((job, index) => {
     const id = `preparation/ranked/${job}`;
     const label = names.get(job) ?? job;
@@ -263,48 +266,37 @@ function rankRows(view: LobbyView, editable: boolean, rankedList: string[]): UiN
       text(`${id}/number`, `${index + 1}`, ["lobby-rank-number"]),
       text(`${id}/name`, label, ["lobby-rank-name"]),
       row(`${id}/controls`, [
-        press(`${id}/up`, S.tfs("ui.tray.mark_throw"), () => changeDraft(view, (current) => {
-          const jobs = [...rankedOf(current)];
-          if (index > 0) [jobs[index - 1], jobs[index]] = [jobs[index], jobs[index - 1]];
-          return withChoices(current.name, jobs, fallbackOf(current));
-        }), { label: S.tfs("ui.lobby.rank_up"), disabled: !editable || followOnLocked(view) || index === 0, cls: ["lobby-rank-button"] }),
-        press(`${id}/down`, S.tfs("ui.tray.mark_drop"), () => changeDraft(view, (current) => {
-          const jobs = [...rankedOf(current)];
-          if (index + 1 < jobs.length) [jobs[index], jobs[index + 1]] = [jobs[index + 1], jobs[index]];
-          return withChoices(current.name, jobs, fallbackOf(current));
-        }), { label: S.tfs("ui.lobby.rank_down"), disabled: !editable || followOnLocked(view) || index + 1 >= rankedList.length, cls: ["lobby-rank-button"] }),
-        press(`${id}/remove`, S.CLOSE_MARK, () => changeDraft(view, (current) =>
-          withChoices(
-            current.name,
-            rankedOf(current).filter((_, choice) => choice !== index),
-            fallbackOf(current),
-          )), { label: S.tfs("ui.lobby.rank_remove"), disabled: !editable || followOnLocked(view), cls: ["lobby-rank-button"] }),
+        press(`${id}/up`, S.tfs("ui.tray.mark_throw"), () => edit(index, -1), { label: S.tfs("ui.lobby.rank_up"), disabled: disabled || index === 0, cls: ["lobby-rank-button"] }),
+        press(`${id}/down`, S.tfs("ui.tray.mark_drop"), () => edit(index, 1), { label: S.tfs("ui.lobby.rank_down"), disabled: disabled || index + 1 >= rankedList.length, cls: ["lobby-rank-button"] }),
+        press(`${id}/remove`, S.CLOSE_MARK, () => edit(index, 0), { label: S.tfs("ui.lobby.rank_remove"), disabled, cls: ["lobby-rank-button"] }),
       ], { cls: ["lobby-rank-controls"] }),
     ], { cls: ["lobby-rank-row"] });
   });
 }
 
-function characterEditor(view: LobbyView): UiNode {
+function characterEditor(view: LobbyView, crew: CrewScreen | null, local: CharacterDraft | null): UiNode {
   const prep = preparationOf(view);
   const draft = draftOf(view);
-  const local = currentLocalDraft(view);
   const visible = local ?? draft;
   const rankedList = rankedOf(visible);
   const fallbackChosen = fallbackOf(visible);
   const open = !!prep?.can_edit && !prep.ready && !starting(view);
   const editable = open && !awaitingDraft(view, visible);
-  const jobs = jobRows(view);
-  const ranked = new Set(rankedList);
-  const addChoices = [
-    { value: "", text: S.tfs("ui.lobby.rank_add") },
-    ...jobs.filter((job) => !ranked.has(job.key)).map((job) => ({ value: job.key, text: job.name })),
-  ];
-  const fallback = crewScreenOf(view)?.fallback ?? FALLBACK_ROLE;
-  const fallbackName = jobs.find((job) => job.key === fallback)?.name ?? fallback;
+  const locked = !editable || followOnLocked(view);
+  const ranked = new Map<string, string>();
+  for (const job of rankedList) ranked.set(job, job);
+  const addChoices = [{ value: "", text: S.tfs("ui.lobby.rank_add") }];
+  const fallback = crew?.fallback ?? FALLBACK_ROLE;
+  let fallbackName: string | undefined;
+  for (const role of crew?.roles ?? []) {
+    if (role.id === fallback) fallbackName ??= role.name;
+    if (ranked.has(role.id)) ranked.set(role.id, role.name);
+    else addChoices.push({ value: role.id, text: role.name });
+  }
   const fallbackValue = fallbackChosen ? fallback : "__lobby__";
   const fallbackChoices = [
     { value: "__lobby__", text: S.tfs("ui.lobby.fallback_lobby") },
-    { value: fallback, text: S.tfs("ui.lobby.fallback_job", { job: fallbackName }) },
+    { value: fallback, text: S.tfs("ui.lobby.fallback_job", { job: fallbackName ?? fallback }) },
   ];
   return column("preparation/editor", some(
     text("preparation/editor/title", S.tfs("ui.lobby.preparation.character"), ["lobby-section-title"]),
@@ -325,7 +317,7 @@ function characterEditor(view: LobbyView): UiNode {
         : S.tfs("ui.lobby.preparation.name_empty"), ["hint"])
       : null,
     text("preparation/ranked-title", S.tfs("ui.lobby.preparation.ranked"), ["lobby-section-title"]),
-    column("preparation/ranked", rankRows(view, editable, rankedList), { cls: ["lobby-ranked"] }),
+    column("preparation/ranked", rankRows(view, rankedList, ranked, locked), { cls: ["lobby-ranked"] }),
     rankedList.length
       ? null
       : text("preparation/ranked-empty", S.tfs("ui.lobby.preparation.ranked_empty"), ["hint"]),
@@ -335,13 +327,13 @@ function characterEditor(view: LobbyView): UiNode {
         if (!value || ranked.has(value)) return undefined;
         return changeDraft(view, (current) =>
           withChoices(current.name, [...rankedOf(current), value], fallbackOf(current)));
-      }, { label: S.tfs("ui.lobby.rank_add"), disabled: !editable || followOnLocked(view), cls: ["lobby-add-select"] }),
+      }, { label: S.tfs("ui.lobby.rank_add"), disabled: locked, cls: ["lobby-add-select"] }),
     ], { cls: ["lobby-field"] }),
     text("preparation/fallback-title", S.tfs("ui.lobby.preparation.fallback"), ["lobby-section-title"]),
     row("preparation/fallback-row", [
       select("preparation/fallback", fallbackValue, fallbackChoices, (value) =>
         changeDraft(view, (current) => withChoices(current.name, rankedOf(current), value !== "__lobby__")),
-      { label: S.tfs("ui.lobby.preparation.fallback"), disabled: !editable || followOnLocked(view), cls: ["lobby-fallback-select"] }),
+      { label: S.tfs("ui.lobby.preparation.fallback"), disabled: locked, cls: ["lobby-fallback-select"] }),
     ], { cls: ["lobby-field"] }),
     issueNotice(view),
     preparationPending(view)
@@ -350,7 +342,7 @@ function characterEditor(view: LobbyView): UiNode {
     storageFailed(view)
       ? text("preparation/storage-unavailable", S.tfs("ui.lobby.preparation.saving_unavailable"), ["lobby-notice"])
       : null,
-    savedUnusable(view)
+    savedUnusable(view, crew)
       ? text("preparation/saved-unusable", S.tfs("ui.lobby.preparation.saved_unusable"), ["lobby-notice"])
       : null,
   ), { cls: ["lobby-editor"] });
@@ -490,10 +482,9 @@ export function draftNameFits(
 /** The stored draft as the server would accept it, or null when no
  *  faithful send exists: unknown jobs drop and duplicates collapse,
  *  but a name or ranking that no longer fits is the player's to redo. */
-function restorableDraft(view: LobbyView): CharacterDraft | null {
+function restorableDraft(view: LobbyView, crew: CrewScreen | null): CharacterDraft | null {
   const prep = preparationOf(view);
   const stored = normalDraft(packageRecord(view)?.value);
-  const crew = crewScreenOf(view);
   if (!prep || !stored || !crew) return null;
   const limits = draftLimitsOf(prep);
   const name = serverTrim(stored.name);
@@ -509,13 +500,13 @@ function restorableDraft(view: LobbyView): CharacterDraft | null {
 
 /** A saved setup sits in the device record but no send of it would be
  *  accepted; say so instead of letting a refusal blame the player. */
-function savedUnusable(view: LobbyView): boolean {
+function savedUnusable(view: LobbyView, crew: CrewScreen | null): boolean {
   const prep = preparationOf(view);
   const stored = normalDraft(packageRecord(view)?.value);
   if (!prep || prep.revision > 0 || !stored || emptyChoices(stored)) return false;
   if (!emptyDraft(draftOf(view)) || !prep.can_edit || prep.ready || prep.issue) return false;
-  if (!hasRoleRoster(view)) return false;
-  return restorableDraft(view) === null;
+  if (!crew) return false;
+  return restorableDraft(view, crew) === null;
 }
 
 /** Keeps the accepted server draft (name, ranked roles, fallback only) in
@@ -543,7 +534,7 @@ export function draftOnView(view: GameplayView): Command | undefined {
   const stored = normalDraft(record.value);
   const current = draftOf(view);
   if (prep.revision > 0) {
-    const currentRanked = [...rankedOf(current)];
+    const currentRanked = rankedOf(current);
     const currentFallback = fallbackOf(current);
     const value = {
       version: 2,
@@ -569,9 +560,10 @@ export function draftOnView(view: GameplayView): Command | undefined {
   if (restoreAwaiting && preparationPending(view)) restoreSeen++;
   restoreAwaiting = false;
   if (local || !stored || emptyChoices(stored) || !emptyDraft(current) || !prep.can_edit || prep.ready
-    || prep.issue || preparationPending(view) || !hasRoleRoster(view)
-    || restoreSeen >= SEEN_TRIES || restoreSends >= SEND_CAP) return undefined;
-  const candidate = restorableDraft(view);
+    || prep.issue || preparationPending(view)) return undefined;
+  const crew = crewScreenOf(view);
+  if (!crew || restoreSeen >= SEEN_TRIES || restoreSends >= SEND_CAP) return undefined;
+  const candidate = restorableDraft(view, crew);
   if (!candidate) return undefined;
   restoreSends++;
   restoreAwaiting = true;
@@ -594,7 +586,7 @@ function oocPanel(view: LobbyView): UiNode {
   });
 }
 
-function footer(view: LobbyView): UiNode[] {
+function footer(view: LobbyView, local: CharacterDraft | null): UiNode[] {
   const round = roundOf(view);
   const prep = preparationOf(view);
   if (!round) return [];
@@ -629,7 +621,7 @@ function footer(view: LobbyView): UiNode[] {
         }, { variant: "selected", disabled: !prep.can_ready || followOnLocked(view), cls: ["lobby-ready-button"] })
         : press("preparation/ready", S.tfs("ui.lobby.ready"), {
             kind: "ready", round: prep?.round ?? round.round, revision: prep?.revision ?? 0, ready: true,
-          }, { variant: "primary", disabled: !prep?.can_ready || !serverTrim((currentLocalDraft(view) ?? draftOf(view)).name) || followOnLocked(view), cls: ["lobby-ready-button"] }),
+          }, { variant: "primary", disabled: !prep?.can_ready || !serverTrim((local ?? draftOf(view)).name) || followOnLocked(view), cls: ["lobby-ready-button"] }),
     ], { cls: ["lobby-readiness-footer"] }),
   ];
 }
@@ -637,6 +629,8 @@ function footer(view: LobbyView): UiNode[] {
 /** The bounded preparation shell: OOC and contact share the left column. */
 export function preparationPanels(view: GameplayView): UiNode[] {
   const lobby = view as LobbyView;
+  const crew = crewScreenOf(lobby);
+  const local = currentLocalDraft(lobby, crew);
   const contact = contactPanel(lobby);
   return [panel("lobby-preparation", [
     column("lobby-ooc-column", [
@@ -650,8 +644,8 @@ export function preparationPanels(view: GameplayView): UiNode[] {
         text("lobby/setup/title", S.tfs("ui.lobby.preparation.title"), ["titlebar-title"]),
         text("lobby/setup/round", S.tfs("ui.lobby.round", { round: roundOf(lobby)?.round ?? preparationOf(lobby)?.round ?? 0 }), ["lobby-round"]),
       ],
-      body: [characterEditor(lobby)],
-      footer: footer(lobby),
+      body: [characterEditor(lobby, crew, local)],
+      footer: footer(lobby, local),
     }, { cls: ["pane", "lobby-setup-screen"] }),
   ], { cls: ["pane", "lobby-shell"] })];
 }
