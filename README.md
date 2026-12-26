@@ -67,6 +67,10 @@ Nothing names a default map, so export one yourself:
 `tests/maps/Box.ron` under this pack stands up a full Space Station round (the
 `lobby-live` lane plays it) and `tests/maps/cold_outpost.ron` a Free Build one.
 A server started with no map begins no round.
+
+For the [Station AI role and Cyborg controls](docs/STATION-AI.md), use
+`tests/maps/relay_workshop.ron` or another map with an AI uplink. The
+local launcher supports a human crew or a signed model player.
 `--playtest` instead has the host install and begin the map itself. The
 development launcher accepts `--map "$LUNATIC_MAP"` and plays it under
 `--playtest` by default; `--no-playtest` runs the pack's own start. For

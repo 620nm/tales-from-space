@@ -1,0 +1,106 @@
+# Station AI
+
+Rank **Station AI** in Space Station preparation or take the open slot
+on the late-join board. The job has one seat. You remain in a fixed,
+damageable core while remotely driving a Cyborg. A person or a signed
+model player can occupy that seat. The Laws tab gives the player three
+directives. They guide behavior without enforcing it in code.
+
+## First shift
+
+Open `tests/maps/relay_workshop.ron` in a normal Space Station round.
+The workshop contains a connected core, a camera, a relay with an android
+shell, a working light and a broken one.
+
+1. Find the faulty light under **Alerts**. Select its row for the socket
+   condition and location. Read the deck number as well as the coordinates.
+2. Use **Deploy** on the available Cyborg. The main scene and hands now
+   belong to the shell. Minimize the console to clear space.
+3. Pick up the light replacer on the floor with an empty hand. Stand beside
+   the broken fixture and use the held tool on it. A spare tube works on
+   an empty socket.
+4. Check that the alert disappears. Under **Network**, select the fixture
+   to confirm its condition and try its switch. **Recall** returns the
+   controls to your core. The shell and its equipment stay where you left them.
+
+## Console and authority
+
+The console refreshes each second. **Network** pages through the online
+nodes on the uplink's connected device tree. The AI can see locked devices
+in its inventory. Select a row for its address, route, readings and
+available operations. The server checks the selected device again for
+each command. An address grants no access to a separate tree, disconnected
+hardware or a replacement at the same address.
+
+* **Alerts** lists failures and hazards. A dangerous air sample beside
+  a door calls for checking conditions on each side before opening it.
+  Power loss can take a device off the network altogether.
+* **Cameras** lists live advertised feeds. A watch is a separate picture
+  with its own field of view. It carries no sound, chat, inspection or
+  context-menu access. **Stop watching** releases the feed.
+* Switch working lights, request door movement and latch changes, inspect
+  sensors and operate supported atmospheric controls on a selected node.
+  Alarm operations respect the panel lock. Remote pipe adjustments use
+  the same allowed fields and live bounds as the alarm controls.
+* Hardware without a remote operation has an inventory entry. Physical
+  operations and local-only data stay at the device. Use the shell for
+  local work under its ordinary reach, access and movement rules.
+
+Shell input uses the engine's remote-control path. A session must still
+occupy the original core on the uplink tile. Both endpoint addresses and
+entities must stay online in one tree. A severed link, replaced network
+card, incapacitated operator or lost remote body ends control. The core
+and shell keep separate inventories and local views.
+
+## Commission a map
+
+Use the [marker rules](MAP-MARKERS.md) for the job and the engine's
+`docs/devices/mapping.md` for edges. Start with an installed, powered
+`network_router` with a network card. Connect a `station_ai_uplink` and
+a `cyborg_relay` as hubs. Both include their own network interface.
+Put one unoccupied `android_shell` on the relay tile at round start. Each
+relay pairs with one eligible shell there. Moving elsewhere after pairing
+does not change that assignment.
+
+Attach access points, area power nodes and their devices to this tree
+as appropriate. A separate router isolates its devices. The workshop
+illustrates the authored links, electrical supply and placements.
+A light structure accepts `"broken"`, `"burned"` or `"empty"` as its
+initial state before the placement properties.
+
+## Local play
+
+Use the engine and pack builds described in [README](../README.md).
+Build the engine's `lunatic-llm` binary as well for model play. The
+launcher uses prebuilt debug binaries, a stamped browser bundle and
+the pack's current web assets under `target/web`. The launcher finds a
+sibling engine checkout. For a different checkout, set `LUNATIC_ENGINE`
+to its absolute path.
+
+```sh
+node tools/station-ai.mjs --map tests/maps/relay_workshop.ron
+```
+
+Open the printed loopback URL. To play alongside a model, provide an
+OpenAI-compatible Qwen4 server on loopback and use the model flag.
+
+```sh
+node tools/station-ai.mjs --map tests/maps/relay_workshop.ron --qwen4
+```
+
+The default endpoint is `http://127.0.0.1:8084/v1`. See the engine's
+`docs/model-player.md` for SSH forwarding, profile admission and budgets.
+The host supplies `tools/station-ai.txt` as the player's instructions.
+The model uses the delivered interface and disclosed scene. It receives
+no server ledger or privileged controls. The two players have separate
+identities. Let the model take the AI seat and choose another job.
+
+## Design references
+
+The local reference checkout pinned by `assets/tg-revision` supplies the
+station AI concepts in `code/modules/mob/living/silicon/ai/ai.dm:12-64`
+and `code/_onclick/ai.dm:9-50,84-87`. The shell handoff draws on
+`ai.dm:998-1044,1064-1069` in that AI directory and
+`code/modules/mob/living/silicon/robot/robot.dm:888-911,928-952`.
+Here the game keeps the Mind in the core and uses a live device connection
+for access to the remote body.
