@@ -31,9 +31,7 @@ export type LimbProtoSpec = {
 
 export type Operation = {
     id: string,
-    name: string,
     recommended_tool: string,
-    part_robotic: boolean?,
     part_any: { string }?,
     part_none: { string }?,
     target_zone: string?,
@@ -45,6 +43,7 @@ export type Operation = {
     sets: { string }?,
     clears: { string }?,
     damage: { [string]: number }?,
+    no_damage_tools: { string }?,
     heal: { [string]: number }?,
     heal_if: string?,
     tend: ("brute" | "burn")?,
@@ -53,7 +52,8 @@ export type Operation = {
     looping: boolean?,
     organ: ("insert" | "remove" | "repair")?,
     organ_tag: string?,
-    organ_robotic: boolean?,
+    organ_any: { string }?,
+    organ_none: { string }?,
     organ_repeatable: boolean?,
     organ_heal_to: number?,
     organ_heal_delta: number?,
@@ -86,7 +86,6 @@ export type Candidate = {
 
 export type ConsoleOp = {
     id: string,
-    name: string,
     recommended_tool: string,
     part_any: { string }?,
     part_none: { string }?,
@@ -103,7 +102,67 @@ export type ConsoleOp = {
     dead_only: boolean,
     organ: ("insert" | "remove" | "repair")?,
     organ_tag: string?,
+    organ_any: { string }?,
+    organ_none: { string }?,
+    limb: ("amputate" | "attach")?,
+    revival: ("organic" | "mechanic")?,
 }
+
+local function freeze_once<T>(tbl: T): ()
+    if not table.isfrozen(tbl) then
+        table.freeze(tbl)
+    end
+end
+
+function types.freeze_operations(ops: { Operation }): ()
+    for _, op in ops do
+        if op.part_any ~= nil then
+            freeze_once(op.part_any)
+        end
+        if op.part_none ~= nil then
+            freeze_once(op.part_none)
+        end
+        if op.requires ~= nil then
+            freeze_once(op.requires)
+        end
+        if op.any ~= nil then
+            freeze_once(op.any)
+        end
+        if op.blocked ~= nil then
+            freeze_once(op.blocked)
+        end
+        if op.sets ~= nil then
+            freeze_once(op.sets)
+        end
+        if op.clears ~= nil then
+            freeze_once(op.clears)
+        end
+        if op.damage ~= nil then
+            freeze_once(op.damage)
+        end
+        if op.no_damage_tools ~= nil then
+            freeze_once(op.no_damage_tools)
+        end
+        if op.heal ~= nil then
+            freeze_once(op.heal)
+        end
+        if op.organ_any ~= nil then
+            freeze_once(op.organ_any)
+        end
+        if op.organ_none ~= nil then
+            freeze_once(op.organ_none)
+        end
+        if op.preop_sound_by_tool ~= nil then
+            freeze_once(op.preop_sound_by_tool)
+        end
+        for _, spec in op.implements do
+            freeze_once(spec)
+        end
+        freeze_once(op.implements)
+        freeze_once(op)
+    end
+    freeze_once(ops)
+end
 
 local all_flags: { string } = {
     "skin_cut",
@@ -113,7 +172,6 @@ local all_flags: { string } = {
     "organs_cut",
     "bone_drilled",
     "bone_sawed",
-    "cavity_open",
 }
 table.freeze(all_flags)
 types.ALL_SURGERY_FLAGS = all_flags

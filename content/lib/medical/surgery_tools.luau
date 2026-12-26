@@ -128,14 +128,12 @@ table.freeze(SURFACE_MODS)
 
 local LIMB_PROTOS: { [string]: types.LimbProtoSpec } = {
     human_head = { zone = "head", robotic = false },
-    human_chest = { zone = "chest", robotic = false },
     human_pelvis = { zone = "pelvis", robotic = false },
     human_l_arm = { zone = "l_arm", robotic = false },
     human_r_arm = { zone = "r_arm", robotic = false },
     human_l_leg = { zone = "l_leg", robotic = false },
     human_r_leg = { zone = "r_leg", robotic = false },
     android_head = { zone = "head", robotic = true },
-    android_chest = { zone = "chest", robotic = true },
     android_pelvis = { zone = "pelvis", robotic = true },
     android_l_arm = { zone = "l_arm", robotic = true },
     android_r_arm = { zone = "r_arm", robotic = true },
@@ -317,6 +315,8 @@ function tools.location_mod(patient: Handle): number
 end
 
 local LYING: action_rules.Selector = action_rules.fact("target.lying", true)
+local ROBOTIC_BODY: action_rules.Selector = action_rules.fact("target.tag", "lunatic/tfs:silicon")
+local ORGANIC_BODY: action_rules.Selector = { ["not"] = ROBOTIC_BODY }
 local function has_flag(flag: string): action_rules.Selector
     return action_rules.fact("target.part_flag", flag)
 end
@@ -333,9 +333,13 @@ end
 function tools.tool_actions(proto_id: string): { action_rules.Action }
     if proto_id == "scalpel" then
         return {
-            surgical_action("incise_skin", { all = { LYING, no_flag("skin_cut"), no_flag("skin_open") } }),
-            surgical_action("incise_organs", { all = { LYING, has_flag("skin_open"), no_flag("organs_cut") } }),
-            surgical_action("operate_organs", { all = { LYING, has_flag("skin_open"), has_flag("organs_cut") } }),
+            surgical_action("incise_skin", { all = { LYING, ORGANIC_BODY, no_flag("skin_cut"), no_flag("skin_open") } }),
+            surgical_action("unscrew_shell", { all = { LYING, ROBOTIC_BODY, no_flag("skin_cut"), no_flag("skin_open") } }),
+            surgical_action("screw_shell", { all = { LYING, ROBOTIC_BODY, { any = { has_flag("skin_cut"), has_flag("skin_open") } } } }),
+            surgical_action("incise_organs", { all = { LYING, ORGANIC_BODY, has_flag("skin_open"), no_flag("organs_cut") } }),
+            surgical_action("operate_organs", { all = { LYING, ORGANIC_BODY, has_flag("skin_open"), has_flag("organs_cut") } }),
+            surgical_action("amputate_limb", { all = { LYING, ORGANIC_BODY, has_flag("skin_open"), has_flag("bone_sawed"), no_flag("vessels_unclamped") } }),
+            surgical_action("disassemble", { all = { LYING, ROBOTIC_BODY, has_flag("skin_open") } }),
         }
     elseif proto_id == "retractor" then
         return {
@@ -343,10 +347,10 @@ function tools.tool_actions(proto_id: string): { action_rules.Action }
         }
     elseif proto_id == "hemostat" then
         return {
-            surgical_action("tend_wounds", { all = { LYING, { any = { has_flag("skin_cut"), has_flag("skin_open") } } } }),
-            surgical_action("clamp_bleeders", { all = { LYING, has_flag("skin_open"), has_flag("vessels_unclamped") } }),
-            surgical_action("unclamp_bleeders", { all = { LYING, has_flag("skin_open"), has_flag("vessels_clamped") } }),
-            surgical_action("operate_organs", { all = { LYING, has_flag("skin_open"), has_flag("organs_cut") } }),
+            surgical_action("tend_wounds", { all = { LYING, ORGANIC_BODY, { any = { has_flag("skin_cut"), has_flag("skin_open") } } } }),
+            surgical_action("clamp_bleeders", { all = { LYING, ORGANIC_BODY, has_flag("skin_open"), has_flag("vessels_unclamped") } }),
+            surgical_action("unclamp_bleeders", { all = { LYING, ORGANIC_BODY, has_flag("skin_open"), has_flag("vessels_clamped") } }),
+            surgical_action("operate_organs", { all = { LYING, has_flag("skin_open"), { any = { has_flag("organs_cut"), has_flag("bone_sawed"), no_flag("vessels_unclamped") } } } }),
         }
     elseif proto_id == "cautery" or proto_id == "suture" then
         return {
@@ -358,7 +362,9 @@ function tools.tool_actions(proto_id: string): { action_rules.Action }
         }
     elseif proto_id == "circular_saw" then
         return {
-            surgical_action("saw_bone", { all = { LYING, has_flag("skin_open"), no_flag("bone_sawed"), no_flag("bone_drilled") } }),
+            surgical_action("saw_bone", { all = { LYING, ORGANIC_BODY, has_flag("skin_open"), no_flag("bone_sawed"), no_flag("bone_drilled") } }),
+            surgical_action("amputate_limb", { all = { LYING, ORGANIC_BODY, has_flag("skin_open"), has_flag("bone_sawed"), no_flag("vessels_unclamped") } }),
+            surgical_action("disassemble", { all = { LYING, ROBOTIC_BODY, has_flag("skin_open") } }),
         }
     elseif proto_id == "bone_gel" then
         return {

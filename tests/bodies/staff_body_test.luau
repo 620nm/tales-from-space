@@ -74,13 +74,13 @@ assert(math.abs(restored.health - 100) < 0.01, "all body pools are clear")
 -- 560 u x 0.025 mol/u, tg BLOOD_VOLUME_NORMAL (code/__DEFINES/mobs.dm:20).
 assert(math.abs(assert(restored.fluid) - 14.0) < 1e-9, "blood returns to the plan normal")
 assert(t.organ_damage(patient, "heart") == 0, "the failed heart is repaired")
-for _, zone in ipairs({ "head", "chest", "pelvis", "l_arm", "r_arm", "l_leg", "r_leg" }) do
+for _, zone in { "head", "chest", "pelvis", "l_arm", "r_arm", "l_leg", "r_leg" } do
     local part = assert(t.parts(patient))[zone]
     assert(part and part.present, "restore keeps every human part: " .. zone)
     assert(part.brute == 0 and part.burn == 0, "restore clears harm: " .. zone)
 end
 local found_restore_audit = false
-for _, row in ipairs(t.ledger_rows("staff_pack_action")) do
+for _, row in t.ledger_rows("staff_pack_action") do
     if row.action == "lunatic/tfs:body_restore" and row.outcome == "done" then
         found_restore_audit = true
     end
@@ -141,13 +141,13 @@ local severed_and_gear: { [string]: boolean } = {
     organ_appendix = true,
 }
 local expected: { [string]: boolean? } = { remains = true }
-for id in pairs(severed_and_gear) do
+for id in severed_and_gear do
     expected[id] = true
 end
-for _, id in ipairs(pile) do
+for _, id in pile do
     expected[id] = nil
 end
-for id in pairs(expected) do
+for id in expected do
     error("gib left no expected item on tile: " .. id)
 end
 local spawned = t.ledger_rows("ItemSpawned")
@@ -157,12 +157,12 @@ for index = spawned_before_gib + 1, #spawned do
     audited[proto] = (audited[proto] or 0) + 1
 end
 assert(audited["remains"] == 1, "extra remains was minted and audited")
-for id in pairs(severed_and_gear) do
+for id in severed_and_gear do
     assert(audited[id] == nil, "existing gear and anatomy transferred rather than re-minted: " .. id)
 end
 assert(t.ledger_has("MindUnseated"), "gib unseated the Mind on the record")
 local found_gib_audit = false
-for _, row in ipairs(t.ledger_rows("staff_pack_action")) do
+for _, row in t.ledger_rows("staff_pack_action") do
     if row.action == "lunatic/tfs:body_gib" and row.outcome == "done" then
         found_gib_audit = true
     end

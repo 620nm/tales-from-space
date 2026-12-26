@@ -1,13 +1,20 @@
+local ui_controls = require("@helpers/ui_controls")
 local clock = require("@helpers/clock")
 local surgery_window = require("@helpers/surgery_window")
 
 -- Verifies tgstation procedure parity:
 --   1. One-shot organ repair (`repair_liver` sets `operated_on`), repeatable
 --      looping `repair_brain` (-25% delta per pass).
---   2. Limb amputation (`amputate_limb`) and reattachment (`attach_limb` +10 tox).
---   3. Mechanical surgery on `android_shell` (unscrew, bare-hand open hatch,
---      unwrench, prepare electronics, disassemble, close).
---   4. Surgery sounds and preop/success messages emitted.
+--   2. Limb amputation (`amputate_limb`) clears surgical flags and reattachment
+--      (`attach_limb`) stays clean with 0 blood leak and +10 tox rejection.
+--   3. `tend_bruises` terminates cleanly without a phantom extra pass.
+--   4. `close_incision_self` accepts `cautery` (5 burn) and standing `suture`
+--      (0 burn).
+--   5. Mechanical surgery on `android_shell` (unscrew, open hatch, prepare
+--      electronics, unwrench, prosthetic organ swap, deceased latch on brain
+--      loss, `repair_brain_mechanic` keeps dead latch, `reboot_brain` revives,
+--      wrench endoskeleton, screw shell, disassemble limb).
+--   6. Surgery sounds and grammatical preop messages emitted.
 
 local ARENA = [==[(
     name: "procedures theater",
@@ -26,7 +33,7 @@ local ARENA = [==[(
             ],
             items: [
                 (1, 3, "scalpel"), (2, 3, "retractor"), (3, 3, "hemostat"),
-                (4, 3, "circular_saw"), (5, 3, "cautery"),
+                (4, 3, "circular_saw"), (5, 3, "cautery"), (6, 3, "suture"),
             ],
         ),
     ],
@@ -56,6 +63,7 @@ local MECH_ARENA = [==[(
             mobs: [ (2, 1, "android_shell") ],
             items: [
                 (1, 1, "screwdriver"), (1, 2, "wrench"), (1, 3, "multitool"),
+                (2, 3, "crowbar"), (3, 3, "defib"),
             ],
         ),
     ],
@@ -74,12 +82,15 @@ local HOME: { [string]: { x: number, y: number } } = {
     hemostat = { x = 3, y = 3 },
     circular_saw = { x = 4, y = 3 },
     cautery = { x = 5, y = 3 },
+    suture = { x = 6, y = 3 },
 }
 
 local MECH_HOME: { [string]: { x: number, y: number } } = {
     screwdriver = { x = 1, y = 1 },
     wrench = { x = 1, y = 2 },
     multitool = { x = 1, y = 3 },
+    crowbar = { x = 2, y = 3 },
+    defib = { x = 3, y = 3 },
 }
 
 local function has_sound(list: { string }, needle: string): boolean
@@ -169,7 +180,7 @@ local function step_on(actor: number, x: number, y: number, target: SpecObserved
     t.run_ticks(clock.deadline_ticks(secs) + 4)
 end
 
--- ---- 1 & 4. One-shot liver repair, looping brain repair, sounds/messages --
+-- ---- 1 & 6. One-shot liver repair, looping brain repair, sounds/messages --
 t.world(ARENA, 0)
 local doc = t.join("medic")
 local pat = t.join("assistant")
@@ -237,9 +248,14 @@ t.run_ticks(clock.deadline_ticks(10.0 * 1.05) + 6)
 local after_two = assert(t.organ_damage(pat, "brain"))
 assert(after_two < after_one, "brain repair looped for second pass: " .. after_two)
 
--- ---- 2. Amputate and reattach left arm ------------------------------------
+-- ---- 2. Amputate and reattach left arm cleanly ----------------------------
+t.set_zone(doc, "chest")
+step_on(doc, 2, 1, t.body_target(doc, pat), "cautery", 2.4)
+t.set_zone(doc, "head")
+step_on(doc, 2, 1, t.body_target(doc, pat), "cautery", 2.4)
 t.set_health(pat, { brute = 0, burn = 0, oxy = 0, tox = 0 })
 t.run_ticks(2)
+assert((assert(t.body(pat)).leak_rates.blood or 0) == 0, "patient has no blood leak before arm amputation")
 t.set_zone(doc, "l_arm")
 step_on(doc, 2, 1, t.body_target(doc, pat), "scalpel", 1.6)
 step_on(doc, 2, 1, t.body_target(doc, pat), "retractor", 2.4)
@@ -268,10 +284,71 @@ t.rest(pat, true)
 t.run_ticks(2)
 t.click(doc, 2, 1, t.body_target(doc, pat))
 t.run_ticks(clock.deadline_ticks(3.2) + 6)
-assert(assert(t.parts(pat)).l_arm.present == true, "left arm reattached")
+local attached_arm = assert(t.parts(pat)).l_arm
+assert(attached_arm.present == true, "left arm reattached")
+for flag, held in attached_arm.flags do
+    assert(not held, "reattached limb has no leftover flag: " .. flag)
+end
+assert((assert(t.body(pat)).leak_rates.blood or 0) == 0, "reattached limb does not leak blood")
 assert((assert(t.body(pat)).properties.tox or 0) >= tox_before + 9.5, "organic reattach dealt 10 tox rejection")
 
--- ---- 3. Mechanical surgery on android_shell -------------------------------
+-- ---- 3 & 4. tend_bruises loop termination & close_incision_self -----------
+t.world(ARENA, 0)
+local s_doc = t.join("medic")
+local s_pat = t.join("assistant")
+t.run_ticks(3)
+walk(s_pat, 3, 1)
+t.unequip(s_pat, "uniform")
+t.drop(s_pat)
+t.tick()
+walk(s_pat, 2, 1)
+t.rest(s_pat, true)
+t.run_ticks(2)
+t.set_zone(s_doc, "chest")
+t.set_zone(s_pat, "chest")
+step_on(s_doc, 2, 1, t.body_target(s_doc, s_pat), "scalpel", 1.6)
+assert(assert(t.parts(s_pat)).chest.flags.skin_cut == true, "chest incised for tend test")
+
+t.set_health(s_pat, { brute = 4, burn = 0, oxy = 0, tox = 0 })
+t.run_ticks(2)
+hold_from(s_doc, "hemostat", HOME, 1, 1, 0, -1)
+local started_before = #t.ledger_rows("DoAfterStarted")
+t.click(s_doc, 2, 1, t.body_target(s_doc, s_pat))
+t.run_ticks(clock.deadline_ticks(2.5) * 3 + 4)
+assert(ui_controls.number(assert(t.parts(s_pat)).chest.brute) == 0, "tend_bruises cleared brute to 0")
+assert(
+    #t.ledger_rows("DoAfterStarted") == started_before + 1,
+    "tend_bruises stopped after one pass with no phantom loop"
+)
+
+-- Self-close with cautery deals 5 burn.
+return_tool(s_doc, HOME, 1, 1)
+t.rest(s_pat, false)
+t.run_ticks(2)
+hold_from(s_pat, "cautery", HOME, 2, 1, 0, -1)
+t.rest(s_pat, true)
+t.run_ticks(2)
+local px, py = t.pos(s_pat)
+t.click(s_pat, px, py, t.body_target(s_pat, s_pat))
+t.run_ticks(clock.deadline_ticks(4.8) + 6)
+assert(not assert(t.parts(s_pat)).chest.flags.skin_cut, "self-close with cautery shut incision")
+assert(ui_controls.number(assert(t.parts(s_pat)).chest.burn) >= 4.9, "self-close with cautery dealt 5 burn")
+
+-- Self-close with suture works while standing and deals 0 burn.
+t.set_health(s_pat, { brute = 0, burn = 0, oxy = 0, tox = 0 })
+t.run_ticks(2)
+step_on(s_doc, 2, 1, t.body_target(s_doc, s_pat), "scalpel", 1.6)
+assert(assert(t.parts(s_pat)).chest.flags.skin_cut == true, "chest incised again")
+t.rest(s_pat, false)
+t.run_ticks(2)
+hold_from(s_pat, "suture", HOME, 2, 1, 0, -1)
+px, py = t.pos(s_pat)
+t.click(s_pat, px, py, t.body_target(s_pat, s_pat))
+t.run_ticks(clock.deadline_ticks(4.8) + 6)
+assert(not assert(t.parts(s_pat)).chest.flags.skin_cut, "standing self-close with suture shut incision")
+assert(ui_controls.number(assert(t.parts(s_pat)).chest.burn) == 0, "self-close with suture dealt 0 burn")
+
+-- ---- 5. Mechanical surgery on android_shell -------------------------------
 t.world(MECH_ARENA, 0)
 local tech = t.join("medic")
 t.run_ticks(3)
@@ -299,7 +376,7 @@ t.click(tech, 3, 1, shell_target())
 t.run_ticks(clock.deadline_ticks(2.4) + 5)
 assert(assert(shell().parts).head.flags.skin_cut == true, "shell unscrewed")
 
--- Open hatch with bare hand!
+-- Open hatch with bare hand.
 return_tool(tech, MECH_HOME, 2, 1)
 t.click(tech, 3, 1, shell_target())
 t.run_ticks(clock.deadline_ticks(1.0) + 5)
@@ -316,6 +393,50 @@ hold_from(tech, "wrench", MECH_HOME, 2, 1, 1, 0)
 t.click(tech, 3, 1, shell_target())
 t.run_ticks(clock.deadline_ticks(2.4) + 5)
 assert(assert(shell().parts).head.flags.bone_sawed == true, "endoskeleton unwrenched")
+
+-- Prosthetic organ remove (crowbar) and reinsert (brain is the sole choice,
+-- since seated organs block `disassemble_limb`).
+hold_from(tech, "crowbar", MECH_HOME, 2, 1, 0, -1)
+t.click(tech, 3, 1, shell_target())
+t.run_ticks(clock.deadline_ticks(1.0) + 5)
+assert(assert(shell().parts).head.organs.brain == false, "cybernetic brain removed")
+assert(shell().animate == false, "android dead without brain")
+
+return_tool(tech, MECH_HOME, 2, 1)
+local brain_item = assert(t.target_at(tech, 3, 1, "organ_cybernetic_brain"), "cyber brain visible")
+t.click(tech, 3, 1, brain_item)
+t.run_ticks(2)
+assert(t.hands(tech).held == "organ_cybernetic_brain", "holds cybernetic brain")
+t.click(tech, 3, 1, shell_target())
+t.run_ticks(clock.deadline_ticks(1.0) + 5)
+assert(assert(shell().parts).head.organs.brain ~= false, "cybernetic brain reinserted")
+assert(shell().animate == false, "deceased latch holds after brain reinsert")
+
+-- Staff-kill fails the brain; neural debugging repairs it while keeping the
+-- deceased latch until `reboot_brain` with defib clears it.
+assert(t.staff_action(tech, "lunatic/tfs:body_kill", { target = shell().id }).ok, "staff kill android")
+t.run_ticks(2)
+hold_from(tech, "multitool", MECH_HOME, 2, 1, 1, 0)
+t.click(tech, 3, 1, shell_target())
+t.run_ticks(clock.deadline_ticks(10.0 * 1.15) * 2 + 10)
+assert(shell().animate == false, "repair_brain_mechanic does not clear deceased latch")
+
+hold_from(tech, "defib", MECH_HOME, 2, 1, 0, -1)
+t.click(tech, 3, 1, shell_target())
+t.run_ticks(clock.deadline_ticks(5.0) + 12)
+assert(shell().animate == true, "reboot_brain revived the android shell")
+
+-- Wrench endoskeleton (sole choice while brain blocks `disassemble_limb`)
+-- and screw shell shut.
+hold_from(tech, "wrench", MECH_HOME, 2, 1, 1, 0)
+t.click(tech, 3, 1, shell_target())
+t.run_ticks(clock.deadline_ticks(2.4) + 5)
+assert(not assert(shell().parts).head.flags.bone_sawed, "endoskeleton wrenched back")
+
+hold_from(tech, "screwdriver", MECH_HOME, 2, 1, 1, 0)
+t.click(tech, 3, 1, shell_target())
+t.run_ticks(clock.deadline_ticks(2.4) + 5)
+assert(not assert(shell().parts).head.flags.skin_open, "shell screwed shut")
 
 -- Disassemble left arm after unscrewing + opening hatch.
 t.set_zone(tech, "l_arm")
@@ -335,4 +456,4 @@ t.run_ticks(clock.deadline_ticks(2.0) + 5)
 assert(assert(shell().parts).l_arm.present == false, "android left arm disassembled")
 assert(t.item_at(3, 1, "android_l_arm") ~= nil, "android_l_arm lies on table tile")
 
-print("surgery procedures: organ repair, looping brain, amputation/attach, mechanical surgery, sounds verified")
+print("surgery procedures: organ repair, clean attach, tend stop, self-close, android latch/reboot verified")

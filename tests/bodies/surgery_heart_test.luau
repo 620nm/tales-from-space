@@ -164,4 +164,4 @@ step("cautery", 2.4, function()
 end, "closed")
 assert(assert(t.body(patient)).leak_rates.blood == 0, "and no longer bleeding")
 
-print("heart: swapped on the table with 0 failures; dead between hearts, alive after")
+print("heart: swapped on the table with 0 failures; cardiac arrest between hearts, alive after")

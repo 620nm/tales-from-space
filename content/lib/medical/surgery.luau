@@ -1,5 +1,5 @@
 -- Facade for Tales from Space surgical procedures, choice window UI,
--- message registration, and operating computer data projection.
+-- message/transfer registration, and operating computer data projection.
 local action_rules = require("@lib/action_rules")
 local catalog = require("@lib/medical/surgery_catalog")
 local execution = require("@lib/medical/surgery_execution")
@@ -24,17 +24,18 @@ type ChoiceContext = {
 type ChoiceRow = {
     id: string,
     op: string,
-    op_name: string,
     socket: string?,
     organ_name: string?,
 }
 
+local OP_PLACEHOLDERS: { string } = { "patient", "zone" }
+table.freeze(OP_PLACEHOLDERS)
+local REPAIR_PLACEHOLDERS: { string } = { "organ", "patient" }
+table.freeze(REPAIR_PLACEHOLDERS)
+local SELF_PLACEHOLDERS: { string } = { "zone" }
+table.freeze(SELF_PLACEHOLDERS)
+
 local MESSAGE_DEFS: { { key: string, placeholders: { string } } } = {
-    { key = "lunatic/tfs:lib.surgery.msg.preop", placeholders = { "op", "patient", "zone" } },
-    { key = "lunatic/tfs:lib.surgery.msg.preop_organ", placeholders = { "op", "organ", "patient" } },
-    { key = "lunatic/tfs:lib.surgery.msg.success", placeholders = { "op", "patient", "zone" } },
-    { key = "lunatic/tfs:lib.surgery.msg.success_organ", placeholders = { "op", "organ", "patient" } },
-    { key = "lunatic/tfs:lib.surgery.msg.failure", placeholders = { "op", "patient", "zone" } },
     { key = "lunatic/tfs:lib.surgery.msg.failure_bypass", placeholders = { "patient" } },
     { key = "lunatic/tfs:lib.surgery.msg.failure_head_stab", placeholders = { "patient" } },
     { key = "lunatic/tfs:lib.surgery.msg.pain_cut", placeholders = { "zone" } },
@@ -60,10 +61,22 @@ function surgery.reset(): ()
     execution.reset()
 end
 
-function surgery.register_messages(): ()
+function surgery.register(): ()
     for _, def in MESSAGE_DEFS do
         sim.define("message", def.key, { placeholders = def.placeholders })
     end
+    for _, op in catalog.operations() do
+        local prefix = "lunatic/tfs:lib.surgery.op." .. op.id .. "."
+        local pre_success = if op.organ == "repair"
+            then REPAIR_PLACEHOLDERS
+            elseif op.self_only then SELF_PLACEHOLDERS
+            else OP_PLACEHOLDERS
+        local failure = if op.self_only then SELF_PLACEHOLDERS else OP_PLACEHOLDERS
+        sim.define("message", prefix .. "preop", { placeholders = pre_success })
+        sim.define("message", prefix .. "success", { placeholders = pre_success })
+        sim.define("message", prefix .. "failure", { placeholders = failure })
+    end
+    sim.handle("entity.transfer.done", { kind = "react", issued_by_me = true }, execution.on_transfer_done)
 end
 
 local function open_choices(
@@ -73,11 +86,16 @@ local function open_choices(
     implement: Handle?,
     candidates: { types.Candidate }
 ): ()
+    local surgeon_key = tostring(surgeon)
+    local prior = open_choice_ctx[surgeon_key]
+    if prior ~= nil and prior.patient.alive == true then
+        ui.close_all({ owner = prior.patient, channel = CHOICE_CHANNEL, viewer = surgeon })
+    end
     local parts = sim.parts(patient)
     local part = if parts ~= nil then parts[zone] else nil
     next_choice_serial += 1
     local serial = next_choice_serial
-    open_choice_ctx[tostring(surgeon)] = {
+    open_choice_ctx[surgeon_key] = {
         patient = patient,
         zone = zone,
         implement = implement,
@@ -89,7 +107,6 @@ local function open_choices(
         rows[#rows + 1] = {
             id = prefix .. c.id,
             op = c.op.id,
-            op_name = c.op.name,
             socket = c.socket,
             organ_name = c.organ_name,
         }
@@ -178,21 +195,26 @@ function surgery.on_choice_act(ev: InteractionActPayload): boolean | { replaced:
     local patient = ev.subject
     local raw_pick = ev.value
     local surgeon_key = tostring(surgeon)
-    local ctx = open_choice_ctx[surgeon_key]
-    open_choice_ctx[surgeon_key] = nil
     ui.close_all({ owner = patient, channel = CHOICE_CHANNEL, viewer = surgeon })
+    local pick_zone, pick_serial, pick_id = string.match(raw_pick, "^([^:]+):(%d+):(.+)$")
+    local ctx = open_choice_ctx[surgeon_key]
+    if
+        ctx == nil
+        or pick_zone == nil
+        or pick_serial == nil
+        or pick_id == nil
+        or ctx.patient ~= patient
+        or tostring(ctx.serial) ~= pick_serial
+        or ctx.zone ~= pick_zone
+    then
+        return true
+    end
+    open_choice_ctx[surgeon_key] = nil
     if execution.is_busy(surgeon) then
         sim.message.send({
             recipient = surgeon,
             message = sim.msg("lunatic/tfs:lib.surgery.already_operating", {}),
         })
-        return true
-    end
-    local pick_zone, pick_serial, pick_id = string.match(raw_pick, "^([^:]+):(%d+):(.+)$")
-    if ctx == nil or pick_zone == nil or pick_serial == nil or pick_id == nil then
-        return true
-    end
-    if ctx.patient ~= patient or tostring(ctx.serial) ~= pick_serial or ctx.zone ~= pick_zone then
         return true
     end
     local implement = tools.active_held(surgeon)

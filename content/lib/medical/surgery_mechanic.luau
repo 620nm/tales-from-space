@@ -9,9 +9,7 @@ local PAIN_MECHANIC = "lunatic/tfs:lib.surgery.msg.pain_mechanic"
 local operations_mechanic: { types.Operation } = {
     {
         id = "unscrew_shell",
-        name = "unscrew shell",
         recommended_tool = "screwdriver",
-        part_robotic = true,
         part_any = { "robotic" },
         self_operable = true,
         blocked = { "skin_cut", "skin_open" },
@@ -24,13 +22,12 @@ local operations_mechanic: { types.Operation } = {
             { tool = "screwdriver", mult = 1 },
             { tool = "scalpel", mult = 1.33 },
             { sharp = "edged", mult = 10 },
+            { sharp = "pointy", mult = 10 },
         },
     },
     {
         id = "open_hatch",
-        name = "open hatch",
         recommended_tool = "crowbar",
-        part_robotic = true,
         part_any = { "robotic" },
         self_operable = true,
         requires = { "skin_cut" },
@@ -47,9 +44,7 @@ local operations_mechanic: { types.Operation } = {
     },
     {
         id = "screw_shell",
-        name = "screw shell",
         recommended_tool = "screwdriver",
-        part_robotic = true,
         part_any = { "robotic" },
         self_operable = true,
         any = { "skin_cut", "skin_open" },
@@ -62,13 +57,12 @@ local operations_mechanic: { types.Operation } = {
             { tool = "screwdriver", mult = 1 },
             { tool = "scalpel", mult = 1.33 },
             { sharp = "edged", mult = 10 },
+            { sharp = "pointy", mult = 10 },
         },
     },
     {
         id = "prepare_electronics",
-        name = "prepare electronics",
         recommended_tool = "multitool",
-        part_robotic = true,
         part_any = { "robotic" },
         self_operable = true,
         requires = { "skin_open" },
@@ -85,9 +79,7 @@ local operations_mechanic: { types.Operation } = {
     },
     {
         id = "unwrench_endoskeleton",
-        name = "unwrench endoskeleton",
         recommended_tool = "wrench",
-        part_robotic = true,
         part_any = { "robotic" },
         self_operable = true,
         requires = { "skin_open" },
@@ -103,9 +95,7 @@ local operations_mechanic: { types.Operation } = {
     },
     {
         id = "wrench_endoskeleton",
-        name = "wrench endoskeleton",
         recommended_tool = "wrench",
-        part_robotic = true,
         part_any = { "robotic" },
         self_operable = true,
         requires = { "skin_open", "bone_sawed" },
@@ -120,9 +110,7 @@ local operations_mechanic: { types.Operation } = {
     },
     {
         id = "remove_organ_mechanic",
-        name = "remove a prosthetic organ",
         recommended_tool = "crowbar",
-        part_robotic = true,
         part_any = { "robotic" },
         self_operable = true,
         organ = "remove",
@@ -138,9 +126,7 @@ local operations_mechanic: { types.Operation } = {
     },
     {
         id = "insert_organ_mechanic",
-        name = "install the prosthetic organ",
         recommended_tool = "organ",
-        part_robotic = true,
         part_any = { "robotic" },
         self_operable = true,
         organ = "insert",
@@ -155,14 +141,10 @@ local operations_mechanic: { types.Operation } = {
     },
     {
         id = "repair_brain_mechanic",
-        name = "perform neural debugging",
         recommended_tool = "multitool",
-        part_robotic = true,
-        part_any = { "robotic" },
-        self_operable = true,
         organ = "repair",
         organ_tag = "brain",
-        organ_robotic = true,
+        organ_any = { "robotic" },
         organ_repeatable = true,
         looping = true,
         requires = { "skin_open", "bone_sawed" },
@@ -181,11 +163,8 @@ local operations_mechanic: { types.Operation } = {
     },
     {
         id = "disassemble_limb",
-        name = "disassemble limb",
         recommended_tool = "wrench",
-        part_robotic = true,
         part_any = { "robotic" },
-        self_operable = true,
         non_chest = true,
         requires_head_bone_sawed = true,
         requires = { "skin_open" },
@@ -203,10 +182,7 @@ local operations_mechanic: { types.Operation } = {
     },
     {
         id = "reboot_brain",
-        name = "full system reboot",
         recommended_tool = "defib",
-        part_robotic = true,
-        part_any = { "robotic" },
         dead_only = true,
         target_zone = "head",
         requires = { "skin_open", "bone_sawed" },
@@ -219,6 +195,6 @@ local operations_mechanic: { types.Operation } = {
         },
     },
 }
-table.freeze(operations_mechanic)
+types.freeze_operations(operations_mechanic)
 
 return operations_mechanic

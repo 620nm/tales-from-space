@@ -125,7 +125,8 @@ multiplier).
 
 `brain` and `heart` are `vital`; `brain` is `mind_seat`. Unplayable
 `content/bodies/android.luau` uses robotic limbs (`robotic = true`, `pool_mod = 0.8`)
-and `organ_cybernetic_brain` with no blood, breathing, or heat.
+and `organ_cybernetic_brain` with no blood, breathing, or heat, and latches
+`deceased = 1` on death until `reboot_brain` clears it.
 Powered shut `cadaver_chamber` (`chamber_watch.luau`) and `freezer`
 (`freezer_watch.luau`) hold `preserved` on seated corpse and loose organs.
 
@@ -151,10 +152,10 @@ Surgical implements: `scalpel`, `hemostat`, `retractor`, `cautery`, `saw`,
 | `retract_skin` | 2.4 | — |
 | `clamp_bleeders` / `unclamp_bleeders` | 2.4 | clamp heals brute 20, `heal_if = "bone_sawed"` |
 | `close_incision` | 2.4 | heals brute 40, `heal_if = "bone_sawed"`; clears every state |
-| `close_incision_self` | 4.8 | `self_only`, burn 5 (tg's x2 time, _operation.dm:134-171) |
+| `close_incision_self` | 4.8 | `self_only`, `lying = false`, burn 5 (no burn with `suture`) |
 | `saw_bone` | 5.4 | brute 50 |
 | `drill_bone` | 3 | — |
-| `fix_bone` | 4 | heals brute 40, unconditional |
+| `fix_bone` | 4 | heals brute 40, `heal_if = "bone_sawed"` |
 | `incise_organs` | 2.4 | brute 10 |
 | `remove_organ` / `insert_organ` | 1 | — |
 | `repair_heart` | 9 | `to_fraction` 0.6, failure 0.2 |
@@ -178,8 +179,9 @@ Mechanical surgery covers robotic parts (`unscrew_shell`, `open_hatch`,
 leaves the patient alive under `blood.when_zero` (`+4 oxy/s`, `+1 brute/s`)
 until death or the grace lapses. Crossing `dead` or `undone` latches property
 `deceased = 1` (zeroing lethal `pulse`) and sets `arrested` on the heart
-(`band = { lo = 0, hi = 0 }`), keeping `organ.failing` for genuinely ruined
-hearts so `content/items/surgery/defib.luau` refuses them.
+(`band = { lo = 0, hi = 0 }`, still decaying when unpreserved), keeping
+`organ.failing` for genuinely ruined hearts so `content/items/surgery/defib.luau`
+refuses them. Living patients with a seated `arrested` heart may be shocked.
 
 ## Looks
 

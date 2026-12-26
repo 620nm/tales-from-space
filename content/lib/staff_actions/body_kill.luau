@@ -5,6 +5,7 @@
 local body_kill = {}
 
 local VITAL_TAGS = { "heart", "brain" }
+table.freeze(VITAL_TAGS)
 
 local function stop(body: Handle): ()
     sim.body.set_facts({ entity = body, facts = { animate = false, controllable = false } })

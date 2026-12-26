@@ -8,7 +8,7 @@ local window = {}
 export type Choice = {
     id: string,
     op: string,
-    op_name: string,
+    label: string,
     socket: string?,
     organ_name: string?,
 }
@@ -24,12 +24,15 @@ function window.choices(p: number): { Choice }
     assert(state.document == "script", "surgery choices is a script document")
     local data = controls.record(state.data)
     assert(data.kind == "surgery_choices", "surgery choice view kind")
+    local scope = assert(t.ui_document(p, "surgery"), "surgery choice document scope")
     local out: { Choice } = {}
-    for _, raw in ipairs(controls.rows(data.choices or {})) do
+    for index, raw in controls.rows(data.choices or {}) do
+        local btn = controls.find(p, "/choice/" .. (index - 1), scope)
+        local label = if btn ~= nil then controls.text(btn.text or "") else controls.text(raw.op)
         table.insert(out, {
             id = controls.text(raw.id),
             op = controls.text(raw.op),
-            op_name = controls.text(raw.op_name),
+            label = label,
             socket = if raw.socket ~= nil then controls.text(raw.socket) else nil,
             organ_name = if raw.organ_name ~= nil then controls.text(raw.organ_name) else nil,
         })
@@ -38,16 +41,13 @@ function window.choices(p: number): { Choice }
 end
 
 function window.choice_face(choice: Choice): string
-    if choice.organ_name ~= nil then
-        return choice.op_name .. " " .. choice.organ_name
-    end
-    return choice.op_name
+    return choice.label
 end
 
 function window.pick(p: number, match: (Choice) -> boolean): Choice
     local choices = window.choices(p)
     local scope = assert(t.ui_document(p, "surgery"), "surgery choice document scope")
-    for index, choice in ipairs(choices) do
+    for index, choice in choices do
         if match(choice) then
             controls.press(p, "/choice/" .. (index - 1), nil, scope)
             return choice
@@ -72,11 +72,11 @@ function window.console_rows(p: number): { RenderedRow }
     local patients = window.console_patients(p)
     local scope = assert(t.ui_document(p), "operating computer document scope")
     local out: { RenderedRow } = {}
-    for p_index, patient in ipairs(patients) do
+    for p_index, patient in patients do
         local section = controls.text(patient.name)
         local list = controls.find(p, "/patient/" .. (p_index - 1) .. "/rows", scope)
         if list ~= nil and type(list.children) == "table" then
-            for _, row_raw in ipairs(controls.rows(list.children)) do
+            for _, row_raw in controls.rows(list.children) do
                 local children = controls.rows(row_raw.children or {})
                 if #children >= 2 then
                     table.insert(out, {

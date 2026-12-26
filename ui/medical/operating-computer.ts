@@ -65,6 +65,14 @@ function nextStepsForPart(
     if (op.any && !op.any.some((flag) => flags.includes(flag))) continue;
     if (op.blocked && op.blocked.some((flag) => flags.includes(flag))) continue;
 
+    if (op.limb === "amputate" && sockets.some((sock) => sock.seated)) continue;
+    if (op.revival) {
+      const brain = sockets.find((sock) => sock.id === "brain" && sock.seated);
+      if (!brain) continue;
+      const isRobotic = (brain.tags ?? []).includes("robotic");
+      if ((op.revival === "mechanic") !== isRobotic) continue;
+    }
+
     if (op.organ) {
       const reachable = sockets.filter((sock) =>
         (sock.requires ?? []).every((flag) => flags.includes(flag)),
@@ -77,13 +85,18 @@ function nextStepsForPart(
           (sock) =>
             sock.seated &&
             sock.damaged &&
-            (!op.organ_tag || (sock.tags ?? []).includes(op.organ_tag)),
+            (!op.organ_tag || (sock.tags ?? []).includes(op.organ_tag)) &&
+            (!op.organ_any || op.organ_any.some((tag) => (sock.tags ?? []).includes(tag))) &&
+            (!op.organ_none || !op.organ_none.some((tag) => (sock.tags ?? []).includes(tag))),
         )
       ) {
         continue;
       }
     }
-    out.push({ label: op.name, value: op.recommended_tool });
+    out.push({
+      label: S.tfs(`surgery.op.${op.id}`),
+      value: S.tfs(`surgery.tool.${op.recommended_tool}`),
+    });
   }
   return out;
 }

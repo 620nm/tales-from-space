@@ -280,7 +280,6 @@ export interface NearbyEntity {
 }
 export interface OperatingComputerOp {
   id: string;
-  name: string;
   recommended_tool: string;
   part_any?: string[] | null;
   part_none?: string[] | null;
@@ -297,6 +296,10 @@ export interface OperatingComputerOp {
   dead_only?: boolean;
   organ?: "insert" | "remove" | "repair" | null;
   organ_tag?: string | null;
+  organ_any?: string[] | null;
+  organ_none?: string[] | null;
+  limb?: "amputate" | "attach" | null;
+  revival?: "organic" | "mechanic" | null;
 }
 export interface OperatingComputerZone {
   id: string;
@@ -312,7 +315,6 @@ export interface OperatingComputerState {
 export interface SurgeryChoice {
   id: string;
   op: string;
-  op_name: string;
   socket?: string | null;
   organ_name?: string | null;
 }

@@ -147,13 +147,21 @@ local content = {
         "organs_cut",
         "bone_drilled",
         "bone_sawed",
-        "cavity_open",
     },
 
     -- Every capacity evaluates to 1.0 on a healthy android; blood and
     -- breathing are omitted (`TRAIT_NOBLOOD`, `TRAIT_NOBREATH`).
     capacities = {
         brain = { lethal = true, formula = { "tag", "brain", absent = 1 } },
+        -- Latches death when `deceased` is set, keeping `undone` raised until
+        -- `reboot_brain` clears it.
+        life_latch = {
+            formula = { "step", "deceased", 0.5, below = 1 },
+        },
+        pulse = {
+            lethal = true,
+            formula = { "cap", "life_latch" },
+        },
         consciousness = {
             role = "consciousness",
             formula = {
@@ -350,7 +358,7 @@ if sim ~= nil then
 
     local function on_threshold_done(ev: BodyThresholdDonePayload): ()
         local body = ev.body
-        local stop, hold = false, false
+        local stop, hold, dead, undone = false, false, false, false
         local unconscious, deaf, mute, no_grip = false, false, false, false
         local snapshot = sim.body.read(body)
         if snapshot == nil then
@@ -363,7 +371,11 @@ if sim ~= nil then
             if HOLD[id] then
                 hold = true
             end
-            if id == "unconscious" then
+            if id == "dead" then
+                dead = true
+            elseif id == "undone" then
+                undone = true
+            elseif id == "unconscious" then
                 unconscious = true
             elseif id == "deaf" then
                 deaf = true
@@ -371,6 +383,11 @@ if sim ~= nil then
                 mute = true
             elseif id == "no_grip" then
                 no_grip = true
+            end
+        end
+        if (ev.edge == "dead" and dead) or (ev.edge == "undone" and undone) then
+            if (snapshot.properties.deceased or 0) < 0.5 then
+                sim.body.set_property({ entity = body, property = "deceased", value = 1 })
             end
         end
         local drop_edge = ev.edge == "unconscious"

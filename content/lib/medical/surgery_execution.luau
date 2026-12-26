@@ -40,11 +40,26 @@ function execution.is_busy(surgeon: Handle): boolean
     return entry ~= nil and entry.expires_tick > sim.tick()
 end
 
-local function clear_busy(surgeon_key: string, serial: number): ()
-    local active = busy_surgeons[surgeon_key]
+function execution.claim_busy(actor: Handle, duration_s: number): number
+    next_serial += 1
+    local serial = next_serial
+    busy_surgeons[tostring(actor)] = {
+        serial = serial,
+        expires_tick = sim.tick() + sim.ticks(duration_s) + sim.tick_hz(),
+    }
+    return serial
+end
+
+function execution.release_busy(actor: Handle, serial: number): ()
+    local actor_key = tostring(actor)
+    local active = busy_surgeons[actor_key]
     if active ~= nil and active.serial == serial then
-        busy_surgeons[surgeon_key] = nil
+        busy_surgeons[actor_key] = nil
     end
+end
+
+local function op_msg_key(op_id: string, kind: "preop" | "success" | "failure"): string
+    return "lunatic/tfs:lib.surgery.op." .. op_id .. "." .. kind
 end
 
 local function play_sound(sound: string?, at: TileAddress?): ()
@@ -72,18 +87,50 @@ local function preop_sound_for(op: types.Operation, implement: Handle?): string?
     return op.preop_sound
 end
 
+local function should_skip_damage(op: types.Operation, implement: Handle?): boolean
+    if op.no_damage_tools == nil or implement == nil then
+        return false
+    end
+    local props = tools.props(implement.prototype)
+    local tool = if props ~= nil then props.tool else nil
+    return tool ~= nil and catalog.list_has(op.no_damage_tools, tool)
+end
+
 local function round_tenth(value: number): number
     return ((value * 10 + 0.5) // 1) / 10
 end
 
+local function compute_timing(op: types.Operation, patient: Handle, tool_mult: number): (number, number)
+    local loc = if op.self_only then 1.0 else tools.location_mod(patient)
+    local raw_m = tool_mult * loc
+    local rounded_m = ((raw_m * 100 + 0.5) // 1) / 100
+    local m = if rounded_m > 0.01 then rounded_m else 0.01
+    local real_secs = op.time * (if m < FAILURE_THRESHOLD then m else FAILURE_THRESHOLD)
+    local failure_pct = 0
+    if m > FAILURE_THRESHOLD then
+        failure_pct = math.clamp(
+            (FAILURE_PER_SECOND * op.time * (m - FAILURE_THRESHOLD) + 0.5) // 1,
+            0,
+            99
+        )
+    end
+    return real_secs, failure_pct
+end
+
 local function apply_chunked_damage(target: Handle, part: string, amounts: { [string]: number }): ()
-    bloodshed.suppress_for(target)
     for pool, total in amounts do
         local left = total
         while left > 1e-6 do
             local chunk = if left < MAX_EFFECT_CHUNK then left else MAX_EFFECT_CHUNK
+            bloodshed.suppress_for(target)
             sim.damage.apply({ target = target, part = part, amounts = { [pool] = chunk } })
             left -= chunk
+            if left > 1e-6 then
+                sim.sleep(1 / sim.tick_hz())
+                if target.alive ~= true then
+                    return
+                end
+            end
         end
     end
 end
@@ -103,6 +150,12 @@ local function apply_chunked_heal(
                 sim.healing.apply({ target = target, amounts = { [pool] = chunk } })
             end
             left -= chunk
+            if left > 1e-6 then
+                sim.sleep(1 / sim.tick_hz())
+                if target.alive ~= true then
+                    return
+                end
+            end
         end
     end
 end
@@ -154,7 +207,14 @@ local function check_revival_viable(
     local brute = body.pools.brute or 0
     local burn = body.pools.burn or 0
     local tox = body.pools.tox or 0
-    if brute >= MAX_REVIVE_BRUTE or burn >= MAX_REVIVE_BURN then
+    if
+        brute >= MAX_REVIVE_BRUTE
+        or burn >= MAX_REVIVE_BURN
+        or (brute + burn + tox) >= MAX_REVIVE_NON_OXY
+    then
+        return false
+    end
+    if body.fluid ~= nil and body.fluid <= REVIVE_BLOOD_FLOOR then
         return false
     end
     local brain_sock = sockets.brain
@@ -165,21 +225,21 @@ local function check_revival_viable(
     if brain == nil or brain.failing then
         return false
     end
-    if op.revival == "mechanic" then
-        return brain.robotic and (brute + burn) < MAX_REVIVE_NON_OXY
-    end
-    if brain.robotic or (brute + burn + tox) >= MAX_REVIVE_NON_OXY then
-        return false
-    end
-    if body.fluid ~= nil and body.fluid <= REVIVE_BLOOD_FLOOR then
+    local is_robotic = catalog.list_has(brain.tags, "robotic")
+    if (op.revival == "mechanic") ~= is_robotic then
         return false
     end
     local heart_sock = sockets.heart
-    if heart_sock == nil or heart_sock.seated == false then
-        return false
+    if heart_sock ~= nil then
+        if heart_sock.seated == false then
+            return false
+        end
+        local heart = sim.organ(heart_sock.seated)
+        if heart == nil or heart.failing then
+            return false
+        end
     end
-    local heart = sim.organ(heart_sock.seated)
-    return heart ~= nil and not heart.failing
+    return true
 end
 
 local function handle_failure(
@@ -200,8 +260,7 @@ local function handle_failure(
         if deal > 0 then
             apply_chunked_damage(patient, zone, { [op.tend] = deal })
         end
-        send_msg(surgeon, "lunatic/tfs:lib.surgery.msg.failure", {
-            op = op.name,
+        send_msg(surgeon, op_msg_key(op.id, "failure"), {
             patient = p_name,
             zone = zone_label,
         })
@@ -218,8 +277,13 @@ local function handle_failure(
                     op.organ_fail_brain_damage,
                     brain_sock.max or 200
                 )
+                send_msg(surgeon, "lunatic/tfs:lib.surgery.msg.failure_head_stab", { patient = p_name })
+                return
             end
-            send_msg(surgeon, "lunatic/tfs:lib.surgery.msg.failure_head_stab", { patient = p_name })
+            send_msg(surgeon, op_msg_key(op.id, "failure"), {
+                patient = p_name,
+                zone = zone_label,
+            })
             return
         end
         if op.organ_fail_fraction ~= nil then
@@ -236,11 +300,11 @@ local function handle_failure(
             return
         end
     end
-    send_msg(surgeon, "lunatic/tfs:lib.surgery.msg.failure", {
-        op = op.name,
-        patient = p_name,
-        zone = zone_label,
-    })
+    send_msg(
+        surgeon,
+        op_msg_key(op.id, "failure"),
+        if op.self_only then { zone = zone_label } else { patient = p_name, zone = zone_label }
+    )
 end
 
 local function apply_success(
@@ -269,19 +333,17 @@ local function apply_success(
         if covered then
             send_msg(surgeon, "lunatic/tfs:lib.surgery.msg.tend_covered_note", { patient = p_name })
         else
-            send_msg(surgeon, "lunatic/tfs:lib.surgery.msg.success", {
-                op = op.name,
+            send_msg(surgeon, op_msg_key(op.id, "success"), {
                 patient = p_name,
                 zone = zone_label,
             })
         end
-        local updated = sim.body.read(patient)
-        return updated ~= nil and (updated.pools[op.tend] or 0) > 0
+        return (loss - heal) > 1e-6
     end
     if op.sets ~= nil or op.clears ~= nil then
         sim.part.set_flags({ body = patient, part = zone, set = op.sets, clear = op.clears })
     end
-    if op.damage ~= nil and body.animate then
+    if op.damage ~= nil and not should_skip_damage(op, implement) then
         apply_chunked_damage(patient, zone, op.damage)
     end
     local should_heal = op.heal ~= nil and (op.heal_if == nil or part.flags[op.heal_if] == true)
@@ -299,6 +361,7 @@ local function apply_success(
             entity = implement,
             to = { holder = patient, seat = socket_id },
             reason = "surgery_insert",
+            token = { kind = "surgery_insert" },
         })
     elseif op.organ == "repair" and socket_id ~= nil and sock ~= nil and sock.damage ~= nil and sock.max ~= nil then
         local mended = 0
@@ -322,8 +385,7 @@ local function apply_success(
                 held = true,
             })
         end
-        send_msg(surgeon, "lunatic/tfs:lib.surgery.msg.success_organ", {
-            op = op.name,
+        send_msg(surgeon, op_msg_key(op.id, "success"), {
             organ = candidate.organ_name or socket_id,
             patient = p_name,
         })
@@ -332,6 +394,7 @@ local function apply_success(
         local item = part.item
         local landing = patient.tile
         if item ~= nil and landing ~= nil and not catalog.part_has_seated_organs(part) then
+            sim.part.set_flags({ body = patient, part = zone, clear = types.ALL_SURGERY_FLAGS })
             sim.entity.transfer({ entity = item, to = landing, reason = "surgery_amputate" })
         end
     elseif op.limb == "attach" and implement ~= nil then
@@ -340,23 +403,33 @@ local function apply_success(
             entity = implement,
             to = { holder = patient, seat = zone },
             reason = "surgery_attach",
+            token = {
+                kind = "surgery_attach",
+                organic = limb_spec ~= nil and not limb_spec.robotic,
+            },
         })
-        if limb_spec ~= nil and not limb_spec.robotic then
-            apply_chunked_damage(patient, zone, { tox = ATTACH_REJECTION_TOX })
-        end
     elseif op.revival ~= nil then
         local oxy = body.pools.oxy or 0
-        if oxy > 0 then
-            apply_chunked_heal(patient, nil, { oxy = if oxy < REVIVE_OXY_HEAL then oxy else REVIVE_OXY_HEAL })
-        end
+        local healed_oxy = if oxy > 0
+            then (if oxy < REVIVE_OXY_HEAL then oxy else REVIVE_OXY_HEAL)
+            else 0
         local sockets = sim.sockets(patient)
+        local viable = (body.health + healed_oxy) > -body.max_health
+            and check_revival_viable(op, body, sockets)
+        if healed_oxy > 0 then
+            apply_chunked_heal(patient, nil, { oxy = healed_oxy })
+            if patient.alive ~= true then
+                return false
+            end
+            sockets = sim.sockets(patient)
+        end
         local brain_sock = if sockets ~= nil then sockets.brain else nil
-        if check_revival_viable(op, body, sockets) then
+        if viable then
             if body.properties.deceased ~= nil then
                 sim.body.set_property({ entity = patient, property = "deceased", value = 0 })
             end
             local heart_sock = if sockets ~= nil then sockets.heart else nil
-            if op.revival == "organic" and heart_sock ~= nil and heart_sock.seated ~= false then
+            if heart_sock ~= nil and heart_sock.seated ~= false then
                 sim.component.set_condition({
                     host = patient,
                     selector = "heart",
@@ -376,12 +449,40 @@ local function apply_success(
         end
         return false
     end
-    send_msg(surgeon, "lunatic/tfs:lib.surgery.msg.success", {
-        op = op.name,
-        patient = p_name,
-        zone = zone_label,
-    })
+    send_msg(
+        surgeon,
+        op_msg_key(op.id, "success"),
+        if op.self_only then { zone = zone_label } else { patient = p_name, zone = zone_label }
+    )
     return false
+end
+
+function execution.on_transfer_done(ev: EntityTransferDonePayload): ()
+    if ev.result ~= "done" or type(ev.token) ~= "table" then
+        return
+    end
+    local holder = ev.holder
+    local seat = ev.seat
+    if holder == nil or holder.alive ~= true or seat == nil then
+        return
+    end
+    local kind = ev.token.kind
+    if kind == "surgery_attach" then
+        sim.part.set_flags({ body = holder, part = seat, clear = types.ALL_SURGERY_FLAGS })
+        if ev.token.organic == true then
+            apply_chunked_damage(holder, seat, { tox = ATTACH_REJECTION_TOX })
+        end
+    elseif kind == "surgery_insert" then
+        local organ = sim.organ(ev.entity)
+        if organ ~= nil and catalog.list_has(organ.conditions, preserved_organ.condition) then
+            sim.component.set_condition({
+                host = holder,
+                selector = seat,
+                condition = preserved_organ.condition,
+                held = false,
+            })
+        end
+    end
 end
 
 local function revalidate(
@@ -431,6 +532,9 @@ local function revalidate(
             return nil, nil, nil
         end
     end
+    if op.revival ~= nil and not catalog.revival_eligible(op, sim.sockets(patient)) then
+        return nil, nil, nil
+    end
     local socket_id = candidate.socket
     if op.organ == nil then
         return body, part, nil
@@ -468,29 +572,13 @@ function execution.start(
     candidate: types.Candidate
 ): ()
     local op = candidate.op
-    local loc = if op.self_only then 1.0 else tools.location_mod(patient)
-    local raw_m = candidate.tool_mult * loc
-    local rounded_m = ((raw_m * 100 + 0.5) // 1) / 100
-    local m = if rounded_m > 0.01 then rounded_m else 0.01
-    local real_secs = op.time * (if m < FAILURE_THRESHOLD then m else FAILURE_THRESHOLD)
-    local failure_pct = 0
-    if m > FAILURE_THRESHOLD then
-        failure_pct = math.clamp(
-            (FAILURE_PER_SECOND * op.time * (m - FAILURE_THRESHOLD) + 0.5) // 1,
-            0,
-            99
-        )
-    end
+    local init_secs = compute_timing(op, patient, candidate.tool_mult)
     local surgeon_key = tostring(surgeon)
-    next_serial += 1
-    local serial = next_serial
-    busy_surgeons[surgeon_key] = {
-        serial = serial,
-        expires_tick = sim.tick() + sim.ticks(real_secs) + sim.tick_hz(),
-    }
+    local serial = execution.claim_busy(surgeon, init_secs)
 
     sim.spawn_task(surgeon, function()
         while true do
+            local real_secs, failure_pct = compute_timing(op, patient, candidate.tool_mult)
             local pre_body = sim.body.read(patient)
             local pre_parts = sim.parts(patient)
             local pre_part = if pre_parts ~= nil then pre_parts[zone] else nil
@@ -499,14 +587,14 @@ function execution.start(
             play_sound(preop_sound_for(op, implement), patient.tile)
             local socket_id = candidate.socket
             if op.organ == "repair" and socket_id ~= nil then
-                send_msg(surgeon, "lunatic/tfs:lib.surgery.msg.preop_organ", {
-                    op = op.name,
+                send_msg(surgeon, op_msg_key(op.id, "preop"), {
                     organ = candidate.organ_name or socket_id,
                     patient = p_name,
                 })
+            elseif op.self_only then
+                send_msg(surgeon, op_msg_key(op.id, "preop"), { zone = zone_label })
             else
-                send_msg(surgeon, "lunatic/tfs:lib.surgery.msg.preop", {
-                    op = op.name,
+                send_msg(surgeon, op_msg_key(op.id, "preop"), {
                     patient = p_name,
                     zone = zone_label,
                 })
@@ -522,6 +610,7 @@ function execution.start(
             local outcome = sim.do_after(surgeon, real_secs, {
                 subject = patient,
                 stationary = true,
+                subject_stationary = true,
                 subject_posture = if op.lying ~= false then "lying" else nil,
             })
             if outcome ~= "ok" then
@@ -550,7 +639,7 @@ function execution.start(
                 break
             end
         end
-        clear_busy(surgeon_key, serial)
+        execution.release_busy(surgeon, serial)
     end)
 end
 

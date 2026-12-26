@@ -36,7 +36,7 @@ return {
         conditions = {
             { id = preserved_organ.condition, heals = false },
             { id = preserved_organ.operated_on },
-            { id = "arrested", heals = false, band = { lo = 0, hi = 0 } },
+            { id = "arrested", band = { lo = 0, hi = 0 } },
         },
         slot = "heart",
         max_health = 100,

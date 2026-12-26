@@ -39,6 +39,10 @@ local function sorted_keys<V>(map: { [string]: V }): { string }
     return keys
 end
 
+function catalog.operations(): { types.Operation }
+    return OPERATIONS
+end
+
 function catalog.list_has(list: { string }?, needle: string): boolean
     return list_has(list, needle)
 end
@@ -72,9 +76,6 @@ function catalog.part_matches(op: types.Operation, part: PartRead, zone: string)
         return false
     end
     if op.non_chest and zone == "chest" then
-        return false
-    end
-    if op.part_robotic ~= nil and part.robotic ~= op.part_robotic then
         return false
     end
     local flags = part.flags
@@ -136,10 +137,29 @@ function catalog.repair_eligible(op: types.Operation, sock: SocketRead): boolean
     if op.organ_tag ~= nil and not list_has(sock.tags, op.organ_tag) then
         return false
     end
-    if op.organ_robotic ~= nil then
+    if op.organ_any ~= nil or op.organ_none ~= nil then
         local organ = sim.organ(sock.seated)
-        if organ == nil or organ.robotic ~= op.organ_robotic then
+        if organ == nil then
             return false
+        end
+        if op.organ_any ~= nil then
+            local found = false
+            for _, tag in op.organ_any do
+                if list_has(organ.tags, tag) then
+                    found = true
+                    break
+                end
+            end
+            if not found then
+                return false
+            end
+        end
+        if op.organ_none ~= nil then
+            for _, tag in op.organ_none do
+                if list_has(organ.tags, tag) then
+                    return false
+                end
+            end
         end
     end
     if op.organ_repeatable then
@@ -149,13 +169,13 @@ function catalog.repair_eligible(op: types.Operation, sock: SocketRead): boolean
         return false
     end
     local threshold = sock.max * (op.organ_heal_to or 0)
-    if sock.damage < threshold then
+    if sock.damage <= threshold then
         return false
     end
     return not list_has(sock.conditions, preserved_organ.operated_on)
 end
 
-local function revival_eligible(op: types.Operation, sockets: { [string]: SocketRead }?): boolean
+function catalog.revival_eligible(op: types.Operation, sockets: { [string]: SocketRead }?): boolean
     local brain_sock = if sockets ~= nil then sockets.brain else nil
     if brain_sock == nil or brain_sock.seated == false then
         return false
@@ -165,7 +185,7 @@ local function revival_eligible(op: types.Operation, sockets: { [string]: Socket
         return false
     end
     local want_robotic = op.revival == "mechanic"
-    return brain.robotic == want_robotic
+    return list_has(brain.tags, "robotic") == want_robotic
 end
 
 function catalog.collect_candidates(
@@ -235,7 +255,7 @@ function catalog.collect_candidates(
                 continue
             end
         elseif op.revival ~= nil then
-            if not revival_eligible(op, sockets) then
+            if not catalog.revival_eligible(op, sockets) then
                 continue
             end
         end
@@ -330,7 +350,6 @@ function catalog.console_ops(): { types.ConsoleOp }
     for _, op in OPERATIONS do
         out[#out + 1] = {
             id = op.id,
-            name = op.name,
             recommended_tool = op.recommended_tool,
             part_any = op.part_any,
             part_none = op.part_none,
@@ -347,6 +366,10 @@ function catalog.console_ops(): { types.ConsoleOp }
             dead_only = op.dead_only == true,
             organ = op.organ,
             organ_tag = op.organ_tag,
+            organ_any = op.organ_any,
+            organ_none = op.organ_none,
+            limb = op.limb,
+            revival = op.revival,
         }
     end
     return out

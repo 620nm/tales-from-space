@@ -222,7 +222,6 @@
                 "dead_only": false,
                 "id": "clamp_bleeders",
                 "ignore_clothes": false,
-                "name": "clamp the bleeders",
                 "part_none": [
                   "robotic"
                 ],
@@ -241,7 +240,6 @@
                 "dead_only": false,
                 "id": "close_incision",
                 "ignore_clothes": false,
-                "name": "mend the incision",
                 "part_none": [
                   "robotic"
                 ],
@@ -256,7 +254,6 @@
                 "dead_only": false,
                 "id": "close_incision_self",
                 "ignore_clothes": false,
-                "name": "cauterize your own wound",
                 "part_none": [
                   "robotic"
                 ],
@@ -271,7 +268,6 @@
                 "dead_only": false,
                 "id": "drill_bone",
                 "ignore_clothes": false,
-                "name": "drill the bone",
                 "part_none": [
                   "robotic"
                 ],
@@ -289,11 +285,10 @@
                 "dead_only": false,
                 "id": "fix_bone",
                 "ignore_clothes": false,
-                "name": "set the bone",
                 "part_none": [
                   "robotic"
                 ],
-                "recommended_tool": "bone gel",
+                "recommended_tool": "bone_gel",
                 "requires": [
                   "skin_open"
                 ],
@@ -306,7 +301,6 @@
                 "dead_only": false,
                 "id": "incise_organs",
                 "ignore_clothes": false,
-                "name": "incise the organs",
                 "part_none": [
                   "robotic"
                 ],
@@ -324,7 +318,6 @@
                 "dead_only": false,
                 "id": "incise_skin",
                 "ignore_clothes": false,
-                "name": "make an incision",
                 "part_any": [
                   "flesh"
                 ],
@@ -338,7 +331,6 @@
                 "dead_only": false,
                 "id": "insert_organ",
                 "ignore_clothes": false,
-                "name": "insert the organ",
                 "organ": "insert",
                 "part_none": [
                   "robotic"
@@ -354,7 +346,6 @@
                 "dead_only": false,
                 "id": "remove_organ",
                 "ignore_clothes": false,
-                "name": "remove an organ",
                 "organ": "remove",
                 "part_none": [
                   "robotic"
@@ -374,7 +365,6 @@
                 "dead_only": false,
                 "id": "tend_bruises",
                 "ignore_clothes": true,
-                "name": "tend bruises",
                 "needs_damage": "brute",
                 "part_none": [
                   "robotic"
@@ -390,7 +380,6 @@
                 "dead_only": false,
                 "id": "tend_burns",
                 "ignore_clothes": true,
-                "name": "tend burns",
                 "needs_damage": "burn",
                 "part_none": [
                   "robotic"
@@ -405,12 +394,11 @@
                 "dead_only": false,
                 "id": "repair_brain",
                 "ignore_clothes": false,
-                "name": "perform neurosurgery",
                 "organ": "repair",
-                "organ_tag": "brain",
-                "part_none": [
+                "organ_none": [
                   "robotic"
                 ],
+                "organ_tag": "brain",
                 "recommended_tool": "hemostat",
                 "requires": [
                   "skin_open",
@@ -422,12 +410,11 @@
                 "dead_only": false,
                 "id": "repair_heart",
                 "ignore_clothes": false,
-                "name": "graft a coronary bypass",
                 "organ": "repair",
-                "organ_tag": "heart",
-                "part_none": [
+                "organ_none": [
                   "robotic"
                 ],
+                "organ_tag": "heart",
                 "recommended_tool": "hemostat",
                 "requires": [
                   "skin_open",
@@ -439,12 +426,11 @@
                 "dead_only": false,
                 "id": "repair_liver",
                 "ignore_clothes": false,
-                "name": "remove the damaged section",
                 "organ": "repair",
-                "organ_tag": "liver",
-                "part_none": [
+                "organ_none": [
                   "robotic"
                 ],
+                "organ_tag": "liver",
                 "recommended_tool": "scalpel",
                 "requires": [
                   "skin_open",
@@ -456,12 +442,11 @@
                 "dead_only": false,
                 "id": "repair_lungs",
                 "ignore_clothes": false,
-                "name": "excise the damaged lobe",
                 "organ": "repair",
-                "organ_tag": "lung",
-                "part_none": [
+                "organ_none": [
                   "robotic"
                 ],
+                "organ_tag": "lung",
                 "recommended_tool": "scalpel",
                 "requires": [
                   "skin_open",
@@ -473,12 +458,11 @@
                 "dead_only": false,
                 "id": "repair_stomach",
                 "ignore_clothes": false,
-                "name": "remove the damaged stomach section",
                 "organ": "repair",
-                "organ_tag": "stomach",
-                "part_none": [
+                "organ_none": [
                   "robotic"
                 ],
+                "organ_tag": "stomach",
                 "recommended_tool": "scalpel",
                 "requires": [
                   "skin_open",
@@ -495,12 +479,11 @@
                 "dead_only": false,
                 "id": "repair_ears",
                 "ignore_clothes": false,
-                "name": "ear surgery",
                 "organ": "repair",
-                "organ_tag": "ear",
-                "part_none": [
+                "organ_none": [
                   "robotic"
                 ],
+                "organ_tag": "ear",
                 "recommended_tool": "hemostat",
                 "requires": [
                   "skin_open"
@@ -516,12 +499,11 @@
                 "dead_only": false,
                 "id": "repair_eyes",
                 "ignore_clothes": false,
-                "name": "eye surgery",
                 "organ": "repair",
-                "organ_tag": "eye",
-                "part_none": [
+                "organ_none": [
                   "robotic"
                 ],
+                "organ_tag": "eye",
                 "recommended_tool": "hemostat",
                 "requires": [
                   "skin_open"
@@ -532,7 +514,6 @@
                 "dead_only": false,
                 "id": "retract_skin",
                 "ignore_clothes": false,
-                "name": "retract the skin",
                 "part_none": [
                   "robotic"
                 ],
@@ -550,7 +531,6 @@
                 "dead_only": false,
                 "id": "saw_bone",
                 "ignore_clothes": false,
-                "name": "saw through the bone",
                 "part_none": [
                   "robotic"
                 ],
@@ -564,7 +544,6 @@
                 "dead_only": false,
                 "id": "unclamp_bleeders",
                 "ignore_clothes": false,
-                "name": "unclamp the bleeders",
                 "part_none": [
                   "robotic"
                 ],
@@ -582,7 +561,7 @@
                 "dead_only": false,
                 "id": "amputate_limb",
                 "ignore_clothes": false,
-                "name": "amputate limb",
+                "limb": "amputate",
                 "non_chest": true,
                 "part_none": [
                   "robotic"
@@ -598,8 +577,9 @@
                 "dead_only": false,
                 "id": "attach_limb",
                 "ignore_clothes": true,
+                "limb": "attach",
                 "missing_part": true,
-                "name": "attach limb",
+                "non_chest": true,
                 "recommended_tool": "limb",
                 "self_only": false
               },
@@ -607,15 +587,12 @@
                 "dead_only": true,
                 "id": "shock_brain",
                 "ignore_clothes": false,
-                "name": "shock brain",
-                "part_none": [
-                  "robotic"
-                ],
                 "recommended_tool": "defib",
                 "requires": [
                   "skin_open",
                   "bone_sawed"
                 ],
+                "revival": "organic",
                 "self_only": false,
                 "target_zone": "head"
               },
@@ -627,7 +604,6 @@
                 "dead_only": false,
                 "id": "unscrew_shell",
                 "ignore_clothes": false,
-                "name": "unscrew shell",
                 "part_any": [
                   "robotic"
                 ],
@@ -638,7 +614,6 @@
                 "dead_only": false,
                 "id": "open_hatch",
                 "ignore_clothes": false,
-                "name": "open hatch",
                 "part_any": [
                   "robotic"
                 ],
@@ -656,7 +631,6 @@
                 "dead_only": false,
                 "id": "screw_shell",
                 "ignore_clothes": false,
-                "name": "screw shell",
                 "part_any": [
                   "robotic"
                 ],
@@ -670,7 +644,6 @@
                 "dead_only": false,
                 "id": "prepare_electronics",
                 "ignore_clothes": false,
-                "name": "prepare electronics",
                 "part_any": [
                   "robotic"
                 ],
@@ -688,7 +661,6 @@
                 "dead_only": false,
                 "id": "unwrench_endoskeleton",
                 "ignore_clothes": false,
-                "name": "unwrench endoskeleton",
                 "part_any": [
                   "robotic"
                 ],
@@ -702,7 +674,6 @@
                 "dead_only": false,
                 "id": "wrench_endoskeleton",
                 "ignore_clothes": false,
-                "name": "wrench endoskeleton",
                 "part_any": [
                   "robotic"
                 ],
@@ -717,7 +688,6 @@
                 "dead_only": false,
                 "id": "remove_organ_mechanic",
                 "ignore_clothes": false,
-                "name": "remove a prosthetic organ",
                 "organ": "remove",
                 "part_any": [
                   "robotic"
@@ -733,7 +703,6 @@
                 "dead_only": false,
                 "id": "insert_organ_mechanic",
                 "ignore_clothes": false,
-                "name": "install the prosthetic organ",
                 "organ": "insert",
                 "part_any": [
                   "robotic"
@@ -749,12 +718,11 @@
                 "dead_only": false,
                 "id": "repair_brain_mechanic",
                 "ignore_clothes": false,
-                "name": "perform neural debugging",
                 "organ": "repair",
-                "organ_tag": "brain",
-                "part_any": [
+                "organ_any": [
                   "robotic"
                 ],
+                "organ_tag": "brain",
                 "recommended_tool": "multitool",
                 "requires": [
                   "skin_open",
@@ -766,7 +734,7 @@
                 "dead_only": false,
                 "id": "disassemble_limb",
                 "ignore_clothes": false,
-                "name": "disassemble limb",
+                "limb": "amputate",
                 "non_chest": true,
                 "part_any": [
                   "robotic"
@@ -782,15 +750,12 @@
                 "dead_only": true,
                 "id": "reboot_brain",
                 "ignore_clothes": false,
-                "name": "full system reboot",
-                "part_any": [
-                  "robotic"
-                ],
                 "recommended_tool": "defib",
                 "requires": [
                   "skin_open",
                   "bone_sawed"
                 ],
+                "revival": "mechanic",
                 "self_only": false,
                 "target_zone": "head"
               }

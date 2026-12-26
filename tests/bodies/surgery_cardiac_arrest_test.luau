@@ -1,14 +1,18 @@
 local clock = require("@helpers/clock")
 local surgery_window = require("@helpers/surgery_window")
 
--- End-to-end vital organ rules:
+-- End-to-end vital organ and cardiac arrest rules:
 --   1. Removing a healthy heart starts cardiac arrest (`when_zero` oxy+brute)
---      rather than instant death.
---   2. Letting cardiac arrest run past death latches `deceased`; seating a
---      donor heart then still requires defibrillation, which lifts oxy to
---      HALFWAY_CRIT_HEALTH (-50) and revives the patient.
---   3. Removing the brain is instant death, and reseating it still needs
---      `shock_brain` (open sawed dead head + defib) or paddles.
+--      rather than instant death; letting it run past death latches `deceased`,
+--      and donor heart + defib lifts oxy to HALFWAY_CRIT_HEALTH (-50) to revive.
+--   2. Removing the brain is instant death; reseating it needs `shock_brain`.
+--   3. Unpreserved corpse hearts decay while `arrested` (no `heals = false`).
+--   4. Transplanting an `arrested` corpse heart into a living patient leaves
+--      them animate with 0 blood flow; defib restarts the arrested heart.
+--   5. `shock_brain` on a corpse at health -150 refuses revival, deals 50 brain
+--      damage, and preserves the `deceased` latch.
+--   6. Heartless `arrest_grace_s = 60` stays alive at 50 s even with health
+--      kept clear, then kills once > 60 s lapses.
 
 local ARENA = [==[(
     name: "cardiac arrest theater",
@@ -102,7 +106,26 @@ local function step(actor: number, target: number, tool: string, secs: number): 
     t.run_ticks(clock.deadline_ticks(secs) + 4)
 end
 
--- ---- 1 & 2. Heartless arrest lapses to death, then heart + defib revives --
+local function open_chest(doc: number, pat: number): ()
+    t.set_zone(doc, "chest")
+    step(doc, pat, "scalpel", 1.6)
+    step(doc, pat, "retractor", 2.4)
+    step(doc, pat, "hemostat", 2.4)
+    step(doc, pat, "circular_saw", 5.4)
+    step(doc, pat, "scalpel", 2.4)
+end
+
+local function remove_organ(doc: number, pat: number, socket: string): ()
+    hold(doc, "hemostat")
+    t.click(doc, 2, 1, t.body_target(doc, pat))
+    t.run_ticks(2)
+    surgery_window.pick(doc, function(c)
+        return c.op == "remove_organ" and c.socket == socket
+    end)
+    t.run_ticks(clock.deadline_ticks(1.0) + 3)
+end
+
+-- ---- 1. Heartless arrest lapses to death, then heart + defib revives ------
 t.world(ARENA, 0)
 local doc = t.join("medic")
 local pat = t.join("assistant")
@@ -110,21 +133,9 @@ t.run_ticks(3)
 t.rest(pat, true)
 t.unequip(pat, "uniform")
 t.run_ticks(2)
-t.set_zone(doc, "chest")
 
-step(doc, pat, "scalpel", 1.6)
-step(doc, pat, "retractor", 2.4)
-step(doc, pat, "hemostat", 2.4)
-step(doc, pat, "circular_saw", 5.4)
-step(doc, pat, "scalpel", 2.4)
-hold(doc, "hemostat")
-t.click(doc, 2, 1, t.body_target(doc, pat))
-t.run_ticks(2)
-surgery_window.pick(doc, function(c)
-    return c.op == "remove_organ" and c.socket == "heart"
-end)
-t.run_ticks(clock.deadline_ticks(1.0) + 3)
-
+open_chest(doc, pat)
+remove_organ(doc, pat, "heart")
 assert(t.organ_damage(pat, "heart") == nil, "heart removed")
 assert(assert(t.body(pat)).animate == true, "alive during cardiac arrest grace")
 assert(assert(t.capacity(pat, "blood")) == 0, "no blood flow")
@@ -149,7 +160,7 @@ local revived = assert(t.body(pat))
 assert(revived.animate == true, "defib revived cardiac-arrest patient")
 assert(revived.health >= -50.1, "defib lifted oxy into crit: " .. revived.health)
 
--- ---- 3. Brain removal is instant death; reseat + shock_brain revives ------
+-- ---- 2. Brain removal is instant death; reseat + shock_brain revives ------
 t.world(ARENA, 0)
 local surgeon = t.join("medic")
 local victim = t.join("assistant")
@@ -163,13 +174,7 @@ step(surgeon, victim, "retractor", 2.4)
 step(surgeon, victim, "hemostat", 2.4)
 step(surgeon, victim, "circular_saw", 5.4)
 step(surgeon, victim, "scalpel", 2.4)
-hold(surgeon, "hemostat")
-t.click(surgeon, 2, 1, t.body_target(surgeon, victim))
-t.run_ticks(2)
-surgery_window.pick(surgeon, function(c)
-    return c.op == "remove_organ" and c.socket == "brain"
-end)
-t.run_ticks(clock.deadline_ticks(1.0) + 3)
+remove_organ(surgeon, victim, "brain")
 assert(t.organ_damage(victim, "brain") == nil, "brain removed")
 assert(assert(t.body(victim)).animate == false, "brain removal is instant death")
 
@@ -191,4 +196,135 @@ t.run_ticks(clock.deadline_ticks(5.0) + 12)
 assert(assert(t.body(victim)).animate == true, "shock_brain revived the patient")
 assert((assert(t.organ_damage(victim, "brain"))) >= 15, "shock_brain dealt 15 brain damage")
 
-print("cardiac arrest: grace window, death latch, oxy lift, brain removal, and shock_brain verified")
+-- ---- 3. Corpse heart decays while arrested --------------------------------
+t.world(ARENA, 0)
+local decay_pat = t.join("assistant")
+t.run_ticks(3)
+t.set_health(decay_pat, { brute = 200 })
+t.run_ticks(2)
+assert(assert(t.body(decay_pat)).animate == false, "patient is dead")
+local heart_before = assert(t.organ_damage(decay_pat, "heart"))
+t.run_seconds(30)
+local heart_after = assert(t.organ_damage(decay_pat, "heart"))
+assert(
+    heart_after > heart_before + 5,
+    "unpreserved corpse heart decays while arrested: " .. heart_before .. " -> " .. heart_after
+)
+
+-- ---- 4. Living arrested-heart transplant + defib restart ------------------
+t.world(ARENA, 0)
+local l_doc = t.join("medic")
+local l_pat = t.join("assistant")
+t.run_ticks(3)
+walk(l_pat, 3, 1)
+t.unequip(l_pat, "uniform")
+t.drop(l_pat)
+t.tick()
+walk(l_pat, 2, 1)
+t.rest(l_pat, true)
+t.run_ticks(2)
+
+open_chest(l_doc, l_pat)
+t.set_health(l_pat, { brute = 200 })
+t.run_ticks(2)
+remove_organ(l_doc, l_pat, "heart")
+return_held(l_doc)
+-- Move the removed arrested heart to (3, 1) to keep it separate from the donor heart.
+walk(l_doc, 1, 1)
+t.click(l_doc, 2, 1, assert(t.target_at(l_doc, 2, 1, "organ_heart")))
+t.run_ticks(2)
+walk(l_doc, 3, 2)
+t.drop(l_doc)
+t.tick()
+-- Seat the fresh donor heart from (6, 3), heal, and defib to revive.
+hold(l_doc, "organ_heart")
+t.click(l_doc, 2, 1, t.body_target(l_doc, l_pat))
+t.run_ticks(clock.deadline_ticks(1.0) + 3)
+t.set_health(l_pat, { brute = 0, burn = 0, oxy = 0, tox = 0 })
+t.run_ticks(2)
+hold(l_doc, "defib")
+t.click(l_doc, 2, 1, t.body_target(l_doc, l_pat))
+t.run_ticks(clock.deadline_ticks(5.0) + 12)
+assert(assert(t.body(l_pat)).animate == true, "patient living with fresh heart")
+-- Remove fresh heart while living, discard at (4, 2), and insert arrested heart from (3, 2).
+remove_organ(l_doc, l_pat, "heart")
+return_held(l_doc)
+walk(l_doc, 1, 1)
+t.click(l_doc, 2, 1, assert(t.target_at(l_doc, 2, 1, "organ_heart")))
+t.run_ticks(2)
+walk(l_doc, 4, 2)
+t.drop(l_doc)
+t.tick()
+walk(l_doc, 3, 1)
+t.click(l_doc, 3, 2, assert(t.target_at(l_doc, 3, 2, "organ_heart")))
+t.run_ticks(2)
+walk(l_doc, 1, 1)
+t.click(l_doc, 2, 1, t.body_target(l_doc, l_pat))
+t.run_ticks(clock.deadline_ticks(1.0) + 3)
+assert(t.organ_damage(l_pat, "heart") ~= nil, "arrested heart seated in living patient")
+assert(assert(t.body(l_pat)).animate == true, "living patient still animate")
+assert(assert(t.capacity(l_pat, "blood")) == 0, "arrested heart gives 0 blood flow")
+-- Defib restarts the arrested heart on the living patient!
+hold(l_doc, "defib")
+t.click(l_doc, 2, 1, t.body_target(l_doc, l_pat))
+t.run_ticks(clock.deadline_ticks(5.0) + 12)
+assert(assert(t.capacity(l_pat, "blood")) > 0, "defib restarted arrested heart on living patient")
+
+-- ---- 5. shock_brain refuses revival when health stays <= -100 -------------
+t.world(ARENA, 0)
+local s_doc = t.join("medic")
+local s_pat = t.join("assistant")
+t.run_ticks(3)
+t.rest(s_pat, true)
+t.run_ticks(2)
+t.set_zone(s_doc, "head")
+step(s_doc, s_pat, "scalpel", 1.6)
+step(s_doc, s_pat, "retractor", 2.4)
+step(s_doc, s_pat, "hemostat", 2.4)
+step(s_doc, s_pat, "circular_saw", 5.4)
+t.set_health(s_pat, { brute = 100, burn = 0, oxy = 99, tox = 0 })
+t.run_ticks(2)
+assert(assert(t.body(s_pat)).animate == true, "still alive at health -99")
+t.set_health(s_pat, { brute = 120, burn = 20, oxy = 139, tox = 0 })
+t.run_ticks(2)
+assert(assert(t.body(s_pat)).animate == false, "patient dead at health -179")
+local brain_before = assert(t.organ_damage(s_pat, "brain"))
+hold(s_doc, "defib")
+t.click(s_doc, 2, 1, t.body_target(s_doc, s_pat))
+t.run_ticks(clock.deadline_ticks(5.0) + 12)
+local after_shock = assert(t.body(s_pat))
+assert(after_shock.animate == false, "shock_brain refused revival at health -129")
+assert(
+    math.abs((after_shock.properties.oxy or 0) - 89) < 1,
+    "shock_brain healed 50 oxy: " .. tostring(after_shock.properties.oxy)
+)
+assert(
+    (assert(t.organ_damage(s_pat, "brain"))) >= brain_before + 49,
+    "failed shock_brain dealt 50 brain damage"
+)
+-- Clearing all wounds must NOT auto-revive because `deceased` stayed latched.
+t.set_health(s_pat, { brute = 0, burn = 0, oxy = 0, tox = 0 })
+t.run_ticks(3)
+assert(assert(t.body(s_pat)).animate == false, "deceased latch preserved after failed shock_brain")
+
+-- ---- 6. 60 s arrest_grace_s kills even with health kept above -100 --------
+t.world(ARENA, 0)
+local g_doc = t.join("medic")
+local g_pat = t.join("assistant")
+t.run_ticks(3)
+t.rest(g_pat, true)
+t.unequip(g_pat, "uniform")
+t.run_ticks(2)
+
+open_chest(g_doc, g_pat)
+remove_organ(g_doc, g_pat, "heart")
+for sec = 1, 5 do
+    t.set_health(g_pat, { brute = 0, burn = 0, oxy = 0, tox = 0 })
+    t.run_seconds(10)
+    assert(assert(t.body(g_pat)).animate == true, "still alive at " .. (sec * 10) .. "s arrest grace")
+end
+t.set_health(g_pat, { brute = 0, burn = 0, oxy = 0, tox = 0 })
+t.run_seconds(15)
+assert(assert(t.body(g_pat)).animate == false, "arrest_grace_s expired after 60s")
+
+print("cardiac arrest: grace 60s, corpse decay, living arrest defib, lethal oxy refusal, and shock_brain verified")

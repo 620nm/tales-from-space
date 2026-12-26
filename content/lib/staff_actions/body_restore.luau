@@ -11,6 +11,7 @@ local body_restore = {}
 -- BODYTEMP_NORMAL (code/__DEFINES/atmospherics/atmos_mob_interaction.dm:53).
 local BLOOD_TEMP_K = 310.15
 local ALL_PHASES: { "gas" | "liquid" | "solid" | "suspended" } = { "solid", "liquid", "gas", "suspended" }
+table.freeze(ALL_PHASES)
 
 type QueuedOrgan = {
     item_ref: EntityRef,

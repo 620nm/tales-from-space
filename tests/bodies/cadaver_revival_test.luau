@@ -12,12 +12,11 @@ local surgery_window = require("@helpers/surgery_window")
 -- open the chest, take the stopped heart out, put a living one in. It sits
 -- up in crit.
 --
--- Order matters and is the surgeon's, not the spec's: `tend_wounds` is
--- `blocked` on cut or open skin (content/operations/tend_wounds.luau),
--- so the tending comes BEFORE the incision -- and it has to, because a
--- living heart under a body still past the `dead` line revives nothing.
--- Both lines have to be clear at once, which is the whole of "the
--- plan's other thresholds still apply".
+-- Order matters and is the surgeon's, not the spec's: `tend_bruises`
+-- requires cut or open skin (`content/lib/medical/surgery_organic.luau`),
+-- so tending comes after the incision and brings brute low enough that
+-- `saw_bone` (+50), `incise_organs` (+10), and `close_incision` (-40)
+-- leave the body below the defibrillator's 180 brute ceiling.
 
 local ARENA = [==[(
     name: "morgue theater",
@@ -75,7 +74,7 @@ t.run_ticks(3)
 -- row per declared equipment slot in `data.slots`, named by the slot's label.
 local function slot_row(panel: ui_controls.Record, label: string): ui_controls.Record?
     local data = ui_controls.record(panel.data)
-    for _, r in ipairs(ui_controls.rows(data.slots or {})) do
+    for _, r in ui_controls.rows(data.slots or {}) do
         if r.label == label then
             return r
         end
@@ -90,9 +89,9 @@ end
 assert(t.pos(surgeon) == 4, "beside the patient: " .. t.pos(surgeon))
 
 -- ---- the body on the deck ---------------------------------------------
--- 200 brute crosses the plan's `dead` line, the plan's handler stops the
--- heart on that crossing, and the corpse therefore carries a heart at its
--- maximum -- a stopped one -- and not merely a lot of bruises.
+-- 200 brute crosses the plan's `dead` line, the plan's handler arrests the
+-- heart on that crossing without ruining it, and the corpse therefore
+-- carries a stopped heart (`arrested`) beside the wound.
 t.set_health(patient, { brute = 200 })
 t.run_ticks(2)
 local found = t.bodies_at(5, 1)
@@ -152,14 +151,14 @@ assert(t.set_zone(surgeon, "chest"), "aiming at the chest")
 
 -- ---- 1. incise, then tend the wound that killed it --------------------
 -- In tgstation, `tend_bruises` requires cut or open skin and loops until
--- canceled or healed. One pass clears the `dead` line; `deceased` keeps
--- `undone` raised.
+-- canceled or healed. Let it loop until brute is well below 150 so the
+-- later saw/incise/close cycle stays under the defib's 180 brute ceiling.
 step("scalpel", clock.deadline_ticks(1.6) + 8, function()
     return states().skin_cut
 end, "incised")
-step("hemostat", clock.deadline_ticks(2.5) + 4, function()
-    return ui_controls.number(assert(corpse().parts).chest.brute) < 200
-end, "tended")
+step("hemostat", clock.deadline_ticks(2.5) * 8 + 8, function()
+    return ui_controls.number(assert(corpse().parts).chest.brute) < 150
+end, "tended below 150")
 local past: { [string]: boolean } = {}
 for _, id in corpse().thresholds do
     past[id] = true

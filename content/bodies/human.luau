@@ -422,7 +422,6 @@ local content = {
         "organs_cut",
         "bone_drilled",
         "bone_sawed",
-        "cavity_open",
     },
     -- Moles per second: tg's units per second x 0.025 (a blood unit is
     -- 0.025 mol, docs/chemistry/tg-bridge.md). UNCLAMPED_VESSELS_BLEEDING

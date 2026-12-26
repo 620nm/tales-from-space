@@ -274,7 +274,7 @@ shift_end_timer:handle("timer.fire", { kind = "react" }, shift.on_timer_fire)
 
 -- Breathing, internals, and inhalation (`content/lib/breathing.luau`).
 breathing.register()
-surgery.register_messages()
+surgery.register()
 
 -- Staff body actions the pack declares and draws (`lib/staff_actions/`).
 body_kill.register()

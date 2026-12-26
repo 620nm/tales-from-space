@@ -8,13 +8,14 @@ import { column, press, text } from "../view";
 import * as S from "../strings";
 
 function choiceLabel(choice: SurgeryChoice): string {
+  const opLabel = S.tfs(`surgery.op.${choice.op}`);
   if (choice.organ_name) {
     return S.tfs("module.procedure.on_organ", {
-      operation: choice.op_name,
+      operation: opLabel,
       organ: choice.organ_name,
     });
   }
-  return choice.op_name;
+  return opLabel;
 }
 
 export function surgeryChoicesBody(

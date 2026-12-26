@@ -17,8 +17,8 @@
 local clock = require("@helpers/clock")
 local power = require("@helpers/power")
 
-local function has(rows, wanted)
-    for _, row in ipairs(rows) do
+local function has(rows: { string }, wanted: string): boolean
+    for _, row in rows do
         if row == wanted then
             return true
         end
