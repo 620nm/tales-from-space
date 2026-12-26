@@ -28,6 +28,14 @@ local PORT_MODES: { [string]: boolean } = {
     bidirectional = true,
 }
 
+local FIXED_READ_KEYS: { [string]: { string } } = {
+    gates_master = { "gates.master" },
+    input_on = { "input_on" },
+    output_on = { "output_on" },
+    input_limit_w = { "input_limit_w" },
+    output_limit_w = { "output_limit_w" },
+}
+
 local BASE_LIVE: { string } = {
     "store.charge_j",
     "store.capacity_j",
@@ -95,7 +103,7 @@ local function is_finite(value: number): boolean
 end
 
 -- Map one panel action and client-supplied text onto a `sim.property.set`
--- values table against the unfiltered `sim.property.read(subject)` snapshot.
+-- values table using the requested rows. Dynamic port keys use the full snapshot.
 -- Undeclared, non-canonical, unwired, or invalid inputs resolve to `nil`.
 local function resolve_act(
     cfg: Config,
@@ -104,24 +112,27 @@ local function resolve_act(
     now: { [string]: Row }
 ): { [string]: any }?
     if cfg.gates and action == "gates_master" then
-        local row = now["gates.master"]
+        local key = FIXED_READ_KEYS.gates_master[1]
+        local row = now[key]
         if row ~= nil then
-            return { ["gates.master"] = not row.value }
+            return { [key] = not row.value }
         end
     elseif cfg.throttles and (action == "input_on" or action == "output_on") then
-        local row = now[action]
+        local key = FIXED_READ_KEYS[action][1]
+        local row = now[key]
         if row ~= nil then
-            return { [action] = not row.value }
+            return { [key] = not row.value }
         end
     elseif cfg.throttles and (action == "input_limit_w" or action == "output_limit_w") then
-        local row = now[action]
+        local key = FIXED_READ_KEYS[action][1]
+        local row = now[key]
         if row ~= nil then
             local wanted: number? = if text == "min"
                 then (row.min or 0)
                 elseif text == "max" then row.max
                 else tonumber(text)
             if wanted ~= nil and is_finite(wanted) then
-                return { [action] = wanted }
+                return { [key] = wanted }
             end
         end
     elseif action == "port_mode" then
@@ -195,7 +206,7 @@ function power_panel.handle(behavior: any, cfg: Config): ()
                 end
                 return { replaced = false }
             end
-            local now = sim.property.read(ev.subject) :: { [string]: Row }?
+            local now = sim.property.read(ev.subject, FIXED_READ_KEYS[action]) :: { [string]: Row }?
             if now ~= nil then
                 local text = if type(ev.value) == "string" then ev.value else ""
                 local values = resolve_act(cfg, action, text, now)

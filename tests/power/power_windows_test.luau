@@ -208,6 +208,12 @@ assert(power_window.value(p, "output_limit_w") == 200000.0, "and both dials wide
 assert(assert(power_window.port(p, "l2")).mode == "input", "it takes from the backbone")
 assert(power_window.port(p, "l1") == nil, "and stands on no other line")
 
+-- Each input action reads its own property and leaves the output alone.
+power_window.toggle(p, "input_on")
+assert(power_window.value(p, "input_on") == false and power_window.value(p, "output_on") == true)
+power_window.set(p, "input_limit_w", 50000)
+assert(power_window.value(p, "input_limit_w") == 50000 and power_window.value(p, "output_limit_w") == 200000)
+
 -- Dials validate against the live store cap: valid writes land; over-cap is
 -- refused as out_of_range and moves nothing.
 power_window.set(p, "output_limit_w", 0)
