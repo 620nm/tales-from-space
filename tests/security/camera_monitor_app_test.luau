@@ -126,6 +126,10 @@ assert(
 )
 local remote_view = data_of(REMOTE_CHANNEL)
 assert(remote_view.source_mode == "remote_app", "runs in remote_app mode")
+assert(
+    remote_view.privileged == false and remote_view.clients == nil and remote_view.history == nil,
+    "a remote assistant sees no client list or connection history"
+)
 assert(remote_view.max_panes == 1, "laptop app enforces single-camera limit")
 assert(remote_view.allow_fullscreen == false, "laptop app disables fullscreen")
 assert(#ui_controls.rows(remote_view.panes or {}) == 1, "laptop app starts with one pane")

@@ -9,6 +9,7 @@ local camera_console_view = {}
 
 export type SourceMode = "embedded" | "remote_app"
 export type SwitchName = "color" | "sound" | "visible_chat" | "inspect" | "context_menu"
+export type CameraChoice = { mac: string, name: string }
 
 export type PaneState = {
     pane_id: number,
@@ -72,22 +73,50 @@ function camera_console_view.new_pane(watch: Watch, session: ReaderSession): Pan
     }
 end
 
+function camera_console_view.project_camera_choices(
+    options: { camera_network.CameraEntry }
+): { CameraChoice }
+    local choices: { CameraChoice } = {}
+    for _, row in options do
+        choices[#choices + 1] = { mac = row.mac, name = row.name }
+    end
+    return choices
+end
+
+function camera_console_view.project_clients(
+    watch: Watch,
+    remote_clients: { connected_clients.ClientRecord }?
+): { connected_clients.ClientRecord }
+    local client_rows: { connected_clients.ClientRecord } = {}
+    for _, row in watch.clients do
+        client_rows[#client_rows + 1] = row
+    end
+    if remote_clients ~= nil then
+        for _, row in remote_clients do
+            client_rows[#client_rows + 1] = row
+        end
+    end
+    table.sort(client_rows, function(a: connected_clients.ClientRecord, b: connected_clients.ClientRecord)
+        if a.mac ~= b.mac then
+            return a.mac < b.mac
+        end
+        return a.connected_tick < b.connected_tick
+    end)
+    return client_rows
+end
+
 function camera_console_view.view(
     console: Handle,
     watch: Watch,
     session: ReaderSession,
-    options: { camera_network.CameraEntry },
-    remote_clients: { connected_clients.ClientRecord }?
+    cameras: { CameraChoice },
+    embedded_clients: { connected_clients.ClientRecord }?
 ): { [string]: unknown }
     local network = device_networking.snapshot(
         console,
         session.viewer,
         camera_console_view.default_auto_discover(watch)
     )
-    local cameras: { { mac: string, name: string } } = {}
-    for _, row in options do
-        cameras[#cameras + 1] = { mac = row.mac, name = row.name }
-    end
     local panes: { { [string]: unknown } } = {}
     for _, pane in session.panes do
         panes[#panes + 1] = {
@@ -105,22 +134,11 @@ function camera_console_view.view(
     end
     local privileged = watch.source_mode == "embedded"
         or connected_clients.actor_is_silicon(session.viewer)
-    local client_rows: { connected_clients.ClientRecord } = {}
+    local client_rows: { connected_clients.ClientRecord }? = nil
     if privileged then
-        for _, row in watch.clients do
-            client_rows[#client_rows + 1] = row
-        end
-        if watch.source_mode == "embedded" and remote_clients ~= nil then
-            for _, row in remote_clients do
-                client_rows[#client_rows + 1] = row
-            end
-        end
-        table.sort(client_rows, function(a: connected_clients.ClientRecord, b: connected_clients.ClientRecord)
-            if a.mac ~= b.mac then
-                return a.mac < b.mac
-            end
-            return a.connected_tick < b.connected_tick
-        end)
+        client_rows = if watch.source_mode == "embedded" and embedded_clients ~= nil
+            then embedded_clients
+            else camera_console_view.project_clients(watch, nil)
     end
     return {
         kind = "camera_monitor",
@@ -133,7 +151,7 @@ function camera_console_view.view(
         cameras = cameras,
         panes = panes,
         network = network,
-        clients = if privileged then client_rows else nil,
+        clients = client_rows,
         history = if privileged then watch.history else nil,
     }
 end

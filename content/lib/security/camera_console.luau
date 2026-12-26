@@ -393,12 +393,24 @@ local function push_refresh(console: Handle, reader_keys: { string }?): ()
         refresh_reader_keys = reader_keys
     end
     local available = camera_network.discover_cameras(console)
-    local remote_rows = if watch.source_mode == "embedded" then remote_client_rows(console) else nil
+    local camera_choices: { camera_console_view.CameraChoice }? = nil
+    local remote_rows: { connected_clients.ClientRecord }? = nil
+    local embedded_clients: { connected_clients.ClientRecord }? = nil
     local by_mac: { [string]: camera_network.CameraEntry }? = nil
     for _, reader_key in refresh_reader_keys do
         local session = watch.readers[reader_key]
         if session == nil then
             continue
+        end
+        local choices = camera_choices or camera_console_view.project_camera_choices(available)
+        camera_choices = choices
+        if watch.source_mode == "embedded" and embedded_clients == nil then
+            local rows = remote_rows
+            if rows == nil then
+                rows = remote_client_rows(console)
+                remote_rows = rows
+            end
+            embedded_clients = camera_console_view.project_clients(watch, rows)
         end
         local index = by_mac or camera_index(available)
         by_mac = index
@@ -407,7 +419,7 @@ local function push_refresh(console: Handle, reader_keys: { string }?): ()
             viewer = session.viewer,
             owner = console,
             channel = watch.channel,
-            view = camera_console_view.view(console, watch, session, available, remote_rows),
+            view = camera_console_view.view(console, watch, session, choices, embedded_clients),
             actions = ACTIONS,
             token = {
                 kind = UI_UPDATE_TOKEN,
@@ -419,6 +431,9 @@ local function push_refresh(console: Handle, reader_keys: { string }?): ()
         if refused ~= nil then
             drop_reader(watch, reader_key)
             close_window(watch, session.viewer)
+            if watch.source_mode == "embedded" then
+                embedded_clients = nil
+            end
         end
     end
     drop_watch_if_empty(console, key)
@@ -430,11 +445,15 @@ local function open_window(console: Handle, reader: Handle): ()
     local available = camera_network.discover_cameras(console)
     prune_stale_panes(session, camera_index(available))
     local remote_rows = if watch.source_mode == "embedded" then remote_client_rows(console) else nil
+    local camera_choices = camera_console_view.project_camera_choices(available)
+    local embedded_clients = if remote_rows ~= nil
+        then camera_console_view.project_clients(watch, remote_rows)
+        else nil
     ui.open({
         viewer = reader,
         owner = console,
         channel = watch.channel,
-        view = camera_console_view.view(console, watch, session, available, remote_rows),
+        view = camera_console_view.view(console, watch, session, camera_choices, embedded_clients),
         actions = ACTIONS,
         presentation_key = PRESENTATION,
     })

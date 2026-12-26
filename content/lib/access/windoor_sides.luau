@@ -59,7 +59,7 @@ function sides.is_free(leaf: Handle, dir: string): boolean
 end
 
 -- Only the component along the installed axis counts.
-function sides.free(leaf: Handle, actor: Handle): boolean
+function sides.free(leaf: Handle, actor: Handle, door: DoorState): boolean
     local at, from, dir = leaf.tile, actor.tile, leaf.facing
     if at == nil or from == nil or at.instance ~= from.instance or at.z ~= from.z or dir == nil then
         return false
@@ -72,7 +72,7 @@ function sides.free(leaf: Handle, actor: Handle): boolean
     elseif dir == "east" or dir == "west" then
         side = if at.x == from.x then nil elseif from.x < at.x then "west" else "east"
     end
-    return side ~= nil and sides.is_free(leaf, side)
+    return side ~= nil and door.latches[LATCH .. side] == true
 end
 
 -- The leaf's light burns while a free side on its axis is on; the engine

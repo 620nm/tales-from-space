@@ -61,12 +61,14 @@ end
 
 function illness_course.copy_records(raw: any): { InfectionRecord }
     local records: { InfectionRecord } = {}
-    local seen: { [number]: boolean } = {}
+    local seen_indices: { [number]: boolean }? = nil
     if typeof(raw) ~= "table" then
         return records
     end
 
     for _, raw_value in raw do
+        local seen: { [number]: boolean } = seen_indices or {}
+        seen_indices = seen
         if typeof(raw_value) == "table" then
             -- The named view keeps stored values unknown until validated below.
             local row = raw_value :: RawInfectionRecord

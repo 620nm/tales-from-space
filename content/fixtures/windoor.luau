@@ -175,7 +175,7 @@ local function use(ev: InteractionUsePayload): UseResult
     local requirements = sim.access.requirement_of(leaf)
     local requirement = if requirements then requirements.door else nil
     local allowed = requirement == nil or sim.access.check({ actor = ev.actor, requires = requirement }).allowed
-    local grant = not allowed and sides.free(leaf, ev.actor)
+    local grant = not allowed and sides.free(leaf, ev.actor, door)
     if allowed or grant then
         hold.manual(leaf, sim.tick())
     end

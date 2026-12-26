@@ -142,6 +142,9 @@ function airborne.on_life(ev: MobLifePayload, life_fields: { [string]: any }?): 
     if not source.alive then
         return
     end
+    if host_illness.is_empty_life_batch(life_fields) then
+        return
+    end
     local infections = host_illness.snapshot_for_life(source, life_fields)
     if #infections == 0 then
         return

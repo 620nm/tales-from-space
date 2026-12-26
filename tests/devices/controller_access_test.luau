@@ -30,6 +30,11 @@ local ui_files = require("@helpers/ui_files")
 -- programmable_airlock_test.luau is there to fetch the DISK's fixed
 -- original, and nothing here wants an original.
 local PROGRAM = "if event.kind ~= 'button' then return { commands = {} } end "
+    .. "if event.sequence == 1 then "
+    .. "for _, d in ipairs(devices) do "
+    .. "if d.kind == 'button' then return { commands = {{ mac = d.mac, op = 'open', id = 'wrong' }}, accepted = true, status = 'idle' } end "
+    .. "end "
+    .. "end "
     .. "local c = {} "
     .. "for _, d in ipairs(devices) do "
     .. "if d.kind == 'door' then table.insert(c, { mac = d.mac, op = 'open', id = 'open' }) end "
@@ -185,7 +190,23 @@ laptop.close(crew)
 t.drop(crew)
 t.run_ticks(2)
 
--- ---- through the host: opened --------------------------------------------
+-- ---- through the host: refuse the wrong target, then open -----------------
+local status_mark = #t.ledger_rows("entity_field_set")
+t.click(crew, 6, 2, assert(t.target_at(crew, 6, 2, "airlock_button")))
+t.run_ticks(clock.deadline_ticks(0.6) + 8) -- the guest run plus the 0.6 s leaf swing
+local latest_status: string? = nil
+local status_rows = t.ledger_rows("entity_field_set")
+for i = status_mark + 1, #status_rows do
+    local row = status_rows[i]
+    if row.key == "lunatic/tfs:controller_status" then
+        latest_status = tostring(row.value)
+    end
+end
+assert(
+    not assert(t.door_at(6, 1)).open and latest_status == "enum#3",
+    "a linked button is still refused as a door command"
+)
+
 t.click(crew, 6, 2, assert(t.target_at(crew, 6, 2, "airlock_button")))
 t.run_ticks(clock.deadline_ticks(0.6) + 8) -- the guest run plus the 0.6 s leaf swing
 assert(

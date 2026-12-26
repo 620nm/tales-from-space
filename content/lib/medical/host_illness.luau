@@ -147,6 +147,11 @@ function host_illness.snapshot_for_life(body: Handle, fields: { [string]: any }?
     return host_illness.snapshot(body)
 end
 
+function host_illness.is_empty_life_batch(fields: { [string]: any }?): boolean
+    local records = if fields ~= nil then fields[INFECTIONS_KEY] else nil
+    return typeof(records) == "table" and #records == 0
+end
+
 function host_illness.resistant(body: Handle, id: string): boolean
     if not body.alive then
         return false
