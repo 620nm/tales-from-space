@@ -59,6 +59,7 @@ assert(
         and ui_controls.label_reference(repair.instruction, "pack") == REPLACE_TUBE,
     "the shell previews the broken light one tile away on its deck"
 )
+assert(repair.can_apply == nil, "a parked shell does not expose a hand action")
 assert(
     ui_controls.number(shell.x) == 4 and ui_controls.number(shell.y) == 1,
     "relay commissions the shell on its own tile"
@@ -84,6 +85,7 @@ assert(
         and ui_controls.label_reference(pilot_repair.instruction, "pack") == REPLACE_TUBE,
     "deployment preserves the previewed broken light and tube replacement instruction"
 )
+assert(pilot_repair.can_apply == nil, "an empty active hand cannot apply the light repair")
 assert(
     body_stays_at(3, 1, core_id),
     "remote deployment leaves the AI core seated on its uplink"
@@ -96,27 +98,34 @@ local replacer = assert(
 t.remote_click(ai, 4, 2, replacer)
 t.run_seconds(1)
 assert(t.remote_target_at(ai, 4, 2, "light replacer") == nil, "the Cyborg picks up the floor tool")
-local function assert_held_replacer()
+local function assert_replacer_step(instruction: string, can_apply: boolean?): ()
     local active = ui_controls.record(assert(station_data(ai).pilot, "fresh panel still shows the pilot"))
     local job = ui_controls.record(assert(active.repair, "the held tool keeps the pinned repair"))
     assert(
-        ui_controls.label_reference(job.instruction, "pack") == APPLY_REPLACER,
-        "the pilot directs the AI to apply the replacer held in the active hand"
+        ui_controls.label_reference(job.instruction, "pack") == instruction and job.can_apply == can_apply,
+        "the pilot's repair step follows the replacer's active hand for " .. instruction
     )
 end
 
-assert_held_replacer()
+assert_replacer_step(APPLY_REPLACER, true)
+t.remote_drop(ai)
+t.run_seconds(1)
+assert_replacer_step(REPLACE_TUBE, nil)
+local dropped = assert(t.remote_target_at(ai, 4, 1, "light replacer"), "the shell dropped the light replacer")
+t.remote_click(ai, 4, 1, dropped)
+t.run_seconds(1)
+assert_replacer_step(APPLY_REPLACER, true)
 t.ui_press(ai, "ai/recall")
 t.run_ticks(2)
 local parked = assert(ui_controls.rows(station_data(ai).shells)[1], "available shell after recall")
 local preview = ui_controls.record(assert(parked.repair, "unfinished job remains in the preview"))
 assert(
-    ui_controls.label_reference(preview.instruction, "pack") == REPLACE_TUBE,
+    ui_controls.label_reference(preview.instruction, "pack") == REPLACE_TUBE and preview.can_apply == nil,
     "a parked shell shows the task without exposing its hands"
 )
 t.ui_press(ai, "ai/deploy/" .. shell_id)
 t.run_ticks(2)
-assert_held_replacer()
+assert_replacer_step(APPLY_REPLACER, true)
 
 local light = assert(t.remote_target_at(ai, 5, 1, "light"), "broken light is in reach")
 t.remote_click(ai, 5, 1, light)

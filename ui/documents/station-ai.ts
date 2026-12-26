@@ -46,6 +46,7 @@ export interface StationAiRepair {
   y: number;
   z: number;
   distance: number;
+  can_apply?: boolean;
 }
 
 export interface StationAiShell {
@@ -152,6 +153,7 @@ function stationAiRepair(value: unknown): StationAiRepair | undefined {
     y: repair.y,
     z: repair.z,
     distance: repair.distance,
+    ...(typeof repair.can_apply === "boolean" ? { can_apply: repair.can_apply } : {}),
   };
 }
 
@@ -447,6 +449,13 @@ function shellRows(context: StationAiPanelContext): UiNode[] {
   ], { style: stationAiStyle.shellRow }));
 }
 
+function pilotInstructionNode(repair: StationAiRepair, active: boolean): UiNode {
+  const instruction = text("ai/pilot/instruction", renderLabel(repair.instruction), undefined, stationAiStyle.detail);
+  return active && repair.can_apply === true
+    ? column("ai/pilot/apply", [instruction])
+    : instruction;
+}
+
 function lawCards(): UiNode[] {
   return [
     text("ai/law/crew", tfs("ui.ai.law.crew"), undefined, stationAiStyle.law),
@@ -511,7 +520,7 @@ function panelBody(context: StationAiPanelContext, view: GameplayView): UiNode[]
           status: renderLabel(data.pilot.repair.status),
           distance: data.pilot.repair.distance,
         }), undefined, stationAiStyle.pilotRepair),
-        text("ai/pilot/instruction", renderLabel(data.pilot.repair.instruction), undefined, stationAiStyle.detail),
+        pilotInstructionNode(data.pilot.repair, context.active),
       ] : []),
     ] : []),
   ];

@@ -130,6 +130,7 @@ assert(
         and ui_controls.label_reference(pilot_repair.instruction, "pack") == FIT_TUBE,
     "deployment preserves the previewed empty socket and tube fitting instruction"
 )
+assert(pilot_repair.can_apply == nil, "an empty active hand cannot apply the tube repair")
 
 t.unequip(crew, "id")
 t.run_ticks(2)

@@ -28,7 +28,7 @@
           "inventory": {
             "receipt": 1,
             "active": 0,
-            "hands": [{ "name": "Wrench", "sprite": "toolbox" }, null],
+            "hands": [{ "name": "light tube", "sprite": "light_tube" }, null],
             "held": [null, null],
             "equipment": []
           },
@@ -121,9 +121,10 @@
               "repair": {
                 "name": "Light fixture",
                 "status": { "plain": "Tube missing" },
+                "can_apply": true,
                 "instruction": {
                   "keyed": {
-                    "reference": { "pack": "lunatic/tfs:ui.station_ai.repair.fit_tube" },
+                    "reference": { "pack": "lunatic/tfs:ui.station_ai.repair.apply_tube" },
                     "args": []
                   }
                 },
@@ -158,6 +159,7 @@
       "ai/tabs",
       "ai/cleared",
       "ai/pilot/repair",
+      "ai/pilot/apply",
       "ai/pilot/instruction",
       "ai/recall",
       "ai/watch-pane",
@@ -175,7 +177,7 @@
       "ai/title": { "text": "Station AI" },
       "ai/cleared": { "text": "Alert cleared · Light fixture · 8, 14, deck 1 · Tube missing → On" },
       "ai/pilot/repair": { "text": "Repair · Light fixture · 10, 14, deck 1 · Tube missing · 2 tiles away" },
-      "ai/pilot/instruction": { "text": "Pick up a light tube and use it on the empty fixture." },
+      "ai/pilot/instruction": { "text": "The light tube is in your active hand. Use it on the faulty fixture." },
       "ai/recall": { "text": "Recall", "disabled": false },
       "ai/device/device-07": { "text": "Atmosphere controller" }
     },
@@ -243,7 +245,7 @@
       },
       "expect": {
         "visible": ["ai/panel", "ai/pilot", "ai/tabs", "ai/tab/alerts"],
-        "omitted": ["ai/pilot/repair", "ai/pilot/instruction", "ai/core", "ai/shells/title"],
+        "omitted": ["ai/pilot/repair", "ai/pilot/apply", "ai/pilot/instruction", "ai/core", "ai/shells/title"],
         "nodes": { "ai/pilot": { "text": "Piloting Cyborg • cyborg-01 • Cyborg 01" } }
       }
     },
@@ -447,7 +449,7 @@
       },
       "expect": {
         "visible": ["ai/deploy/cyborg-01", "ai/deploy/cyborg-02", "ai/shell/0/repair", "ai/shell/0/repair/location", "ai/shell/1/repair", "ai/core", "ai/shells/title", "ai/cleared", "ai/report/radio-02/90"],
-        "omitted": ["ai/recall", "ai/remote-stage", "ai/shell/0/idle", "ai/shell/1/idle"],
+        "omitted": ["ai/recall", "ai/pilot/apply", "ai/remote-stage", "ai/shell/0/idle", "ai/shell/1/idle"],
         "nodes": {
           "ai/deploy/cyborg-01": { "text": "Deploy cyborg-01", "disabled": false },
           "ai/deploy/cyborg-02": { "text": "Deploy cyborg-02", "disabled": false },

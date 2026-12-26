@@ -42,6 +42,7 @@ export function stationProfile(template, order) {
         ...(ordered ? ["ai/do", "ai/stop_watch"] : []),
       ],
       remote_controls: ["ai/recall"],
+      fixed_target_ui: "ai/pilot/apply",
       nearby_ground_gestures: ["alt_primary"],
       pause_after_success: ["say"],
       required_ui: Object.fromEntries(fieldTools.map((tool) => [tool, "ai/pilot/repair"])),

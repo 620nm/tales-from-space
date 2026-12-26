@@ -45,9 +45,10 @@ Check the dashboard for a working channel before relying on the radio.
 Select a fax to see its stocks. With an empty hand, Alt-click a loaded
 paper bin to take the whole bin. A regular click takes a sheet for the
 document drive. Use the bin or a toner cartridge on the fax to restock
-it. With both stocks empty, replenish both. For lights and faxes the
-pilot hint checks your hands. Switch to the hand holding the supply
-before using it. A parked shell only shows the job.
+it. With both stocks empty, replenish both.
+
+For lights, radios and faxes, the pilot hint checks both hands. Switch to
+the hand holding the supply before using it. A parked shell only shows the job.
 
 **Nearest repair** considers socket, radio and fax faults anywhere on
 the connected deck, including later alert pages.
@@ -126,8 +127,7 @@ does not change that assignment.
 Attach access points, area power nodes and their devices to this tree
 as appropriate. A separate router isolates its devices. The workshop
 illustrates the authored links, electrical supply and placements.
-A light structure accepts `"broken"`, `"burned"` or `"empty"` as its
-initial state before the placement properties.
+For a damaged light, put `"broken"`, `"burned"` or `"empty"` before its properties.
 
 ## Local play
 
@@ -157,18 +157,19 @@ camera images. The pilot still gets the focused console view.
 The launcher renders `tools/station-ai.txt` at temperature 0.2. By default
 Opal sees the console, scene, hands and incoming speech, with device
 commands disabled. Only the pilot receives the physical action list.
-The brief prioritizes safe repairs within
-eight tiles per axis on the same deck. Opal should recall on recovery,
-press **Report on Common** for a matching repair and combine current
-**Deadly air detected** locations into a separate warning. Check reports
-against live readings. The model can make mistakes.
+The brief prioritizes safe repairs within eight tiles per axis on the
+same deck. Opal should recall on recovery, use **Report on Common** and
+combine **Deadly air detected** locations in a separate warning. Check
+reports against live readings. The model can make mistakes.
 
 Opal can prepare, browse, deploy for a repair and report a cleared alert.
 Only humans can take a Cyborg on an idle patrol.
 While piloting, Opal can press only **Recall**. Movement, examination and
 hand tools require one `ai/pilot/repair` notice in the full control tree.
-The harness checks the controls when offering tools and again before use.
-Opal chooses its physical target. It has no staff access.
+Until the active hand is ready (`ai/pilot/apply`), `approach_or_interact`
+offers visible movable targets only. The harness checks again before use
+and each step. A hand swap requires a fresh observation before use.
+Opal picks its own target and has no staff access.
 
 For ordinary hand use, `approach_or_interact` takes the visible target ID.
 Within one tile per axis it uses the active hand. Otherwise it walks up

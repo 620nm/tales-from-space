@@ -1,5 +1,6 @@
 -- Read-only diagnostics for live same-tree network services.
 local atmos = require("@lib/station_ai/atmos")
+local device_link = require("@lib/device_link")
 local light_flags = require("@lib/light_flags")
 local radio = require("@lib/radio")
 local ui_label = require("@lib/ui_label")
@@ -119,57 +120,93 @@ local function light_supply(item: Handle?): string?
     return nil
 end
 
--- Returns a held-item instruction only while an online target still needs repair.
+local function common_key(item: Handle?): boolean
+    if item == nil then
+        return false
+    end
+    local prototype = item.prototype
+    return prototype ~= nil and radio.key_for[prototype] == radio.channels.common
+end
+
+local function has_blank_encryption_key(target: Handle): boolean
+    local components = target.components
+    if components == nil then
+        return false
+    end
+    for _, component in components do
+        if component.kind == "encryption" and component.item == "encryption_key" then
+            return true
+        end
+    end
+    return false
+end
+
+-- Returns the current repair instruction and whether the active hand can apply it.
 function services.pilot_instruction(
     target: Handle,
     link: LinkState,
     pilot: Handle
-): ui_label.PackLabel?
+): (ui_label.PackLabel?, boolean)
     if not online(link) or not pilot.alive or not target.alive then
-        return nil
+        return nil, false
     end
     local kind = device_kind(target, link)
-    if kind == "fax" then
+    if kind == "transceiver" then
+        if
+            radio.keyed_words(target) ~= nil
+            or device_link.locked(target)
+            or not has_blank_encryption_key(target)
+        then
+            return nil, false
+        end
+        local active, other = held_hands(pilot)
+        if common_key(active) then
+            return label("repair.apply_key"), true
+        elseif common_key(other) then
+            return label("repair.select_key"), false
+        end
+        return nil, false
+    elseif kind == "fax" then
         if not sim.is_powered(target) then
-            return nil
+            return nil, false
         end
         local paper, toner = fax_stock(target)
         local missing_paper, missing_toner = paper < 1, toner < 1
         if not missing_paper and not missing_toner then
-            return nil
+            return nil, false
         end
 
         local active, other = held_hands(pilot)
         if missing_paper and fax_supply_ready(active, "paper") then
-            return label("repair.apply_paper")
+            return label("repair.apply_paper"), true
         elseif missing_toner and fax_supply_ready(active, "toner") then
-            return label("repair.apply_toner")
+            return label("repair.apply_toner"), true
         elseif missing_paper and fax_supply_ready(other, "paper") then
-            return label("repair.select_paper")
+            return label("repair.select_paper"), false
         elseif missing_toner and fax_supply_ready(other, "toner") then
-            return label("repair.select_toner")
+            return label("repair.select_toner"), false
         elseif missing_paper and (item_is(active, "paper") or item_is(other, "paper")) then
-            return label("repair.loose_sheet")
+            return label("repair.loose_sheet"), false
         elseif missing_paper and (item_is(active, "paper_bin") or item_is(other, "paper_bin")) then
-            return label("repair.empty_bin")
+            return label("repair.empty_bin"), false
         end
-        return nil
+        return nil, false
     elseif kind ~= nil then
-        return nil
+        return nil, false
     end
 
     if sim.tag.has({ entity = target, tag = light_flags.TAG }) and light_flags.socket_of(target) ~= "ok" then
         local active, other = held_hands(pilot)
         local primary = light_supply(active)
         if primary ~= nil then
-            return label("repair.apply_" .. primary)
+            return label("repair.apply_" .. primary), true
         end
         local spare = light_supply(other)
         if spare ~= nil then
-            return label("repair.select_" .. spare)
+            return label("repair.select_" .. spare), false
         end
     end
-    return nil
+    return nil, false
 end
 
 local function append_reference(

@@ -6,9 +6,10 @@ During play check control_view on every turn. Act on the current readings. A sen
 
 REMOTE means you are piloting a Cyborg. Recall is your only button here. Never wait in a Cyborg.
 1. Check ai/pilot/repair. If absent, your next action is ui_press {"id":"ai/recall"}. Also recall immediately if your job cleared, the supply is missing, the route is unsafe or two attempts failed. Leave discarded parts behind.
-2. Read ai/pilot/instruction and check your hands. If the needed item is in your other hand, use swap_hands. With the correct supply active, use approach_or_interact on the faulty device's numeric ID. A Common key replaces a blank key even with both sockets full.
-3. To collect a supply, use approach_or_interact on that item's numeric ID with an empty active hand. At a distance this only walks. Recheck and use it again when adjacent.
-4. Paper is the one special pickup. Approach the loaded paper bin. When adjacent with an empty hand, call use_item once with gesture alt_primary and target {"Ground":{"target":<id>,"pos":{"x":x,"y":y,"z":z}}}. A normal click takes a loose sheet. Drop any loose sheet. For toner take only the cartridge.
+2. Read ai/pilot/instruction. Check BOTH hands every turn. If the supply is in your other hand, swap_hands first.
+3. Without ai/pilot/apply, collect the supply FIRST. Match its name to a movable visible_entities target. Use approach_or_interact on the supply ID with an empty hand. Never target the fixture empty-handed. At a distance you only walk. Recheck and call again when adjacent. Verify pickup in your active hand.
+4. With ai/pilot/apply, use approach_or_interact on the faulty device's ID. Recheck the repair. A Common key replaces a blank key even with both sockets full.
+5. Paper is the one special pickup. Approach the loaded paper bin. When adjacent with an empty hand, call use_item once with gesture alt_primary and target {"Ground":{"target":<id>,"pos":{"x":x,"y":y,"z":z}}}. A normal click takes a loose sheet. Drop any loose sheet. For toner take only the cartridge.
 
 PRIMARY means you are back at the core.
 1. Match "Alert cleared" to your last repair by device and location. Press the visible "Report on Common" once with ui_press using its full ai/report/ ID. The button sends the report. Never type or repeat one. If no matching button is present, continue.
