@@ -95,6 +95,23 @@ export function voiceColor(name: string): string {
   return `#${hex(r)}${hex(g)}${hex(b)}`;
 }
 
+function validSpeechKey(row: SpeechRow): boolean {
+  return Number.isFinite(row.id) && Number.isFinite(row.sequence);
+}
+
+// The host appends by revision. Only repair unordered or invalid input,
+// sorting a private array stably so tied lines retain their arrival order.
+function orderedSpeech(rows: readonly SpeechRow[]): readonly SpeechRow[] {
+  let previous = -Infinity;
+  for (const row of rows) {
+    if (!row || !validSpeechKey(row) || row.sequence < previous) {
+      return rows.filter(validSpeechKey).sort((a, b) => a.sequence - b.sequence);
+    }
+    previous = row.sequence;
+  }
+  return rows;
+}
+
 /**
  * Group speech rows by speaker while honoring the engine's bounded queue
  * (`perSpeaker` newest lines per speaker, `totalCap` across all speakers),
@@ -107,22 +124,18 @@ export function stackSpeechRows(
   totalCap = SPEECH_ROWS,
 ): SpeakerSpeechStack[] {
   if (!rows?.length || perSpeaker <= 0 || totalCap <= 0) return [];
-  const ordered = rows
-    .filter((entry) => Number.isFinite(entry.id) && Number.isFinite(entry.sequence))
-    .map((entry, index) => ({ entry, index }))
-    .sort((a, b) => (a.entry.sequence - b.entry.sequence) || (a.index - b.index));
-
   const kept: SpeechRow[] = [];
   const counts = new Map<number, number>();
-  for (const { entry } of ordered) {
-    const duplicate = kept.findIndex(
-      (existing) => existing.id === entry.id && existing.sequence === entry.sequence,
-    );
+  for (const entry of orderedSpeech(rows)) {
+    const spoken = counts.get(entry.id) ?? 0;
+    // Only a retained speaker in the final group can have a duplicate.
+    const duplicate = spoken > 0 && kept[kept.length - 1].sequence === entry.sequence
+      ? kept.findIndex((existing) => existing.id === entry.id && existing.sequence === entry.sequence)
+      : -1;
     if (duplicate >= 0) {
       kept[duplicate] = entry;
       continue;
     }
-    const spoken = counts.get(entry.id) ?? 0;
     if (spoken >= perSpeaker) {
       const oldest = kept.findIndex((existing) => existing.id === entry.id);
       if (oldest >= 0) kept.splice(oldest, 1);

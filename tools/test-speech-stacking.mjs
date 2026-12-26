@@ -152,6 +152,24 @@ test("bounded per-speaker and global queues evict oldest lines while preserving 
   assert.equal(bounded[bounded.length - 1].speakerId, 100 + SPEECH_ROWS + 4);
 });
 
+test("equal-sequence replacement keeps its tie position after both queue evictions", () => {
+  const rows = [
+    { id: 1, sequence: 1, name: "One", text: "old" },
+    { id: 2, sequence: 2, name: "Two", text: "global eviction" },
+    { id: 1, sequence: 3, name: "One", text: "current" },
+    { id: 3, sequence: 3, name: "Three", text: "three" },
+    { id: 4, sequence: 3, name: "Four", text: "four" },
+    { id: 1, sequence: 3, name: "One", text: "replacement" },
+  ];
+  for (const input of [rows, [rows[2], rows[1], rows[0], ...rows.slice(3)]]) {
+    const stacks = stackSpeechRows(Object.freeze(input), 1, 3);
+    assert.deepEqual(
+      stacks.map(({ speakerId, rows }) => [speakerId, rows.map((line) => line.text)]),
+      [[1, ["replacement"]], [3, ["three"]], [4, ["four"]]],
+    );
+  }
+});
+
 test("deduplication, entity departure pruning, id 0, and empty queues stay clean", () => {
   assert.deepEqual(speechOverlays(undefined), []);
   assert.deepEqual(speechOverlays([]), []);
