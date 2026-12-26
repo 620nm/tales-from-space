@@ -224,7 +224,7 @@ assert(assert(t.light_at(5, 1)).enabled, "the switch restores the repaired light
 
 t.ui_press(ai, "ai/tab/alerts")
 t.run_seconds(2)
-t.ui_press(ai, "ai/deploy/" .. shell_id)
+t.ui_press(ai, "ai/patrol/" .. shell_id)
 t.run_ticks(2)
 assert(t.remote(ai) ~= nil, "the AI can redeploy a released shell")
 local relay = assert(t.structure_at(4, 1), "the paired relay is still installed")

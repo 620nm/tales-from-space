@@ -26,8 +26,9 @@ shell, a working light and a broken one.
    same device as you move. It ends on recovery, loss of the device,
    a change of deck or recall. Deploy again to pick up a new suggestion.
 3. Pick up the light replacer on the floor with an empty hand. Stand beside
-   the faulty fixture and use the held tool on it. A charged replacer or
-   a spare tube works on broken, burned out and empty sockets.
+   the faulty fixture and use the held tool on it. Click a visible end
+   of the fitting. The gap in a broken tube can select the floor. A charged
+   replacer or a spare tube works on broken, burned out and empty sockets.
 4. Check that the alert disappears. Under **Network**, select the fixture
    to confirm its condition and try its switch. **Recall** returns the
    controls to your core. The shell and its equipment stay where you left them.
@@ -164,10 +165,13 @@ job clears, press **Report on Common** for a matching repair and combine
 current **Deadly air detected** locations into a separate warning.
 The model can make mistakes. Check reports against live readings.
 
-The launcher offers movement and hand tools only when the full control
-tree shows one `ai/pilot/repair` notice. The harness checks again on use.
-After the notice clears, Opal can still recall. The model chooses its
-own target while a job is active. Check its work against live readings.
+At the core, the launcher lets Opal prepare, browse the console,
+deploy a shell with a repair call and report a cleared alert. Manual
+device commands and idle deployments stay available to human players.
+While piloting, Opal can press only **Recall**. Movement, examination and
+hand tools require one `ai/pilot/repair` notice in the full control tree.
+The harness checks the controls when it offers tools and again before use.
+Opal chooses its own physical target while a job is active.
 
 Two identical button refusals pause button presses for one decision.
 After a successful `say`, the next decision in that view omits `say` so

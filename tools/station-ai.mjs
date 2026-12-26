@@ -433,6 +433,11 @@ async function run(options) {
         },
         tool_access: {
           primary: ["ui_edit", "ui_press", "say", "wait"],
+          primary_controls: [
+            "preparation/name", "preparation/add", "preparation/ready",
+            "ai/refresh", "ai/tab", "ai/prev", "ai/next", "ai/device", "ai/deploy", "ai/report",
+          ],
+          remote_controls: ["ai/recall"],
           nearby_ground_gestures: ["alt_primary"],
           pause_after_success: ["say"],
           required_ui: Object.fromEntries(fieldTools.map((tool) => [tool, "ai/pilot/repair"])),

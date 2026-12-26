@@ -435,7 +435,15 @@ function shellRows(context: StationAiPanelContext): UiNode[] {
         }), undefined, stationAiStyle.location),
       ] : [text(`ai/shell/${index}/idle`, tfs("ui.ai.shell_no_repair"), undefined, stationAiStyle.shellRepair)]),
     ], { style: stationAiStyle.shellSummary }),
-    actionPress(`ai/deploy/${shell.id}`, tfs("ui.ai.deploy", { id: shell.id }), context, "deploy", shell.id, stationAiStyle.deploy, "primary"),
+    actionPress(
+      shell.repair ? `ai/deploy/${shell.id}` : `ai/patrol/${shell.id}`,
+      tfs("ui.ai.deploy", { id: shell.id }),
+      context,
+      "deploy",
+      shell.id,
+      stationAiStyle.deploy,
+      "primary",
+    ),
   ], { style: stationAiStyle.shellRow }));
 }
 

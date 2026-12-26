@@ -343,8 +343,8 @@
         "log": []
       },
       "expect": {
-        "visible": ["ai/shell/0/idle", "ai/deploy/cyborg-03", "ai/cleared"],
-        "omitted": ["ai/shell/0/repair", "ai/report/radio-02/-1"],
+        "visible": ["ai/shell/0/idle", "ai/patrol/cyborg-03", "ai/cleared"],
+        "omitted": ["ai/shell/0/repair", "ai/deploy/cyborg-03", "ai/report/radio-02/-1"],
         "nodes": {
           "ai/shell/0/name": { "text": "Reserve shell" },
           "ai/shell/0/idle": { "text": "No repair calls on this deck." }
