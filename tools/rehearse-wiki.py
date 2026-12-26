@@ -12,6 +12,7 @@ import time
 
 PACK = Path(__file__).resolve().parents[1]
 WATER = "content/lib/matter/water_energy.luau"
+BURNS = "content/lib/fuel_burns.luau"
 WELDER = "content/items/tools/welder.luau"
 CANARY = "canary_721"
 
@@ -59,7 +60,15 @@ def water(release, boiling):
         ("boiling_point", boiling, "K", 101325),
     ]
     actual = [(f["key"], f["value"], f["unit"], f.get("pressure_pa")) for f in facts]
-    check(actual == expected, "Wrong mass, temperature or pressure in the pilot")
+    check(actual[:3] == expected, "Wrong mass, temperature or pressure in the pilot")
+    check(("gas_heat_capacity", 26.9, "J/(mol·K)", None) in actual, "Missing gas heat capacity")
+    check(("heat_of_vaporization", 40660, "J/mol", None) in actual, "Missing latent heat")
+    check(not any(f["key"] == "autoignition_temperature" for f in facts), "Invented ignition")
+
+
+def ignition(release):
+    return {entry["id"]: fact["value"] for entry in language(release)["entries"]
+            for fact in entry["facts"] if fact["key"] == "autoignition_temperature"}
 
 
 class Export:
@@ -141,7 +150,12 @@ class Export:
         cuts["groups"].remove("engineering")
         save(root / "wiki/public.json", disclosure)
         edit(root / WATER, "boil = 373.15", "boil = 374.15")
+        edit(root / BURNS, "autoignition_k = 638.15", "autoignition_k = 639.15")
         b = self.run(root, "b")
+        temperatures = dict(hydrogen=847, methane=813.15, ethane=777.59, hcn=813.15, ethanol=638.15)
+        check(ignition(a) == temperatures, "Unexpected self-lit thresholds in A")
+        check(ignition(b) == temperatures | {"ethanol": 639.15}, "Ignition edit did not reach B")
+        check(page(a, "ethanol") == page(b, "ethanol"), "An ignition edit changed the page")
         water(b, 374.15)
         check(page(a, "water") == page(b, "water"), "A phase change must need no prose edit")
         check(page(a, "crowbar") != page(b, "crowbar"), "Prose edit did not reach B")
@@ -149,7 +163,7 @@ class Export:
         check(links(b, "tools", "index") == expected, "Unexpected engineering index in B")
         check(a["release"]["version"] == b["release"]["version"] and
               a["release"]["content_digest"] != b["release"]["content_digest"], "Wrong game identity")
-        for file in (WATER, "wiki/public.json", "wiki/en/crowbar.md"):
+        for file in (WATER, BURNS, "wiki/public.json", "wiki/en/crowbar.md"):
             shutil.copyfile(PACK / file, root / file)
         return a
 
@@ -189,14 +203,16 @@ class Export:
         # Swap the fuels of two consumers. Identical article sources should now
         # give the reverse pair of links in both directions.
         disclosure = load(root / "wiki/public.json")
-        disclosure["entries"].append(dict(kind="substance", id="ethanol", page="ethanol",
-                                           fields=["label"], tags=[], groups=[]))
+        ethanol = next(e for e in disclosure["entries"] if e["page"] == "ethanol")
+        check(ethanol.pop("generate") == "always", "Expected a generated substance page")
         driver = next(e for e in disclosure["entries"] if e["page"] == "screwdriver")
         driver["fields"].append("fuel")
         save(root / "wiki/public.json", disclosure)
         (root / "wiki/en/ethanol.md").write_text(
             '---\nid: ethanol\ntitle: Ethanol\nsummary: Fuel fixture.\nreveal: always\n---\n\n'
             '{{infobox kind="substance" id="ethanol"}}\n\n'
+            '{{value kind="substance" id="water" field="boiling_point"}}\n\n'
+            '{{measure value="0.00075" unit="s" precision="2"}}\n\n'
             '{{used_by kind="substance" id="ethanol" relation="fuel"}}\n')
         second = root / "content/items/tools/screwdriver.luau"
         edit(second, '    tool = "screwdriver",', '''    tool = "screwdriver",

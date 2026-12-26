@@ -10,5 +10,3 @@ Ice, liquid water and steam are three phases of the same substance. If a puddle 
 ## In-game properties
 
 {{infobox kind="substance" id="water"}}
-
-The phase points use one atmosphere as a reference. Compare temperatures in kelvin. Molar mass tells you how many grams of water you have per mole.

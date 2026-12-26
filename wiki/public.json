@@ -1,13 +1,42 @@
 {
   "default_locale": "en",
-  "locales": ["en"],
+  "locales": [
+    "en"
+  ],
   "mode": "all",
+  "field_sets": [
+    {
+      "id": "substance-physics",
+      "fields": [
+        "label",
+        "molar_mass",
+        "melting_point",
+        "boiling_point",
+        "sublimation_point",
+        "critical_temperature",
+        "solid_density",
+        "liquid_density",
+        "solid_heat_capacity",
+        "liquid_heat_capacity",
+        "gas_heat_capacity",
+        "heat_of_fusion",
+        "heat_of_vaporization",
+        "viscosity",
+        "surface_tension",
+        "contact_angle",
+        "decay_heat"
+      ]
+    }
+  ],
   "entries": [
     {
       "kind": "item",
       "id": "circular_saw",
       "page": "circular-saw",
-      "fields": ["label", "tool"],
+      "fields": [
+        "label",
+        "tool"
+      ],
       "tags": [],
       "groups": []
     },
@@ -15,73 +44,746 @@
       "kind": "item",
       "id": "crowbar",
       "page": "crowbar",
-      "fields": ["label", "tool"],
+      "fields": [
+        "label",
+        "tool"
+      ],
       "tags": [],
-      "groups": ["engineering"]
+      "groups": [
+        "engineering"
+      ]
     },
     {
       "kind": "item",
       "id": "multitool",
       "page": "multitool",
-      "fields": ["label", "tool"],
+      "fields": [
+        "label",
+        "tool"
+      ],
       "tags": [],
-      "groups": ["engineering"]
+      "groups": [
+        "engineering"
+      ]
     },
     {
       "kind": "item",
       "id": "pipe",
       "page": "pipe",
-      "fields": ["label"],
+      "fields": [
+        "label"
+      ],
       "tags": [],
-      "groups": ["engineering"]
+      "groups": [
+        "engineering"
+      ]
     },
     {
       "kind": "item",
       "id": "screwdriver",
       "page": "screwdriver",
-      "fields": ["label", "tool"],
+      "fields": [
+        "label",
+        "tool"
+      ],
       "tags": [],
-      "groups": ["engineering"]
+      "groups": [
+        "engineering"
+      ]
     },
     {
       "kind": "item",
       "id": "welder",
       "page": "welder",
-      "fields": ["label", "tool", "fuel", "fuel_capacity"],
+      "fields": [
+        "label",
+        "tool",
+        "fuel",
+        "fuel_capacity"
+      ],
       "tags": [],
-      "groups": ["engineering"]
+      "groups": [
+        "engineering"
+      ]
     },
     {
       "kind": "item",
       "id": "wirecutters",
       "page": "wirecutters",
-      "fields": ["label", "tool"],
+      "fields": [
+        "label",
+        "tool"
+      ],
       "tags": [],
-      "groups": ["engineering"]
+      "groups": [
+        "engineering"
+      ]
     },
     {
       "kind": "item",
       "id": "wrench",
       "page": "wrench",
-      "fields": ["label", "tool"],
+      "fields": [
+        "label",
+        "tool"
+      ],
       "tags": [],
-      "groups": ["engineering"]
+      "groups": [
+        "engineering"
+      ]
+    },
+    {
+      "kind": "substance",
+      "id": "acetone",
+      "page": "acetone",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "aiuri",
+      "page": "aiuri",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "aluminium",
+      "page": "aluminium",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "ammonia",
+      "page": "ammonia",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "ash",
+      "page": "ash",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "basalt",
+      "page": "basalt",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "blood",
+      "page": "blood",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "bromine",
+      "page": "bromine",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "carbon",
+      "page": "carbon",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "chlorine",
+      "page": "chlorine",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "co2",
+      "page": "co2",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "copper",
+      "page": "copper",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "crude_oil",
+      "page": "crude_oil",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "diethylamine",
+      "page": "diethylamine",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "epinephrine",
+      "page": "epinephrine",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "ethane",
+      "page": "ethane",
+      "field_set": "substance-physics",
+      "fields": [
+        "autoignition_temperature"
+      ],
+      "tags": [],
+      "groups": [],
+      "autoignition_rule": "ethane_autoignition",
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "ethanol",
+      "page": "ethanol",
+      "field_set": "substance-physics",
+      "fields": [
+        "autoignition_temperature"
+      ],
+      "tags": [],
+      "groups": [],
+      "autoignition_rule": "ethanol_autoignition",
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "fluorine",
+      "page": "fluorine",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "grass",
+      "page": "grass",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "hcn",
+      "page": "hcn",
+      "field_set": "substance-physics",
+      "fields": [
+        "autoignition_temperature"
+      ],
+      "tags": [],
+      "groups": [],
+      "autoignition_rule": "hcn_autoignition",
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "hydrogen",
+      "page": "hydrogen",
+      "field_set": "substance-physics",
+      "fields": [
+        "autoignition_temperature"
+      ],
+      "tags": [],
+      "groups": [],
+      "autoignition_rule": "hydrogen_autoignition",
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "iodine",
+      "page": "iodine",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "iron",
+      "page": "iron",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "iron_oxide",
+      "page": "iron_oxide",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "libital",
+      "page": "libital",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "lithium",
+      "page": "lithium",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "lube",
+      "page": "lube",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "lye",
+      "page": "lye",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "mercury",
+      "page": "mercury",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "methane",
+      "page": "methane",
+      "field_set": "substance-physics",
+      "fields": [
+        "autoignition_temperature"
+      ],
+      "tags": [],
+      "groups": [],
+      "autoignition_rule": "methane_autoignition",
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "moss",
+      "page": "moss",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "multiver",
+      "page": "multiver",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "n2",
+      "page": "n2",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "n2o",
+      "page": "n2o",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
     },
     {
       "kind": "substance",
       "id": "naphtha",
       "page": "naphtha",
-      "fields": ["label", "molar_mass"],
+      "field_set": "substance-physics",
+      "fields": [],
       "tags": [],
       "groups": []
     },
     {
       "kind": "substance",
+      "id": "o2",
+      "page": "o2",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "phenol",
+      "page": "phenol",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "phosphorus",
+      "page": "phosphorus",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "plasma",
+      "page": "plasma",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "polymer_catalyst",
+      "page": "polymer_catalyst",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "polymer_resin",
+      "page": "polymer_resin",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "potassium",
+      "page": "potassium",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "radium",
+      "page": "radium",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "salglu",
+      "page": "salglu",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "salt",
+      "page": "salt",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "saltpeter",
+      "page": "saltpeter",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "sand",
+      "page": "sand",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "silica",
+      "page": "silica",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "silicon",
+      "page": "silicon",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "sodium",
+      "page": "sodium",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "soil",
+      "page": "soil",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "space_cleaner",
+      "page": "space_cleaner",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "sugar",
+      "page": "sugar",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "sulfur",
+      "page": "sulfur",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "sulfuric_acid",
+      "page": "sulfuric_acid",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "synthesis_catalyst",
+      "page": "synthesis_catalyst",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "thermite",
+      "page": "thermite",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "tholin",
+      "page": "tholin",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "toner",
+      "page": "toner",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "toxin",
+      "page": "toxin",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "tritium",
+      "page": "tritium",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
+      "id": "uf6",
+      "page": "uf6",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
       "id": "water",
       "page": "water",
-      "fields": ["label", "molar_mass", "melting_point", "boiling_point"],
+      "field_set": "substance-physics",
+      "fields": [],
       "tags": [],
       "groups": []
+    },
+    {
+      "kind": "substance",
+      "id": "wax",
+      "page": "wax",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
     }
   ]
 }
