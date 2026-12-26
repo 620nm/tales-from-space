@@ -1,0 +1,408 @@
+-- Pairs each physical relay with its commissioned android and owns AI pilots.
+local android_shell = require("@lib/remote/android_shell")
+
+local shell = {}
+
+export type Row = {
+    id: string,
+    name: string,
+    x: number,
+    y: number,
+    z: number,
+}
+
+export type Pilot = {
+    id: string,
+    name: string,
+    camera_key: string,
+}
+
+type ActivePilot = {
+    relay: EntityRef,
+    target: EntityRef?,
+    id: string,
+    camera_key: string,
+}
+
+local PAIR_ID_FIELD = "lunatic/tfs:station_ai_shell_id"
+local PILOT_KEY_FIELD = "lunatic/tfs:station_ai_pilot_key"
+local CAMERA_PREFIX = "station_ai_"
+local MAX_ID_BYTES = 32
+-- Player.key includes the pk_ prefix before the 64 profile digits.
+local MAX_PLAYER_KEY_BYTES = 67
+
+local registered = false
+local active_by_player: { [string]: ActivePilot } = {}
+
+local function text_field(entity: Handle, key: string): string?
+    if not entity.alive then
+        return nil
+    end
+    local raw: unknown = sim.field.get(entity, key)
+    return if type(raw) == "string" and raw ~= "" then raw else nil
+end
+
+local function camera_key(id: string): string
+    return CAMERA_PREFIX .. id
+end
+
+local function online_node(entity: Handle, role: string): boolean
+    if not entity.alive then
+        return false
+    end
+    local link = sim.link_state(entity)
+    return link ~= nil and link.role == role and not link.suspended and link.state == "online"
+end
+
+local function same_instance(left: Handle, right: Handle): boolean
+    local left_tile = left.tile
+    local right_tile = right.tile
+    return left_tile ~= nil and right_tile ~= nil and left_tile.instance == right_tile.instance
+end
+
+local function same_tile(left: Handle, right: Handle): boolean
+    local left_tile = left.tile
+    local right_tile = right.tile
+    return left_tile ~= nil
+        and right_tile ~= nil
+        and left_tile.instance == right_tile.instance
+        and left_tile.x == right_tile.x
+        and left_tile.y == right_tile.y
+        and left_tile.z == right_tile.z
+end
+
+local function in_uplink_tree(uplink: Handle, relay: Handle): boolean
+    local wanted = relay:ref()
+    for _, member in sim.query.link_tree(uplink) do
+        if member:ref() == wanted then
+            return true
+        end
+    end
+    return false
+end
+
+local function paired_shell(relay: Handle): (string?, Handle?)
+    local id = text_field(relay, PAIR_ID_FIELD)
+    if id == nil then
+        return nil, nil
+    end
+    local target = android_shell.resolve(id)
+    if target == nil or not target.alive or not android_shell.is_android(target) then
+        return nil, nil
+    end
+    if android_shell.ensure_id(target) ~= id then
+        return nil, nil
+    end
+    return id, target
+end
+
+local function usable_shell(target: Handle): boolean
+    if not target.alive or not android_shell.is_android(target) or target.mind ~= nil then
+        return false
+    end
+    if target.tile == nil then
+        return false
+    end
+    local body = sim.body.read(target)
+    if body == nil or not body.viable then
+        return false
+    end
+    for _, threshold in body.thresholds do
+        if threshold == "dead" or threshold == "undone" then
+            return false
+        end
+    end
+    return true
+end
+
+local function relay_is_current(relay: Handle): boolean
+    return relay.alive and relay.prototype == "cyborg_relay" and online_node(relay, "hub")
+end
+
+local function is_relay(relay: Handle): boolean
+    return relay.alive and relay.prototype == "cyborg_relay"
+end
+
+local function clear_active(player_key: string, active: ActivePilot): ()
+    active_by_player[player_key] = nil
+    local relay = sim.resolve(active.relay)
+    if relay ~= nil and relay.alive and text_field(relay, PILOT_KEY_FIELD) == player_key then
+        sim.field.clear({ entity = relay, key = PILOT_KEY_FIELD })
+    end
+end
+
+local function active_for(player: Player): ActivePilot?
+    local cached = active_by_player[player.key]
+    if cached ~= nil then
+        local relay = sim.resolve(cached.relay)
+        if relay ~= nil and relay.alive and text_field(relay, PILOT_KEY_FIELD) == player.key then
+            return cached
+        end
+        active_by_player[player.key] = nil
+    end
+    for _, relay in sim.query.all("cyborg_relay") do
+        if relay.alive and text_field(relay, PILOT_KEY_FIELD) == player.key then
+            local id = text_field(relay, PAIR_ID_FIELD)
+            if id ~= nil then
+                local target = android_shell.resolve(id)
+                local active: ActivePilot = {
+                    relay = relay:ref(),
+                    target = if target ~= nil then target:ref() else nil,
+                    id = id,
+                    camera_key = camera_key(id),
+                }
+                active_by_player[player.key] = active
+                return active
+            end
+        end
+    end
+    return nil
+end
+
+local function commission(relay: Handle, paired_ids: { [string]: boolean }): ()
+    if not is_relay(relay) or text_field(relay, PAIR_ID_FIELD) ~= nil then
+        return
+    end
+    local tile = relay.tile
+    if tile == nil then
+        return
+    end
+    local eligible: Handle? = nil
+    local eligible_count = 0
+    for _, target in sim.query.range(tile, 0, {}) do
+        if target.alive and android_shell.is_android(target) then
+            if usable_shell(target) then
+                local existing = android_shell.id_of(target)
+                if existing == nil or paired_ids[existing] ~= true then
+                    eligible = target
+                    eligible_count += 1
+                end
+            end
+        end
+    end
+    if eligible_count == 1 and eligible ~= nil then
+        local id = android_shell.ensure_id(eligible)
+        if not paired_ids[id] and sim.field.set({ entity = relay, key = PAIR_ID_FIELD, value = id }) == nil then
+            paired_ids[id] = true
+        end
+    end
+end
+
+local function on_round_start(): ()
+    local relays = sim.query.all("cyborg_relay")
+    local paired_ids: { [string]: boolean } = {}
+    for _, relay in relays do
+        local id = text_field(relay, PAIR_ID_FIELD)
+        if id ~= nil then
+            paired_ids[id] = true
+        end
+    end
+    for _, relay in relays do
+        commission(relay, paired_ids)
+    end
+end
+
+-- Register relay pairing fields and its commissioning handlers once.
+function shell.register(): ()
+    if registered then
+        return
+    end
+    registered = true
+    android_shell.register_fields()
+    sim.define("entity_field", PAIR_ID_FIELD, {
+        schema = { kind = "str", max_bytes = MAX_ID_BYTES },
+        replicate = "server",
+    })
+    sim.define("entity_field", PILOT_KEY_FIELD, {
+        schema = { kind = "str", max_bytes = MAX_PLAYER_KEY_BYTES },
+        replicate = "server",
+    })
+    sim.handle("round.start", { kind = "react" }, on_round_start)
+end
+
+-- List healthy, placed shells on the supplied live relay set.
+function shell.list(relays: { Handle }): { Row }
+    local out: { Row } = {}
+    for _, relay in relays do
+        if relay_is_current(relay) and text_field(relay, PILOT_KEY_FIELD) == nil then
+            local id, target = paired_shell(relay)
+            if id ~= nil and target ~= nil and usable_shell(target) and same_instance(relay, target) then
+                local tile = target.tile
+                if tile ~= nil then
+                    out[#out + 1] = {
+                        id = id,
+                        name = target.name or id,
+                        x = tile.x,
+                        y = tile.y,
+                        z = tile.z,
+                    }
+                end
+            end
+        end
+    end
+    table.sort(out, function(left: Row, right: Row): boolean
+        return left.id < right.id
+    end)
+    return out
+end
+
+-- Start a generation-safe native remote session through one live network relay.
+function shell.deploy(player: Player, uplink: Handle, relays: { Handle }, id: string): boolean
+    local actor = player.body
+    if
+        player.key == ""
+        or actor == nil
+        or not online_node(uplink, "hub")
+        or not same_tile(actor, uplink)
+    then
+        return false
+    end
+    local previous = active_for(player)
+    if previous ~= nil and previous.id == id then
+        local pilot = shell.reconcile(player, uplink, relays)
+        if pilot ~= nil and pilot.id == id then
+            return true
+        end
+    end
+    local chosen_relay: Handle? = nil
+    local chosen_target: Handle? = nil
+    for _, relay in relays do
+        if relay_is_current(relay) and in_uplink_tree(uplink, relay) and same_instance(uplink, relay) then
+            local paired_id, target = paired_shell(relay)
+            if paired_id == id and target ~= nil and usable_shell(target) and same_instance(relay, target) then
+                local owner = text_field(relay, PILOT_KEY_FIELD)
+                if owner == nil or owner == player.key then
+                    chosen_relay = relay
+                    chosen_target = target
+                    break
+                end
+            end
+        end
+    end
+    if chosen_relay == nil or chosen_target == nil then
+        return false
+    end
+    if previous ~= nil then
+        shell.recall(player)
+    end
+    if sim.field.set({ entity = chosen_relay, key = PILOT_KEY_FIELD, value = player.key }) ~= nil then
+        return false
+    end
+    local key = camera_key(id)
+    local refusal = sim.control.remote_start({
+        participant = player,
+        target = chosen_target,
+        key = key,
+        label = id,
+        custody_anchor = uplink,
+        custody_peer = chosen_relay,
+    })
+    if refusal ~= nil then
+        sim.field.clear({ entity = chosen_relay, key = PILOT_KEY_FIELD })
+        return false
+    end
+    active_by_player[player.key] = {
+        relay = chosen_relay:ref(),
+        target = chosen_target:ref(),
+        id = id,
+        camera_key = key,
+    }
+    return true
+end
+
+-- End the active station AI remote session, if one is recorded for the player.
+function shell.recall(player: Player): ()
+    local active = active_for(player)
+    if active == nil then
+        return
+    end
+    sim.control.remote_stop({ participant = player, key = active.camera_key })
+    clear_active(player.key, active)
+end
+
+-- Revoke a pilot when the uplink, relay, shell or instance relationship is lost.
+function shell.reconcile(player: Player, uplink: Handle?, relays: { Handle }): Pilot?
+    local active = active_for(player)
+    if active == nil then
+        return nil
+    end
+    local relay = sim.resolve(active.relay)
+    local target = if active.target ~= nil then sim.resolve(active.target) else nil
+    local actor = player.body
+    local valid = uplink ~= nil and actor ~= nil and online_node(uplink, "hub") and same_tile(actor, uplink)
+    if relay == nil or target == nil or not relay_is_current(relay) or not usable_shell(target) then
+        valid = false
+    end
+    if relay ~= nil and uplink ~= nil and (not in_uplink_tree(uplink, relay) or not same_instance(uplink, relay)) then
+        valid = false
+    end
+    if relay ~= nil and target ~= nil and (not same_instance(relay, target) or text_field(relay, PAIR_ID_FIELD) ~= active.id) then
+        valid = false
+    end
+    local listed = false
+    if relay ~= nil then
+        local wanted = relay:ref()
+        for _, candidate in relays do
+            if candidate.alive and candidate:ref() == wanted then
+                listed = true
+                break
+            end
+        end
+    end
+    if not listed then
+        valid = false
+    end
+    if not valid or relay == nil or target == nil then
+        sim.control.remote_stop({ participant = player, key = active.camera_key })
+        clear_active(player.key, active)
+        return nil
+    end
+    local id = android_shell.ensure_id(target)
+    if id ~= active.id then
+        sim.control.remote_stop({ participant = player, key = active.camera_key })
+        clear_active(player.key, active)
+        return nil
+    end
+    return {
+        id = id,
+        name = target.name or id,
+        camera_key = active.camera_key,
+    }
+end
+
+-- Clean one matching end event; a station AI camera uses its ID-scoped key.
+function shell.ended(ev: ControlRemoteEndedPayload): boolean
+    if string.sub(ev.key, 1, #CAMERA_PREFIX) ~= CAMERA_PREFIX then
+        return false
+    end
+    local active = active_for(ev.participant)
+    if active == nil or active.camera_key ~= ev.key then
+        return false
+    end
+    if ev.target ~= nil then
+        local ended_id = android_shell.id_of(ev.target)
+        if ended_id ~= nil and ended_id ~= active.id then
+            return false
+        end
+    end
+    clear_active(ev.participant.key, active)
+    return true
+end
+
+-- Clear round-scoped pilot assignments before the next world is loaded.
+function shell.reset(): ()
+    for player_key, active in active_by_player do
+        local relay = sim.resolve(active.relay)
+        if relay ~= nil and relay.alive and text_field(relay, PILOT_KEY_FIELD) == player_key then
+            sim.field.clear({ entity = relay, key = PILOT_KEY_FIELD })
+        end
+    end
+    for _, relay in sim.query.all("cyborg_relay") do
+        if relay.alive and text_field(relay, PILOT_KEY_FIELD) ~= nil then
+            sim.field.clear({ entity = relay, key = PILOT_KEY_FIELD })
+        end
+    end
+    table.clear(active_by_player)
+end
+
+return table.freeze(shell)

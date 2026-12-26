@@ -47,6 +47,7 @@ if sim ~= nil then
     -- in it raises.
     script_definition:handle("entity.initialize.done", { kind = "react" }, function(ev)
         light_program.remember_stock(ev.entity)
+        light_flags.initialize_socket(ev.entity)
     end)
     script_definition:handle("link.message.done", { kind = "react" }, light_flags.heed)
     script_definition:handle(

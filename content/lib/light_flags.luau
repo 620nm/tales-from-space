@@ -539,11 +539,22 @@ function light_flags.fit_tube(light: Handle, color: string): ()
     settle(light)
 end
 
--- The tube shatters: the light is dark until another is fitted.
-function light_flags.shatter(light: Handle, lit: boolean): ()
-    sim.field.patch({ entity = light, key = MEMORY, fields = { socket = "broken" } })
+local function disable_socket(light: Handle, socket: LightSocketState, lit: boolean): ()
+    sim.field.patch({ entity = light, key = MEMORY, fields = { socket = socket } })
     sim.light.set({ entity = light, enabled = false })
-    light_flags.sync_picture(light, "broken", lit)
+    light_flags.sync_picture(light, socket, lit)
+end
+
+-- An authored fault persists across power changes until somebody refits the tube.
+function light_flags.initialize_socket(light: Handle): ()
+    local state = light.state
+    if state == "broken" or state == "empty" or state == "burned" then
+        disable_socket(light, state, false)
+    end
+end
+
+function light_flags.shatter(light: Handle, lit: boolean): ()
+    disable_socket(light, "broken", lit)
 end
 
 -- Names the one listener, the laptop page's. It is called for every light
