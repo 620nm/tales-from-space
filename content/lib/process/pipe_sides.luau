@@ -24,10 +24,14 @@ function pipe_sides.flow(machine: Handle, reversed: boolean): string
     return if reversed then front .. "_to_" .. back else back .. "_to_" .. front
 end
 
--- Whether a pipe joins the mouth on `side`; no mouth is on it, no pipe either.
-function pipe_sides.joined(machine: Handle, side: Side, back_joined: boolean, front_joined: boolean): boolean
-    local back = pipe_sides.back(machine)
-    return (side == back and back_joined) or (side == OPPOSITE[back] and front_joined)
+-- The west and east pipe nuts, in that order. A vertical pair has neither.
+function pipe_sides.horizontal(back: Side, back_joined: boolean, front_joined: boolean): (boolean, boolean)
+    if back == "west" then
+        return back_joined, front_joined
+    elseif back == "east" then
+        return front_joined, back_joined
+    end
+    return false, false
 end
 
 return table.freeze(pipe_sides)

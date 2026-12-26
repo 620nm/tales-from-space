@@ -261,12 +261,13 @@ evaporator.ELEMENT_W = ELEMENT_W
 -- A machine with its panel off, or a wreck.
 local function wear_bare(machine: Handle, state: string): ()
     local mouths = read_mouths(machine)
+    local west, east = pipe_sides.horizontal(pipe_sides.back(machine), mouths.back_joined, mouths.front_joined)
     evaporator_look.wear(machine, {
         state = state,
         powered = false,
         heating_w = 0,
-        pipe_west = pipe_sides.joined(machine, "west", mouths.back_joined, mouths.front_joined),
-        pipe_east = pipe_sides.joined(machine, "east", mouths.back_joined, mouths.front_joined),
+        pipe_west = west,
+        pipe_east = east,
     })
 end
 
@@ -274,10 +275,13 @@ end
 -- its condition, nil once it can never work again. `given` is the heat of its
 -- last passes, nil for a pass that only shows the bay door.
 local function pass(machine: Handle, given: { number }?): EvaporatorStatus?
-    if not machine.alive or machine.state == "destroyed" then
+    if not machine.alive then
         return nil
     end
     local was = machine.state
+    if was == "destroyed" then
+        return nil
+    end
     if was == "open" then
         wear_bare(machine, was)
         return "open"
@@ -322,12 +326,13 @@ local function pass(machine: Handle, given: { number }?): EvaporatorStatus?
     if was ~= state then
         sim.appearance.set_state({ entity = machine, state = state })
     end
+    local west, east = pipe_sides.horizontal(pipe_sides.back(machine), mouths.back_joined, mouths.front_joined)
     evaporator_look.wear(machine, {
         state = state,
         powered = powered,
         heating_w = heating_w,
-        pipe_west = pipe_sides.joined(machine, "west", mouths.back_joined, mouths.front_joined),
-        pipe_east = pipe_sides.joined(machine, "east", mouths.back_joined, mouths.front_joined),
+        pipe_west = west,
+        pipe_east = east,
         jar = evaporator_look.liquid_color(jar),
         vessel = evaporator_look.liquid_color(held),
     })

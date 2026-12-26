@@ -52,8 +52,10 @@ type Dose = { water_mol: number, ice_mol: number, gas_k: number }
 
 -- `sink` is where the gas goes with no pipe on the outlet; nil with one.
 type Survey = {
+    state: string,
     status: Status,
     mouths: Mouths,
+    bay_open: boolean,
     beaker: MatterRead?,
     supply: Supply?,
     sink: open_outlet.Sink?,
@@ -167,9 +169,10 @@ end
 -- A tool or a burst changes the state between two looks, so those two
 -- statuses come from it.
 local function last_status(machine: Handle): Status
-    if machine.state == "destroyed" then
+    local state = machine.state
+    if state == "destroyed" then
         return "destroyed"
-    elseif machine.state == "open" then
+    elseif state == "open" then
         return "panel_open"
     end
     local stored = sim.field.get(machine, electrolyzer.STATUS_FIELD)
@@ -266,12 +269,18 @@ local function outlet_kpa(mouths: Mouths): number?
     return if mouths.inverted then mouths.back_kpa else mouths.front_kpa
 end
 
-local function judge(machine: Handle, mouths: Mouths, supply: Supply?, sink: open_outlet.Sink?): Status
-    if machine.state == "destroyed" then
+local function judge(
+    state: string,
+    mouths: Mouths,
+    bay_is_open: boolean,
+    supply: Supply?,
+    sink: open_outlet.Sink?
+): Status
+    if state == "destroyed" then
         return "destroyed"
-    elseif machine.state == "open" then
+    elseif state == "open" then
         return "panel_open"
-    elseif bay_open(machine) then
+    elseif bay_is_open then
         return "bay_open"
     elseif not mouths.powered then
         return "unpowered"
@@ -296,9 +305,13 @@ local function survey(machine: Handle): Survey
     local held = if beaker ~= nil then sim.matter_read(beaker) else nil
     local supply = find_supply(machine, mouths, beaker, held)
     local sink = if outlet_kpa(mouths) == nil then open_outlet.sink(machine, beaker) else nil
+    local state = machine.state or "standby"
+    local bay_is_open = bay_open(machine)
     return {
-        status = judge(machine, mouths, supply, sink),
+        state = state,
+        status = judge(state, mouths, bay_is_open, supply, sink),
         mouths = mouths,
+        bay_open = bay_is_open,
         beaker = held,
         supply = supply,
         sink = sink,
@@ -367,12 +380,12 @@ local function wanted_state(found: Survey): string?
 end
 
 -- The controls draw while it is on, the cell only while it splits water.
-local function panel_of(machine: Handle, status: Status, mouths: Mouths): Panel
+local function panel_of(back: pipe_sides.Side, status: Status, mouths: Mouths, bay_is_open: boolean): Panel
     local draw_w = if mouths.on and mouths.powered then electrolyzer.CONTROL_W else 0
     if status == "working" then
         draw_w += electrolyzer.WATTS
     end
-    return { status = status, bay_open = bay_open(machine), draw_w = draw_w, back = pipe_sides.back(machine) }
+    return { status = status, bay_open = bay_is_open, draw_w = draw_w, back = back }
 end
 
 local function view(panel: Panel): JsonObjectInput
@@ -401,26 +414,29 @@ local function view(panel: Panel): JsonObjectInput
     }
 end
 
-local function wear(machine: Handle, state: string, mouths: Mouths, beaker: MatterRead?): ()
+local function wear(machine: Handle, state: string, mouths: Mouths, beaker: MatterRead?): pipe_sides.Side
+    local back = pipe_sides.back(machine)
+    local west, east = pipe_sides.horizontal(back, mouths.back_kpa ~= nil, mouths.front_kpa ~= nil)
     look.wear(machine, {
         state = state,
         powered = mouths.powered,
-        pipe_west = pipe_sides.joined(machine, "west", mouths.back_kpa ~= nil, mouths.front_kpa ~= nil),
-        pipe_east = pipe_sides.joined(machine, "east", mouths.back_kpa ~= nil, mouths.front_kpa ~= nil),
+        pipe_west = west,
+        pipe_east = east,
         beaker = beaker,
     })
+    return back
 end
 
 -- Brings the machine's state, layers and open windows up to date; returns
 -- what its windows now say.
 local function show(machine: Handle, found: Survey, shown: Panel?): Panel
-    local state = machine.state or "standby"
+    local state = found.state
     local wanted = wanted_state(found) or state
     if wanted ~= state then
         sim.appearance.set_state({ entity = machine, state = wanted })
     end
-    wear(machine, wanted, found.mouths, found.beaker)
-    local panel = panel_of(machine, found.status, found.mouths)
+    local back = wear(machine, wanted, found.mouths, found.beaker)
+    local panel = panel_of(back, found.status, found.mouths, found.bay_open)
     if
         shown ~= nil
         and shown.status == panel.status
@@ -445,7 +461,7 @@ local function watch(machine: Handle): ()
             sim.field.set({ entity = machine, key = electrolyzer.WATCH_FIELD, value = false })
             return
         end
-        local cell = if found.sink ~= nil and found.mouths.on and found.mouths.powered and not bay_open(machine)
+        local cell = if found.sink ~= nil and found.mouths.on and found.mouths.powered and not found.bay_open
             then sim.matter_read(machine)
             else nil
         if cell ~= nil then
@@ -468,7 +484,8 @@ end
 -- A map may place one with its bay open.
 function electrolyzer.on_initialize(ev: EntityInitializeDonePayload): ()
     local machine = ev.entity
-    if machine.state == "open_empty" or machine.state == "open_beaker" then
+    local state = machine.state
+    if state == "open_empty" or state == "open_beaker" then
         sim.field.set({ entity = machine, key = electrolyzer.BAY_FIELD, value = true })
     end
     if sim.field.get(machine, electrolyzer.WATCH_FIELD) ~= true then
@@ -529,7 +546,7 @@ function electrolyzer.on_use(ev: InteractionUsePayload): boolean | { replaced: b
     ui.open({
         viewer = ev.actor,
         owner = machine,
-        view = view(panel_of(machine, last_status(machine), read_mouths(machine))),
+        view = view(panel_of(pipe_sides.back(machine), last_status(machine), read_mouths(machine), bay_open(machine))),
         actions = PANEL_ACTIONS,
         live = { keys = PANEL_LIVE },
     })

@@ -262,7 +262,7 @@ local function contents_color(vessel: Handle): string?
     return color
 end
 
-local function dress(machine: Handle, status: FurnaceStatus, seen: FurnaceSighting): ()
+local function dress(machine: Handle, status: FurnaceStatus, seen: FurnaceSighting): pipe_sides.Side
     local state = machine.state or "standby"
     if status ~= "panel_open" and status ~= "destroyed" then
         local wanted = if not seen.bay_open
@@ -274,26 +274,30 @@ local function dress(machine: Handle, status: FurnaceStatus, seen: FurnaceSighti
             state = wanted
         end
     end
+    local back = pipe_sides.back(machine)
+    local west, east = pipe_sides.horizontal(back, seen.back_joined, seen.front_joined)
     pyrolyzer_look.wear(machine, {
         state = state,
         powered = seen.powered,
-        west_joined = pipe_sides.joined(machine, "west", seen.back_joined, seen.front_joined),
-        east_joined = pipe_sides.joined(machine, "east", seen.back_joined, seen.front_joined),
+        west_joined = west,
+        east_joined = east,
         contents_color = if state == "open_beaker" and seen.vessel ~= nil
             then contents_color(seen.vessel)
             else nil,
     })
+    return back
 end
 
 local function panel_view(
     machine: Handle,
     status: FurnaceStatus,
-    charge: pyrolyzer_feed.Charge
+    charge: pyrolyzer_feed.Charge,
+    back: pipe_sides.Side
 ): { [string]: any }
     return {
         kind = PROTOTYPE,
         status = status,
-        back = pipe_sides.back(machine),
+        back = back,
         bay_open = sim.field.get(machine, BAY_FIELD) == true,
         carbon_limit_mol = CARBON_LIMIT_MOL,
         hot_spot_k = charge.hot_spot_k,
@@ -331,11 +335,11 @@ local function settle(
     if changed then
         sim.field.set({ entity = machine, key = STATUS_FIELD, value = status })
     end
-    dress(machine, status, seen)
+    local back = dress(machine, status, seen)
     if changed or always or charge.changed or status == "cracking" or status == "heating" then
         ui.update_all({
             owner = machine,
-            view = panel_view(machine, status, charge),
+            view = panel_view(machine, status, charge, back),
             actions = PANEL_ACTIONS,
         })
     end
@@ -428,7 +432,7 @@ end
 local function open_panel(machine: Handle, viewer: Handle): ()
     local seen = look_over(machine)
     local charge = pyrolyzer_feed.select_charge(machine, sim.matter_read(machine), seen.vessel, seen.reversed)
-    local view = panel_view(machine, status_of(machine), charge)
+    local view = panel_view(machine, status_of(machine), charge, pipe_sides.back(machine))
     -- Opening can be the first reading of a new feed between passes.
     -- Existing operators need the same dial and gas warning.
     if charge.changed then
