@@ -116,8 +116,16 @@ The default endpoint is `http://127.0.0.1:8084/v1`. See the engine's
 `docs/model-player.md` for SSH forwarding, profile admission and budgets.
 The launcher requests a temperature of 0.2 for this player and supplies
 `tools/station-ai.txt` as its instructions. Individual decisions can vary.
-At the fixed core the model can use the interface, examine, speak and
-wait. During deployment it can also use the shell's movement and tools.
+The endpoint needs to support required tool calls. At the fixed core
+the model can use the interface, examine, speak and wait. During deployment
+it can also use the shell's movement and tools.
+
+The default model brief prioritizes equipment within eight tiles on
+each axis of an available shell on that deck. It asks crew for help with
+distant or blocked calls and warns about hazardous air. This guidance
+leaves a human pilot free to travel farther. After a repair, verify the
+reading and listen for the report on Common. Model reports can be wrong.
+
 The model uses the delivered interface and disclosed scene. It receives
 no server ledger or privileged controls. The two players have separate
 identities. Let the model take the AI seat and choose another job.

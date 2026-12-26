@@ -401,6 +401,7 @@ async function run(options) {
           model: "qwen4",
           thinking_level: "off",
           temperature: 0.2,
+          require_tool_call: true,
           max_request_bytes: 114688,
           timeout_ms: 125000,
           max_tokens: 1536,
