@@ -333,6 +333,25 @@ assert(assert(t.body(c2)).animate, "cleared claim lets the refused claimant seat
 assert(role_taken(joiner, "assistant") == 2, "both assistants now hold claims")
 step(c2, "south")
 
+-- A same-tick AI role claim seats one station AI shell and refuses the other
+-- claimant at the role cap, without applying the AI kit to a human body.
+local ai_a = t.connect()
+local ai_b = t.connect()
+t.run_ticks(1)
+local ai_items_before = #t.ledger_rows("ItemSpawned")
+t.ui_press(ai_a, "job/ai")
+t.ui_press(ai_b, "job/ai")
+t.run_ticks(1)
+local ai_a_seated = pcall(t.body, ai_a)
+local ai_b_seated = pcall(t.body, ai_b)
+assert(ai_a_seated ~= ai_b_seated, "same-tick AI claims admit exactly one player")
+local ai_seated = if ai_a_seated then ai_a else ai_b
+local ai_waiting = if ai_a_seated then ai_b else ai_a
+assert(assert(t.body(ai_seated)).plan == "station_ai", "late join seats the station AI body plan")
+assert(note_key(ai_waiting) == "lunatic/tfs:ui.crew.full", "second AI claimant sees the occupied cap")
+assert(role_taken(joiner, "ai") == 1, "late join commits one AI role claim")
+assert(#t.ledger_rows("ItemSpawned") == ai_items_before, "the empty AI kit spawns no human gear")
+
 -- C7: block both spawn markers and verify `late_player_spawn` refuses with `no_spawn_point`.
 t.run_seconds(1)
 assert(t.set_composition(1, 1, "wall") and t.set_composition(2, 1, "wall"), "block both spawn markers")
@@ -371,7 +390,7 @@ local function contains_secret(value: unknown): boolean
     return false
 end
 
-for _, session in ipairs({ captain, joiner, medic_a, c1, c2 }) do
+for _, session in { captain, joiner, medic_a, c1, c2, ai_a, ai_b } do
     assert(not contains_secret(t.ui_tree(session)), "UI tree never discloses server-only crew vars")
     assert(not contains_secret(t.ui(session, "crew")), "crew document never discloses server-only crew vars")
 end

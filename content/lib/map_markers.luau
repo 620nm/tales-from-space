@@ -124,6 +124,68 @@ end
 -- resort when every marker is taken). The chosen tile is marked used.
 type Candidate = { tile: TileAddress, weight: number, occupied: boolean }
 
+type StationAiHost = { network_present: boolean, tile: TileAddress? }
+
+-- One uplink is the host by construction. When a map has more than one,
+-- only a positive-weight, explicit `jobs = ai` marker on an uplink tile may
+-- choose one; multiple marked uplink tiles remain ambiguous and refuse.
+local function station_ai_host(job: string?, join: MapInstance?): StationAiHost
+    if job ~= "ai" then
+        return { network_present = false, tile = nil }
+    end
+
+    local uplinks: { [string]: TileAddress } = {}
+    local count = 0
+    for _, uplink in sim.query.all("station_ai_uplink") do
+        if on_join(uplink, join) then
+            local at = uplink.tile
+            if at ~= nil then
+                local key = tile_key.of(at)
+                if uplinks[key] == nil then
+                    uplinks[key] = at
+                    count += 1
+                end
+            end
+        end
+    end
+    if count == 0 then
+        return { network_present = false, tile = nil }
+    end
+    if count == 1 then
+        for _, at in uplinks do
+            return { network_present = true, tile = at }
+        end
+    end
+
+    local selected_key: string? = nil
+    for _, marker in sim.query.all("player_spawn") do
+        local at = marker.tile
+        if at == nil or not on_join(marker, join) or uplinks[tile_key.of(at)] == nil then
+            continue
+        end
+        if weight(marker) <= 0 then
+            continue
+        end
+        local raw_jobs = sim.field.get(marker, JOBS_FIELD)
+        if raw_jobs == nil then
+            raw_jobs = ""
+        end
+        local marker_jobs = parse_filter(raw_jobs, roles.job_filter_tokens)
+        if marker_jobs == nil or #marker_jobs == 0 or not matches(marker_jobs, "ai") then
+            continue
+        end
+        local key = tile_key.of(at)
+        if selected_key ~= nil and selected_key ~= key then
+            return { network_present = true, tile = nil }
+        end
+        selected_key = key
+    end
+    return {
+        network_present = true,
+        tile = if selected_key ~= nil then uplinks[selected_key] else nil,
+    }
+end
+
 local function draw(candidates: { Candidate }, stream: string): TileAddress?
     local pool = candidates
     local pool_total = 0
@@ -172,6 +234,15 @@ local function pick_player_spawn(
     join: MapInstance?,
     deck: arrivals.OnDeck?
 ): TileAddress?
+    local ai_host = station_ai_host(job, join)
+    if ai_host.network_present then
+        local host = ai_host.tile
+        if host ~= nil then
+            used[tile_key.of(host)] = true
+        end
+        return host
+    end
+
     local role: unknown = default_role
     local category = if type(job) == "string" then roles.category_by_id[job] else nil
     local best: { Candidate } = {}

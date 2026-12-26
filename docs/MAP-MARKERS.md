@@ -42,6 +42,12 @@ The Space Station mode supplies the default role `crew`; Free Build supplies
 `builder`. The current marker policy therefore supports both job filters and
 pack-owned role filters without putting game vocabulary in the engine.
 
+The [station AI](STATION-AI.md) uses its uplink on the join map before
+scoring crew markers, including on late entry. One uplink tile suffices.
+Where there are several, mark exactly one with a positive-weight
+`player_spawn` naming the job `ai`. With no uplink, the usual marker
+rules apply and the console is offline.
+
 For example, a medical bay can use `jobs = "medic"` and `weight = 99`, while
 a bar seat can leave `jobs` empty and use `weight = 1`. The relative weights
 describe selection pressure among the candidates that pass the job and role

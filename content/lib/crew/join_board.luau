@@ -368,7 +368,7 @@ local function on_action(ev: UiActionPayload): ()
     set_mind_role(mind_roles, mind, nil)
     set_mind_role(mind_pending, mind, role_id)
     sim.body.spawn({
-        plan = "human",
+        plan = spec.body,
         kit = role_id,
         at = tile,
         seat = mind,

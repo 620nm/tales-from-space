@@ -19,6 +19,8 @@ local EXACT = string.format(
                 (1, 1, "player_spawn"),
                 (2, 1, "player_spawn", { "jobs": "engineer" }),
                 (3, 1, "player_spawn", { "jobs": "medical" }),
+                (4, 1, "player_spawn", { "jobs": "silicon" }),
+                (5, 1, "player_spawn", { "jobs": "ai" }),
             ],
         ),
     ],
@@ -36,6 +38,10 @@ assert(x == 3 and y == 1, "with no medic marker, the medical category answers")
 local assistant = t.join("assistant")
 x, y = t.pos(assistant)
 assert(x == 1 and y == 1, "with neither, the general marker answers")
+local station_ai = t.join("ai")
+x, y = t.pos(station_ai)
+assert(x == 5 and y == 1, "the AI's exact marker beats its silicon category marker")
+assert(assert(t.body(station_ai)).plan == "station_ai", "AI admission uses the role's body plan")
 
 -- A role tag scores only when it is not the mode's default role:
 -- roles=crew on a general marker does not outrank an exact-job
@@ -239,13 +245,13 @@ assert(not seated, "with no fallback authored, an unfit join is refused")
 -- feeds both the filter token set and the editor/placement option list.
 local roles = t.content_module("crew/roles") :: any
 local option_seen: { [string]: boolean } = {}
-for _, option in ipairs(roles.job_filter_options) do
+for _, option in roles.job_filter_options do
     assert(not option_seen[option], "duplicate job filter option: " .. tostring(option))
     assert(roles.job_filter_tokens[option] == true, "unknown job filter option: " .. tostring(option))
     option_seen[option] = true
 end
 assert(#roles.list > 0, "crew roles roster is non-empty")
-for _, spec in ipairs(roles.list) do
+for _, spec in roles.list do
     local category: unknown = spec.category
     assert(
         type(category) == "string" and string.match(category, "^[a-z0-9_]+$") ~= nil,
@@ -254,6 +260,7 @@ for _, spec in ipairs(roles.list) do
     assert(roles.category_by_id[spec.id] == spec.category, "category_by_id agrees with role spec")
     assert(roles.job_filter_tokens[spec.id] == true, "job id is in job_filter_tokens")
     assert(roles.job_filter_tokens[spec.category] == true, "job category is in job_filter_tokens")
+    assert(type(spec.body) == "string" and #spec.body > 0, "job role selects a body plan")
     assert(option_seen[spec.id] == true, "job id is in job_filter_options")
     assert(option_seen[spec.category] == true, "job category is in job_filter_options")
 end

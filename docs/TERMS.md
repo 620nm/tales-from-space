@@ -22,7 +22,7 @@ linked below rather than duplicated here.
 | **Mob** | The game's word for a steerable body, organic or not (the engine calls the same entity a *body*). | Only organic creatures. |
 | **NPC** | A mob steered by a behavior-tree program. | An LLM-run mob (never an NPC). |
 | **LLM** | A language model from any vendor, external or local. | "AI". |
-| **AI** | Exclusively the station AI role. **Reserved, not yet built** (no role implementation, laws, or UI exist in this pack). | Controllers, behavior trees, or LLMs. |
+| **AI** | The [station AI job](STATION-AI.md). Its fixed core uses linked instruments and pilots Cyborg shells. | Controllers, behavior trees, or LLMs. |
 | **Silicon** | Player-facing word for the AI and cyborgs (android shells), whoever drives them. Does not imply laws. | A synonym for law-bound; the substance id `silicon` is a separate homonym. |
 | **Pilot** | A mob operating another body (seated in a vehicle or mech cockpit, or driving an android shell remotely). The pilot keeps its own Mind and body. | Possession (which moves the Mind). Shuttle helm steering uses "pilot" in a flight sense in `docs/SHUTTLES.md`. |
 

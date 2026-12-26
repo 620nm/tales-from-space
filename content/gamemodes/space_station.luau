@@ -12,6 +12,7 @@ local playtest_entry = require("@lib/rounds/playtest_entry")
 local preparation = require("@lib/preparation")
 local respawn = require("@lib/rounds/respawn")
 local shift = require("@lib/shift")
+local station_ai = require("@lib/station_ai/console")
 local vending = require("@lib/vending")
 
 -- The full station round: persistent characters, finite supplies, and an
@@ -88,6 +89,7 @@ if sim ~= nil then
     afterlife.install(behavior, "board")
     respawn.install(behavior, "inanimate")
     join_board.install(behavior)
+    station_ai.install_mode(behavior)
     -- A playtester drops in as an assistant under a generated name:
     -- a playtest has no draft or ranked jobs to honor.
     playtest_entry.install(behavior, "assistant")
@@ -121,6 +123,7 @@ if sim ~= nil then
 
     behavior:handle("clock.second", { kind = "react" }, function(ev)
         join_board.on_second(ev)
+        station_ai.on_second()
     end)
 
     behavior:handle("round.end", { kind = "react" }, function()

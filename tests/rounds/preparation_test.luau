@@ -138,6 +138,23 @@ assert(jobs.captain == 1, "the single captain slot is allocated once")
 assert(jobs.engineer == 1, "the second rank receives the remaining engineer slot")
 assert(jobs.assistant == 1, "the opted-in candidate receives assistant fallback")
 
+-- The silicon role has one cohort slot; the other consenting claimant falls
+-- through to assistant, and the selected kit supplies its own body plan.
+t.world(MAP, 29, "space_station")
+local ai_a = t.connect()
+local ai_b = t.connect()
+t.prepare(ai_a, { name = "AI Candidate A", choices = { ranked = { "ai" }, fallback = true } })
+t.prepare(ai_b, { name = "AI Candidate B", choices = { ranked = { "ai" }, fallback = true } })
+t.ready(ai_a)
+t.ready(ai_b)
+t.preparation_steps(COUNTDOWN * ticks_per_second())
+assert(status().phase == "playing", "one AI and one fallback assignment start together")
+local ai_jobs = job_rows()
+assert(ai_jobs.ai == 1 and ai_jobs.assistant == 1, "AI cap leaves the second candidate on assistant")
+local ai_plan_a = assert(t.body(ai_a)).plan == "station_ai"
+local ai_plan_b = assert(t.body(ai_b)).plan == "station_ai"
+assert(ai_plan_a ~= ai_plan_b, "only the selected AI kit overrides the mode body plan")
+
 -- Hostile choices (wrong types, empty, maximal R10 shape) never raise and
 -- never keep valid peers in the same cohort from seating (R10).
 t.world(MAP, 23, "space_station")

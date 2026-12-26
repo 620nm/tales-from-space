@@ -8,6 +8,7 @@ export type RoleSpec = {
     label: string,
     category: string,
     cap: number?,
+    body: string,
     kit: { crew_outfits.OutfitRow },
 }
 
@@ -22,6 +23,7 @@ roles.list = {
         id = "assistant",
         label = "lunatic/tfs:ui.crew.role.assistant",
         category = "general",
+        body = "human",
         kit = crew_outfits.assistant,
     },
     {
@@ -29,12 +31,14 @@ roles.list = {
         label = "lunatic/tfs:ui.crew.role.captain",
         category = "command",
         cap = 1,
+        body = "human",
         kit = crew_outfits.captain,
     },
     {
         id = "engineer",
         label = "lunatic/tfs:ui.crew.role.engineer",
         category = "engineering",
+        body = "human",
         kit = crew_outfits.engineer,
     },
     {
@@ -42,6 +46,7 @@ roles.list = {
         label = "lunatic/tfs:ui.crew.role.medic",
         category = "medical",
         cap = 1,
+        body = "human",
         kit = crew_outfits.medic,
     },
     {
@@ -49,7 +54,16 @@ roles.list = {
         label = "lunatic/tfs:ui.crew.role.security",
         category = "security",
         cap = 1,
+        body = "human",
         kit = crew_outfits.security,
+    },
+    {
+        id = "ai",
+        label = "lunatic/tfs:ui.crew.role.ai",
+        category = "silicon",
+        cap = 1,
+        body = "station_ai",
+        kit = {},
     },
 } :: { RoleSpec }
 
