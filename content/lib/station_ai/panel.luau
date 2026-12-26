@@ -146,9 +146,9 @@ local function reading(key: string, value: string): instruments.Reading
     }
 end
 
-local function focus(node: network.Node, uplink: Handle): Row
+local function focus(node: network.Node, uplink: Handle, uplink_link: LinkState): Row
     local selected = row(node)
-    local details, operations = instruments.detail(node.target, node.link, uplink)
+    local details, operations = instruments.detail(node.target, node.link, uplink, uplink_link)
     if node.camera then
         table.insert(operations, { id = "watch", label = panel.label("watch") })
     end
@@ -204,6 +204,7 @@ function panel.send(screen: Screen, directory: network.Directory, pilot: shell.P
         screen.selected = nil
     end
     local uplink = directory.uplink
+    local uplink_link = directory.uplink_link
     if selected == nil or selected.target.prototype ~= "steam_core" or uplink == nil then
         telemetry.reset()
     end
@@ -220,7 +221,7 @@ function panel.send(screen: Screen, directory: network.Directory, pilot: shell.P
         page = screen.page,
         pages = screen.pages,
         devices = devices,
-        focus = if selected and uplink then focus(selected, uplink) else nil,
+        focus = if selected and uplink and uplink_link then focus(selected, uplink, uplink_link) else nil,
         shells = if pilot == nil then shell.list(directory) else {},
         pilot = pilot,
         watching = if camera then camera.name else nil,

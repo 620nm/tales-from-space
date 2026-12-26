@@ -185,13 +185,18 @@ function instruments.status(target: Handle, link: LinkState): (UiLabel, Conditio
 end
 
 -- Returns numeric atmospheric measurements and supported safe live operations.
-function instruments.detail(target: Handle, link: LinkState, uplink: Handle): ({ Reading }, { Operation })
+function instruments.detail(
+    target: Handle,
+    link: LinkState,
+    uplink: Handle,
+    uplink_link: LinkState
+): ({ Reading }, { Operation })
     local readings = atmos.detail(target, link)
     local operations = atmos.operations(target, link)
     if not online(target, link) then
         return readings, operations
     end
-    local power_readings, power_operations = power.detail(target, link, uplink)
+    local power_readings, power_operations = power.detail(target, link, uplink, uplink_link)
     for _, reading in power_readings do
         table.insert(readings, reading)
     end

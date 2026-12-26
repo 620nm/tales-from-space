@@ -175,7 +175,15 @@ end
 
 -- Renew from the open panel before expiry. Command validation only reads
 -- an existing fresh sample and never starts a competing background poll.
-function telemetry.read(uplink: Handle, rotor: Handle, renew: boolean?): turbine_service.Status?
+-- Only the passive focus may supply links from the current directory.
+-- Control decisions always resolve both endpoints here.
+function telemetry.read(
+    uplink: Handle,
+    rotor: Handle,
+    renew: boolean?,
+    directory_uplink: LinkState?,
+    directory_rotor: LinkState?
+): turbine_service.Status?
     if
         not uplink.alive
         or not station_ai_hosts.is_network_box(uplink.base or uplink.prototype)
@@ -185,8 +193,8 @@ function telemetry.read(uplink: Handle, rotor: Handle, renew: boolean?): turbine
         watch = nil
         return nil
     end
-    local uplink_link = sim.link_state(uplink)
-    local rotor_link = sim.link_state(rotor)
+    local uplink_link = directory_uplink or sim.link_state(uplink)
+    local rotor_link = directory_rotor or sim.link_state(rotor)
     if not online(uplink_link) or not online(rotor_link) then
         watch = nil
         return nil

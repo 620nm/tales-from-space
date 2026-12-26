@@ -156,13 +156,18 @@ function power.turbine_operations(status: turbine_service.Status): { Operation }
 end
 
 -- Return fresh measurements for one live focus.
-function power.detail(target: Handle, link: LinkState, uplink: Handle): ({ Reading }, { Operation })
+function power.detail(
+    target: Handle,
+    link: LinkState,
+    uplink: Handle,
+    uplink_link: LinkState
+): ({ Reading }, { Operation })
     local out: { Reading } = {}
     if not target.alive or not link_online(link) then
         return out, {}
     end
     if target.prototype == "steam_core" then
-        local status = telemetry.read(uplink, target, true)
+        local status = telemetry.read(uplink, target, true, uplink_link, link)
         local operations = if status ~= nil then power.turbine_operations(status) else {}
         return turbine_readings(uplink, target, status), operations
     elseif target.prototype ~= "apn" then

@@ -19,6 +19,7 @@ export type Node = {
 
 export type Directory = {
     uplink: Handle?,
+    uplink_link: LinkState?,
     mac: string?,
     devices: { Node },
     by_mac: { [string]: Node },
@@ -28,6 +29,8 @@ export type Directory = {
 }
 
 export type Address = { mac: string, entity: EntityRef }
+
+type TreeEntry = { target: Handle, link: LinkState? }
 
 function network.address(node: Node): Address
     return { mac = node.link.mac, entity = node.target:ref() }
@@ -75,12 +78,13 @@ local function insert(
     directory: Directory,
     target: Handle,
     cameras: { [string]: Handle },
+    known_link: LinkState?,
     parents: { [string]: boolean }
 ): ()
     if not target.alive then
         return
     end
-    local link = sim.link_state(target)
+    local link = known_link
     if link == nil then
         link = reachable_interface(target, parents)
     end
@@ -124,6 +128,7 @@ end
 function network.read(core: Handle): Directory
     local directory: Directory = {
         uplink = nil,
+        uplink_link = nil,
         mac = nil,
         devices = {},
         by_mac = {},
@@ -140,23 +145,27 @@ function network.read(core: Handle): Directory
         return directory
     end
     directory.uplink = uplink
+    directory.uplink_link = root
     directory.mac = root.mac
     local cameras: { [string]: Handle } = {}
     for _, camera in camera_network.discover_cameras(uplink) do
         cameras[camera.mac] = camera.entity
     end
-
     local tree = sim.query.link_tree(uplink)
     local parents: { [string]: boolean } = { [root.mac] = true }
-    for _, owner in tree do
-        local link = sim.link_state(owner)
+    local entries: { TreeEntry } = {}
+    for _, target in tree do
+        local link = if target == uplink then root else sim.link_state(target)
+        entries[#entries + 1] = { target = target, link = link }
         if link ~= nil and online(link) then
             parents[link.mac] = true
         end
     end
-    insert(directory, uplink, cameras, parents)
-    for _, owner in tree do
-        insert(directory, owner, cameras, parents)
+    insert(directory, uplink, cameras, root, parents)
+    for _, entry in entries do
+        if entry.target ~= uplink then
+            insert(directory, entry.target, cameras, entry.link, parents)
+        end
     end
     table.sort(directory.devices, network.by_name)
     table.sort(directory.repairs, network.by_name)
