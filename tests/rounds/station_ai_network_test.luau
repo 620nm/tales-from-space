@@ -1,8 +1,17 @@
 local ui_controls = require("@helpers/ui_controls")
+local laptop = require("@helpers/laptop")
+local ui_files = require("@helpers/ui_files")
 
 local CHANNEL = "station_ai"
 local LOCAL_CAMERA = "AI tree camera"
 local FOREIGN_CAMERA = "Foreign tree camera"
+local PRESS_LABEL = "lunatic/tfs:ui.station_ai.operation.button.press"
+local PROGRAM = "if event.kind ~= 'button' then return { commands = {} } end "
+    .. "local c = {} "
+    .. "for _, d in ipairs(devices) do "
+    .. "if d.kind == 'door' then table.insert(c, { mac = d.mac, op = 'open', id = 'open' }) end "
+    .. "end "
+    .. "return { commands = c, accepted = true, status = 'idle' }"
 
 local MAP = [==[(
     name: "station AI network boundary",
@@ -45,22 +54,34 @@ local MAP = [==[(
                 (x: 19, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 20, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 21, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 13, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
             ],
             structures: [
                 (2, 1, "apn"),
                 (7, 1, "station_ai_uplink"),
-                (4, 2, "player_spawn"),
+                (11, 2, "player_spawn"),
                 (5, 1, "access_point", { "device_link_1": "network_card", "mount": "north" }),
+                (11, 1, "access_point", { "device_link_1": "network_card", "mount": "north" }),
                 (18, 1, "access_point", { "device_link_1": "network_card", "mount": "north" }),
                 (4, 1, "security_camera", { "mount": "north" }),
                 (20, 1, "security_camera", { "mount": "north" }),
+                (12, 1, "airlock_button", { "mount": "north" }),
+                (13, 2, "airlock.engineering"),
+                (21, 1, "airlock_button", { "mount": "north" }),
             ],
             machines: [
                 (8, 1, "network_router", { "device_link_1": "network_card" }),
                 (16, 1, "network_router", { "device_link_1": "network_card" }),
             ],
-            links: [(8, 1, 7, 1), (8, 1, 5, 1), (5, 1, 4, 1), (16, 1, 18, 1), (18, 1, 20, 1)],
-            labels: [(4, 1, "AI tree camera"), (20, 1, "Foreign tree camera")],
+            links: [
+                (8, 1, 7, 1), (8, 1, 5, 1), (5, 1, 4, 1),
+                (8, 1, 11, 1), (11, 1, 12, 1), (11, 1, 13, 2),
+                (16, 1, 18, 1), (18, 1, 20, 1), (18, 1, 21, 1),
+            ],
+            labels: [
+                (4, 1, "AI tree camera"), (20, 1, "Foreign tree camera"),
+            ],
+            items: [(11, 2, "laptop")],
         ),
     ],
     roof: [
@@ -82,6 +103,25 @@ assert(t.ui(crew, CHANNEL) == nil, "an ordinary crew member gets no station AI p
 
 t.run_seconds(3)
 
+-- Install a tiny joined guest through ordinary laptop controls. Its only
+-- answer to a button press opens the linked engineering leaf.
+laptop.ready(crew, 11, 2)
+local connection = assert(laptop.connect(crew, 11, 1, "access_point"), "the button host is reachable")
+assert(connection.contact_locked, "the button host boots locked")
+laptop.unlock(crew)
+t.run_ticks(2)
+ui_files.create(crew, "host", "disl", "opener")
+t.run_ticks(2)
+local uid = string.format("%d", ui_controls.number(ui_controls.record(laptop.ui(crew).open).uid))
+t.run_seconds(0.5)
+ui_files.save(crew, PROGRAM)
+t.run_ticks(2)
+ui_files.program(crew, "controller", uid)
+t.run_ticks(2)
+laptop.close(crew)
+t.drop(crew)
+t.run_ticks(2)
+
 local function panel_data(player: number): ui_controls.Record
     local panel = ui_controls.record(assert(t.ui(player, CHANNEL), "authorized panel is open"))
     return ui_controls.record(panel.data)
@@ -96,6 +136,15 @@ local function device_named(player: number, name: string): ui_controls.Record?
     return nil
 end
 
+local function device_at(player: number, x: number, y: number): ui_controls.Record?
+    for _, device in ui_controls.rows(panel_data(player).devices) do
+        if device.x == x and device.y == y then
+            return device
+        end
+    end
+    return nil
+end
+
 t.ui_press(ai, "ai/tab/network")
 t.run_ticks(2)
 local local_camera = assert(device_named(ai, LOCAL_CAMERA), "the AI can see a camera on its own tree")
@@ -104,6 +153,12 @@ assert(device_named(ai, FOREIGN_CAMERA) == nil, "a second router tree is absent 
 assert(
     ui_controls.record(assert(t.structure_at(20, 1))).state == "online",
     "the foreign camera is live on its separate router tree"
+)
+assert(device_at(ai, 12, 1) ~= nil, "the AI sees the joined button on its own tree")
+assert(device_at(ai, 21, 1) == nil, "a button on the foreign tree is absent")
+assert(
+    assert(t.structure_at(21, 1)).id == "airlock_button",
+    "the foreign button exists on the separate router tree"
 )
 local network_data = panel_data(ai)
 assert(
@@ -133,3 +188,24 @@ t.run_seconds(2)
 assert(device_named(ai, LOCAL_CAMERA) == nil, "a lost device disappears from the selectable directory")
 assert(panel_data(ai).watching == nil, "device loss withdraws its live camera feed")
 assert(device_named(ai, FOREIGN_CAMERA) == nil, "device loss does not expose the foreign tree")
+assert(device_at(ai, 21, 1) == nil, "camera loss still does not expose the foreign button")
+
+local button = assert(device_at(ai, 12, 1), "the connected button remains selectable")
+local button_mac = ui_controls.text(button.mac)
+t.ui_press(ai, "ai/device/" .. button_mac)
+t.run_ticks(2)
+local focus = ui_controls.record(assert(panel_data(ai).focus, "the selected button has current details"))
+assert(focus.mac == button_mac, "the selected controller button is on the AI tree")
+local press: ui_controls.Record? = nil
+for _, operation in ui_controls.rows(focus.actions) do
+    if operation.id == "button.press" then
+        press = operation
+    end
+end
+assert(press ~= nil, "the selected button offers its press operation")
+assert(ui_controls.label_reference(assert(press).label, "pack") == PRESS_LABEL, "the press uses its catalog label")
+local runs_before = #t.ledger_rows("disl_run")
+t.ui_press(ai, "ai/do/button.press")
+t.run_seconds(1)
+assert(assert(t.door_at(13, 2)).open, "the joined guest opens its controlled leaf")
+assert(#t.ledger_rows("disl_run") > runs_before, "the AI button request reaches the joined guest")

@@ -1,5 +1,6 @@
 -- Disclosed same-network device status, readings and actor-attributed controls.
 local atmos = require("@lib/station_ai/atmos")
+local controller = require("@lib/controller")
 local light_flags = require("@lib/light_flags")
 local pipe_controls = require("@lib/station_ai/pipe_controls")
 local power = require("@lib/station_ai/power")
@@ -27,6 +28,14 @@ end
 
 local function online(target: Handle, link: LinkState): boolean
     return target.alive and link.state == "online" and not link.suspended
+end
+
+local function button_press_available(target: Handle, link: LinkState): boolean
+    return online(target, link)
+        and target.prototype == "airlock_button"
+        and link.class == "control_button"
+        and not link.hardwired
+        and link.parent ~= nil
 end
 
 local function append_reference(
@@ -173,6 +182,9 @@ function instruments.detail(target: Handle, link: LinkState, uplink: Handle): ({
     for _, reading in services.detail(target, link) do
         table.insert(readings, reading)
     end
+    if button_press_available(target, link) then
+        operations[#operations + 1] = operation("button.press", "operation.button.press")
+    end
     if link.class == "atmos" then
         local metrics, settings = pipe_controls.inspect(target)
         for _, reading in metrics do
@@ -228,6 +240,9 @@ function instruments.operate(actor: Handle, target: Handle, op: string): boolean
     local link = sim.link_state(target)
     if link == nil or not online(target, link) then
         return false
+    end
+    if op == "button.press" then
+        return button_press_available(target, link) and controller.press_button(target, actor)
     end
     if link.class == "atmos" and string.sub(op, 1, 5) == "pipe." then
         return pipe_controls.operate(target, op)

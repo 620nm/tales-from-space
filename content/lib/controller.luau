@@ -916,39 +916,35 @@ function controller.pressure(ev: AtmosPressureTargetDonePayload): ()
         { kind = "pressure", id = ev.request_id, success = ev.success }
     )
 end
-function controller.button(ev: InteractionUsePayload): ()
-    local at = ev.subject.tile
-    if at ~= nil then
-        sim.sound.play({ at = at, sound = "click" })
-    end
+function controller.press_button(button: Handle, actor: Handle): boolean
     -- Every press takes a number on the button; hosts dedupe per sender.
-    local button = ev.subject
     local sequence = ((sim.field.get(button, BUTTON_SEQUENCE_FIELD) :: number?) or 0) + 1
     sim.field.set({ entity = button, key = BUTTON_SEQUENCE_FIELD, value = sequence })
     -- Nothing joined above, joined only by itself, or cut off: no program
     -- will ever answer this press.
-    local state = sim.link_state(ev.subject)
+    local state = sim.link_state(button)
     if state == nil or state.suspended or state.parent == nil or state.hardwired then
         sim.message.send({
-            recipient = ev.actor,
+            recipient = actor,
             message = sim.msg("lunatic/tfs:lib.controller.unanswered", {}),
         })
-        return
+        return false
     end
-    local queued = device_queue.button(ev.subject, {
+    local queued = device_queue.button(button, {
         kind = "button",
         sequence = sequence,
         engineering = sim.access.check({
-            actor = ev.actor,
+            actor = actor,
             requires = "station.engineering",
         }).allowed,
     })
     if not queued then
         sim.message.send({
-            recipient = ev.actor,
+            recipient = actor,
             message = sim.msg("lunatic/tfs:lib.controller.busy", {}),
         })
     end
+    return queued
 end
 
 return controller

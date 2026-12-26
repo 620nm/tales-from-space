@@ -2996,6 +2996,7 @@
   "lunatic/tfs:ui.station_ai.alarm.warning": "Air alarm warning",
   "lunatic/tfs:ui.station_ai.alarm.clear": "Air alarm clear",
   "lunatic/tfs:ui.station_ai.operation.light.toggle": "Toggle light",
+  "lunatic/tfs:ui.station_ai.operation.button.press": "Request button press",
   "lunatic/tfs:ui.station_ai.operation.door.open": "Open door",
   "lunatic/tfs:ui.station_ai.operation.door.close": "Close door",
   "lunatic/tfs:ui.station_ai.operation.door.bolt": "Bolt door",
