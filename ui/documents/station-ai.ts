@@ -337,9 +337,21 @@ function focusCard(context: StationAiPanelContext): UiNode | null {
 function shellRows(context: StationAiPanelContext): UiNode[] {
   const shells = context.data?.shells ?? [];
   if (!shells.length) return [text("ai/shells/empty", tfs("ui.ai.shells_empty"), undefined, stationAiStyle.empty)];
+  let shortestDistance = Number.POSITIVE_INFINITY;
+  let longestDistance = Number.NEGATIVE_INFINITY;
+  for (const shell of shells) {
+    const distance = shell.repair?.distance;
+    if (distance !== undefined) {
+      shortestDistance = Math.min(shortestDistance, distance);
+      longestDistance = Math.max(longestDistance, distance);
+    }
+  }
+  const hasDifferentDistances = longestDistance > shortestDistance;
   return shells.map((shell, index) => row(`ai/shell/${index}`, [
     column(`ai/shell/${index}/summary`, [
-      text(`ai/shell/${index}/name`, shell.name, undefined, stationAiStyle.shellName),
+      text(`ai/shell/${index}/name`, hasDifferentDistances && shell.repair?.distance === shortestDistance
+        ? tfs("ui.ai.shell_closest_repair", { name: shell.name })
+        : shell.name, undefined, stationAiStyle.shellName),
       text(`ai/shell/${index}/location`, tfs("ui.ai.coordinates", { x: shell.x, y: shell.y, z: shell.z }), undefined, stationAiStyle.location),
       ...(shell.repair ? [
         text(`ai/shell/${index}/repair`, tfs(shell.repair.distance === 1
@@ -356,7 +368,7 @@ function shellRows(context: StationAiPanelContext): UiNode[] {
         }), undefined, stationAiStyle.location),
       ] : [text(`ai/shell/${index}/idle`, tfs("ui.ai.shell_no_repair"), undefined, stationAiStyle.shellRepair)]),
     ], { style: stationAiStyle.shellSummary }),
-    actionPress(`ai/deploy/${shell.id}`, tfs("ui.ai.deploy"), context, "deploy", shell.id, stationAiStyle.deploy, "primary"),
+    actionPress(`ai/deploy/${shell.id}`, tfs("ui.ai.deploy", { id: shell.id }), context, "deploy", shell.id, stationAiStyle.deploy, "primary"),
   ], { style: stationAiStyle.shellRow }));
 }
 
@@ -413,9 +425,11 @@ function panelBody(context: StationAiPanelContext): UiNode[] {
     )] : []),
     ...(!data.pilot && data.online && data.shells.length > 0 ? [text("ai/core", tfs("ui.ai.core"), undefined, stationAiStyle.core)] : []),
     ...(data.pilot ? [
-      text("ai/pilot", tfs("ui.ai.piloting", { name: data.pilot.name }), undefined, stationAiStyle.pilot),
+      text("ai/pilot", tfs("ui.ai.piloting", { id: data.pilot.id, name: data.pilot.name }), undefined, stationAiStyle.pilot),
       ...(data.pilot.repair ? [
-        text("ai/pilot/repair", tfs("ui.ai.pilot_repair", {
+        text("ai/pilot/repair", tfs(data.pilot.repair.distance === 1
+          ? "ui.ai.pilot_repair"
+          : "ui.ai.pilot_repair_plural", {
           name: data.pilot.repair.name,
           location: tfs("ui.ai.coordinates", {
             x: data.pilot.repair.x,
@@ -423,6 +437,7 @@ function panelBody(context: StationAiPanelContext): UiNode[] {
             z: data.pilot.repair.z,
           }),
           status: renderLabel(data.pilot.repair.status),
+          distance: data.pilot.repair.distance,
         }), undefined, stationAiStyle.pilotRepair),
         text("ai/pilot/instruction", renderLabel(data.pilot.repair.instruction), undefined, stationAiStyle.detail),
       ] : []),

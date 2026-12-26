@@ -208,6 +208,33 @@ local common_key = assert(
 t.remote_click(ai, 4, 2, common_key)
 t.run_ticks(2)
 assert(t.remote_target_at(ai, 4, 2, "encryption key (Common)") == nil, "the shell picks up the Common key")
+
+t.ui_press(ai, "ai/recall")
+t.run_ticks(2)
+assert(t.remote(ai) == nil, "recall ends control before the held Common key is used")
+local recalled_shell = assert(ui_controls.rows(panel_data(ai).shells)[1], "recall offers the shell again")
+assert(ui_controls.text(recalled_shell.id) == shell_id, "recall offers the same shell")
+local recalled_repair = ui_controls.record(assert(recalled_shell.repair, "the radio repair is still due"))
+assert(
+    recalled_repair.name == repair.name
+        and recalled_repair.x == repair.x and recalled_repair.y == repair.y and recalled_repair.z == repair.z
+        and recalled_repair.distance == repair.distance
+        and ui_controls.label_reference(recalled_repair.status, "pack") == UNKEYED
+        and ui_controls.label_reference(recalled_repair.instruction, "pack") == FIT_KEY,
+    "recall leaves the same unkeyed radio repair outstanding"
+)
+
+t.ui_press(ai, "ai/tab/alerts")
+t.run_ticks(2)
+t.ui_press(ai, "ai/deploy/" .. shell_id)
+t.run_ticks(2)
+assert(t.remote(ai) ~= nil, "the same shell can be redeployed with the Common key held")
+local redeployed = panel_data(ai)
+local redeployed_pilot = ui_controls.record(assert(redeployed.pilot, "the redeployed pilot is shown"))
+assert(redeployed_pilot.id == shell_id and redeployed.focus == nil, "deploy restores the same pilot without selecting a network device")
+t.ui_press(ai, "ai/tab/network")
+t.run_ticks(2)
+
 local function try_tower(x: number, y: number): ()
     local tower = assert(t.remote_target_at(ai, x, y, "radio transceiver"), "the target tower is visible")
     t.remote_click(ai, x, y, tower)
@@ -222,7 +249,7 @@ try_tower(6, 1)
 assert(t.remote_target_at(ai, 6, 1, "encryption key") == nil, "the shell cannot install a key at a distance")
 
 t.remote_move(ai, "east")
-t.run_seconds(0.5)
+t.run_seconds(1.1)
 local closer_pilot = ui_controls.record(assert(panel_data(ai).pilot, "the panel refreshes the moving pilot"))
 local closer_repair = ui_controls.record(assert(closer_pilot.repair, "the radio advisory stays pinned"))
 assert(

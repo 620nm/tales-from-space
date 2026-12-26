@@ -54,7 +54,10 @@ export const stationAiStyle = {
     marginTop: 4, paddingTop: 3, paddingBottom: 3, paddingLeft: 7, paddingRight: 7,
     borderLeft: edge(teal), color: dim, fontSize: 11,
   },
-  pilot: { fontFamily: "mono", fontSize: 11, color: amber, marginTop: 3 },
+  pilot: {
+    minWidth: 0, fontFamily: "mono", fontSize: 11, color: amber,
+    whiteSpace: "normal", lineHeight: 1.2, marginTop: 3,
+  },
   pilotRepair: { minWidth: 0, fontSize: 11, fontWeight: 600, color: bright, whiteSpace: "normal", marginTop: 3 },
   tabs: {
     alignItems: "center", gap: 3, marginTop: 5, marginBottom: 5,
@@ -98,9 +101,9 @@ export const stationAiStyle = {
     backgroundColor: alpha(field, 0.7), border: edge(ruleLine), borderRadius: 2,
   },
   shellSummary: { minWidth: 0, gap: 2 },
-  shellName: { fontSize: 12, fontWeight: 700, color: ink },
+  shellName: { minWidth: 0, fontSize: 12, fontWeight: 700, color: ink, whiteSpace: "normal" },
   shellRepair: { minWidth: 0, maxWidth: 248, fontSize: 11, lineHeight: 1.2, color: dim, whiteSpace: "normal" },
-  deploy: { minHeight: 28, fontSize: 11, flexShrink: 0 },
+  deploy: { minHeight: 28, maxWidth: 112, fontSize: 11, flexShrink: 0, whiteSpace: "normal" },
   laws: { gap: 5 },
   law: {
     paddingTop: 7, paddingBottom: 7, paddingLeft: 8, paddingRight: 8,

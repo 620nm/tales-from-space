@@ -30,56 +30,56 @@
       "h": 22
     },
     "lunatic/tfs/ai/deploy/cyborg-01": {
-      "x": 349.5,
+      "x": 297.765625,
       "y": 275.171875,
-      "w": 52.5,
+      "w": 104.234375,
       "h": 28
     },
     "lunatic/tfs/ai/deploy/cyborg-02": {
-      "x": 349.5,
-      "y": 350.640625,
-      "w": 52.5,
+      "x": 296.96875,
+      "y": 364.53125,
+      "w": 105.03125,
       "h": 28
     },
     "lunatic/tfs/ai/device-row/0": {
       "x": 13,
-      "y": 413.921875,
+      "y": 441.703125,
       "w": 396,
       "h": 38
     },
     "lunatic/tfs/ai/device/light-01": {
       "x": 18,
-      "y": 417.921875,
+      "y": 445.703125,
       "w": 261,
       "h": 30
     },
     "lunatic/tfs/ai/device/light-01/alert": {
       "x": 367,
-      "y": 423.625,
+      "y": 451.40625,
       "w": 37,
       "h": 18.59375
     },
     "lunatic/tfs/ai/device/light-01/location": {
       "x": 284,
-      "y": 434.828125,
+      "y": 462.609375,
       "w": 75.59375,
       "h": 12.59375
     },
     "lunatic/tfs/ai/device/light-01/status": {
       "x": 284,
-      "y": 418.4375,
+      "y": 446.21875,
       "w": 64.890625,
       "h": 15.390625
     },
     "lunatic/tfs/ai/device/light-01/summary": {
       "x": 284,
-      "y": 418.4375,
+      "y": 446.21875,
       "w": 78,
       "h": 28.984375
     },
     "lunatic/tfs/ai/devices/title": {
       "x": 13,
-      "y": 397.921875,
+      "y": 425.703125,
       "w": 396,
       "h": 14
     },
@@ -171,31 +171,37 @@
       "x": 13,
       "y": 335.34375,
       "w": 396,
-      "h": 58.578125
-    },
-    "lunatic/tfs/ai/shell/1/idle": {
-      "x": 20,
-      "y": 374.734375,
-      "w": 139.078125,
-      "h": 13.1875
+      "h": 86.359375
     },
     "lunatic/tfs/ai/shell/1/location": {
       "x": 20,
       "y": 360.140625,
-      "w": 139.078125,
+      "w": 248,
       "h": 12.59375
     },
     "lunatic/tfs/ai/shell/1/name": {
       "x": 20,
       "y": 341.34375,
-      "w": 139.078125,
+      "w": 248,
       "h": 16.796875
+    },
+    "lunatic/tfs/ai/shell/1/repair": {
+      "x": 20,
+      "y": 374.734375,
+      "w": 248,
+      "h": 26.375
+    },
+    "lunatic/tfs/ai/shell/1/repair/location": {
+      "x": 20,
+      "y": 403.109375,
+      "w": 248,
+      "h": 12.59375
     },
     "lunatic/tfs/ai/shell/1/summary": {
       "x": 20,
       "y": 341.34375,
-      "w": 139.078125,
-      "h": 46.578125
+      "w": 248,
+      "h": 74.359375
     },
     "lunatic/tfs/ai/shells/title": {
       "x": 13,

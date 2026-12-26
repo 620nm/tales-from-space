@@ -173,7 +173,7 @@
     "nodes": {
       "ai/title": { "text": "Station AI" },
       "ai/cleared": { "text": "Alert cleared · Light fixture · 8, 14, deck 1 · Tube missing → On" },
-      "ai/pilot/repair": { "text": "Repair · Light fixture · 10, 14, deck 1 · Tube missing" },
+      "ai/pilot/repair": { "text": "Repair · Light fixture · 10, 14, deck 1 · Tube missing · 2 tiles away" },
       "ai/pilot/instruction": { "text": "Pick up a light tube and use it on the empty fixture." },
       "ai/recall": { "text": "Recall", "disabled": false },
       "ai/device/device-07": { "text": "Atmosphere controller" }
@@ -243,7 +243,7 @@
       "expect": {
         "visible": ["ai/panel", "ai/pilot", "ai/tabs", "ai/tab/alerts"],
         "omitted": ["ai/pilot/repair", "ai/pilot/instruction", "ai/core", "ai/shells/title"],
-        "nodes": { "ai/pilot": { "text": "Piloting Cyborg • Cyborg 01" } }
+        "nodes": { "ai/pilot": { "text": "Piloting Cyborg • cyborg-01 • Cyborg 01" } }
       }
     },
     {
@@ -304,6 +304,49 @@
         "version": 5,
         "revision": 4,
         "body": true,
+        "state": { "identity": { "you": 41, "name": "Relay Operator" }, "round": { "phase": "playing" } },
+        "documents": {
+          "90": {
+            "id": 90,
+            "generation": 4,
+            "title": "Station AI",
+            "state": {
+              "document": "script",
+              "channel": "station_ai",
+              "status": 2,
+              "data": {
+                "kind": "station_ai",
+                "online": true,
+                "minimized": false,
+                "count": 2,
+                "faults": 0,
+                "tab": "alerts",
+                "page": 1,
+                "pages": 1,
+                "devices": [],
+                "shells": [{ "id": "cyborg-03", "name": "Reserve shell", "x": 28, "y": 16, "z": 2 }]
+              },
+              "actions": [{ "id": "deploy", "input": 96 }]
+            }
+          }
+        },
+        "log": []
+      },
+      "expect": {
+        "visible": ["ai/shell/0/idle", "ai/deploy/cyborg-03"],
+        "omitted": ["ai/shell/0/repair"],
+        "nodes": {
+          "ai/shell/0/name": { "text": "Reserve shell" },
+          "ai/shell/0/idle": { "text": "No repair calls on this deck." }
+        }
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 5,
+        "body": true,
         "state": {
           "identity": { "you": 41, "name": "Relay Operator" },
           "round": { "phase": "playing" }
@@ -349,6 +392,22 @@
                   {
                     "id": "cyborg-01",
                     "name": "Cyborg shell",
+                    "x": 36,
+                    "y": 16,
+                    "z": 1,
+                    "repair": {
+                      "name": "Light fixture",
+                      "status": { "plain": "Tube missing" },
+                      "instruction": { "plain": "Use a light tube." },
+                      "x": 10,
+                      "y": 14,
+                      "z": 1,
+                      "distance": 26
+                    }
+                  },
+                  {
+                    "id": "cyborg-02",
+                    "name": "Cyborg shell",
                     "x": 8,
                     "y": 16,
                     "z": 1,
@@ -366,8 +425,7 @@
                       "z": 1,
                       "distance": 2
                     }
-                  },
-                  { "id": "cyborg-02", "name": "Reserve shell", "x": 28, "y": 16, "z": 2 }
+                  }
                 ]
               },
               "actions": [{ "id": "deploy", "input": 96 }]
@@ -377,12 +435,15 @@
         "log": []
       },
       "expect": {
-        "visible": ["ai/deploy/cyborg-01", "ai/deploy/cyborg-02", "ai/shell/0/repair", "ai/shell/0/repair/location", "ai/shell/1/idle", "ai/core", "ai/shells/title", "ai/cleared"],
-        "omitted": ["ai/recall", "ai/remote-stage", "ai/shell/1/repair"],
+        "visible": ["ai/deploy/cyborg-01", "ai/deploy/cyborg-02", "ai/shell/0/repair", "ai/shell/0/repair/location", "ai/shell/1/repair", "ai/core", "ai/shells/title", "ai/cleared"],
+        "omitted": ["ai/recall", "ai/remote-stage", "ai/shell/0/idle", "ai/shell/1/idle"],
         "nodes": {
-          "ai/deploy/cyborg-01": { "text": "Deploy", "disabled": false },
-          "ai/shell/0/repair": { "text": "Nearest repair · Light fixture · 2 tiles away · Tube missing." },
-          "ai/shell/1/idle": { "text": "No repair calls on this deck." },
+          "ai/deploy/cyborg-01": { "text": "Deploy cyborg-01", "disabled": false },
+          "ai/deploy/cyborg-02": { "text": "Deploy cyborg-02", "disabled": false },
+          "ai/shell/0/name": { "text": "Cyborg shell" },
+          "ai/shell/1/name": { "text": "Cyborg shell · closest to a repair" },
+          "ai/shell/0/repair": { "text": "Nearest repair · Light fixture · 26 tiles away · Tube missing." },
+          "ai/shell/1/repair": { "text": "Nearest repair · Light fixture · 2 tiles away · Tube missing." },
           "ai/shell/0/repair/location": { "text": "10, 14, deck 1" },
           "ai/cleared": { "text": "Alert cleared · Radio transceiver · 24, 18, deck 1 · No active radio channel → Transceiver ready" }
         }
@@ -390,9 +451,9 @@
     },
     {
       "type": "click",
-      "id": "ai/deploy/cyborg-01",
+      "id": "ai/deploy/cyborg-02",
       "expect": {
-        "actions": [{ "kind": "document", "document": 90, "generation": 4, "act": "deploy", "payload": { "value": "cyborg-01" } }]
+        "actions": [{ "kind": "document", "document": 90, "generation": 4, "act": "deploy", "payload": { "value": "cyborg-02" } }]
       }
     }
   ]

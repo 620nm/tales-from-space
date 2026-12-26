@@ -17,10 +17,11 @@ shell, a working light and a broken one.
 2. Use **Deploy** on the available Cyborg. The main scene and hands now
    belong to the shell. Minimize the console to clear space. On a larger
    station, check **Nearest repair** beside each available shell.
-   Compare the device, reading, location and distance before deploying.
-   The estimate counts tiles along the longer axis on the same deck.
-   It ignores obstacles and hazards. Check the route as you move.
-   The pilot sees the suggested repair and the supplies it needs.
+   Each Deploy button shows the shell ID. When the distances differ,
+   **closest to a repair** marks the shortest listed distance, including
+   ties. This counts tiles along the longer axis on the same deck.
+   Check for obstacles and hazards as you go.
+   The pilot sees the shell ID, repair, distance and required supplies.
    You can still pilot the shell freely. The suggestion follows the
    same device as you move. It ends on recovery, loss of the device,
    a change of deck or recall. Deploy again to pick up a new suggestion.
@@ -37,8 +38,8 @@ While driving, speech comes from the shell. Recall before reporting from
 the core.
 
 A silent transceiver with no active channel needs a working radio key.
-Carry a spare Common encryption key and use it on the transceiver.
-The fitted blank drops onto the machine tile. The dashboard reports a
+Use a Common encryption key on the transceiver. Blank keys count
+as occupied sockets. The replaced blank drops onto the machine tile. The dashboard reports a
 working channel after the swap. An already keyed unit keeps its channels.
 
 A fax can run out of paper or toner. Select it to check its supplies.
@@ -48,7 +49,8 @@ on the machine. If both stocks are empty, replenish both.
 
 **Nearest repair** considers socket, radio and fax faults anywhere on
 the connected deck, including later alert pages.
-It updates when a device changes or a shell returns. If the deck has no
+It updates when a device changes or a shell returns. A recalled shell
+keeps its equipment. Redeploy the same ID to resume a job. If the deck has no
 repair calls, the shell remains available for manual patrols. Check
 **Alerts** separately for air and power warnings.
 
