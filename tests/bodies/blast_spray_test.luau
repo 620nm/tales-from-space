@@ -37,6 +37,8 @@ local armer = t.join()
 local victim = t.join()
 local diag = t.join()
 local far = t.join()
+local stacked = t.join()
+local side = t.join()
 t.tick()
 
 t.click(armer, 1, 1, assert(t.target_at(armer, 1, 1, "frag_grenade")))
@@ -47,12 +49,20 @@ t.tick()
 t.drop(armer)
 t.tick()
 
--- The victim steps one east into the ring; the armer stays on the
--- epicenter, inside the direct blast and inside decal reach of it.
+-- Two bodies share the east ring tile; another stands on a distinct
+-- south ring tile. The armer stays on the epicenter.
 t.move(victim, "east")
 t.run_ticks(6)
 local vx, vy = t.pos(victim)
 assert(vx == 2 and vy == 1, "the victim stands in the ring")
+t.move(stacked, "east")
+t.run_ticks(6)
+local sx, sy = t.pos(stacked)
+assert(sx == 2 and sy == 1, "the second body shares the ring tile")
+t.move(side, "south")
+t.run_ticks(6)
+local side_x, side_y = t.pos(side)
+assert(side_x == 1 and side_y == 2, "another body stands on a distinct ring tile")
 -- Two tiles out off-axis, and three: past the direct blast, pellets only.
 t.move(diag, "east")
 t.run_ticks(6)
@@ -75,6 +85,22 @@ assert(fx == 4 and fy == 2, "the far victim stands downrange")
 
 t.run_seconds(6)
 
+local first_launch = assert(t.ledger_rows("entity_launched")[1], "the blast launches shrapnel")
+local direct = {}
+for _, row in t.ledger_rows("Damaged") do
+    if row.seq < first_launch.seq then
+        direct[#direct + 1] = row
+    end
+end
+assert(#direct == 4, ("the direct blast damages four bodies, got %d receipts"):format(#direct))
+assert(
+    direct[1].target == t.body_id(armer)
+        and direct[2].target == t.body_id(side)
+        and direct[3].target == t.body_id(stacked)
+        and direct[4].target == t.body_id(victim),
+    "direct damage keeps the range order across distinct and stacked tiles"
+)
+
 -- The ring's exact share: 10 burn, at least 15 brute under the volley.
 local health = t.health(victim)
 assert(
@@ -85,10 +111,18 @@ assert(
     ui_controls.number(health.brute) >= 15,
     ("ring brute floor: %s"):format(tostring(health.brute))
 )
+assert(
+    math.abs(ui_controls.number(t.health(stacked).burn) - 10) < 0.01,
+    "the stacked body takes the ring's exact burn"
+)
+assert(
+    math.abs(ui_controls.number(t.health(side).burn) - 10) < 0.01,
+    "the distinct ring tile takes the same burn"
+)
 
 -- The spray still mints its blood.
 assert(
-    blood_books.spilled({ armer, victim, diag, far }) > 0,
+    blood_books.spilled({ armer, victim, stacked, side, diag, far }) > 0,
     "the blast wounds still bleed"
 )
 

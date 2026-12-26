@@ -78,20 +78,30 @@ function blast.apply(at: TileAddress, size: BlastSize?): ()
     local bands = size or GRENADE
     local radius = if size ~= nil then size.light * math.sqrt(2) + REACH_SLACK else RADIUS
     local at_x, at_y = at.x, at.y
+    -- Range groups destinations by tile. Damage is buffered, so a stack
+    -- shares its band and crossing, including a blocked crossing.
+    local last_tile: TileAddress? = nil
+    local amounts: { [string]: number }? = nil
     for _, target in sim.query.range(at, radius, {}) do
         local tile = target.tile
         if tile ~= nil and sim.body.read(target) ~= nil then
-            local dx = tile.x - at_x
-            if dx < 0 then
-                dx = -dx
+            if tile ~= last_tile then
+                last_tile = tile
+                local dx = tile.x - at_x
+                if dx < 0 then
+                    dx = -dx
+                end
+                local dy = tile.y - at_y
+                if dy < 0 then
+                    dy = -dy
+                end
+                local distance = if dx > dy then dx else dy
+                amounts = band(bands, distance)
+                if amounts ~= nil and not sim.query.crossing(at, tile, CROSSING) then
+                    amounts = nil
+                end
             end
-            local dy = tile.y - at_y
-            if dy < 0 then
-                dy = -dy
-            end
-            local distance = if dx > dy then dx else dy
-            local amounts = band(bands, distance)
-            if amounts ~= nil and sim.query.crossing(at, tile, CROSSING) then
+            if amounts ~= nil then
                 sim.damage.apply({ target = target, amounts = amounts })
             end
         end
