@@ -355,7 +355,8 @@ end
 
 -- THE ONE WRITER. Primary call is body.spawn.done after native setup
 -- has finalized the Mind and final name; mob.life retries if blood regrows.
-function blood_identity.stamp(body: Handle): DonorIdentity?
+-- A supplied read must describe this body in the current synchronous callback.
+function blood_identity.stamp(body: Handle, body_state: BodyRead?): DonorIdentity?
     if round_ended then
         return nil
     end
@@ -371,7 +372,7 @@ function blood_identity.stamp(body: Handle): DonorIdentity?
         end
         return body_identities[tostring(body)]
     end
-    local state = sim.body.read(body)
+    local state = if body_state ~= nil then body_state else sim.body.read(body)
     local blood = state and state.fluid or nil
     if blood == nil or blood <= 0 then
         return nil

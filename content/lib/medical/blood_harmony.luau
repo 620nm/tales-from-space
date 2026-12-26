@@ -121,7 +121,7 @@ function blood_harmony.on_life(ev: MobLifePayload): BodyRead?
     end
     -- Retry typing before each blood pass; spawn normally stamped the body,
     -- and this catches a body that gained blood only on a later pass.
-    local assigned = blood_identity.stamp(body)
+    local assigned = blood_identity.stamp(body, state)
     crew_record.record_body(body, assigned)
     local after = restore(body, blood, normal, ev.elapsed_seconds)
     pay_for_missing_blood(body, state, after, normal, ev.elapsed_seconds)

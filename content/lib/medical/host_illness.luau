@@ -256,14 +256,17 @@ function host_illness.attach(): ()
     })
 end
 
--- The fields batch and body read belong to this synchronous life pass.
-function host_illness.on_life(ev: MobLifePayload): ({ [string]: any }?, BodyRead?)
+-- A supplied life-pass read stays valid through this synchronous callback.
+function host_illness.on_life(
+    ev: MobLifePayload,
+    body_state: BodyRead?
+): ({ [string]: any }?, BodyRead?)
     local body = ev.entity
     if not body.alive then
         return nil, nil
     end
 
-    local state = sim.body.read(body)
+    local state = if body_state ~= nil then body_state else sim.body.read(body)
     if not can_host(body, state) then
         return nil, nil
     end
