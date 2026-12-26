@@ -161,9 +161,6 @@ function wading.on_cross(ev: MoveCrossPayload): { [string]: any }
     if raw_band == nil then
         return NO_COST
     end
-    if sim.matter.liquid_settling(ev.from) ~= "settled" then
-        return NO_COST
-    end
     local effective_depth = effective_depth_m(ev.mover, ev.from, raw_depth_m)
     local band = if effective_depth == raw_depth_m then raw_band else band_for_depth(effective_depth)
     if band == nil then
