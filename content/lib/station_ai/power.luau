@@ -173,6 +173,7 @@ function power.detail(target: Handle, link: LinkState, uplink: Handle): ({ Readi
     if store == nil then
         return out, {}
     end
+    local operations: { Operation } = {}
     if store.unlimited then
         append_reference(out, "reading.power.charge", "state", "value.unlimited")
     elseif finite(store.level) then
@@ -198,6 +199,19 @@ function power.detail(target: Handle, link: LinkState, uplink: Handle): ({ Readi
             if is_tripped then "value.tripped" else "value.clear"
         )
     end
+    if is_tripped == false then
+        if store.master == true then
+            operations[#operations + 1] = {
+                id = "power.open",
+                label = label("operation.power.open"),
+            }
+        elseif store.master == false then
+            operations[#operations + 1] = {
+                id = "power.close",
+                label = label("operation.power.close"),
+            }
+        end
+    end
 
     local battery_state = if store.unlimited then "value.unlimited"
         elseif store.on_reserve then "value.reserve"
@@ -205,7 +219,27 @@ function power.detail(target: Handle, link: LinkState, uplink: Handle): ({ Readi
         elseif store.charging == "full" then "value.full"
         else "value.standby"
     append_reference(out, "reading.power.battery", "state", battery_state)
-    return out, {}
+    return out, operations
+end
+
+-- Apply only an explicit breaker target after re-reading its live master and trip state.
+function power.operate(target: Handle, link: LinkState, op: string): boolean
+    if not target.alive or target.prototype ~= "apn" or not link_online(link) then
+        return false
+    end
+    local store = sim.flow.store(target)
+    if store == nil or tripped(target) ~= false then
+        return false
+    end
+    local desired = if op == "power.open" then false elseif op == "power.close" then true else nil
+    if desired == nil or store.master == nil or store.master == desired then
+        return false
+    end
+    return sim.property.set({
+        subject = target,
+        values = { ["gates.master"] = desired },
+        remote = true,
+    }) == nil
 end
 
 return power

@@ -277,6 +277,9 @@ function instruments.operate(actor: Handle, target: Handle, op: string): boolean
     if link == nil or not online(target, link) then
         return false
     end
+    if op == "power.open" or op == "power.close" then
+        return power.operate(target, link, op)
+    end
     if op == "button.press" then
         return button_press_available(target, link) and controller.press_button(target, actor)
     end

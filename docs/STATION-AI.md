@@ -58,8 +58,16 @@ hardware or a replacement at the same address.
   under the [door policy](scripting/controllers.md). Bolts still hold,
   motors need power and crew keep their own access. Check the live door
   reading after a request.
-* Alarm operations respect the panel lock. Remote pipe adjustments use
+* The AI can raise or reset a manual air alarm and select an available
+  operating mode. The local panel stays locked if it was locked. A reset
+  leaves hazards detected by the sensors in force. Thresholds, programs
+  and hardware access stay at the alarm. Remote pipe adjustments use
   the same allowed fields and live bounds as the alarm controls.
+* On an [area power and network box](power/area-boxes.md), check supply
+  and battery readings before using the main breaker. **Open** cuts
+  power. **Close** enables delivery if power is available. A trip
+  requires local attention. Opening the breaker can disconnect your own
+  network, take devices offline and leave the crew without life support.
 * On a linked airlock button, **Request button press** asks the installed
   controller to handle a press. The controller uses the core's own
   engineering access and its usual interlocks. Check the door state after
@@ -147,4 +155,8 @@ and `code/_onclick/ai.dm:9-50,84-87`. The shell handoff draws on
 `code/modules/mob/living/silicon/robot/robot.dm:888-911,928-952`.
 Here the game keeps the Mind in the core and uses a live device connection
 for access to the remote body. For radio use see
-`code/modules/mob/living/silicon/ai/ai_say.dm:25-42`.
+`code/modules/mob/living/silicon/ai/ai_say.dm:25-42`. Silicon access to
+alarms and breakers follows
+`code/modules/atmospherics/machinery/air_alarm/_air_alarm.dm:365-372`
+and `code/modules/power/apc/apc_main.dm:477-501` with this game's network
+membership and hardware checks.

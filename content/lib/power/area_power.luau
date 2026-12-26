@@ -22,7 +22,11 @@ local area_power = {}
 
 export type Entry = { [string]: any }
 
-local function properties(): Entry
+local function properties(remote_master: boolean): Entry
+    local master: Entry = { read = { "panel", "script" }, write = { "script" } }
+    if remote_master then
+        master.remote = true
+    end
     return {
         parts = { read = { "panel", "script" } },
         ["store.charge_j"] = { read = { "panel", "script" } },
@@ -34,7 +38,7 @@ local function properties(): Entry
         ["store.gave"] = { read = { "panel", "script" } },
         ["store.fed"] = { read = { "panel", "script" } },
         ["store.on_reserve"] = { read = { "panel", "script" } },
-        ["gates.master"] = { read = { "panel", "script" }, write = { "script" } },
+        ["gates.master"] = master,
         ["gates.delivering"] = { read = { "panel", "script" } },
         ["gates.tripped"] = { read = { "panel", "script" } },
         ["gates.equipment"] = { read = { "script" }, write = { "script" } },
@@ -106,7 +110,7 @@ function area_power.entry(id: string, name: string, lock: Entry): Entry
             l3 = area_box.LINE_DEFAULTS.l3,
             power_cell_1 = "battery",
         },
-        properties = properties(),
+        properties = properties(id == "apn"),
         actions = {
             area_box.open_action(),
             {

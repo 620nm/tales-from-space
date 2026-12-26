@@ -71,8 +71,12 @@ tripped breaker raises the alarm, whatever a program says:
 So doors, vents, scrubbers, pumps and the air alarm keep running until
 the cell is empty, which is tg's intent (`apc_main.dm:645-650`), while
 machines drop at 30% and lights at 15%. Each write is a `DeliveryGateSet`
-row under the script. Neither ladder nor program throws the master: that switch is
-the player's, in the panel's window, where the class rows are read-only.
+row under the script. The player operates the master breaker at the panel,
+where the class rows are read-only. The [station AI](../STATION-AI.md)
+can also open or close the main breaker of an online `apn` on its tree.
+A tripped breaker refuses both remote commands. The network card gives
+no remote control over cable routing, reserve settings or individual load
+classes. An `apc` has no network interface.
 
 An `apn` whose program says `say` sends `netmsg.power_report` when a flag turns,
 when the cell fills or empties and otherwise per ten percent. The sweep sends it,
