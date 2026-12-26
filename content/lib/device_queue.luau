@@ -152,27 +152,22 @@ function device_queue.settle(
     sim.field.set({ entity = device, key = ORDERS_FIELD, value = orders })
     return guest_id
 end
-local function send(device: Handle, payload: Packet, parent: string?): boolean
-    local state = if parent ~= nil then sim.link_state(device) else nil
-    if parent ~= nil and (state == nil or state.suspended or state.parent ~= parent) then
-        return false
-    end
-    local packet: Packet = {
-        kind = payload.kind,
-        events = payload.events,
-        commands = payload.commands,
-        parent = parent,
-        interface = if state ~= nil then state.interface else nil,
-        endpoint_mac = if state ~= nil then state.mac else nil,
-    }
-    local fields = sim.field.read(device, SEND_FIELDS)
-    local queue = (fields[OUTBOX_FIELD] :: { Packet }?) or {}
+local function send_with_queue(
+    device: Handle,
+    payload: Packet,
+    queue: { Packet },
+    sending: boolean?
+): boolean
     if #queue >= 4 then
         return false
     end
-    queue[#queue + 1] = packet
+    local is_sending = sending
+    if is_sending == nil then
+        is_sending = sim.field.get(device, SENDING_FIELD) == true
+    end
+    queue[#queue + 1] = payload
     sim.field.set({ entity = device, key = OUTBOX_FIELD, value = queue })
-    if fields[SENDING_FIELD] == true then
+    if is_sending then
         return true
     end
     sim.field.set({ entity = device, key = SENDING_FIELD, value = true })
@@ -211,7 +206,30 @@ local function send(device: Handle, payload: Packet, parent: string?): boolean
     end)
     return true
 end
+
+local function packet(payload: Packet, parent: string?, state: LinkState?): Packet
+    return {
+        kind = payload.kind,
+        events = payload.events,
+        commands = payload.commands,
+        parent = parent,
+        interface = if state ~= nil then state.interface else nil,
+        endpoint_mac = if state ~= nil then state.mac else nil,
+    }
+end
+
+local function send(device: Handle, payload: Packet, parent: string?): boolean
+    local state = if parent ~= nil then sim.link_state(device) else nil
+    if parent ~= nil and (state == nil or state.suspended or state.parent ~= parent) then
+        return false
+    end
+    local wrapped = packet(payload, parent, state)
+    local fields = sim.field.read(device, SEND_FIELDS)
+    local queue = (fields[OUTBOX_FIELD] :: { Packet }?) or {}
+    return send_with_queue(device, wrapped, queue, fields[SENDING_FIELD] == true)
+end
 device_queue.send = send
+
 local function batch(device: Handle, kind: string, event: unknown, parent: string?): boolean
     local state = if parent ~= nil then sim.link_state(device) else nil
     if parent ~= nil and (state == nil or state.suspended or state.parent ~= parent) then
@@ -221,24 +239,30 @@ local function batch(device: Handle, kind: string, event: unknown, parent: strin
     local endpoint_mac = if state ~= nil then state.mac else nil
     local queue = sim.field.get(device, OUTBOX_FIELD) :: { Packet }?
     if queue ~= nil then
-        for _, packet in queue do
+        for _, pending in queue do
             if
-                packet.kind == kind
-                and packet.parent == parent
-                and packet.interface == interface
-                and packet.endpoint_mac == endpoint_mac
-                and packet.events
+                pending.kind == kind
+                and pending.parent == parent
+                and pending.interface == interface
+                and pending.endpoint_mac == endpoint_mac
+                and pending.events
             then
-                if #packet.events >= 16 then
+                if #pending.events >= 16 then
                     return false
                 end
-                packet.events[#packet.events + 1] = event
+                pending.events[#pending.events + 1] = event
                 sim.field.set({ entity = device, key = OUTBOX_FIELD, value = queue })
                 return true
             end
         end
     end
-    return send(device, { kind = kind, events = { event }, commands = nil }, parent)
+    local pending = queue or {}
+    return send_with_queue(
+        device,
+        packet({ kind = kind, events = { event }, commands = nil }, parent, state),
+        pending,
+        nil
+    )
 end
 function device_queue.button(device: Handle, request: unknown, parent: string?): boolean
     return batch(device, "buttons", request, parent)
