@@ -160,10 +160,12 @@ one decision. This gives the player a chance to report or wait after
 a successful recall.
 
 The default model brief prioritizes equipment within eight tiles on
-each axis of an available shell on that deck. It asks crew for help with
-distant or blocked calls and warns about hazardous air. This guidance
-leaves a human pilot free to travel farther. After a repair, verify the
-reading and listen for the report on Common. Model reports can be wrong.
+each axis of an available shell on that deck. Human pilots can travel
+farther. After recall, the brief asks Opal to report the matching
+**Alert cleared** line on Common. It asks for help with distant or
+blocked work and reserves air warnings for a separate call based on
+a current **Deadly air detected** row. Model reports can be wrong.
+Check the device and location against the live readings.
 
 The model uses the delivered interface and disclosed scene. It receives
 no server ledger or privileged controls. The two players have separate
