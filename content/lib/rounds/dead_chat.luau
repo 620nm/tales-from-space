@@ -19,15 +19,21 @@ dead_chat.line_routing = {
 }
 
 local function is_dead_inner(body: Handle): boolean
-    local read = sim.body.read(body)
-    if read == nil then
-        return false
+    local read: BodyRead? = nil
+    if body.kind ~= "body" then
+        read = sim.body.read(body)
+        if read == nil then
+            return false
+        end
     end
+
     local mind = body.mind
     if mind ~= nil then
         return not mind.animate or afterlife.looks_on(mind)
     end
-    return not read.animate
+
+    local snapshot = read or sim.body.read(body)
+    return snapshot ~= nil and not snapshot.animate
 end
 
 -- A rider is dead when its character body is: `Mind.animate` reads the
