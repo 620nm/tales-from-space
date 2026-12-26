@@ -41,8 +41,8 @@ function human_life.on_life(ev: MobLifePayload): ()
     local body = ev.entity
     local body_state = blood_harmony.on_life(ev)
     body_heat.on_life(ev, body_state)
-    local life_fields, body_facts = host_illness.on_life(ev, body_state)
-    airborne.on_life(ev, life_fields, body_facts)
+    local life_fields, body_facts, life_sockets, sockets_read = host_illness.on_life(ev, body_state)
+    airborne.on_life(ev, life_fields, body_facts, life_sockets, sockets_read)
     wading.on_life(ev)
     if body.pulling ~= nil and not can_pull(body, body_facts) then
         sim.pull.release({ puller = body })

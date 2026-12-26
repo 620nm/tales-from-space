@@ -13,10 +13,11 @@ export type InfectionSnapshot = {
     max_stages: number,
 }
 
+export type SocketMap = { [string]: SocketRead }
+
 type InfectionRecord = illness_course.InfectionRecord
 type IllnessDefinition = illnesses.IllnessDefinition
 type ResistanceMap = { [string]: boolean }
-type SocketMap = { [string]: SocketRead }
 
 local INFECTIONS_KEY = "lunatic/tfs:illnesses"
 local RESISTANCE_KEY = "lunatic/tfs:illness_resistance"
@@ -260,20 +261,20 @@ end
 function host_illness.on_life(
     ev: MobLifePayload,
     body_state: BodyRead?
-): ({ [string]: any }?, BodyRead?)
+): ({ [string]: any }?, BodyRead?, SocketMap?, boolean)
     local body = ev.entity
     if not body.alive then
-        return nil, nil
+        return nil, nil, nil, false
     end
 
     local state = if body_state ~= nil then body_state else sim.body.read(body)
     if not can_host(body, state) then
-        return nil, nil
+        return nil, nil, nil, false
     end
 
     local elapsed_seconds = ev.elapsed_seconds
     if not valid_number(elapsed_seconds) or elapsed_seconds <= 0 then
-        return nil, nil
+        return nil, nil, nil, false
     end
 
     local fields = sim.field.read(body, HOST_FIELDS)
@@ -281,7 +282,7 @@ function host_illness.on_life(
     if #records == 0 then
         synchronize_blood(body, records, state)
         fields[INFECTIONS_KEY] = records
-        return fields, state
+        return fields, state, nil, false
     end
     local resistance = parse_resistance(fields[RESISTANCE_KEY])
     local next_records: { InfectionRecord } = {}
@@ -309,7 +310,7 @@ function host_illness.on_life(
     end
     synchronize_blood(body, next_records, state)
     fields[INFECTIONS_KEY] = if infection_write_queued then next_records else nil
-    return fields, state
+    return fields, state, sockets, true
 end
 
 function host_illness.clear(body: Handle): ()

@@ -31,10 +31,7 @@ local function wears_breath_mask(body: Handle): boolean
     return false
 end
 
-local function can_breathe(body: Handle): boolean
-    if not body.alive then
-        return false
-    end
+local function has_breathing_capacity(body: Handle): boolean
     local capacity = sim.capacity(body, "breathing")
     return capacity ~= nil and capacity > 0
 end
@@ -98,8 +95,12 @@ local function protection_allows_catch(
     return true
 end
 
-local function has_working_lungs(body: Handle): boolean
-    local sockets = sim.sockets(body)
+local function has_working_lungs(
+    body: Handle,
+    life_sockets: host_illness.SocketMap?,
+    sockets_read: boolean?
+): boolean
+    local sockets = if sockets_read == true then life_sockets else sim.sockets(body)
     if sockets == nil then
         return false
     end
@@ -140,7 +141,9 @@ airborne.uses_internals = uses_internals
 function airborne.on_life(
     ev: MobLifePayload,
     life_fields: { [string]: any }?,
-    body_facts: BodyRead?
+    body_facts: BodyRead?,
+    life_sockets: host_illness.SocketMap?,
+    sockets_read: boolean?
 ): ()
     local source = ev.entity
     if not source.alive then
@@ -173,8 +176,8 @@ function airborne.on_life(
     if source_facts == nil or source_facts.animate ~= true then
         return
     end
-    if not has_working_lungs(source)
-        or not can_breathe(source)
+    if not has_working_lungs(source, life_sockets, sockets_read)
+        or not has_breathing_capacity(source)
         or body_source_is_blocked(source)
     then
         return
@@ -207,7 +210,7 @@ function airborne.on_life(
                             local target_facts = sim.body.read(candidate)
                             if target_facts ~= nil
                                 and target_facts.animate == true
-                                and can_breathe(candidate)
+                                and has_breathing_capacity(candidate)
                             then
                                 local target_tile = candidate.tile
                                 if within_spread_range(source_tile, target_tile)
