@@ -251,8 +251,12 @@ end
 
 -- The tile distance on this deck promises no walkable route.
 -- Break distance ties by device name and address.
-local function device_distance(at: TileAddress, node: network.Node): (number?, TileAddress?)
-    local tile = node.target.tile
+local function device_distance(
+    at: TileAddress,
+    node: network.Node,
+    positions: network.TileObservations?
+): (number?, TileAddress?)
+    local tile = network.tile(node, positions)
     if tile == nil or tile.instance ~= at.instance or tile.z ~= at.z then
         return nil, nil
     end
@@ -261,11 +265,15 @@ end
 
 -- The directory contains only online devices in the core's tree. Keep parked
 -- shells off the deployment list until a hub can carry them again.
-local function covered(at: TileAddress, directory: network.Directory): boolean
+local function covered(
+    at: TileAddress,
+    directory: network.Directory,
+    positions: network.TileObservations?
+): boolean
     for _, node in directory.devices do
         local radius = node.link.radius
         if node.link.role == "hub" and radius ~= nil then
-            local distance = device_distance(at, node)
+            local distance = device_distance(at, node, positions)
             if distance ~= nil and distance <= radius then
                 return true
             end
@@ -293,13 +301,14 @@ end
 
 local function nearest_repair(
     at: TileAddress,
-    repairs: { network.Node }
+    repairs: { network.Node },
+    positions: network.TileObservations?
 ): (network.Node?, number?, TileAddress?)
     local best: network.Node? = nil
     local best_distance: number? = nil
     local best_tile: TileAddress? = nil
     for _, node in repairs do
-        local distance, tile = device_distance(at, node)
+        local distance, tile = device_distance(at, node, positions)
         local previous = best
         if distance ~= nil and (best_distance == nil
             or distance < best_distance
@@ -323,7 +332,7 @@ local function pinned_repair(
     if node == nil then
         return nil
     end
-    local distance, tile = device_distance(at, node)
+    local distance, tile = device_distance(at, node, nil)
     if distance == nil or tile == nil then
         return nil
     end
@@ -339,7 +348,7 @@ local function pinned_repair(
 end
 
 -- List healthy, placed shells on the supplied live relay set.
-function shell.list(directory: network.Directory): { Row }
+function shell.list(directory: network.Directory, positions: network.TileObservations?): { Row }
     local out: { Row } = {}
     local seen: { [string]: boolean } = {}
     for _, relay in directory.relays do
@@ -357,10 +366,13 @@ function shell.list(directory: network.Directory): { Row }
         local relay_tile = relay.tile
         if relay_tile ~= nil and relay_tile.instance == tile.instance then
             seen[id] = true
-            if not covered(tile, directory) then
+            if positions == nil and #directory.relays > 1 then
+                positions = {}
+            end
+            if not covered(tile, directory, positions) then
                 continue
             end
-            local node, distance, destination = nearest_repair(tile, directory.repairs)
+            local node, distance, destination = nearest_repair(tile, directory.repairs, positions)
             local repair = if node ~= nil and distance ~= nil and destination ~= nil
                 then repair_view(destination, node, distance) else nil
             out[#out + 1] = {
@@ -418,7 +430,7 @@ function shell.deploy(player: Player, directory: network.Directory, id: string):
         return false
     end
     local target_tile = chosen_target.tile
-    if target_tile == nil or not covered(target_tile, directory) then
+    if target_tile == nil or not covered(target_tile, directory, nil) then
         return false
     end
     if previous ~= nil then
@@ -441,7 +453,7 @@ function shell.deploy(player: Player, directory: network.Directory, id: string):
         return false
     end
     local repair_address: network.Address? = nil
-    local suggested = nearest_repair(target_tile, directory.repairs)
+    local suggested = nearest_repair(target_tile, directory.repairs, nil)
     if suggested ~= nil then
         repair_address = network.address(suggested)
     end

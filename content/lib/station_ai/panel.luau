@@ -81,8 +81,8 @@ function panel.label(key: string): ui_label.PackLabel
     return ui_label.pack("lunatic/tfs:ui.ai." .. key)
 end
 
-local function row(node: network.Node): Row
-    local at = node.target.tile
+local function row(node: network.Node, positions: network.TileObservations?): Row
+    local at = network.tile(node, positions)
     return {
         mac = node.link.mac,
         name = node.name,
@@ -102,7 +102,7 @@ local function recently_cleared(
     screen: Screen,
     directory: network.Directory,
     choices: { network.Node }
-): Row?
+): (Row?, network.TileObservations?)
     local now = sim.tick()
     local previous = screen.faults_seen
     local current: { [string]: FaultSeen } = {}
@@ -136,17 +136,23 @@ local function recently_cleared(
     screen.faults_seen = current
     local cleared_seen = screen.cleared
     if cleared_seen == nil then
-        return nil
+        return nil, nil
     end
     local cleared = network.resolve(directory, cleared_seen.address)
     if cleared == nil or cleared.alert or now >= screen.clear_until then
         screen.cleared = nil
-        return nil
+        return nil, nil
     end
-    local recovered = row(cleared)
+    local positions: network.TileObservations? = nil
+    local selected = screen.selected
+    if screen.tab == "network" or (screen.tab == "cameras" and cleared.camera)
+        or (selected ~= nil and selected.mac == cleared.link.mac) then
+        positions = {}
+    end
+    local recovered = row(cleared, positions)
     recovered.previous = cleared_seen.previous
     recovered.report_tick = cleared_seen.report_tick
-    return recovered
+    return recovered, positions
 end
 
 local function reading(key: string, value: string): instruments.Reading
@@ -158,8 +164,13 @@ local function reading(key: string, value: string): instruments.Reading
     }
 end
 
-local function focus(node: network.Node, uplink: Handle, uplink_link: LinkState): Row
-    local selected = row(node)
+local function focus(
+    node: network.Node,
+    uplink: Handle,
+    uplink_link: LinkState,
+    positions: network.TileObservations?
+): Row
+    local selected = row(node, positions)
     local details, operations = instruments.detail(node.target, node.link, uplink, uplink_link)
     if node.camera then
         table.insert(operations, { id = "watch", label = panel.label("watch") })
@@ -175,7 +186,11 @@ local function focus(node: network.Node, uplink: Handle, uplink_link: LinkState)
     return selected
 end
 
-local function list(screen: Screen, choices: { network.Node }): { Row }
+local function list(
+    screen: Screen,
+    choices: { network.Node },
+    positions: network.TileObservations?
+): { Row }
     if screen.tab == "alerts" then
         table.sort(choices, function(a: network.Node, b: network.Node): boolean
             local a_seen = screen.faults_seen[a.link.mac]
@@ -189,19 +204,31 @@ local function list(screen: Screen, choices: { network.Node }): { Row }
     screen.pages = math.max(1, math.ceil(#choices / PAGE_SIZE))
     screen.page = math.clamp(screen.page, 1, screen.pages)
     local rows: { Row } = {}
+    local selected = screen.selected
+    local cleared = screen.cleared
     table.clear(screen.visible)
     for i = 1 + (screen.page - 1) * PAGE_SIZE, math.min(screen.page * PAGE_SIZE, #choices) do
         local node = choices[i]
-        screen.visible[node.link.mac] = network.address(node)
-        table.insert(rows, row(node))
+        local mac = node.link.mac
+        screen.visible[mac] = network.address(node)
+        local reuse = positions ~= nil and (node.instruction ~= nil
+            or (selected ~= nil and selected.mac == mac)
+            or (cleared ~= nil and cleared.address.mac == mac))
+        table.insert(rows, row(node, if reuse then positions else nil))
     end
     return rows
 end
 
 function panel.send(screen: Screen, directory: network.Directory, pilot: shell.Pilot?): ()
     local choices: { network.Node } = if screen.tab == "network" then directory.devices else {}
-    local cleared = recently_cleared(screen, directory, choices)
-    local devices = list(screen, choices)
+    local cleared, positions = recently_cleared(screen, directory, choices)
+    if positions == nil and screen.selected ~= nil then
+        positions = {}
+    end
+    if positions == nil and pilot == nil and #choices > 0 and #directory.relays > 0 and #directory.repairs > 0 then
+        positions = {}
+    end
+    local devices = list(screen, choices, positions)
     local selected = network.resolve(directory, screen.selected)
     if selected == nil then
         screen.selected = nil
@@ -224,8 +251,8 @@ function panel.send(screen: Screen, directory: network.Directory, pilot: shell.P
         page = screen.page,
         pages = screen.pages,
         devices = devices,
-        focus = if selected and uplink and uplink_link then focus(selected, uplink, uplink_link) else nil,
-        shells = if pilot == nil then shell.list(directory) else {},
+        focus = if selected and uplink and uplink_link then focus(selected, uplink, uplink_link, positions) else nil,
+        shells = if pilot == nil then shell.list(directory, positions) else {},
         pilot = pilot,
         watching = if camera then camera.name else nil,
         note = screen.note,

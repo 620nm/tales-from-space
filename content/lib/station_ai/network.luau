@@ -32,8 +32,26 @@ export type Address = { mac: string, entity: EntityRef }
 
 type TreeEntry = { target: Handle, link: LinkState? }
 
+-- One panel send, keyed by unique directory MAC. False records an unplaced target.
+export type TileObservations = { [string]: TileAddress | false }
+
 function network.address(node: Node): Address
     return { mac = node.link.mac, entity = node.target:ref() }
+end
+
+function network.tile(node: Node, observations: TileObservations?): TileAddress?
+    local mac = node.link.mac
+    if observations ~= nil then
+        local observed = observations[mac]
+        if observed ~= nil then
+            return observed or nil
+        end
+    end
+    local tile = node.target.tile
+    if observations ~= nil then
+        observations[mac] = tile or false
+    end
+    return tile
 end
 
 function network.resolve(directory: Directory, address: Address?): Node?
