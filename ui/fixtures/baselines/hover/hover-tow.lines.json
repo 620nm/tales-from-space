@@ -1,0 +1,519 @@
+{
+  "version": 1,
+  "lines": {
+    "lunatic/tfs-overlay/hover/key/buckle/ctrl": [
+      {
+        "start": 0,
+        "x": 736,
+        "y": 346.203125,
+        "w": 17.484375,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs-overlay/hover/key/buckle/drag/label": [
+      {
+        "start": 0,
+        "x": 731,
+        "y": 353.890625,
+        "w": 30.125,
+        "h": 15,
+        "slack": -29.125,
+        "need": 50.484375
+      },
+      {
+        "start": 5,
+        "x": 731,
+        "y": 371.4375,
+        "w": 21.359375,
+        "h": 15,
+        "slack": -20.359375,
+        "need": 39.46875
+      },
+      {
+        "start": 9,
+        "x": 731,
+        "y": 388.984375,
+        "w": 19.109375,
+        "h": 15,
+        "slack": -18.109375,
+        "need": 59.0625
+      },
+      {
+        "start": 13,
+        "x": 731,
+        "y": 406.53125,
+        "w": 40.953125,
+        "h": 15,
+        "slack": -39.953125,
+        "need": null
+      }
+    ],
+    "lunatic/tfs-overlay/hover/key/buckle/mouse-label": [
+      {
+        "start": 0,
+        "x": 731,
+        "y": 353.890625,
+        "w": 22.671875,
+        "h": 15,
+        "slack": -21.671875,
+        "need": 61.1875
+      },
+      {
+        "start": 5,
+        "x": 731,
+        "y": 371.4375,
+        "w": 39.515625,
+        "h": 15,
+        "slack": -38.515625,
+        "need": 78.28125
+      },
+      {
+        "start": 11,
+        "x": 731,
+        "y": 388.984375,
+        "w": 39.75,
+        "h": 15,
+        "slack": -38.75,
+        "need": null
+      }
+    ],
+    "lunatic/tfs-overlay/hover/key/buckle/plus": [
+      {
+        "start": 0,
+        "x": 781.234375,
+        "y": 345.625,
+        "w": 6.484375,
+        "h": 15,
+        "slack": 1.515625,
+        "need": null
+      }
+    ],
+    "lunatic/tfs-overlay/hover/key/examine/mouse-label": [
+      {
+        "start": 0,
+        "x": 731,
+        "y": 319.703125,
+        "w": 22.671875,
+        "h": 15,
+        "slack": -21.671875,
+        "need": 61.1875
+      },
+      {
+        "start": 5,
+        "x": 731,
+        "y": 337.25,
+        "w": 39.515625,
+        "h": 15,
+        "slack": -38.515625,
+        "need": 78.28125
+      },
+      {
+        "start": 11,
+        "x": 731,
+        "y": 354.796875,
+        "w": 39.75,
+        "h": 15,
+        "slack": -38.75,
+        "need": null
+      }
+    ],
+    "lunatic/tfs-overlay/hover/key/examine/shift": [
+      {
+        "start": 0,
+        "x": 736,
+        "y": 312,
+        "w": 23.203125,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs-overlay/hover/label/buckle": [
+      {
+        "start": 0,
+        "x": 856.484375,
+        "y": 345.96875,
+        "w": 79.953125,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs-overlay/hover/label/examine": [
+      {
+        "start": 0,
+        "x": 856.484375,
+        "y": 311.78125,
+        "w": 42.234375,
+        "h": 13,
+        "slack": 37.71875,
+        "need": null
+      }
+    ],
+    "lunatic/tfs-overlay/hover/name": [
+      {
+        "start": 0,
+        "x": 769,
+        "y": 276.875,
+        "w": 142.171875,
+        "h": 18,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/chat-channel-label": [
+      {
+        "start": 0,
+        "x": 20,
+        "y": 963.3125,
+        "w": 46.203125,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/chat-history": [
+      {
+        "start": 0,
+        "x": 355.59375,
+        "y": 750.8125,
+        "w": 59.40625,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/chat-tabs/all": [
+      {
+        "start": 0,
+        "x": 29,
+        "y": 750.3125,
+        "w": 19.796875,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/chat-tabs/local": [
+      {
+        "start": 0,
+        "x": 68.796875,
+        "y": 750.3125,
+        "w": 33,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/chat-tabs/ooc": [
+      {
+        "start": 0,
+        "x": 174.796875,
+        "y": 750.3125,
+        "w": 19.796875,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/chat-tabs/radio": [
+      {
+        "start": 0,
+        "x": 121.796875,
+        "y": 750.3125,
+        "w": 33,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/chat-tabs/system": [
+      {
+        "start": 0,
+        "x": 214.59375,
+        "y": 750.3125,
+        "w": 39.59375,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/composer-label": [
+      {
+        "start": 0,
+        "x": 146.203125,
+        "y": 963.3125,
+        "w": 33,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/drop/cap": [
+      {
+        "start": 0,
+        "x": 1485.5,
+        "y": 973.0625,
+        "w": 26.40625,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/drop/glyph": [
+      {
+        "start": 0,
+        "x": 1495.40625,
+        "y": 957.765625,
+        "w": 6.59375,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/equip": [
+      {
+        "start": 0,
+        "x": 1481.765625,
+        "y": 823.609375,
+        "w": 31.03125,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/equipment/back/pick/label": [
+      {
+        "start": 0,
+        "x": 1382.796875,
+        "y": 930.8125,
+        "w": 26.40625,
+        "h": 13,
+        "slack": 11.59375,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/equipment/belt/pick/label": [
+      {
+        "start": 0,
+        "x": 1382.796875,
+        "y": 974.8125,
+        "w": 26.40625,
+        "h": 13,
+        "slack": 11.59375,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/equipment/ears/pick/label": [
+      {
+        "start": 0,
+        "x": 1242.796875,
+        "y": 886.8125,
+        "w": 26.40625,
+        "h": 13,
+        "slack": 11.59375,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/equipment/gloves/pick/label": [
+      {
+        "start": 0,
+        "x": 1237,
+        "y": 930.8125,
+        "w": 39.59375,
+        "h": 13,
+        "slack": -1.59375,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/equipment/headwear/pick/label": [
+      {
+        "start": 0,
+        "x": 1286.796875,
+        "y": 886.8125,
+        "w": 26.40625,
+        "h": 13,
+        "slack": 11.59375,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/equipment/id/pick/label": [
+      {
+        "start": 0,
+        "x": 1337.390625,
+        "y": 974.8125,
+        "w": 13.203125,
+        "h": 13,
+        "slack": 24.796875,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/equipment/mask/pick/label": [
+      {
+        "start": 0,
+        "x": 1330.796875,
+        "y": 886.8125,
+        "w": 26.40625,
+        "h": 13,
+        "slack": 11.59375,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/equipment/shoes/pick/label": [
+      {
+        "start": 0,
+        "x": 1283.5,
+        "y": 974.8125,
+        "w": 33,
+        "h": 13,
+        "slack": 5,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/equipment/suit/pick/label": [
+      {
+        "start": 0,
+        "x": 1330.796875,
+        "y": 930.8125,
+        "w": 26.40625,
+        "h": 13,
+        "slack": 11.59375,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/equipment/uniform/pick/label": [
+      {
+        "start": 0,
+        "x": 1281,
+        "y": 930.8125,
+        "w": 46.203125,
+        "h": 13,
+        "slack": -8.203125,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/hand/0/pick/label": [
+      {
+        "start": 0,
+        "x": 1438.1875,
+        "y": 895,
+        "w": 39.59375,
+        "h": 13,
+        "slack": 8.40625,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/hand/1/pick/label": [
+      {
+        "start": 0,
+        "x": 1502.1875,
+        "y": 895,
+        "w": 39.59375,
+        "h": 13,
+        "slack": 8.40625,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/identity": [
+      {
+        "start": 0,
+        "x": 1447.40625,
+        "y": 15,
+        "w": 138.59375,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/item-actions/title": [
+      {
+        "start": 0,
+        "x": 1550,
+        "y": 795.609375,
+        "w": 38,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/log-empty": [
+      {
+        "start": 0,
+        "x": 20,
+        "y": 777,
+        "w": 92.078125,
+        "h": 13,
+        "slack": 299.921875,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/swap/cap": [
+      {
+        "start": 0,
+        "x": 1437.359375,
+        "y": 972.90625,
+        "w": 26.40625,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/throw_mode/cap": [
+      {
+        "start": 0,
+        "x": 1533.640625,
+        "y": 973.0625,
+        "w": 33,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/throw_mode/glyph": [
+      {
+        "start": 0,
+        "x": 1546.828125,
+        "y": 957.765625,
+        "w": 6.59375,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/use_other": [
+      {
+        "start": 0,
+        "x": 1345.609375,
+        "y": 823.609375,
+        "w": 70.15625,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/use_self": [
+      {
+        "start": 0,
+        "x": 1438.6875,
+        "y": 823.609375,
+        "w": 20.140625,
+        "h": 14,
+        "slack": 9.859375,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/worn-toggle/cap": [
+      {
+        "start": 0,
+        "x": 1240.796875,
+        "y": 972.40625,
+        "w": 30.40625,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ]
+  }
+}

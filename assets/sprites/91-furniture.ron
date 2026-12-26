@@ -1,5 +1,5 @@
 // Furniture whose picture is its own: the frame a table is built on,
-// and the operating table.
+// the operating table and the shuttle seat.
 //
 // One family of `tfs/assets/sprites.ron`'s roster. Every .ron in this
 // directory is baked, in FILE-NAME order and then expansion order, so
@@ -16,6 +16,7 @@
 (
     // Sheet aliases are local to this family; @names below resolve here.
     sheets: [
+        ("chairs", "obj/chairs.dmi"),
         ("structures", "obj/structures.dmi"),
         ("surgery_table", "obj/medical/surgery_table.dmi"),
     ],
@@ -33,5 +34,22 @@
         // whether an operating computer has claimed this table, which
         // needs the patient-presence tracking this game does not keep.
         ("optable", Dmi("@surgery_table", "surgery_table", 0)),
+        // `/obj/structure/chair/comfy/shuttle`'s restraint, up and down, and the
+        // armrest over a sitter (chair.dm:100-105,278-284). DMI dir order is
+        // south, north, east, west; the cells left out are blank there.
+        ("shuttle_seat_up_s", Dmi("@chairs", "shuttle_chair_up", 0)),
+        ("shuttle_seat_up_n", Dmi("@chairs", "shuttle_chair_up", 1)),
+        ("shuttle_seat_up_e", Dmi("@chairs", "shuttle_chair_up", 2)),
+        ("shuttle_seat_up_w", Dmi("@chairs", "shuttle_chair_up", 3)),
+        ("shuttle_seat_front_s", Dmi("@chairs", "shuttle_chair_down_front", 0)),
+        ("shuttle_seat_front_e", Dmi("@chairs", "shuttle_chair_down_front", 2)),
+        ("shuttle_seat_front_w", Dmi("@chairs", "shuttle_chair_down_front", 3)),
+        ("shuttle_seat_behind_e", Dmi("@chairs", "shuttle_chair_down_behind", 2)),
+        ("shuttle_seat_behind_w", Dmi("@chairs", "shuttle_chair_down_behind", 3)),
+        ("shuttle_seat_armrest_e", Dmi("@chairs", "shuttle_chair_armrest", 2)),
+        ("shuttle_seat_armrest_w", Dmi("@chairs", "shuttle_chair_armrest", 3)),
+    ],
+    groups: [
+        (sheet: "chairs", sprites: [Directions("shuttle_seat", "shuttle_chair")]),
     ],
 )

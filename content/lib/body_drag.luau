@@ -1,14 +1,22 @@
 local climbing = require("@lib/climbing")
 local closet_data = require("@lib/closets/data")
 local closing = require("@lib/closets/closing")
+local seats = require("@lib/seats")
 local strip = require("@lib/strip")
 
 local body_drag = {}
 
--- tg's timed placement delay (code/modules/recycling/disposal/bin.dm:225).
+-- tg's timed placement delay (code/modules/recycling/disposal/bin.dm:225) and
+-- `buckle_delay` (code/game/objects/buckling.dm:327).
 local LAY_BODY_SECS = 2.0
-local LAY_SURFACES: { [string]: boolean } = {
-    optable = true,
+
+-- What a body can be set on: the lines said while it is, what becomes of it
+-- there, and whether a body already there or setting itself down waits.
+type RestingPlace = {
+    start: string,
+    start_target: string,
+    always_waits: boolean,
+    settle: (actor: Handle, body: Handle, onto: Handle) -> (),
 }
 
 type LayAttempt = {
@@ -149,7 +157,54 @@ local function finish_lay(actor: Handle, body: Handle, onto: Handle): ()
     end
 end
 
-local function begin_lay(ev: InteractionDragPayload): boolean
+local RESTING_PLACES: { [string]: RestingPlace } = {
+    optable = {
+        start = "lunatic/tfs:lib.lay_body.start",
+        start_target = "lunatic/tfs:lib.lay_body.start_target",
+        always_waits = true,
+        settle = finish_lay,
+    },
+    shuttle_seat = {
+        start = "lunatic/tfs:lib.seats.start",
+        start_target = "lunatic/tfs:lib.seats.start_target",
+        always_waits = false,
+        settle = seats.buckle,
+    },
+}
+
+-- A seat holds one, wherever the next body comes from.
+local function seat_taken(onto: Handle): boolean
+    return onto.prototype == "shuttle_seat" and seats.occupant(onto) ~= nil
+end
+
+-- Set `body` on `onto` now: settled at once on its tile, else after the move.
+local function set_on(place: RestingPlace, actor: Handle, body: Handle, onto: Handle): ()
+    local at = onto.tile
+    if at == nil or seat_taken(onto) then
+        return
+    end
+    if same_tile(body.tile, at) then
+        place.settle(actor, body, onto)
+        return
+    end
+    if lay_blocked(at, body) then
+        return
+    end
+    local request: RequestId? = nil
+    local issued = pcall(function()
+        request = sim.entity.transfer({ entity = body, to = at })
+    end)
+    if issued and request ~= nil then
+        pending_lays[#pending_lays + 1] = {
+            request = request,
+            actor = actor,
+            body = body,
+            onto = onto,
+        }
+    end
+end
+
+local function begin_lay(ev: InteractionDragPayload, place: RestingPlace): boolean
     local actor = ev.actor
     local body = ev.subject
     local onto = ev.target
@@ -175,11 +230,16 @@ local function begin_lay(ev: InteractionDragPayload): boolean
 
     local already_there = same_tile(body_tile, dest)
     local reach = apart(body_tile, dest)
-    if not already_there and lay_blocked(dest, body) then
+    if seat_taken(onto) or (not already_there and lay_blocked(dest, body)) then
         sim.message.send({
             recipient = actor,
             message = sim.msg("lunatic/tfs:lib.lay_body.no_room", {}),
         })
+        return true
+    end
+
+    if not place.always_waits and (already_there or actor == body) then
+        set_on(place, actor, body, onto)
         return true
     end
 
@@ -220,27 +280,7 @@ local function begin_lay(ev: InteractionDragPayload): boolean
             then
                 return
             end
-            local on_dest = same_tile(live_body_tile, live_onto_tile)
-            if not on_dest and lay_blocked(live_onto_tile, body) then
-                return
-            end
-            if on_dest then
-                finish_lay(actor, body, onto)
-                return
-            end
-            local request: RequestId? = nil
-            local issued = pcall(function()
-                request = sim.entity.transfer({ entity = body, to = live_onto_tile })
-            end)
-            if not issued or request == nil then
-                return
-            end
-            pending_lays[#pending_lays + 1] = {
-                request = request,
-                actor = actor,
-                body = body,
-                onto = onto,
-            }
+            set_on(place, actor, body, onto)
         end)
     end)
     if not spawned then
@@ -255,7 +295,7 @@ local function begin_lay(ev: InteractionDragPayload): boolean
     local onto_name = onto.name or "surface"
     sim.message.send({
         recipient = actor,
-        message = sim.msg("lunatic/tfs:lib.lay_body.start", {
+        message = sim.msg(place.start, {
             body = body_name,
             onto = onto_name,
         }),
@@ -264,7 +304,7 @@ local function begin_lay(ev: InteractionDragPayload): boolean
         local actor_name = actor.name or "someone"
         sim.message.send({
             recipient = body,
-            message = sim.msg("lunatic/tfs:lib.lay_body.start_target", {
+            message = sim.msg(place.start_target, {
                 who = actor_name,
                 onto = onto_name,
             }),
@@ -345,8 +385,17 @@ function body_drag.on_drag(ev: InteractionDragPayload): { replaced: boolean }
         return { replaced = false }
     end
 
-    if LAY_SURFACES[prototype] then
-        return { replaced = begin_lay(ev) }
+    -- Buckled in, a body goes nowhere until somebody lets it out.
+    if seats.holding(ev.subject) ~= nil then
+        sim.message.send({
+            recipient = ev.actor,
+            message = sim.msg("lunatic/tfs:lib.seats.strapped_in", { body = ev.subject.name or "" }),
+        })
+        return { replaced = true }
+    end
+    local place = RESTING_PLACES[prototype]
+    if place ~= nil then
+        return { replaced = begin_lay(ev, place) }
     end
     if receiver.state == "open" and closet_data.family_of(prototype) ~= nil then
         return { replaced = begin_entry(ev) }
@@ -382,7 +431,10 @@ function body_drag.on_transfer_done(ev: EntityTransferDonePayload): ()
     if not same_tile(onto.tile, body.tile) then
         return
     end
-    finish_lay(matched.actor, body, onto)
+    local place = RESTING_PLACES[onto.prototype or ""]
+    if place ~= nil and not seat_taken(onto) then
+        place.settle(matched.actor, body, onto)
+    end
 end
 
 function body_drag.reset(): ()

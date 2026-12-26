@@ -610,7 +610,7 @@ end
 add_group("structure", "build", "frames", {
     entry("berth_console", { "shuttle", "dock", "berth", "console" }, { "name", "state" }, nil),
     entry("flight_panel", { "shuttle", "flight", "panel" }, { "name" }, nil),
-    entry("shuttle_seat", { "shuttle", "seat", "passenger" }, { "name" }, nil),
+    entry("shuttle_seat", { "shuttle", "seat", "chair", "passenger" }, { "name", "dir" }, { dir_row(DIR_WORDS, GROUP_APPEARANCE) }),
     entry("shuttle_tank", { "shuttle", "tank", "jacket" }, { "name" }, nil),
     entry("shuttle_hold", { "shuttle", "oil", "hold", "manifold" }, { "name" }, nil),
     entry("shuttle_heater", { "shuttle", "cargo", "engine", "heater" }, { "name", "dir" }, { dir_row(DIR_WORDS, GROUP_APPEARANCE) }),

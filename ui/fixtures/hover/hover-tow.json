@@ -1,0 +1,253 @@
+{
+  "note": "A free seat under the cursor with somebody in tow: the pull click sets them in it.",
+  "viewport": {
+    "width": 1600,
+    "height": 1000,
+    "dpr": 1
+  },
+  "locale": "en",
+  "cursor": {
+    "x": 700,
+    "y": 260
+  },
+  "view": {
+    "version": 5,
+    "revision": 1,
+    "body": true,
+    "state": {
+      "identity": {
+        "you": 1,
+        "name": "Production UI fixture"
+      },
+      "effectiveBindings": {
+        "use_self": [
+          "P"
+        ]
+      },
+      "inventory": {
+        "active": 0,
+        "hands": [
+          {
+            "name": "Tool",
+            "sprite": "toolbox"
+          },
+          null
+        ],
+        "held": [
+          null,
+          null
+        ],
+        "equipment": [
+          {
+            "slot": 0,
+            "item": {
+              "name": "ears",
+              "sprite": "headset"
+            },
+            "contents": null
+          },
+          {
+            "slot": 1,
+            "item": {
+              "name": "head",
+              "sprite": "toolbox"
+            },
+            "contents": null
+          },
+          {
+            "slot": 2,
+            "item": {
+              "name": "mask",
+              "sprite": "toolbox"
+            },
+            "contents": null
+          },
+          {
+            "slot": 3,
+            "item": {
+              "name": "gloves",
+              "sprite": "toolbox"
+            },
+            "contents": null
+          },
+          {
+            "slot": 4,
+            "item": {
+              "name": "uniform",
+              "sprite": "toolbox"
+            },
+            "contents": null
+          },
+          {
+            "slot": 5,
+            "item": {
+              "name": "suit",
+              "sprite": "toolbox"
+            },
+            "contents": null
+          },
+          {
+            "slot": 6,
+            "item": {
+              "name": "shoes",
+              "sprite": "toolbox"
+            },
+            "contents": null
+          },
+          {
+            "slot": 7,
+            "item": {
+              "name": "id",
+              "sprite": "toolbox"
+            },
+            "contents": null
+          },
+          {
+            "slot": 8,
+            "item": {
+              "name": "back",
+              "sprite": "backpack"
+            },
+            "contents": null
+          },
+          {
+            "slot": 9,
+            "item": {
+              "name": "belt",
+              "sprite": "toolbox"
+            },
+            "contents": null
+          }
+        ]
+      },
+      "equipment": {
+        "slots": [
+          {
+            "id": "ears",
+            "label": "ears",
+            "quick_store": false
+          },
+          {
+            "id": "headwear",
+            "label": "head",
+            "quick_store": false
+          },
+          {
+            "id": "mask",
+            "label": "mask",
+            "quick_store": false
+          },
+          {
+            "id": "gloves",
+            "label": "gloves",
+            "quick_store": false
+          },
+          {
+            "id": "uniform",
+            "label": "uniform",
+            "quick_store": false
+          },
+          {
+            "id": "suit",
+            "label": "suit",
+            "quick_store": false
+          },
+          {
+            "id": "shoes",
+            "label": "shoes",
+            "quick_store": false
+          },
+          {
+            "id": "id",
+            "label": "id",
+            "quick_store": false
+          },
+          {
+            "id": "back",
+            "label": "back",
+            "quick_store": false
+          },
+          {
+            "id": "belt",
+            "label": "belt",
+            "quick_store": false
+          }
+        ]
+      },
+      "hover": {
+        "kind": "item",
+        "name": "passenger jump seat",
+        "appearance": "hover/entity:1",
+        "name_label": {
+          "keyed": {
+            "reference": {
+              "pack": "lunatic/tfs:entity.shuttle_seat.name"
+            },
+            "args": []
+          }
+        },
+        "actions": [
+          {
+            "id": "examine",
+            "gesture": "shift_primary",
+            "label": {
+              "keyed": {
+                "reference": {
+                  "pack": "lunatic/tfs:ui.look.examine"
+                },
+                "args": []
+              }
+            },
+            "available": true,
+            "group": "action",
+            "implement": null,
+            "requirements": [],
+            "style": null,
+            "presentation_group": null
+          },
+          {
+            "id": "buckle",
+            "gesture": "ctrl_primary",
+            "label": {
+              "keyed": {
+                "reference": {
+                  "pack": "lunatic/tfs:ui.affordance.buckle_in"
+                },
+                "args": []
+              }
+            },
+            "available": true,
+            "group": "action",
+            "implement": {
+              "sprite": "human",
+              "name": {
+                "plain": "Robin Vale"
+              },
+              "suggested": false
+            },
+            "requirements": [],
+            "style": null,
+            "presentation_group": null
+          }
+        ]
+      }
+    },
+    "log": [],
+    "documents": {}
+  },
+  "expect": {
+    "visible": [
+      "hover/hint/examine",
+      "hover/hint/buckle",
+      "hover/key/buckle/drag"
+    ],
+    "omitted": [
+      "hover/key/examine/drag"
+    ],
+    "nodes": {
+      "hover/key/buckle/implement": {
+        "asset": "human"
+      }
+    }
+  }
+}

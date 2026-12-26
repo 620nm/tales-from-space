@@ -43,6 +43,9 @@
     ("flashlight_off", "items/weapons/magout.ogg"),
     ("smash", "items/weapons/smash.ogg"),
     ("vend", "machines/machine_vend.ogg"),
+    // tg sound_effects.dm:603-616, the first take of each.
+    ("seat_buckle", "machines/buckle/buckle1.ogg"),
+    ("seat_unbuckle", "machines/buckle/unbuckle1.ogg"),
     ("airlock_open", "machines/airlock/airlockopen.ogg"),
     ("airlock_close", "machines/airlock/airlockclose.ogg"),
     // tg code/game/machinery/doors/windowdoor.dm:252,296.
