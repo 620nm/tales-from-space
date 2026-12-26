@@ -1,0 +1,327 @@
+{
+  "version": 1,
+  "viewport": {
+    "w": 1024,
+    "h": 768
+  },
+  "boxes": {
+    "lunatic/tfs/ai/connection": {
+      "x": 21,
+      "y": 41.59375,
+      "w": 40.796875,
+      "h": 14
+    },
+    "lunatic/tfs/ai/count": {
+      "x": 22,
+      "y": 74.59375,
+      "w": 68,
+      "h": 22
+    },
+    "lunatic/tfs/ai/deploy/cyborg-01": {
+      "x": 349.5,
+      "y": 177.296875,
+      "w": 52.5,
+      "h": 28
+    },
+    "lunatic/tfs/ai/devices/empty": {
+      "x": 13,
+      "y": 232.984375,
+      "w": 396,
+      "h": 32.796875
+    },
+    "lunatic/tfs/ai/devices/title": {
+      "x": 13,
+      "y": 216.984375,
+      "w": 396,
+      "h": 14
+    },
+    "lunatic/tfs/ai/faults": {
+      "x": 95,
+      "y": 74.59375,
+      "w": 62,
+      "h": 22
+    },
+    "lunatic/tfs/ai/header": {
+      "x": 13,
+      "y": 13,
+      "w": 408,
+      "h": 50.59375
+    },
+    "lunatic/tfs/ai/heading": {
+      "x": 21,
+      "y": 20,
+      "w": 104,
+      "h": 35.59375
+    },
+    "lunatic/tfs/ai/panel": {
+      "x": 12,
+      "y": 12,
+      "w": 410,
+      "h": 399.359375
+    },
+    "lunatic/tfs/ai/panel/body": {
+      "x": 13,
+      "y": 67.59375,
+      "w": 408,
+      "h": 342.765625
+    },
+    "lunatic/tfs/ai/panel/toolbar": {
+      "x": 13,
+      "y": 13,
+      "w": 408,
+      "h": 54.59375
+    },
+    "lunatic/tfs/ai/refresh": {
+      "x": 297.15625,
+      "y": 23.796875,
+      "w": 52.046875,
+      "h": 28
+    },
+    "lunatic/tfs/ai/shell/0": {
+      "x": 13,
+      "y": 169.59375,
+      "w": 396,
+      "h": 43.390625
+    },
+    "lunatic/tfs/ai/shell/0/location": {
+      "x": 20,
+      "y": 194.390625,
+      "w": 70.203125,
+      "h": 12.59375
+    },
+    "lunatic/tfs/ai/shell/0/name": {
+      "x": 20,
+      "y": 175.59375,
+      "w": 70.203125,
+      "h": 16.796875
+    },
+    "lunatic/tfs/ai/shell/0/summary": {
+      "x": 20,
+      "y": 175.59375,
+      "w": 70.203125,
+      "h": 31.390625
+    },
+    "lunatic/tfs/ai/shells/title": {
+      "x": 13,
+      "y": 150.59375,
+      "w": 396,
+      "h": 14
+    },
+    "lunatic/tfs/ai/spacer": {
+      "x": 130,
+      "y": 37.796875,
+      "w": 162.15625,
+      "h": 0
+    },
+    "lunatic/tfs/ai/summary": {
+      "x": 13,
+      "y": 67.59375,
+      "w": 396,
+      "h": 36
+    },
+    "lunatic/tfs/ai/tab/alerts": {
+      "x": 13,
+      "y": 108.59375,
+      "w": 91.765625,
+      "h": 28
+    },
+    "lunatic/tfs/ai/tab/cameras": {
+      "x": 214.0625,
+      "y": 108.59375,
+      "w": 104.34375,
+      "h": 28
+    },
+    "lunatic/tfs/ai/tab/laws": {
+      "x": 321.421875,
+      "y": 108.59375,
+      "w": 87.578125,
+      "h": 28
+    },
+    "lunatic/tfs/ai/tab/network": {
+      "x": 107.765625,
+      "y": 108.59375,
+      "w": 103.296875,
+      "h": 28
+    },
+    "lunatic/tfs/ai/tabs": {
+      "x": 13,
+      "y": 108.59375,
+      "w": 396,
+      "h": 33
+    },
+    "lunatic/tfs/ai/title": {
+      "x": 21,
+      "y": 20,
+      "w": 94,
+      "h": 19.59375
+    },
+    "lunatic/tfs/ai/toggle": {
+      "x": 354.203125,
+      "y": 23.796875,
+      "w": 58.796875,
+      "h": 28
+    },
+    "lunatic/tfs/chat": {
+      "x": 183.203125,
+      "y": 724,
+      "w": 148.484375,
+      "h": 28
+    },
+    "lunatic/tfs/chat-channel": {
+      "x": 70.203125,
+      "y": 724,
+      "w": 72,
+      "h": 28
+    },
+    "lunatic/tfs/chat-channel-label": {
+      "x": 20,
+      "y": 730.3125,
+      "w": 46.203125,
+      "h": 15.390625
+    },
+    "lunatic/tfs/chat-channel/option/0": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/chat-channel/option/1": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/chat-history": {
+      "x": 254.28125,
+      "y": 544,
+      "w": 77.40625,
+      "h": 28
+    },
+    "lunatic/tfs/chat-pane": {
+      "x": 12,
+      "y": 506,
+      "w": 327.6875,
+      "h": 250
+    },
+    "lunatic/tfs/chat-pane/body": {
+      "x": 20,
+      "y": 576,
+      "w": 311.6875,
+      "h": 143
+    },
+    "lunatic/tfs/chat-pane/footer": {
+      "x": 20,
+      "y": 719,
+      "w": 311.6875,
+      "h": 33
+    },
+    "lunatic/tfs/chat-pane/toolbar": {
+      "x": 20,
+      "y": 511,
+      "w": 311.6875,
+      "h": 65
+    },
+    "lunatic/tfs/chat-tabs": {
+      "x": 20,
+      "y": 511,
+      "w": 243.203125,
+      "h": 29
+    },
+    "lunatic/tfs/chat-tabs/all": {
+      "x": 20,
+      "y": 511,
+      "w": 37.796875,
+      "h": 28
+    },
+    "lunatic/tfs/chat-tabs/local": {
+      "x": 59.796875,
+      "y": 511,
+      "w": 51,
+      "h": 28
+    },
+    "lunatic/tfs/chat-tabs/ooc": {
+      "x": 165.796875,
+      "y": 511,
+      "w": 37.796875,
+      "h": 28
+    },
+    "lunatic/tfs/chat-tabs/radio": {
+      "x": 112.796875,
+      "y": 511,
+      "w": 51,
+      "h": 28
+    },
+    "lunatic/tfs/chat-tabs/system": {
+      "x": 205.59375,
+      "y": 511,
+      "w": 57.59375,
+      "h": 28
+    },
+    "lunatic/tfs/composer-label": {
+      "x": 146.203125,
+      "y": 730.3125,
+      "w": 33,
+      "h": 15.390625
+    },
+    "lunatic/tfs/gameplay": {
+      "x": 0,
+      "y": 0,
+      "w": 1024,
+      "h": 768
+    },
+    "lunatic/tfs/hud-comms": {
+      "x": 12,
+      "y": 18,
+      "w": 327.6875,
+      "h": 738
+    },
+    "lunatic/tfs/hud-controls": {
+      "x": 1012,
+      "y": 756,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/hud-origin": {
+      "x": 358.40625,
+      "y": 756,
+      "w": 653.59375,
+      "h": 0
+    },
+    "lunatic/tfs/identity": {
+      "x": 905.59375,
+      "y": 14,
+      "w": 104.40625,
+      "h": 15.390625
+    },
+    "lunatic/tfs/log-empty": {
+      "x": 20,
+      "y": 576,
+      "w": 299.6875,
+      "h": 15.390625
+    },
+    "lunatic/tfs/status": {
+      "x": 902.59375,
+      "y": 14,
+      "w": 107.40625,
+      "h": 15.390625
+    },
+    "lunatic/tfs/status-where": {
+      "x": 902.59375,
+      "y": 14,
+      "w": 107.40625,
+      "h": 15.390625
+    },
+    "lunatic/tfs/target-block": {
+      "x": 1012,
+      "y": 756,
+      "w": 0,
+      "h": 0
+    },
+    "lunatic/tfs/target-meta": {
+      "x": 1012,
+      "y": 756,
+      "w": 0,
+      "h": 0
+    }
+  }
+}

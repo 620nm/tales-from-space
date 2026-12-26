@@ -102,20 +102,20 @@
               "details": [{ "plain": "Live feed available." }],
               "actions": [{ "id": "watch", "label": { "plain": "Open camera" } }]
             },
-            "shells": [{ "id": "cyborg-01", "name": "Cyborg shell", "x": 8, "y": 16, "z": 1 }],
+            "shells": [],
             "pilot": { "id": "cyborg-01", "name": "Cyborg 01", "camera_key": "ai-cyborg" },
             "watching": "North corridor camera"
           },
           "actions": [
-            { "id": "refresh", "input": 0 },
-            { "id": "toggle", "input": 0 },
-            { "id": "tab", "input": 16 },
-            { "id": "page", "input": 16 },
-            { "id": "select", "input": 64 },
+            { "id": "refresh", "input": 4 },
+            { "id": "toggle", "input": 4 },
+            { "id": "tab", "input": 12 },
+            { "id": "page", "input": 4 },
+            { "id": "select", "input": 40 },
             { "id": "operate", "input": 96 },
-            { "id": "deploy", "input": 64 },
-            { "id": "recall", "input": 0 },
-            { "id": "stop_watch", "input": 0 }
+            { "id": "deploy", "input": 96 },
+            { "id": "recall", "input": 4 },
+            { "id": "stop_watch", "input": 4 }
           ]
         }
       }
@@ -132,14 +132,13 @@
       "ai/tab/network",
       "ai/device/device-07",
       "ai/do/watch",
-      "ai/deploy/cyborg-01",
       "r/ec9750ed/doc/12/5",
       "remote/3/ai-cyborg/hud-comms",
       "remote/3/ai-cyborg/i1/hand/0/pick"
     ],
-    "omitted": ["hud-comms", "hand/0/pick"],
+    "omitted": ["hud-comms", "hand/0/pick", "ai/deploy/cyborg-01"],
     "nodes": {
-      "ai/title": { "text": "STATION AI" },
+      "ai/title": { "text": "Station AI" },
       "ai/recall": { "text": "Recall", "disabled": false },
       "ai/device/device-07": { "text": "Atmosphere controller" }
     },
@@ -157,14 +156,14 @@
       "type": "click",
       "id": "ai/recall",
       "expect": {
-        "actions": [{ "kind": "document", "document": 90, "generation": 1, "act": "recall", "payload": { "value": "" } }]
+        "actions": [{ "kind": "document", "document": 90, "generation": 1, "act": "recall", "payload": { "value": "stop" } }]
       }
     },
     {
       "type": "click",
       "id": "ai/stop_watch",
       "expect": {
-        "actions": [{ "kind": "document", "document": 90, "generation": 1, "act": "stop_watch", "payload": { "value": "" } }]
+        "actions": [{ "kind": "document", "document": 90, "generation": 1, "act": "stop_watch", "payload": { "value": "stop" } }]
       }
     },
     {
@@ -201,8 +200,8 @@
                 "note": { "plain": "Network link unavailable." }
               },
               "actions": [
-                { "id": "toggle", "input": 0 },
-                { "id": "recall", "input": 0 }
+                { "id": "toggle", "input": 4 },
+                { "id": "recall", "input": 4 }
               ]
             }
           }
@@ -217,6 +216,56 @@
           "ai/recall": { "text": "Recall", "disabled": false },
           "ai/toggle": { "text": "Restore", "disabled": false }
         }
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 3,
+        "body": true,
+        "state": {
+          "identity": { "you": 41, "name": "Relay Operator" },
+          "round": { "phase": "playing" }
+        },
+        "documents": {
+          "90": {
+            "id": 90,
+            "generation": 3,
+            "title": "Station AI",
+            "state": {
+              "document": "script",
+              "channel": "station_ai",
+              "status": 2,
+              "data": {
+                "kind": "station_ai",
+                "online": true,
+                "minimized": false,
+                "count": 2,
+                "faults": 0,
+                "tab": "alerts",
+                "page": 1,
+                "pages": 1,
+                "devices": [],
+                "shells": [{ "id": "cyborg-01", "name": "Cyborg shell", "x": 8, "y": 16, "z": 1 }]
+              },
+              "actions": [{ "id": "deploy", "input": 96 }]
+            }
+          }
+        },
+        "log": []
+      },
+      "expect": {
+        "visible": ["ai/deploy/cyborg-01"],
+        "omitted": ["ai/recall", "ai/remote-stage"],
+        "nodes": { "ai/deploy/cyborg-01": { "text": "Deploy", "disabled": false } }
+      }
+    },
+    {
+      "type": "click",
+      "id": "ai/deploy/cyborg-01",
+      "expect": {
+        "actions": [{ "kind": "document", "document": 90, "generation": 3, "act": "deploy", "payload": { "value": "cyborg-01" } }]
       }
     }
   ]

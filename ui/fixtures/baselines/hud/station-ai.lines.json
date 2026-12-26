@@ -1,0 +1,291 @@
+{
+  "version": 1,
+  "lines": {
+    "lunatic/tfs/ai/connection": [
+      {
+        "start": 0,
+        "x": 21,
+        "y": 42.59375,
+        "w": 40.796875,
+        "h": 12,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/ai/count": [
+      {
+        "start": 0,
+        "x": 29,
+        "y": 79.59375,
+        "w": 54,
+        "h": 12,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/ai/deploy/cyborg-01": [
+      {
+        "start": 0,
+        "x": 358.5,
+        "y": 184.59375,
+        "w": 34.5,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/ai/devices/empty": [
+      {
+        "start": 0,
+        "x": 13,
+        "y": 241.984375,
+        "w": 131.203125,
+        "h": 14,
+        "slack": 264.796875,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/ai/devices/title": [
+      {
+        "start": 0,
+        "x": 13,
+        "y": 217.984375,
+        "w": 102,
+        "h": 12,
+        "slack": 294,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/ai/faults": [
+      {
+        "start": 0,
+        "x": 102,
+        "y": 79.59375,
+        "w": 48,
+        "h": 12,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/ai/refresh": [
+      {
+        "start": 0,
+        "x": 304.15625,
+        "y": 31.109375,
+        "w": 38.046875,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/ai/shell/0/location": [
+      {
+        "start": 0,
+        "x": 20,
+        "y": 195.390625,
+        "w": 70.203125,
+        "h": 10,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/ai/shell/0/name": [
+      {
+        "start": 0,
+        "x": 20,
+        "y": 176.59375,
+        "w": 67.8125,
+        "h": 14,
+        "slack": 2.390625,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/ai/shells/title": [
+      {
+        "start": 0,
+        "x": 13,
+        "y": 151.59375,
+        "w": 88.40625,
+        "h": 12,
+        "slack": 307.59375,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/ai/tab/alerts": [
+      {
+        "start": 0,
+        "x": 45.734375,
+        "y": 116.59375,
+        "w": 26.296875,
+        "h": 12,
+        "slack": 55.46875,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/ai/tab/cameras": [
+      {
+        "start": 0,
+        "x": 246.796875,
+        "y": 116.59375,
+        "w": 38.875,
+        "h": 12,
+        "slack": 55.46875,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/ai/tab/laws": [
+      {
+        "start": 0,
+        "x": 354.15625,
+        "y": 116.59375,
+        "w": 22.109375,
+        "h": 12,
+        "slack": 55.46875,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/ai/tab/network": [
+      {
+        "start": 0,
+        "x": 140.5,
+        "y": 116.59375,
+        "w": 37.828125,
+        "h": 12,
+        "slack": 55.46875,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/ai/title": [
+      {
+        "start": 0,
+        "x": 21,
+        "y": 21,
+        "w": 94,
+        "h": 17,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/ai/toggle": [
+      {
+        "start": 0,
+        "x": 361.203125,
+        "y": 31.109375,
+        "w": 44.796875,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/chat-channel-label": [
+      {
+        "start": 0,
+        "x": 20,
+        "y": 731.3125,
+        "w": 46.203125,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/chat-history": [
+      {
+        "start": 0,
+        "x": 263.28125,
+        "y": 551.3125,
+        "w": 59.40625,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/chat-tabs/all": [
+      {
+        "start": 0,
+        "x": 29,
+        "y": 518.3125,
+        "w": 19.796875,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/chat-tabs/local": [
+      {
+        "start": 0,
+        "x": 68.796875,
+        "y": 518.3125,
+        "w": 33,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/chat-tabs/ooc": [
+      {
+        "start": 0,
+        "x": 174.796875,
+        "y": 518.3125,
+        "w": 19.796875,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/chat-tabs/radio": [
+      {
+        "start": 0,
+        "x": 121.796875,
+        "y": 518.3125,
+        "w": 33,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/chat-tabs/system": [
+      {
+        "start": 0,
+        "x": 214.59375,
+        "y": 518.3125,
+        "w": 39.59375,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/composer-label": [
+      {
+        "start": 0,
+        "x": 146.203125,
+        "y": 731.3125,
+        "w": 33,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/identity": [
+      {
+        "start": 0,
+        "x": 917.59375,
+        "y": 15,
+        "w": 92.40625,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/log-empty": [
+      {
+        "start": 0,
+        "x": 20,
+        "y": 577,
+        "w": 92.078125,
+        "h": 13,
+        "slack": 207.59375,
+        "need": null
+      }
+    ]
+  }
+}
