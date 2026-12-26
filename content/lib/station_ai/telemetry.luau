@@ -1,0 +1,253 @@
+-- One fresh status sample for the AI's selected turbine on its live device tree.
+local turbine = require("@lib/power/turbine")
+local turbine_service = require("@lib/power/turbine_service")
+
+local telemetry = {}
+
+local UPLINK = "station_ai_uplink"
+local STATUS_FRESH_SECONDS = 3
+local REQUEST_INTERVAL_SECONDS = 2
+local REQUEST_TIMEOUT_SECONDS = 4
+local MAX_EARLY_REPLIES = 8
+local REQUEST_TOKEN_PREFIX = "station_ai.turbine.telemetry/"
+
+type EarlyReply = {
+    correlation: LinkReplyToken,
+    reply: turbine_service.Reply?,
+}
+
+type Request = {
+    id: string,
+    started_at: number,
+    correlation: LinkReplyToken?,
+    early_replies: { EarlyReply },
+}
+
+type Watch = {
+    uplink: Handle,
+    uplink_mac: string,
+    rotor: Handle,
+    rotor_mac: string,
+    last_request_at: number?,
+    request: Request?,
+    status: turbine_service.Status?,
+    status_at: number?,
+}
+
+local watch: Watch? = nil
+local next_request_id = 0
+
+local function online(link: LinkState?): boolean
+    return link ~= nil and link.state == "online" and not link.suspended and link.mac ~= ""
+end
+
+local function same_pair(current: Watch, uplink: Handle, uplink_mac: string, rotor: Handle, rotor_mac: string): boolean
+    return current.uplink == uplink
+        and current.uplink_mac == uplink_mac
+        and current.rotor == rotor
+        and current.rotor_mac == rotor_mac
+end
+
+local function copy_status(status: turbine_service.Status): turbine_service.Status
+    return {
+        connected = status.connected,
+        active = status.active,
+        rpm = status.rpm,
+        power_w = status.power_w,
+        integrity = status.integrity,
+        max_rpm = status.max_rpm,
+        max_temperature_k = status.max_temperature_k,
+        intake_k = status.intake_k,
+        intake = status.intake,
+    }
+end
+
+local function fail_request(current: Watch): ()
+    current.request = nil
+    current.status = nil
+    current.status_at = nil
+end
+
+local function finish_reply(current: Watch, reply: turbine_service.Reply?): ()
+    current.request = nil
+    current.status = nil
+    current.status_at = nil
+    if
+        reply == nil
+        or not reply.ok
+        or reply.op ~= "status"
+        or reply.status == nil
+        or reply.revoked == true
+        or reply.reason == "revoked"
+    then
+        return
+    end
+    current.status = reply.status
+    current.status_at = sim.tick()
+end
+
+local function remember_early_reply(request: Request, correlation: LinkReplyToken, reply: turbine_service.Reply?): ()
+    if #request.early_replies >= MAX_EARLY_REPLIES then
+        table.remove(request.early_replies, 1)
+    end
+    request.early_replies[#request.early_replies + 1] = { correlation = correlation, reply = reply }
+end
+
+local function accept_early_reply(current: Watch, request: Request): boolean
+    local correlation = request.correlation
+    if correlation == nil then
+        return false
+    end
+    for _, early in request.early_replies do
+        if early.correlation == correlation then
+            finish_reply(current, early.reply)
+            return true
+        end
+    end
+    request.early_replies = {}
+    return false
+end
+
+local function select_pair(uplink: Handle, uplink_mac: string, rotor: Handle, rotor_mac: string): Watch
+    local previous = watch
+    if previous ~= nil and same_pair(previous, uplink, uplink_mac, rotor, rotor_mac) then
+        return previous
+    end
+    local selected: Watch = {
+        uplink = uplink,
+        uplink_mac = uplink_mac,
+        rotor = rotor,
+        rotor_mac = rotor_mac,
+        last_request_at = nil,
+        request = nil,
+        status = nil,
+        status_at = nil,
+    }
+    watch = selected
+    return selected
+end
+
+-- Return a fresh sample, or issue one bounded addressed status request.
+function telemetry.read(uplink: Handle, rotor: Handle): turbine_service.Status?
+    if
+        not uplink.alive
+        or (uplink.base or uplink.prototype) ~= UPLINK
+        or not rotor.alive
+        or not turbine.is_core(rotor)
+    then
+        watch = nil
+        return nil
+    end
+    local uplink_link = sim.link_state(uplink)
+    local rotor_link = sim.link_state(rotor)
+    if not online(uplink_link) or not online(rotor_link) then
+        watch = nil
+        return nil
+    end
+    local active_uplink_link = uplink_link :: LinkState
+    local active_rotor_link = rotor_link :: LinkState
+    local current = select_pair(uplink, active_uplink_link.mac, rotor, active_rotor_link.mac)
+    local now = sim.tick()
+    local status = current.status
+    local status_at = current.status_at
+    if
+        status ~= nil
+        and status_at ~= nil
+        and now - status_at <= sim.ticks(STATUS_FRESH_SECONDS)
+    then
+        return copy_status(status)
+    end
+
+    local request = current.request
+    if request ~= nil then
+        if now - request.started_at < sim.ticks(REQUEST_TIMEOUT_SECONDS) then
+            return nil
+        end
+        fail_request(current)
+    end
+    local last_request_at = current.last_request_at
+    if
+        last_request_at ~= nil
+        and now - last_request_at < sim.ticks(REQUEST_INTERVAL_SECONDS)
+    then
+        return nil
+    end
+
+    next_request_id += 1
+    local request_id = REQUEST_TOKEN_PREFIX .. tostring(next_request_id)
+    current.last_request_at = now
+    current.request = {
+        id = request_id,
+        started_at = now,
+        correlation = nil,
+        early_replies = {},
+    }
+    current.status = nil
+    current.status_at = nil
+    sim.link.send({
+        subject = uplink,
+        to = active_rotor_link.mac,
+        service = turbine_service.SERVICE,
+        payload = { op = "status" },
+        request = true,
+        token = request_id,
+    })
+    return nil
+end
+
+-- Match the native send completion before accepting any response correlation.
+function telemetry.on_send_done(ev: LinkServiceSendDonePayload): ()
+    local current = watch
+    if
+        current == nil
+        or ev.self ~= current.uplink
+        or ev.to ~= current.rotor_mac
+        or ev.service ~= turbine_service.SERVICE
+    then
+        return
+    end
+    local request = current.request
+    if request == nil or ev.token ~= request.id then
+        return
+    end
+    if ev.result ~= "done" or not ev.requested or ev.correlation == nil then
+        fail_request(current)
+        return
+    end
+    request.correlation = ev.correlation
+    accept_early_reply(current, request)
+end
+
+-- Accept only the selected rotor's sanitized status with the native token.
+function telemetry.on_reply(ev: LinkServiceReplyPayload): ()
+    local current = watch
+    if
+        current == nil
+        or ev.self ~= current.uplink
+        or ev.from ~= current.rotor_mac
+        or ev.service ~= turbine_service.SERVICE
+        or ev.result ~= "done"
+    then
+        return
+    end
+    local request = current.request
+    if request == nil then
+        return
+    end
+    local reply = turbine_service.sanitize_reply(ev.payload)
+    local correlation = request.correlation
+    if correlation ~= nil then
+        if ev.correlation == correlation then
+            finish_reply(current, reply)
+        end
+        return
+    end
+    remember_early_reply(request, ev.correlation, reply)
+end
+
+function telemetry.reset(): ()
+    watch = nil
+    next_request_id += 1
+end
+
+return telemetry

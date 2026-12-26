@@ -3169,5 +3169,17 @@
   "lunatic/tfs:ui.station_ai.value.full": "Full",
   "lunatic/tfs:ui.station_ai.value.standby": "Standby",
   "lunatic/tfs:ui.station_ai.value.tripped": "Tripped",
-  "lunatic/tfs:ui.station_ai.value.clear": "Clear"
+  "lunatic/tfs:ui.station_ai.value.clear": "Clear",
+  "lunatic/tfs:ui.station_ai.turbine.waiting": "Waiting for a current turbine reading",
+  "lunatic/tfs:ui.station_ai.turbine.state": "Rotor {state}",
+  "lunatic/tfs:ui.station_ai.turbine.running": "running",
+  "lunatic/tfs:ui.station_ai.turbine.stopped": "stopped",
+  "lunatic/tfs:ui.station_ai.turbine.disconnected": "assembly disconnected",
+  "lunatic/tfs:ui.station_ai.turbine.rpm": "Shaft speed {value} {unit}",
+  "lunatic/tfs:ui.station_ai.turbine.output": "Power output {value} {unit}",
+  "lunatic/tfs:ui.station_ai.turbine.integrity": "Integrity {value} {unit}",
+  "lunatic/tfs:ui.station_ai.turbine.intake": "Intake opening {value} {unit}",
+  "lunatic/tfs:ui.station_ai.turbine.temperature": "Intake temperature {value} {unit}",
+  "lunatic/tfs:ui.station_ai.turbine.rated_speed": "Rated speed {value} {unit}",
+  "lunatic/tfs:ui.station_ai.turbine.rated_temperature": "Rated temperature {value} {unit}"
 }

@@ -6,6 +6,7 @@ local instruments = require("@lib/station_ai/instruments")
 local network = require("@lib/station_ai/network")
 local panel = require("@lib/station_ai/panel")
 local shell = require("@lib/station_ai/shell")
+local telemetry = require("@lib/station_ai/telemetry")
 
 local console = {}
 local CAMERA = "station_ai.watch"
@@ -69,6 +70,7 @@ local function end_session(): ()
     local screen = active
     if screen ~= nil then
         active = nil
+        telemetry.reset()
         close_camera(screen)
         shell.recall(screen.player)
         ui.close_participant({ participant = screen.player, channel = panel.CHANNEL })
@@ -264,6 +266,7 @@ function console.install_mode(behavior: Definition): ()
     behavior:handle("round.bootstrap", { kind = "react" }, function()
         playing = false
         active = nil
+        telemetry.reset()
         shell.reset()
     end)
     behavior:handle("round.start", { kind = "react" }, function()

@@ -47,6 +47,10 @@ hardware or a replacement at the same address.
   sensors and operate supported atmospheric controls on a selected node.
   Alarm operations respect the panel lock. Remote pipe adjustments use
   the same allowed fields and live bounds as the alarm controls.
+* Select a turbine core for a live, read-only `turbine.control` status
+  request. It reports speed, output, integrity, intake and ratings.
+  The console shows a waiting message until a fresh reply arrives. It
+  has no access to client history or regulator commands through this link.
 * Hardware without a remote operation has an inventory entry. Physical
   operations and local-only data stay at the device. Use the shell for
   local work under its ordinary reach, access and movement rules.

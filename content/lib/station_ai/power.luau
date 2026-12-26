@@ -1,5 +1,6 @@
--- Same-tree APN diagnostics from live power state. Turbine nodes report link
--- status only because their structured readout has no station-AI subscription.
+-- APNs expose live power stores. A selected rotor supplies its own readings
+-- through the addressed turbine service.
+local telemetry = require("@lib/station_ai/telemetry")
 local atmos = require("@lib/station_ai/atmos")
 local ui_label = require("@lib/ui_label")
 
@@ -108,10 +109,34 @@ function power.status(target: Handle, link: LinkState): (ui_label.PackLabel?, bo
     return nil, false
 end
 
--- Reads live APN power state. Turbine details need an addressed service reply.
-function power.detail(target: Handle, link: LinkState): { Reading }
+local function turbine_readings(uplink: Handle, rotor: Handle): { Reading }
     local out: { Reading } = {}
-    if not target.alive or not link_online(link) or target.prototype ~= "apn" then
+    local status = telemetry.read(uplink, rotor)
+    if status == nil then
+        out[1] = { keyed = { reference = { pack = UI .. "turbine.waiting" }, args = {} } }
+        return out
+    end
+    local running = if status.active then "turbine.running" else "turbine.stopped"
+    append_reference(out, "turbine.state", "state", if status.connected then running else "turbine.disconnected")
+    out[#out + 1] = numeric_reading("turbine.rpm", status.rpm, "rpm")
+    out[#out + 1] = numeric_reading("turbine.output", status.power_w, "W")
+    out[#out + 1] = numeric_reading("turbine.integrity", status.integrity, "%")
+    out[#out + 1] = numeric_reading("turbine.intake", status.intake * 100, "%")
+    out[#out + 1] = numeric_reading("turbine.temperature", status.intake_k, "K")
+    out[#out + 1] = numeric_reading("turbine.rated_speed", status.max_rpm, "rpm")
+    out[#out + 1] = numeric_reading("turbine.rated_temperature", status.max_temperature_k, "K")
+    return out
+end
+
+-- Return fresh measurements for one live focus.
+function power.detail(target: Handle, link: LinkState, uplink: Handle): { Reading }
+    local out: { Reading } = {}
+    if not target.alive or not link_online(link) then
+        return out
+    end
+    if target.prototype == "steam_core" then
+        return turbine_readings(uplink, target)
+    elseif target.prototype ~= "apn" then
         return out
     end
 

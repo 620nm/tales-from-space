@@ -7,6 +7,7 @@ return {
     name_label = "lunatic/tfs:entity.station_ai_uplink.name",
     name = "AI uplink",
     sprite = "access_point",
+    script = "station_ai_uplink",
     occupancy = {},
     link = {
         role = "hub",

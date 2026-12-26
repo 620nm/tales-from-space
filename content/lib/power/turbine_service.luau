@@ -29,6 +29,14 @@ export type Reply = {
     history: { connected_clients.HistoryEntry }?,
 }
 export type Candidate = { mac: string, name: string }
+export type UplinkStatusContext = {
+    source_prototype: string?,
+    source_online_hub: boolean,
+    source_suspended: boolean,
+    recipient_online: boolean,
+    recipient_suspended: boolean,
+    reachable: boolean,
+}
 export type LaptopSessionDecision = {
     is_silicon: boolean,
     reachable: boolean,
@@ -41,6 +49,7 @@ export type LaptopSessionDecision = {
 
 local MAX_MAC_BYTES = 32
 local MAX_TEXT_BYTES = 64
+local STATION_AI_UPLINK = "station_ai_uplink"
 
 local OPS: { [string]: boolean } = {
     status = true,
@@ -146,6 +155,31 @@ function turbine_service.valid_request(payload: unknown): boolean
             and fields.intake == nil
     end
     return fields.intake == nil and fields.client_mac == nil
+end
+
+-- The resolved source context must describe an online station AI hub in the
+-- same link tree; only its bare status request crosses the service boundary.
+function turbine_service.admit_uplink_status(payload: unknown, context: UplinkStatusContext): boolean
+    if
+        context.source_prototype ~= STATION_AI_UPLINK
+        or not context.source_online_hub
+        or context.source_suspended
+        or not context.recipient_online
+        or context.recipient_suspended
+        or not context.reachable
+        or type(payload) ~= "table"
+    then
+        return false
+    end
+    local fields = payload :: { [unknown]: unknown }
+    local has_op = false
+    for key, value in fields do
+        if key ~= "op" or value ~= "status" or has_op then
+            return false
+        end
+        has_op = true
+    end
+    return has_op
 end
 
 local function clean_status(value: unknown): Status?
@@ -553,6 +587,24 @@ function turbine_service.on_delivery(ev: LinkServiceDeliveryPayload): ()
     -- Derive sender trust strictly from the live sender entity's prototype so
     -- untrusted DISL controllers cannot spoof embedded, laptop, or silicon roles.
     local sender_proto = sender.base or sender.prototype
+    if sender_proto == STATION_AI_UPLINK then
+        local allowed = turbine_service.admit_uplink_status(payload, {
+            source_prototype = sender_proto,
+            source_online_hub = sender.alive
+                and sender_state.role == "hub"
+                and sender_state.state == "online",
+            source_suspended = sender_state.suspended,
+            recipient_online = rotor.alive and own.state == "online",
+            recipient_suspended = own.suspended,
+            reachable = true,
+        })
+        if allowed then
+            reply(true, nil, true, false, false, false)
+        else
+            reply(false, "unauthorized", false, false, false, false)
+        end
+        return
+    end
     local registered_kind: connected_clients.ClientKind? = nil
     local auth_kind: connected_clients.ClientKind? = nil
     local is_silicon = false

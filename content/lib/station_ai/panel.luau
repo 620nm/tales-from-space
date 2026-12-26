@@ -2,6 +2,7 @@
 local instruments = require("@lib/station_ai/instruments")
 local network = require("@lib/station_ai/network")
 local shell = require("@lib/station_ai/shell")
+local telemetry = require("@lib/station_ai/telemetry")
 local ui_label = require("@lib/ui_label")
 
 local panel = {}
@@ -89,9 +90,9 @@ local function reading(key: string, value: string): instruments.Reading
     }
 end
 
-local function focus(node: network.Node): Row
+local function focus(node: network.Node, uplink: Handle): Row
     local selected = row(node)
-    local details, operations = instruments.detail(node.target, node.link)
+    local details, operations = instruments.detail(node.target, node.link, uplink)
     if node.camera then
         table.insert(operations, { id = "watch", label = panel.label("watch") })
     end
@@ -135,6 +136,10 @@ function panel.send(screen: Screen, directory: network.Directory, pilot: shell.P
     if selected == nil then
         screen.selected = nil
     end
+    local uplink = directory.uplink
+    if selected == nil or selected.target.prototype ~= "steam_core" or uplink == nil then
+        telemetry.reset()
+    end
     local camera = network.resolve(directory, screen.watching)
     local view = {
         kind = "station_ai",
@@ -147,7 +152,7 @@ function panel.send(screen: Screen, directory: network.Directory, pilot: shell.P
         page = screen.page,
         pages = screen.pages,
         devices = devices,
-        focus = if selected then focus(selected) else nil,
+        focus = if selected and uplink then focus(selected, uplink) else nil,
         shells = if pilot == nil then shell.list(directory.relays) else {},
         pilot = pilot,
         watching = if camera then camera.name else nil,

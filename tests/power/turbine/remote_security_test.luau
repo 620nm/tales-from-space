@@ -28,6 +28,15 @@ type SanitizedReply = {
     silicon: boolean?,
 }
 
+type UplinkStatusContext = {
+    source_prototype: string?,
+    source_online_hub: boolean,
+    source_suspended: boolean,
+    recipient_online: boolean,
+    recipient_suspended: boolean,
+    reachable: boolean,
+}
+
 -- Pure boundary checks on `laptop_apps.parse_uid` (H7) and
 -- `turbine_service` laptop/silicon session policy (H9).
 local laptop_apps_mod = t.content_module("laptop_apps")
@@ -45,12 +54,63 @@ assert(parse_uid("bad") == nil, "non-numeric string is refused")
 assert(parse_uid(nil) == nil, "nil is refused")
 
 local service_mod = t.content_module("power/turbine_service")
+local admit_uplink_status = service_mod.admit_uplink_status :: (unknown, UplinkStatusContext) -> boolean
 local resolve_laptop_session = service_mod.resolve_laptop_session :: (
     string?,
     boolean,
     boolean
 ) -> LaptopSessionDecision
 local sanitize_reply = service_mod.sanitize_reply :: (unknown) -> SanitizedReply?
+
+local function uplink_context(
+    source_prototype: string?,
+    source_online_hub: boolean,
+    source_suspended: boolean,
+    recipient_online: boolean,
+    recipient_suspended: boolean,
+    reachable: boolean
+): UplinkStatusContext
+    return {
+        source_prototype = source_prototype,
+        source_online_hub = source_online_hub,
+        source_suspended = source_suspended,
+        recipient_online = recipient_online,
+        recipient_suspended = recipient_suspended,
+        reachable = reachable,
+    }
+end
+
+local live_uplink = uplink_context("station_ai_uplink", true, false, true, false, true)
+assert(admit_uplink_status({ op = "status" }, live_uplink), "live same-tree AI uplink may read status")
+assert(
+    not admit_uplink_status({ op = "status", actor_kind = "silicon" }, live_uplink),
+    "claimed silicon metadata cannot authorize the uplink request"
+)
+assert(not admit_uplink_status({ op = "start" }, live_uplink), "AI uplink cannot issue turbine operations")
+assert(
+    not admit_uplink_status({ op = "status" }, uplink_context("laptop", true, false, true, false, true)),
+    "only the live station AI uplink prototype is admitted"
+)
+assert(
+    not admit_uplink_status({ op = "status" }, uplink_context("station_ai_uplink", false, false, true, false, true)),
+    "offline or non-hub source is refused"
+)
+assert(
+    not admit_uplink_status({ op = "status" }, uplink_context("station_ai_uplink", true, true, true, false, true)),
+    "suspended source is refused"
+)
+assert(
+    not admit_uplink_status({ op = "status" }, uplink_context("station_ai_uplink", true, false, false, false, true)),
+    "offline recipient is refused"
+)
+assert(
+    not admit_uplink_status({ op = "status" }, uplink_context("station_ai_uplink", true, false, true, true, true)),
+    "suspended recipient is refused"
+)
+assert(
+    not admit_uplink_status({ op = "status" }, uplink_context("station_ai_uplink", true, false, true, false, false)),
+    "source outside the recipient link tree is refused"
+)
 local user_ok = resolve_laptop_session("user", true, false)
 assert(
     not user_ok.is_silicon
