@@ -41,6 +41,7 @@ assert(#sky.name > 0, "a sky has something to call it: " .. tostring(sky.name))
 -- The list is exactly those fixtures (tools/map-fixture-coverage.mjs).
 for _, map in ipairs({
     "cold_outpost.ron",
+    "core_controls.ron",
     "flooded_alcove.ron",
     "morgue.ron",
     "plant_loop.ron",

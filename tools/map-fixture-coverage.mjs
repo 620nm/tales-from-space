@@ -19,6 +19,7 @@ export const mapFixtures = [
     map: "cold_outpost.ron",
     specs: ["atmos/environment/terrestrial_environment_test.luau", "atmos/environment/tile_air_test.luau"],
   },
+  { map: "core_controls.ron", specs: ["power/station_ai_controls_test.luau"] },
   { map: "diagonal_wall_mount.ron", specs: ["construction/diagonal_wall_mount_test.luau"] },
   { map: "flooded_alcove.ron", specs: ["atmos/environment/flooded_alcove_test.luau"] },
   { map: "ground_blend.ron", specs: ["matter_look/ground_face_test.luau"] },
