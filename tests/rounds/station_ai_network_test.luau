@@ -132,6 +132,7 @@ ui_files.program(crew, "controller", uid)
 t.run_ticks(2)
 laptop.close(crew)
 t.drop(crew)
+t.ui_press(ai, "ai/tab/cameras")
 t.run_ticks(2)
 
 local function panel_data(player: number): ui_controls.Record
@@ -166,6 +167,10 @@ local function has_operation(focus: ui_controls.Record, id: string): boolean
     return false
 end
 
+assert(
+    #ui_controls.rows(panel_data(ai).devices) == 1 and device_named(ai, LOCAL_CAMERA) ~= nil,
+    "the cameras tab lists only the same-tree camera"
+)
 t.ui_press(ai, "ai/tab/network")
 t.run_ticks(2)
 local local_camera = assert(device_named(ai, LOCAL_CAMERA), "the AI can see a camera on its own tree")

@@ -98,10 +98,16 @@ end
 
 -- Only a fresh, healthy reading from the same address and entity proves
 -- recovery. Losing a link or replacing a device must not dismiss its fault.
-local function recently_cleared(screen: Screen, directory: network.Directory): Row?
+local function recently_cleared(
+    screen: Screen,
+    directory: network.Directory,
+    choices: { network.Node }
+): Row?
     local now = sim.tick()
     local previous = screen.faults_seen
     local current: { [string]: FaultSeen } = {}
+    local collect_alerts = screen.tab == "alerts"
+    local collect_cameras = screen.tab == "cameras"
     for _, node in directory.devices do
         local mac = node.link.mac
         local seen: FaultSeen? = previous[mac]
@@ -116,9 +122,15 @@ local function recently_cleared(screen: Screen, directory: network.Directory): R
                 previous = node.status,
                 report_tick = if node.instruction ~= nil then first_tick else nil,
             }
+            if collect_alerts then
+                choices[#choices + 1] = node
+            end
         elseif seen then
             screen.cleared = seen
             screen.clear_until = now + sim.ticks(45)
+        end
+        if collect_cameras and node.camera then
+            choices[#choices + 1] = node
         end
     end
     screen.faults_seen = current
@@ -163,26 +175,7 @@ local function focus(node: network.Node, uplink: Handle, uplink_link: LinkState)
     return selected
 end
 
-local function list(screen: Screen, directory: network.Directory): { Row }
-    local choices: { network.Node }
-    if screen.tab == "network" then
-        choices = directory.devices
-    else
-        choices = {}
-        if screen.tab == "alerts" then
-            for _, node in directory.devices do
-                if node.alert then
-                    choices[#choices + 1] = node
-                end
-            end
-        elseif screen.tab == "cameras" then
-            for _, node in directory.devices do
-                if node.camera then
-                    choices[#choices + 1] = node
-                end
-            end
-        end
-    end
+local function list(screen: Screen, choices: { network.Node }): { Row }
     if screen.tab == "alerts" then
         table.sort(choices, function(a: network.Node, b: network.Node): boolean
             local a_seen = screen.faults_seen[a.link.mac]
@@ -206,8 +199,9 @@ local function list(screen: Screen, directory: network.Directory): { Row }
 end
 
 function panel.send(screen: Screen, directory: network.Directory, pilot: shell.Pilot?): ()
-    local cleared = recently_cleared(screen, directory)
-    local devices = list(screen, directory)
+    local choices: { network.Node } = if screen.tab == "network" then directory.devices else {}
+    local cleared = recently_cleared(screen, directory, choices)
+    local devices = list(screen, choices)
     local selected = network.resolve(directory, screen.selected)
     if selected == nil then
         screen.selected = nil
