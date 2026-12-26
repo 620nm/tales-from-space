@@ -119,7 +119,8 @@ neutral-grayscale wall shells on visual layer `cover`; art contract in
   tinted by the tile's ground material color.
 - Terrain profile override: `sheet_ice`, `ice_ground`, and `hydrocarbon_sea` in
   `content/terrain.luau` set `wall_face = "ice_wall_shell"` and
-  `wall_face_tint = "#D4EFF7"`.
+  `wall_face_tint = "#D4EFF7"`. The slurry sea uses `face_tint = "#2B201F"`
+  on the seabed alone.
 - Blend override: `content/blends/sand_ground.luau` sets
   `terrain.wall_face = "sandstone_wall_shell"` and `wall_face_tint = "#D9C48F"`.
 

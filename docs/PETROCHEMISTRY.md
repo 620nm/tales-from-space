@@ -12,6 +12,24 @@ heat capacity of 100 J/(mol·K). At 200.0 g/mol and 0.80 g/mL, each
 bookkeeping mole occupies 0.25 L. The [tanker](SHUTTLES.md) holds
 4,000 mol in its 1,000 L manifold.
 
+## Tholin slurry
+
+The cryo-hydrocarbon sea is pure liquid `tholin_slurry` at 200 K. One mole
+represents C14H29N3, 239.41 g or 228.01 mL at 1.05 g/mL. Its 165 K pour
+point is below the local temperature. Decomposition near 520 K precludes a
+boiling curve, so the pack uses an unmodeled liquid phase. Its viscosity is
+ten times that of crude oil. The solid `tholin` comes from HCN polymerization.
+
+The deep liquid is opaque espresso-charcoal (`#1E1518`). A thin film
+catches umber and bronze (`#5C3B2E` to `#7A4F38`) along the soot-umber
+residue (`#2B201F`).
+
+**Lighting reference for future work.** Use the Waxy / Viscoelastic finish,
+satin-glossy with roughness 0.30–0.40. A broad, soft, oily sheen follows
+the rounded volume, with a warm bronze rim under dynamic lights. Avoid
+mirror reflections, sharp white glints and chalky shading. The liquid
+should look thick and sticky.
+
 ## The recipe ladder
 
 Every recipe is reachable from the dispenser shelf plus bottles or gas
@@ -58,7 +76,7 @@ toner reaction makes the powder from a basic beaker lab.
 
 ## The pyrolyzer
 
-The bulk route from a naphtha lake or tank to plastic and fuel
+The bulk route from a naphtha tank to plastic and fuel
 (`content/lib/process/pyrolyzer.luau`, `content/reactions/naphtha_cracking.luau`).
 Naphtha comes in by the inlet pipe or a vessel in the bay, and a 3 kW element
 warms each dose straight to the setpoint (1000–1150 K, 1100 K as built).

@@ -13,9 +13,9 @@
 -- Liquid and ice fills start on the floor. Their depth sets the amount
 -- of matter in the tile. The deepest liquid fill occupies 1.5 m of a 3 m
 -- tile. Seas ignore differences under a millimeter and do not evaporate,
--- so still water can sleep. The ground face shows through the liquid.
+-- so still water can sleep. Clear liquids reveal the ground face.
 local SEABED = "#CBB68C"
-local HYDROCARBON_SEABED = "#8A7458"
+local HYDROCARBON_SEABED = "#2B201F"
 -- Pale glacial ice blue (substances/water.luau `appearance.solid.tint`).
 local ICE_WALL = "#D4EFF7"
 
@@ -91,10 +91,8 @@ return {
             wall_face_tint = ICE_WALL,
             under_shade = 0.7,
         },
-        -- A methane-ethane sea (blends/hydrocarbon_sea.luau) fills the
-        -- tile over the ice sheet's floor and face, stained
-        -- with tholin sediment (`face_tint`, a chosen color). It walks back
-        -- to its fill, so a spill on it washes out.
+        -- Black tholin slurry stains the exposed ice at the waterline.
+        -- A standing pool recovers toward its fill after a spill.
         {
             key = "hydrocarbon_sea",
             phase = "liquid",

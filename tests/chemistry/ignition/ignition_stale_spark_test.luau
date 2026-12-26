@@ -73,7 +73,7 @@ end
 -- At 94 K a liquid ethane pool with oxygen is below its reaction window.
 do
     local player = room_with_burner(CRYO_K, ETHANE_POOL)
-    assert(math.abs(target_kelvin() - CRYO_K) < 1, "the cold sea is near 94 K")
+    assert(math.abs(target_kelvin() - CRYO_K) < 1, "the chilled ethane pool is near 94 K")
     local liquid = assert(t.room_liquid(TILE.x, TILE.y), "the target holds a pool")
     assert((liquid.ethane or 0) > 0, "liquid ethane is present")
     refused_click(player)

@@ -58,6 +58,6 @@
     ],
     blends: {
         "canister_air": (rows: [("o2", 392.86967015394526), ("n2", 1477.93828296008)], temperature_k: 293.15, amount: per_m3),
-        "cryo_air": (rows: [("n2", 182.33791758582038), ("methane:gas", 9.596732504516863)], temperature_k: 94.0, amount: per_m3),
+        "cryo_air": (rows: [("n2", 85.57854221794564), ("methane:gas", 4.510464277122925), ("hcn:gas", 0.12027904738994467)], temperature_k: 200.0, amount: per_m3),
     },
 )

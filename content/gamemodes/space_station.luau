@@ -60,7 +60,7 @@ local content = {
                 -- picks the warm one by its surface temperature.
                 { id = "cold_outdoors", weight = 1, fallback = true },
                 { id = "warm_outdoors", weight = 1, fallback = true },
-                -- For the map that asks for 94 K by its surface temperature.
+                -- For the map that asks for 200 K by its surface temperature.
                 -- The weight keeps it off every map that names none.
                 { id = "cryo_hydrocarbon", weight = 1e-9, fallback = true },
             },

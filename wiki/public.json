@@ -729,6 +729,16 @@
     },
     {
       "kind": "substance",
+      "id": "tholin_slurry",
+      "page": "tholin_slurry",
+      "field_set": "substance-physics",
+      "fields": [],
+      "tags": [],
+      "groups": [],
+      "generate": "always"
+    },
+    {
+      "kind": "substance",
       "id": "toner",
       "page": "toner",
       "field_set": "substance-physics",

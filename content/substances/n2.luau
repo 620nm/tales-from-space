@@ -3,8 +3,7 @@
 -- interactions we use:
 --   N2 + 3 H2 -> 2 NH3 (ammonia)
 -- interactions we know exist but don't need:
---   N2 dissolving in liquid CH4: the engine has no gas solubility, so a
---     cold sea holds none of the nitrogen it sits under
+--   N2 dissolving in liquid CH4: the engine has no gas solubility
 --
 -- Physics: molar mass 28 g/mol, and gas cv 20 J/(mol·K), tg's
 -- `specific_heat` verbatim (gas_types.dm, /datum/gas/nitrogen), because
@@ -22,8 +21,8 @@
 --   Psat(94) = 101.325 * exp((5600 / 8.3145) * (1/77.34 - 1/94))
 --            = 101.325 * exp(1.5435) = 474 kPa
 -- NIST's Antoine fit (Edejer & Thodos 1967) gives 503 kPa.
--- So a cold world's 1.5 bar of nitrogen is far from condensing: it would
--- liquefy only below 81.0 K. A triple anchor would give 415 kPa. At a
+-- A triple anchor would give 415 kPa. At 1.5 bar, nitrogen liquefies
+-- only below 81.0 K with the boiling point anchor. At a
 -- thermomachine's 73.15 K floor the line is at 61.5 kPa, so the 79 kPa
 -- nitrogen share of station air liquefies there. Above 126.19 K nothing
 -- condenses it.

@@ -67,6 +67,10 @@ for _, world in WORLDS do
     for _, field in { "kind", "gravity_m_s2", "sink_k", "insolation", "surface_temperature_k" } do
         assert((sky :: any)[field] == (ground :: any)[field], world .. " aloft keeps " .. field)
     end
+    if world == "cryo_hydrocarbon" then
+        assert(sky.sink_k == 200 and sky.surface_temperature_k == 200, "the ship flies in a 200 K sky")
+        assert(math.abs(sky.gravity_m_s2 - 9.80665) < 1e-6, "the ship flies under standard gravity")
+    end
     local blend = if ground.atmosphere ~= nil then ground.atmosphere.blend else nil
     assert((if sky.atmosphere ~= nil then sky.atmosphere.blend else nil) == blend, world .. " aloft keeps its air")
 

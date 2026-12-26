@@ -215,31 +215,39 @@
                 "sealed": true,
                 "states": [
                   {
-                    "mass_g": 5259.422,
+                    "mass_g": 2471.811,
                     "measure": 150.0,
-                    "moles": 191.935,
+                    "moles": 90.209,
                     "phase": "gas",
                     "rows": [
                       {
                         "color": "#808080",
                         "key": "n2",
-                        "mass_g": 5105.462,
-                        "measure": 142.5,
-                        "moles": 182.338,
+                        "mass_g": 2396.199,
+                        "measure": 142.3,
+                        "moles": 85.579,
                         "name": "nitrogen"
                       },
                       {
                         "color": "#C8D0D8",
                         "key": "methane",
-                        "mass_g": 153.96,
+                        "mass_g": 72.361,
                         "measure": 7.5,
-                        "moles": 9.597,
+                        "moles": 4.51,
                         "name": "methane"
+                      },
+                      {
+                        "color": "#A8D4EA",
+                        "key": "hcn",
+                        "mass_g": 3.251,
+                        "measure": 0.2,
+                        "moles": 0.12,
+                        "name": "hydrogen cyanide"
                       }
                     ]
                   }
                 ],
-                "temperature_k": 94.0,
+                "temperature_k": 200.0,
                 "volume_l": 1000.0
               }
             },

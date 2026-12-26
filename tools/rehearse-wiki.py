@@ -155,7 +155,7 @@ class Export:
         expected_substances = substance_ids(disclosure)
         expected_entries = {(row["kind"], row["id"]) for row in disclosure["entries"]}
         expected_pages = {row["page"] for row in disclosure["entries"]}
-        check(len(expected_substances) == 64, "The roster must keep all 64 substances")
+        check(len(expected_substances) == 65, "The roster must keep all 65 substances")
         field_set = next(row for row in disclosure["field_sets"] if row["id"] == "substance-physics")
         field_set["fields"].remove("swatch")
         save(root / "wiki/public.json", disclosure)

@@ -8,11 +8,10 @@
 --
 -- In a cold methane sky the fire is inverted: the air is fuel and the
 -- oxygen is what leaks out of a habitat, so the flame lives in the
--- plume. The products are hot gas that freezes back out as dry ice and
--- water ice once the cell cools to the sky.
+-- plume.
 --
 -- The window opens at methane's flash point, -188 C = 85.15 K (CRC), so a
--- spark lights a plume at 94 K.
+-- spark can light a plume at 200 K.
 local fuel_burns = require("@lib/fuel_burns")
 local ignition = require("@lib/ignition")
 

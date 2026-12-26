@@ -14,6 +14,13 @@ const HEIGHT = 100;
 const LOWEST = -1;
 const TOP = 3;
 
+// Level 0 takes content/blends/cryo_air.luau. Gas rows hold p/RT mol per m³.
+const OUTSIDE_K = 200;
+const METHANE_PA = 7500;
+const HCN_PA = 200;
+const NITROGEN_PA = 150000 - METHANE_PA - HCN_PA;
+const gasDensity = (pressurePa) => pressurePa / (8.314 * OUTSIDE_K);
+
 const GROUND = "_";
 const OPEN = "o";
 const WALL = "#";
@@ -231,7 +238,7 @@ for (let x = LOCK.inner; x <= LOCK.outer; x++) breathable(0, x, LOCK.y);
 // The generator that feeds the hall's lights feeds the lock too.
 cableColumn(0, LOCK.inner - 1, 25, LOCK.y, "l2");
 cableRow(0, LOCK.inner, LOCK.outer, LOCK.y, "l2");
-place(0, LOCK.inner - 1, 26, "status_display", `"mount": "east", "line1": "OUTSIDE 94 K", "line2": "SUIT, MASK, OXYGEN"`);
+place(0, LOCK.inner - 1, 26, "status_display", `"mount": "east", "line1": "OUTSIDE ${OUTSIDE_K} K", "line2": "SUIT, MASK, OXYGEN"`);
 place(0, LOCK.inner - 1, 28, "hazard_diamond", `"mount": "east", "blend": "snowfield"`);
 for (const x of [21, 22, 24]) {
   place(0, x, 25, "rack");
@@ -301,7 +308,7 @@ const out = [
   `    needs: ["gravity"],`,
   "    environment: (",
   "        kind: Exact(terrestrial),",
-  "        surface_temperature_k: Exact(94.0),",
+  `        surface_temperature_k: Exact(${OUTSIDE_K}.0),`,
   "    ),",
   "    legend: {",
   ...Object.entries(legend).map(([glyph, value]) => `        '${glyph}': ${value},`),
@@ -309,11 +316,11 @@ const out = [
   "    blends: {",
   "        // content/blends/breathable_air.luau",
   `        "hall_air": (rows: [("o2", 8.730437114532117), ("n2", 32.84307295466844)], temperature_k: 293.15, amount: per_m3),`,
-  "        // content/blends/cryo_air.luau over 5 L of frost a tile (166.5 mol in 3 m3).",
   "        // What the tanker carries, by docs/SHUTTLE-ROUTES.md.",
   `        "supply": (rows: [("crude_oil", 8000.0)], temperature_k: 293.15, amount: total),`,
   `        "intake": (temperature_k: 293.15, amount: total),`,
-  `        "snowfield": (rows: [("n2", 182.33791758582038), ("methane:gas", 9.596732504516863), ("hcn:solid", 55.5)], temperature_k: 94.0, amount: per_m3),`,
+  "        // content/blends/cryo_air.luau over 5 L of frost a tile (166.5 mol in 3 m3).",
+  `        "snowfield": (rows: [("n2", ${gasDensity(NITROGEN_PA)}), ("methane:gas", ${gasDensity(METHANE_PA)}), ("hcn:gas", ${gasDensity(HCN_PA)}), ("hcn:solid", 55.5)], temperature_k: ${OUTSIDE_K}.0, amount: per_m3),`,
   "    },",
   `    levels_below_ground: ${-LOWEST},`,
   "    levels: [",

@@ -2,7 +2,7 @@
 -- (the engine's docs/mapping/generated-ground.md). Ice bedrock
 -- (content/blends/ice_bedrock.luau) names its water solid, so a warm map
 -- (293.15 K, `warm_outdoors`) that hints a column of it is refused, naming
--- the block's tile and the blend; the same map pinned at 94 K rolls
+-- the block's tile and the blend; the same map pinned at 200 K rolls
 -- `cryo_hydrocarbon`, where ice is the bedrock, and loads.
 local MAP = [==[(
     name: "ice block stability",
@@ -29,5 +29,5 @@ assert(string.find(said, "ice_bedrock", 1, true) ~= nil, "the refusal names the 
 assert(string.find(said, "(2, 1)", 1, true) ~= nil, "and the block's tile: " .. said)
 assert(string.find(said, "cannot stand", 1, true) ~= nil, "and says why: " .. said)
 
-t.world(string.format(MAP, "94.0"), 0, "free_build")
-assert(t.environment().id == "cryo_hydrocarbon", "a 94 K map rolls the cryo-hydrocarbon world")
+t.world(string.format(MAP, "200.0"), 0, "free_build")
+assert(t.environment().id == "cryo_hydrocarbon", "a 200 K map rolls the cryo-hydrocarbon world")

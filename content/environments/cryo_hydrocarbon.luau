@@ -1,7 +1,6 @@
--- A frozen world under a methane sky: 94 K, standard gravity, 1.5 bar of
--- nitrogen and methane over water ice, with liquid methane-ethane seas in
--- its basins. The pressure is harmless; the cold and the missing oxygen
--- are not.
+-- At 200 K, water ice surrounds basins of thick black tholin slurry.
+-- The 1.5 bar nitrogen and methane sky carries toxic hydrogen cyanide
+-- vapor and snow. There is no oxygen.
 --
 -- Balanced like `mars_surface`: `sink_k` equals `surface_temperature_k` and
 -- `insolation` is 0, so dry ground sleeps.
@@ -15,9 +14,9 @@ return {
     kind = "terrestrial",
     meets = { "gravity" },
     gravity_m_s2 = 9.80665,
-    sink_k = 94.0,
+    sink_k = 200.0,
     insolation = 0,
-    surface_temperature_k = 94.0,
+    surface_temperature_k = 200.0,
     atmosphere = cryo_sky,
     -- The ground generated under a map: sheet ice on top, ice bedrock
     -- below and wherever a map's `rock` hint stands one up.

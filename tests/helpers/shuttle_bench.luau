@@ -213,7 +213,7 @@ function bench.world(letter: string, width: number, height: number, options: Set
     local intake = if setup.intake_moles then string.format('rows: [("crude_oil", %d.0)], ', setup.intake_moles) else ""
     local around = if setup.space
         then "kind: Exact(space), gravity_m_s2: Exact(0.0)"
-        else "kind: Exact(terrestrial), surface_temperature_k: Exact(94.0)"
+        else "kind: Exact(terrestrial), surface_temperature_k: Exact(200.0)"
     local source = string.format(HOST, around, setup.finite_moles or 8000, intake, table.concat(decks, ","), table.concat(sites, ","))
     t.world(source, 0, setup.mode or "free_build")
     local player = if setup.mode then t.connect() else t.join()

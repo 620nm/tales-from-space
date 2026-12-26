@@ -1,7 +1,7 @@
 -- Snow blown by a ship is moved, never made or lost. The liner leaves pad B of
 -- the shuttle yard and lands there again, and every tile of the map is weighed
--- before and after: what the ground, the roofs and the decks gained must be what
--- `fallout_deposited` rows say fell, and the whole world's books must close.
+-- before and after. Some snow sublimes and leaves through the sky. The whole
+-- world's books include that exchange and every retired tile.
 local HCN_KG_PER_MOL = 27.025 / 1000 -- content/substances/petrochemicals/hcn.luau
 -- Where a snowfall stops, how much a blast may pile up, and the share of that
 -- for each tile in under a roof (content/lib/cryo_sky.luau).
@@ -9,10 +9,23 @@ local CAP_KG, DRIFT_KG, SHELTER_SHARE = 9, 45, 0.5
 local START_KG = 4.5 -- what the ground starts with: 5 L a tile
 local WIDTH, HEIGHT, LOWEST, HIGHEST = 56, 100, -1, 3
 local GRAM = 0.001
+-- ship_flight.ron starts with two empty levels of upper air. Each 3 m³
+-- tile carries 200 Pa of HCN (content/blends/cryo_air.luau).
+local FLIGHT_HCN_MOL = 29 * 33 * 2 * 3 * 200 / (8.314 * 200)
 -- One resting body gives off about 50 W; nothing else here makes heat.
 local MOST_WATTS = 100
 
-type Books = { time_s: number, snow_kg: number, deepest_kg: number, fallen_kg: number, totals: SpecMatterTotals }
+type Retired = { snow_kg: number, gas_kg: number }
+type Books = {
+    time_s: number,
+    snow_kg: number,
+    gas_kg: number,
+    deepest_kg: number,
+    fallen_kg: number,
+    yard: Retired,
+    flight: Retired,
+    totals: SpecMatterTotals,
+}
 
 local ui_controls = require("@helpers/ui_controls")
 local timings = t.content_module("shuttles/timings") :: any
@@ -20,30 +33,27 @@ local timings = t.content_module("shuttles/timings") :: any
 t.world_file("shuttle_yard.ron", 0, "free_build")
 assert(t.environment().id == "cryo_hydrocarbon")
 local pilot = t.join()
-t.run_seconds(1)
+t.run_ticks(2)
+t.give(pilot, "oxygen_tank")
+t.run_ticks(2)
+t.use_self(pilot)
+t.run_ticks(2)
+t.swap_hands(pilot)
+t.run_ticks(t.tick_hz() - 6)
+assert(assert(t.vitals(pilot)).tank ~= nil, "the pilot is on internals before stepping outside")
 t.staff_edit({ Move = { target = t.body_id(pilot), pos = { x = 29, y = 45, z = 0 } } })
 
 local function snow_at(x: number, y: number, z: number): number
-    local solid, gas = t.room_solid(x, y, z), t.room_gas(x, y, z)
+    local solid = t.room_solid(x, y, z)
     for key in solid or {} do
-        -- Breath freezes too.
-        assert(key == "hcn" or key == "co2", `{key} lies on ({x}, {y}, {z})`)
+        assert(key == "hcn", `{key} lies on ({x}, {y}, {z})`)
     end
-    local moles = (if solid then solid.hcn or 0 else 0) + (if gas then gas.hcn or 0 else 0)
-    return moles * HCN_KG_PER_MOL
+    return (if solid then solid.hcn or 0 else 0) * HCN_KG_PER_MOL
 end
 
--- Snow that left the world with floor taken away, on the map given or on all others.
-local function retired_kg(here: boolean): number
-    local kg = 0
-    for _, row in t.ledger_rows("turf_retired") :: any do
-        for _, matter in (row.impounded or {}) :: { { substance: string, moles: number } } do
-            if (row.instance == 1) == here and matter.substance == "hcn" then
-                kg += matter.moles * HCN_KG_PER_MOL
-            end
-        end
-    end
-    return kg
+local function gas_at(x: number, y: number, z: number): number
+    local gas = t.room_gas(x, y, z)
+    return (if gas then gas.hcn or 0 else 0) * HCN_KG_PER_MOL
 end
 
 local function has_part(x: number, y: number, z: number, id: string): boolean
@@ -56,25 +66,45 @@ local function has_part(x: number, y: number, z: number, id: string): boolean
 end
 
 local function weigh(): Books
-    local snow_kg, deepest_kg, fallen_kg = 0, 0, 0
+    local snow_kg, gas_kg, deepest_kg, fallen_kg = 0, 0, 0, 0
     for z = LOWEST, HIGHEST do
         for x = 0, WIDTH - 1 do
             for y = 0, HEIGHT - 1 do
                 local kg = snow_at(x, y, z)
                 snow_kg += kg
+                gas_kg += gas_at(x, y, z)
                 deepest_kg = math.max(deepest_kg, kg)
             end
         end
     end
-    for _, row in t.ledger_rows("fallout_deposited") :: any do
-        fallen_kg += row.kg
+    for _, row in t.ledger_rows("fallout_deposited") do
+        local kg, cells = row.kg :: number, row.cells :: number
+        assert(row.refused == 0 and math.abs(kg - cells * 0.1) < GRAM, `{kg} kg fell on {cells} tiles`)
+        fallen_kg += kg
     end
-    -- A ship's roof sheds snow. Its engines have none, and what fell on them in
-    -- flight goes with the flight map, which each trip uses up.
-    fallen_kg -= retired_kg(false)
+    local yard = { snow_kg = 0, gas_kg = 0 }
+    local flight = { snow_kg = 0, gas_kg = 0 }
+    for _, row in t.ledger_rows("turf_retired") do
+        local retired = if row.instance == 1 then yard else flight
+        for _, matter in (row.impounded or {}) :: { { substance: string, phase: string, moles: number } } do
+            if matter.substance == "hcn" then
+                local kg = matter.moles * HCN_KG_PER_MOL
+                if matter.phase == "solid" then
+                    retired.snow_kg += kg
+                else
+                    assert(matter.phase == "gas", `retired {kg} kg of {matter.phase} HCN`)
+                    retired.gas_kg += kg
+                end
+            end
+        end
+    end
+    assert(assert(t.vitals(pilot)).tank ~= nil, "the pilot stays on internals")
     return {
         time_s = t.now() / t.tick_hz(),
         snow_kg = snow_kg,
+        gas_kg = gas_kg,
+        yard = yard,
+        flight = flight,
         deepest_kg = deepest_kg,
         fallen_kg = fallen_kg,
         totals = t.matter_totals(),
@@ -82,8 +112,8 @@ local function weigh(): Books
 end
 
 local function check_books(before: Books, after: Books, what: string): ()
-    local gained, fell = after.snow_kg - before.snow_kg, after.fallen_kg - before.fallen_kg
-    assert(math.abs(gained - fell) < GRAM, `{what}: {fell} kg fell and the map gained {gained}`)
+    -- The world audit credits impounded matter and outgoing vapor and
+    -- debits incoming air and fallout. No map is installed within a flight.
     -- The pilot breathes, one mole of oxygen for one of carbon dioxide.
     local was, is = before.totals.substances, after.totals.substances
     local breath = is.o2 + is.co2 - was.o2 - was.co2
@@ -94,9 +124,28 @@ local function check_books(before: Books, after: Books, what: string): ()
             assert(math.abs(off) <= 1e-9 * moles + 1e-9, `{what}: {off} mol of {key} from nowhere`)
         end
     end
+    for key in was do
+        assert(is[key] ~= nil, `{what}: all of {key} vanished`)
+    end
     local heat_j = after.totals.energy_j - before.totals.energy_j
     local most_j = MOST_WATTS * (after.time_s - before.time_s)
     assert(heat_j > -1 and heat_j < most_j, `{what}: {heat_j} J where a body gives off at most {most_j}`)
+end
+
+-- The yard is scanned directly. At departure the blank flight map is
+-- already live. On return the receipt includes the last of its air.
+local function check_flight(before: Books, after: Books, what: string): ()
+    check_books(before, after, what)
+    local fell = after.fallen_kg - before.fallen_kg
+    local retired = after.flight.snow_kg - before.flight.snow_kg
+    local air = after.flight.gas_kg - before.flight.gas_kg
+    assert(after.yard.snow_kg == before.yard.snow_kg, `{what}: a landing buried snow`)
+    local gained = after.snow_kg - before.snow_kg + retired
+    air += after.yard.gas_kg - before.yard.gas_kg
+    local vapor = after.gas_kg - before.gas_kg + air - FLIGHT_HCN_MOL * HCN_KG_PER_MOL
+    local escaped = fell - gained - vapor
+    assert(air > 0 and retired > 0, `{what}: flight retired {air} kg vapor and {retired} kg snow`)
+    assert(gained > 0 and escaped > 0, `{what}: {fell} kg fell, {gained} stayed solid, {vapor} vapor gain, {escaped} escaped`)
 end
 
 local function liner_moves(): number
@@ -144,17 +193,19 @@ assert(engines_kg > 0.1, `snow lies on the engines: {engines_kg} kg`)
 local start = weigh()
 fly(2)
 local away = weigh()
-check_books(start, away, "the takeoff")
+check_flight(start, away, "the takeoff")
 assert(away.deepest_kg > 2 * CAP_KG, `the blast piles snow deeper than any fall: {away.deepest_kg} kg`)
 
-assert(retired_kg(false) > 0.1, "a flight map went, and its snow with it")
+assert(away.flight.snow_kg > 0.1, "a flight map went, and its snow with it")
 
 -- The next flight map comes with air of its own, so the books start again.
 t.run_seconds(2)
 local ready = weigh()
+local seeded = ready.totals.substances.hcn - away.totals.substances.hcn
+assert(math.abs(seeded - FLIGHT_HCN_MOL) * HCN_KG_PER_MOL < GRAM, `the flight map starts with {seeded} mol HCN`)
 fly(4)
 local down = weigh()
-check_books(ready, down, "the second flight")
+check_flight(ready, down, "the second flight")
 t.run_seconds(1)
 
 -- It snowed on both ships all the while and the blasts blew over them. Their roofs
@@ -194,13 +245,20 @@ assert(inside_kg > START_KG + 0.1, `some blew in: {inside_kg} kg`)
 local cabin = 0
 for x = 26, 34 do
     for y = 31, 43 do
-        if t.exposed(x, y) == false and t.room_gas(x, y) then
-            cabin += 1
+        local gas = t.room_gas(x, y)
+        if t.exposed(x, y) == false and gas then
             assert(snow_at(x, y, 0) == 0, `no snow aboard at ({x}, {y})`)
+            -- The roof also covers the unpressurized engine mounts at
+            -- y=31,32. Check the marked cabin floor, including both aisles.
+            if has_part(x, y, 0, "floor_tiles") or has_part(x, y, 0, "titanium_blue") then
+                cabin += 1
+                assert((gas.o2 or 0) > 1, `no breathing supply at ({x}, {y})`)
+                assert((gas.hcn or 0) == 0 and (gas.methane or 0) == 0, `outside gas aboard at ({x}, {y})`)
+            end
         end
     end
 end
-assert(cabin > 20, `the cabin was looked at: {cabin} tiles`)
+assert(cabin == 48, `the cabin was looked at: {cabin} tiles`)
 
 -- A wall a player builds on a snowy roof takes that snow off the map, and a row
 -- says how much. Natural ground takes no wall.
@@ -212,18 +270,22 @@ t.run_seconds(4.5)
 assert(t.ledger_has("StructureStep", "girder", "built"), "the girder rose")
 t.click(pilot, 12, 25, (assert(t.target_at(pilot, 12, 25))))
 t.run_seconds(3)
-local buried, open_books = 0, weigh()
+local buried, trapped, open_books = 0, 0, weigh()
 for _ = 1, 2 * t.tick_hz() do
-    if t.room_gas(12, 25, 1) == nil then
+    local vapor = t.room_gas(12, 25, 1)
+    if not vapor then
         break
     end
     buried = snow_at(12, 25, 1)
+    trapped = (vapor.hcn or 0) * HCN_KG_PER_MOL
     t.run_ticks(1)
 end
 assert(buried > 0.05 and t.room_gas(12, 25, 1) == nil, `the wall closed on {buried} kg of snow`)
 local walled = weigh()
-local rowed = retired_kg(true)
+local rowed = walled.yard.snow_kg - open_books.yard.snow_kg
+local gas = walled.yard.gas_kg - open_books.yard.gas_kg
+assert(trapped > 0 and math.abs(gas - trapped) < GRAM, `the wall impounded {gas} kg of {trapped} kg vapor`)
 assert(math.abs(rowed - buried) < GRAM, `the row names {rowed} kg of the {buried} under the wall`)
-local fell, kept = walled.fallen_kg - open_books.fallen_kg, walled.snow_kg - open_books.snow_kg
-assert(math.abs(fell - rowed - kept) < GRAM, `{fell} kg fell, {rowed} went under the wall, the map gained {kept}`)
+local off = (walled.totals.substances.hcn - open_books.totals.substances.hcn) * HCN_KG_PER_MOL
+assert(math.abs(off) < GRAM, `the wall changed the global HCN balance by {off} kg`)
 assert(#t.ledger_rows("region_move_refused") == 0 and #t.script_errors() == 0)

@@ -24,7 +24,7 @@ A roll entry is eligible when its profile `meets` every need the map lists
 profiles are `fallback = true` entries, considered only when no space entry is
 eligible: a map with `kind: Exact(terrestrial)` or `needs: ["gravity"]` stands
 on ground, and one pinning `surface_temperature_k: Exact(293.15)`,
-`Exact(259.15)` or `Exact(94.0)` picks the warm, cold or cryo-hydrocarbon
+`Exact(259.15)` or `Exact(200.0)` picks the warm, cold or cryo-hydrocarbon
 world. The station's tiny weight for the last keeps it to maps that ask. If no candidate survives, the map is
 rejected before the round starts.
 
@@ -37,11 +37,20 @@ ID. The game chooses an atmospheric profile for the remaining conditions and
 keeps the authored composition and air temperature. Without a fixed blend,
 `atmosphere: Exact(true)` requires air and lets the game choose its mix:
 `cold_outdoors` supplies `refrigerated_air`, `warm_outdoors` supplies
-`breathable_air`, and `cryo_hydrocarbon` (in `free_build`) supplies `cryo_air`
-(with pale-blue `hcn_snow` fallout cascading from base air into lower basins)
+`breathable_air`, and `cryo_hydrocarbon` supplies `cryo_air` above level −1
 and `cryo_low_air` at level −1 and below. Outdoor initial air and unlimited
 ambient exchange use the chosen or authored recipe. Painted initial air remains
 a tile-specific choice.
+
+On the ground and aloft, `cryo_hydrocarbon` has standard gravity, a 200 K
+surface and a 200 K heat sink. Both air blends start at 200 K and 150 kPa.
+Methane contributes 7.5 kPa above the basins and 15 kPa in them. Both
+contain 0.2 kPa of toxic HCN vapor, with nitrogen making up the balance.
+Pale-blue `hcn_snow` falls from the upper air into the basins. At 200 K the
+HCN sublimation pressure is 0.20844 kPa, so a little frost can sublime.
+The sky contains no oxygen. A breach drives the higher-pressure outside
+air into a standard cabin. Wear an EVA suit and breathe through a mask
+with the oxygen tank open before cycling out.
 
 ## Aloft
 

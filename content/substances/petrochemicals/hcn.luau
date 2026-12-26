@@ -1,4 +1,4 @@
--- Hydrogen cyanide: HCN, a cold world's snow, and a poison once warm.
+-- Hydrogen cyanide: HCN, toxic vapor and snow in the cryo-hydrocarbon sky.
 --
 -- interactions we use:
 --   4 HCN + 5 O2 -> 4 CO2 + 2 H2O + 2 N2 (hcn_fire)
@@ -20,13 +20,12 @@
 -- 0.9 is approximate. Gas cv 27.6 is the 298 K cp of 35.9 less R; the
 -- liquid's is its cp of 70.6, the solid's approximate.
 --
--- THE BOIL SPELLING: at the melting point the vapor line stands at
---   101.325 * exp((25220 / 8.3145) * (1/299.0 - 1/259.86)) = 22.0 kPa
--- (the real triple point is 18.6 kPa), under 1 atm, so the spelling is
--- legal. At 94 K the sublimation line (L = 25.22 + 8.406 kJ/mol) is at
--- 2.6e-8 Pa: outside, HCN snow neither sublimes nor melts. At 293 K the
--- liquid's vapor stands at 83 kPa, so snow carried indoors melts at
--- 260 K and fills the room with gas.
+-- The engine's PhaseCurve::boiling anchors the sublimation line at
+-- the melting point on the vapor line. With pressures in Pa:
+--   Pt = 101325 * exp((25220 / 8.314) * (1/299 - 1/259.86)) = 21982.7
+--   Pice(200 K) = Pt * exp((33626 / 8.314) * (1/259.86 - 1/200)) = 208.44
+-- Both layers carry 200 Pa of HCN, so frost can sublime. Indoors it
+-- melts at 259.86 K and its vapor pressure reaches 82.3 kPa at 293 K.
 --
 -- WHAT IT DOES TO YOU, and where 680 000 comes from. Cyanide stops a
 -- cell using the oxygen it is given, so the harm is oxy. NIOSH's IDLH
@@ -49,7 +48,10 @@ local content = {
     phase = { melt = 259.86, boil = 299.0, l_fus = 8406, l_vap = 25220, critical = 456.7 },
     density = { solid = 0.9, liquid = 0.687 },
     flow = { viscosity = 0.2, surface_tension = 18.0, contact_angle = 15 },
-    metabolism_rate = 0.02,
+    -- A 200 Pa breath outdoors delivers about 0.000215 mol. Metabolize
+    -- at most 27.2 oxy per two-second pulse so the 40-damage cap never
+    -- discards a large dose. Trace exposures still clear in one pulse.
+    metabolism_rate = 0.00004,
     color = "#A8D4EA",
     -- Pale blue liquid and frost (HCN's faint cyan-blue cast).
     appearance = {

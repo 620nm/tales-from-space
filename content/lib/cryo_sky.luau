@@ -1,11 +1,11 @@
 -- The air of the cryo-hydrocarbon world, for its ground and for the ships over
 -- it: `environments/{cryo_hydrocarbon,cryo_hydrocarbon_aloft}.luau`.
 --
--- Two air layers (the engine's docs/gamemodes/air-layers.md). Level 0 and
--- up take `cryo_air`, 7.5 kPa of methane with HCN snow starting at the
--- highest unroofed cell and cascading through open floors into lower
--- basins; level -1 and below take `cryo_low_air`, 15 kPa, near its dew
--- line. Both are at 94 K, as every layer must be.
+-- Both layers hold 150 kPa at 200 K, including 0.2 kPa of toxic HCN.
+-- Methane rises from 7.5 kPa at level 0 and above to 15 kPa at level -1
+-- and below. Nitrogen makes up the balance. HCN snow starts at the highest
+-- unroofed cell and cascades through open floors into lower basins
+-- (the engine's docs/gamemodes/air-layers.md).
 --
 -- The snow's `extinction_per_m` is chosen from the sight it leaves.
 -- Koschmieder: visibility V = 3.912 / sigma meters, and a tile is 1 m, so
@@ -17,7 +17,8 @@
 --
 -- The snow falls 0.01 kg/m2/s (a chosen figure: 4 cm of solid frost an
 -- hour at 0.9 g/mL) in 10 s batches, 0.1 kg a tile each, until a tile holds
--- 1 cm of condensed matter (cap_m): 9 kg, 90 batches, 15 minutes. A ship's
+-- 1 cm of condensed matter (cap_m). With no losses to sublimation or wind,
+-- 90 batches fill an empty tile to that cap (9 kg) in 15 minutes. A ship's
 -- blast piles it up to five times that, 45 kg a tile, and half as deep for each
 -- tile in under a roof: 22, 11, 6 (chosen by eye).
 local SNOW = {

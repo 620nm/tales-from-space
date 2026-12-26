@@ -9,9 +9,9 @@ return {
     meets = { "gravity" },
     gravity_m_s2 = 9.80665,
     background = "space_backdrop",
-    sink_k = 94.0,
+    sink_k = 200.0,
     insolation = 0,
-    surface_temperature_k = 94.0,
+    surface_temperature_k = 200.0,
     atmosphere = cryo_sky,
     beyond = { below = "empty", above = "empty" },
 }

@@ -23,17 +23,17 @@ own interaction ledger, in the format of `content/substances/AGENTS.md`.
 
 ## The conventions this pack applies (D2)
 
-A substance whose real physics nobody needs gets a *stated convention*
-rather than an invented measurement, and the file says so in a comment.
-This pack's figures:
+When a substance needs no measured value, its file explains the pack's
+convention in a comment.
 
 | what | figure | where it applies |
 |---|---|---|
 | `cv` | `100.0` J/(mol·K), written explicitly | mixtures and fictional substances including `phenol`, `diethylamine`, `ash`, `naphtha`, `crude_oil`, `lube`, `thermite`, `space_cleaner`, `salglu`, `blood`, `toxin`, `tholin` |
 | `cv` | Dulong–Petit, `3R ≈ 24.9` | elements without a measured figure: `radium`, `lithium` |
 | `cv` | measured, cited in the file | everything with real physics: `water` 75.3 liquid, `chlorine` 33.9, `hydrogen` 20.5, `iodine`/`ammonia`/`co2`/`uf6`/`methane`/`ethane`/`hcn` per phase; `o2`/`n2` keep tg's gas 20 beside cited condensed figures |
-| `molar_mass` | a plausible round number | same set as the flat `cv`, but `tholin` |
+| `molar_mass` | a plausible round number | flat `cv` substances except `tholin` and `tholin_slurry` |
 | `molar_mass` | the (HCN)4 unit, 108.10 g/mol, so polymerization balances | `tholin`, a polymer family rather than a molecule |
+| `molar_mass`, `density` | 239.41 g/mol, 1.05 g/mL | `tholin_slurry`, the sea's liquid mixture with no phase diagram |
 | `density` | `1.0` g/mL | anything whose real density nobody reads |
 
 The loader's own silence default is `75.0`, not `100.0`: the shelf

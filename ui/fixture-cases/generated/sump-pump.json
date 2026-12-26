@@ -214,6 +214,7 @@
                 "#A5F0EE",
                 "#00FF32",
                 "#355C7D",
+                "#1E1518",
                 "#CF3600"
               ],
               "groups": [
@@ -231,6 +232,7 @@
                 "Volatiles",
                 "Volatiles",
                 "Volatiles",
+                "Other",
                 "Other",
                 "Other",
                 "Other",
@@ -283,6 +285,7 @@
                 "space cleaner",
                 "sulfuric acid",
                 "synthesis catalyst",
+                "tholin slurry",
                 "toxin"
               ],
               "options": [
@@ -317,6 +320,7 @@
                 "space_cleaner",
                 "sulfuric_acid",
                 "synthesis_catalyst",
+                "tholin_slurry",
                 "toxin"
               ],
               "value": []

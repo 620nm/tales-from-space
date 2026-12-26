@@ -1,4 +1,4 @@
--- Methane: CH4, the cold world's damp air, half its seas and its fuel.
+-- Methane: CH4, fuel in the cold world's air.
 --
 -- interactions we use:
 --   CH4 + 2 O2 -> CO2 + 2 H2O (methane_fire)
@@ -33,15 +33,7 @@
 -- the 298 K cp of 35.7 less R; the condensed cv figures are
 -- approximate cp values near the triple point.
 --
--- THE TRIPLE SPELLING, because the cold world sits at 94 K, three
--- kelvin above the anchor, where a constant-L line is at its best:
---   Psat(94) = 11.69 * exp((8170 / 8.3145) * (1/90.67 - 1/94))
---            = 11.69 * exp(0.3839) = 17.16 kPa
--- NIST's Antoine fit (Prydz & Goodwin 1972) gives 17.85 kPa.
--- So the world's 7.5 kPa of methane is about 44 % "humidity" and stays
--- gas. A boil anchor would give 19.4 kPa. The price is the far end:
--- the line reaches 1 atm at 113.2 K, 1.5 K above the real boiling point.
---
+-- Both strata of the 200 K sky are above the critical temperature.
 -- Flow is liquid methane near 94 K, approximate (CRC): thin and
 -- wetting, it runs further than water.
 return {
@@ -53,14 +45,13 @@ return {
     density = { solid = 0.49, liquid = 0.42 },
     flow = { viscosity = 0.18, surface_tension = 17.0, contact_angle = 10 },
     color = "#C8D0D8",
-    -- Clear as water in a bottle; a sea of it reads dark under a dim sky.
+    -- Clear in a bottle, dark in a puddle.
     appearance = {
         liquid = { profile = "puddle", tint = "#3E4A55" },
         solid = { profile = "crystalline", tint = "#E4ECF0" },
     },
     -- Where this sits in a tool that offers every substance there is
-    -- (docs/MAP-PROPERTIES.md, the recipe panel): a cold world's air and
-    -- seas are made of it.
+    -- (docs/MAP-PROPERTIES.md, the recipe panel): fuel in both air strata.
     relevance = 60,
     group = "volatile",
     -- What a placard says about this substance alone

@@ -1,9 +1,9 @@
--- Ethane to naphtha: sea ethane upgraded to the shelf's fuel.
+-- Ethane to naphtha: upgrading ethane to the shelf's fuel.
 --
 -- interactions which require catalysts:
 --   4 C2H6 -> C8H16 + 4 H2, catalyst synthesis_catalyst (ethane_to_naphtha)
 --
--- Sea ethane upgraded to naphtha, the shelf's C8H16 bookkeeping unit
+-- Four ethane molecules yield one C8H16 bookkeeping unit of naphtha
 -- (docs/PETROCHEMISTRY.md owns the model). It folds dehydrogenation and
 -- oligomerization into one step, as reactions/naphtha.luau folds CO2
 -- hydrogenation, and leaves hydrogen behind. Atoms balance: C 8 = 8,

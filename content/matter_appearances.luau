@@ -12,6 +12,56 @@
 -- A tile is 1 m x 1 m x 3 m: a liter is a millimeter of wet, water stops
 -- thinning at a 3.3 L film, and a puddle deeper than that is a flood.
 -- Gas rungs are multiples of the substance's own visibility threshold.
+-- The two liquids share a spill ladder. Slurry hides the bed and leaves
+-- a soot-colored waterline with warm, thin-film edges.
+local function spill_profile(opaque: boolean)
+    return {
+        key = if opaque then "slurry" else "puddle",
+        visual_layer = "matter_ground",
+        phase = "liquid",
+        full_volume_ml = 1000,
+        alpha = { min = 0.55, max = if opaque then 1 else 0.95 },
+        settle_seconds = 8,
+        rungs = {
+            { at_ml = 5, sprites = { "liquid_splatter_1", "liquid_splatter_2" } },
+            { at_ml = 30, sprites = { "liquid_splash_1", "liquid_splash_2" } },
+            { at_ml = 100, sprites = { "liquid_spill_1", "liquid_spill_2" } },
+            {
+                at_ml = 250,
+                shell = { still = "liquid_puddle_smooth", moving = "liquid_puddle_smooth_shimmer" },
+            },
+            {
+                at_ml = 4500,
+                shell = { still = "liquid_pool_smooth_still", moving = "liquid_pool_smooth_ripple" },
+            },
+            -- Open liquid: 40 cm and deeper, as a 50 cm shallows stands
+            -- well clear of it. One rung, so a shallower neighbor draws
+            -- no surf between two tiles of the same sea.
+            {
+                at_ml = 400000,
+                alone = true,
+                shade = if opaque then 1 else 0.75,
+                shell = {
+                    still = "ocean_body_smooth",
+                    over = {
+                        { strip = "ocean_backwash_smooth", tint = if opaque then "#2B201F" else "#594936", edges_only = true },
+                        { strip = "ocean_swash_smooth", tint = if opaque then "#5C3B2E" else "#F4FAFF", edges_only = true },
+                        { strip = "ocean_foam_lace_smooth", tint = if opaque then "#7A4F38" else "#F4FAFF", edges_only = true },
+                    },
+                },
+            },
+        },
+        weightless = {
+            -- Beads that drift beside beads that hang, picked per tile.
+            rungs = {
+                { at_ml = 5, sprites = { "liquid_zerog_small_float", "liquid_zerog_small_still" } },
+                { at_ml = 250, sprites = { "liquid_zerog_mixed_float", "liquid_zerog_mixed_still" } },
+                { at_ml = 2000, sprites = { "liquid_zerog_large_float" } },
+            },
+        },
+    }
+end
+
 return {
     defaults = {
         liquid = "puddle",
@@ -45,51 +95,8 @@ return {
                 { at_kw = 0.3, shell = { still = "fire_grease_smooth" } },
             },
         },
-        {
-            key = "puddle",
-            visual_layer = "matter_ground",
-            phase = "liquid",
-            full_volume_ml = 1000,
-            alpha = { min = 0.55, max = 0.95 },
-            settle_seconds = 8,
-            rungs = {
-                { at_ml = 5, sprites = { "liquid_splatter_1", "liquid_splatter_2" } },
-                { at_ml = 30, sprites = { "liquid_splash_1", "liquid_splash_2" } },
-                { at_ml = 100, sprites = { "liquid_spill_1", "liquid_spill_2" } },
-                {
-                    at_ml = 250,
-                    shell = { still = "liquid_puddle_smooth", moving = "liquid_puddle_smooth_shimmer" },
-                },
-                {
-                    at_ml = 4500,
-                    shell = { still = "liquid_pool_smooth_still", moving = "liquid_pool_smooth_ripple" },
-                },
-                -- Open water: 40 cm and deeper, as a 50 cm shallows stands
-                -- well clear of it. One rung, so a shallower neighbor draws
-                -- no surf between two tiles of the same sea.
-                {
-                    at_ml = 400000,
-                    alone = true,
-                    shade = 0.75,
-                    shell = {
-                        still = "ocean_body_smooth",
-                        over = {
-                            { strip = "ocean_backwash_smooth", tint = "#594936", edges_only = true },
-                            { strip = "ocean_swash_smooth", tint = "#F4FAFF", edges_only = true },
-                            { strip = "ocean_foam_lace_smooth", tint = "#F4FAFF", edges_only = true },
-                        },
-                    },
-                },
-            },
-            weightless = {
-                -- Beads that drift beside beads that hang, picked per tile.
-                rungs = {
-                    { at_ml = 5, sprites = { "liquid_zerog_small_float", "liquid_zerog_small_still" } },
-                    { at_ml = 250, sprites = { "liquid_zerog_mixed_float", "liquid_zerog_mixed_still" } },
-                    { at_ml = 2000, sprites = { "liquid_zerog_large_float" } },
-                },
-            },
-        },
+        spill_profile(false),
+        spill_profile(true),
         {
             key = "powder",
             visual_layer = "matter_ground",

@@ -28,7 +28,7 @@ const substanceIds = [
   "polymer_resin", "potassium", "radium", "salglu", "salt", "saltpeter",
   "sand", "silica", "silicon", "sodium", "soil", "space_cleaner", "sugar",
   "sulfur", "sulfuric_acid", "synthesis_catalyst", "thermite", "tholin",
-  "toner", "toxin", "tritium", "uf6", "water", "wax",
+  "tholin_slurry", "toner", "toxin", "tritium", "uf6", "water", "wax",
 ];
 const autoignitionRules = new Map([
   ["ethane", "ethane_autoignition"],
@@ -37,16 +37,17 @@ const autoignitionRules = new Map([
   ["hydrogen", "hydrogen_autoignition"],
   ["methane", "methane_autoignition"],
 ]);
-assert.equal(new Set(substanceIds).size, 64);
+assert.equal(new Set(substanceIds).size, 65);
 assert.deepEqual(manifest.field_sets, [{ id: "substance-physics", fields: sharedFields }]);
 
 const representativeSwatches = new Map([
   ["water", { source: "substance", hex: "#AAAAAA" }],
   ["salt", { source: "substance", hex: "#FFFFFF" }],
+  ["tholin_slurry", { source: "substance", hex: "#1E1518" }],
   ["plasma", { source: "gas", hex: "#BF59F2" }],
   ["tritium", { source: "untinted" }],
 ]);
-const expectedSwatchCounts = new Map([["substance", 62], ["gas", 1], ["untinted", 1]]);
+const expectedSwatchCounts = new Map([["substance", 63], ["gas", 1], ["untinted", 1]]);
 
 const manifestSubstances = manifest.entries.filter((entry) => entry.kind === "substance");
 assert.deepEqual(manifestSubstances.map(({ id }) => id), substanceIds);

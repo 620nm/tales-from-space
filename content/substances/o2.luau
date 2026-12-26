@@ -4,8 +4,7 @@
 --   CH4(l) + 2 O2(l) -> CO2 + 2 H2O (lox_detonation)
 -- interactions we know exist but don't need:
 --   liquid O2 with lube, naphtha, wax, blood or any other organic:
---     each is as violent as methane in reality, but only the fuel a cold
---     world pours is wired to detonate; the rest sit beside LOX inert
+--     only liquid methane has a detonation reaction with LOX
 --
 -- This file used to carry oxygen's LOOK only, because its physics lived
 -- in a Rust table the engine shipped with. That table is gone: there is
@@ -19,7 +18,7 @@
 --   * gas cv 20 J/(mol·K), tg's `specific_heat` verbatim, gas_types.dm
 --     (/datum/gas/oxygen): the atmos column was tuned against it.
 --   * THE DIAGRAM, a departure from tg, which models no liquid oxygen:
---     a cold world needs LOX. NIST WebBook (C7782447): triple point
+--     NIST WebBook (C7782447): triple point
 --     54.33 K, normal boiling point 90.2 K, critical temperature
 --     154.58 K; CRC: heat of vaporization 6.82 kJ/mol at the boiling
 --     point, heat of fusion 0.444 kJ/mol. Liquid density 1.141 g/mL at the
@@ -32,7 +31,7 @@
 -- NIST's Antoine fit (Brower & Thodos 1968) gives 148.4 kPa. A triple
 -- anchor at 54.33 K runs 40 K to get there and lands at 86 kPa, 42 %
 -- low, which would leave pure oxygen liquid at 1 atm and 94 K. With
--- this line pure oxygen outside a cold world stays gas up to 146 kPa
+-- this line pure oxygen at 94 K stays gas up to 146 kPa
 -- and condenses to LOX above it. Above 154.58 K nothing condenses it,
 -- so every canister at room temperature is gas at any pressure.
 -- At a thermomachine's 73.15 K floor the line is at 12.2 kPa, so the

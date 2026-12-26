@@ -65,7 +65,7 @@ left out, and so is a ledger with no rows at all.
 The head of `content/substances/petrochemicals/methane.luau`:
 
 ```
--- Methane: CH4, the cold world's air, its seas and its fuel.
+-- Methane: CH4, fuel in the cold world's air.
 --
 -- interactions we use:
 --   CH4 + 2 O2 -> CO2 + 2 H2O (methane_fire)
