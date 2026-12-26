@@ -405,3 +405,78 @@ test("overlay context menu renders appearance icons, label fallback, and suppres
   assert.equal(find(staleWatchTree, "context"), undefined);
   assert.ok(find(staleWatchTree, "hover"), "hover card renders when context menu is null");
 });
+
+test("overlay local context classification scans once and preserves row order", () => {
+  for (const count of [10, 20]) {
+    const rows = Array.from({ length: count }, (_, index) => ({
+      name: `Target ${index + 1}`,
+      target: index + 1,
+    }));
+    let indexedReads = 0;
+    const context = new Proxy(rows, {
+      get(target, property, receiver) {
+        if (typeof property === "string" && /^(0|[1-9]\d*)$/.test(property)) indexedReads += 1;
+        return Reflect.get(target, property, receiver);
+      },
+    });
+    const rawView = { body: true, state: { context } };
+    const tree = overlayUi.render(rawView);
+
+    assert.equal(indexedReads, count * 2, `${count} ordinary rows take one classification and one render read`);
+    assert.deepEqual(
+      walk(tree).filter((node) => /^context\/\d+\/use$/.test(node.id)).map((node) => node.id),
+      Array.from({ length: count }, (_, index) => `context/${index}/use`),
+    );
+    for (let index = 0; index < count; index += 1) {
+      assert.deepEqual(overlayUi.onEvent({ id: `context/${index}/use`, type: "activate" }, rawView).action, {
+        kind: "context",
+        target: index + 1,
+      });
+    }
+  }
+});
+
+test("overlay context marker classification keeps undefined, sparse, and watch-priority behavior", () => {
+  const emptyTree = overlayUi.render({ body: true, state: { context: [] } });
+  assert.ok(find(emptyTree, "context-close"), "empty local context retains its close press");
+  assert.equal(walk(emptyTree).some((node) => /^context\/\d+\/use$/.test(node.id)), false);
+
+  const sparseRows = new Array(2);
+  sparseRows[1] = { name: "Sparse target", target: 23 };
+  const sparseTree = overlayUi.render({ body: true, state: { context: sparseRows } });
+  assert.equal(find(sparseTree, "context/0/use"), undefined);
+  assert.equal(find(sparseTree, "context/1/use")?.text, "Sparse target");
+
+  const key = "sc/1/1/1";
+  const remote = { active: true, camera: key, generation: 3 };
+  const mixedOrders = [
+    [
+      { remote: key, generation: 3, name: "Remote row", target: 1 },
+      { watch: key, generation: 3, name: "Watch row", target: 2 },
+    ],
+    [
+      { watch: key, generation: 3, name: "Watch row", target: 2 },
+      { remote: key, generation: 3, name: "Remote row", target: 1 },
+    ],
+  ];
+  for (const context of mixedOrders) {
+    const tree = overlayUi.render({
+      body: true,
+      state: { cameras: [{ key, label: "Hallway" }], context, remote },
+    });
+    assert.equal(find(tree, "context"), undefined, "watch precedence rejects mixed row identities");
+  }
+
+  const invalidCases = [
+    { cameras: [{ key, label: "Hallway" }], context: [{ watch: "", generation: 3 }] },
+    { cameras: [{ key, label: "Hallway" }], context: [{ watch: key, generation: 0 }] },
+    { remote, context: [{ remote: "", generation: 3 }] },
+    { remote, context: [{ remote: key, generation: 0 }] },
+    { remote, context: [{ generation: 0 }] },
+    { remote: { active: true, camera: key, generation: 0 }, context: [{ remote: key, generation: 3 }] },
+  ];
+  for (const state of invalidCases) {
+    const tree = overlayUi.render({ body: true, state });
+    assert.equal(find(tree, "context"), undefined, "empty and invalid markers fail closed");
+  }
+});

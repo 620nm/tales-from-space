@@ -143,7 +143,13 @@ function contextMenu(
   remote: GameplayView["state"]["remote"],
   rawView: unknown,
 ): UiNode | null {
-  if (targets.some((row) => row.watch !== undefined)) {
+  let hasRemoteMarker = false;
+  const hasWatch = targets.some((row) => {
+    if (row.watch !== undefined) return true;
+    if (row.remote !== undefined || row.generation !== undefined) hasRemoteMarker = true;
+    return false;
+  });
+  if (hasWatch) {
     const watchKey = targets[0]?.watch;
     const generation = targets[0]?.generation;
     const live = camerasFromView(rawView);
@@ -185,7 +191,7 @@ function contextMenu(
     };
   }
   let scope = MAIN_HUD_SCOPE;
-  if (targets.some((row) => row.remote !== undefined || row.generation !== undefined)) {
+  if (hasRemoteMarker) {
     if (remote?.active !== true || !isValidCameraKey(remote.camera) || !isCameraGeneration(remote.generation)
       || !targets.every((row) => row.remote === remote.camera && row.generation === remote.generation)) return null;
     scope = remoteHudScope(remote.camera, remote.generation);
