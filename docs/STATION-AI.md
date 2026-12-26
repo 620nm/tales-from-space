@@ -26,8 +26,8 @@ shell, a working light and a broken one.
    same device as you move. It ends on recovery, loss of the device,
    a change of deck or recall. Deploy again to pick up a new suggestion.
 3. Pick up the light replacer on the floor with an empty hand. Stand beside
-   the broken fixture and use the held tool on it. A spare tube works on
-   an empty socket.
+   the faulty fixture and use the held tool on it. A charged replacer or
+   a spare tube works on broken, burned out and empty sockets.
 4. Check that the alert disappears. Under **Network**, select the fixture
    to confirm its condition and try its switch. **Recall** returns the
    controls to your core. The shell and its equipment stay where you left them.
@@ -37,15 +37,16 @@ crew on Common. Reception depends on ordinary radio range and relays.
 While driving, speech comes from the shell. Recall before reporting from
 the core.
 
-A silent transceiver with no active channel needs a working radio key.
-Use a Common encryption key on the transceiver. Blank keys count
-as occupied sockets. The replaced blank drops onto the machine tile. The dashboard reports a
-working channel after the swap. An already keyed unit keeps its channels.
+Fit a Common encryption key in a silent transceiver. It replaces a
+blank key even with both sockets full. The blank drops on the tile.
+Check the dashboard for a working channel before relying on the radio.
 
-A fax can run out of paper or toner. Select it to check its supplies.
-With an empty hand, Alt-click a loaded paper bin to pick up the whole
-bin. A normal click takes a sheet. Use the bin or a toner cartridge
-on the machine. If both stocks are empty, replenish both.
+Select a fax to see its stocks. With an empty hand, Alt-click a loaded
+paper bin to take the whole bin. A regular click takes a sheet for the
+document drive. Use the bin or a toner cartridge on the fax to restock
+it. With both stocks empty, replenish both. For lights and faxes the
+pilot hint checks your hands. Switch to the hand holding the supply
+before using it. A parked shell only shows the job.
 
 **Nearest repair** considers socket, radio and fax faults anywhere on
 the connected deck, including later alert pages.
@@ -147,17 +148,15 @@ node tools/station-ai.mjs --map tests/maps/relay_workshop.ron --qwen4
 
 The default endpoint is `http://127.0.0.1:8084/v1`. See the engine's
 `docs/model-player.md` for SSH forwarding, profile admission and budgets.
-The launcher requests a temperature of 0.2 for this player and supplies
-`tools/station-ai.txt` as its instructions. Individual decisions can vary.
-The endpoint needs to support required tool calls. At the fixed core
-the model can edit fields, press buttons, speak and wait. In the shell
-it can press buttons, move, examine, handle tools and wait. The
-launcher reserves text entry and speech for the core, where the Common
-radio is fitted. A human pilot keeps the usual shell controls. The
-model sees which body it controls each turn. After two identical
-button refusals in a row, the launcher withholds the button tool for
-one decision. This gives the player a chance to report or wait after
-a successful recall.
+The launcher requests a temperature of 0.2 and supplies
+`tools/station-ai.txt` as instructions. The endpoint must support
+required tool calls. After the server confirms Ready, the model waits
+through the countdown without spending requests. The model at the
+core can edit fields, press buttons, speak and wait. While piloting,
+the model can move, examine, use tools, press buttons and wait.
+A human keeps ordinary shell controls. The model sees which body it
+controls each turn. Two identical button refusals in a row withhold
+the button tool for one decision.
 
 The default model brief prioritizes equipment within eight tiles on
 each axis of an available shell on that deck. Human pilots can travel

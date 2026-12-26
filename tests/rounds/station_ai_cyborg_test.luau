@@ -5,6 +5,7 @@ local ui_controls = require("@helpers/ui_controls")
 local CHANNEL = "station_ai"
 local BROKEN_LIGHT = "lunatic/tfs:ui.station_ai.light.socket.broken"
 local REPLACE_TUBE = "lunatic/tfs:ui.station_ai.repair.replace_tube"
+local APPLY_REPLACER = "lunatic/tfs:ui.station_ai.repair.apply_replacer"
 
 local function station_data(player: number): ui_controls.Record
     local state = ui_controls.record(assert(t.ui(player, CHANNEL), "station AI panel is open"))
@@ -93,8 +94,29 @@ local replacer = assert(
     "floor light replacer is in reach"
 )
 t.remote_click(ai, 4, 2, replacer)
-t.run_ticks(2)
+t.run_seconds(1)
 assert(t.remote_target_at(ai, 4, 2, "light replacer") == nil, "the Cyborg picks up the floor tool")
+local function assert_held_replacer()
+    local active = ui_controls.record(assert(station_data(ai).pilot, "fresh panel still shows the pilot"))
+    local job = ui_controls.record(assert(active.repair, "the held tool keeps the pinned repair"))
+    assert(
+        ui_controls.label_reference(job.instruction, "pack") == APPLY_REPLACER,
+        "the pilot directs the AI to apply the replacer held in the active hand"
+    )
+end
+
+assert_held_replacer()
+t.ui_press(ai, "ai/recall")
+t.run_ticks(2)
+local parked = assert(ui_controls.rows(station_data(ai).shells)[1], "available shell after recall")
+local preview = ui_controls.record(assert(parked.repair, "unfinished job remains in the preview"))
+assert(
+    ui_controls.label_reference(preview.instruction, "pack") == REPLACE_TUBE,
+    "a parked shell shows the task without exposing its hands"
+)
+t.ui_press(ai, "ai/deploy/" .. shell_id)
+t.run_ticks(2)
+assert_held_replacer()
 
 local light = assert(t.remote_target_at(ai, 5, 1, "light"), "broken light is in reach")
 t.remote_click(ai, 5, 1, light)

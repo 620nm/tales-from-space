@@ -1,6 +1,7 @@
 -- Pairs each physical relay with its commissioned android and owns AI pilots.
 local android_shell = require("@lib/remote/android_shell")
 local network = require("@lib/station_ai/network")
+local services = require("@lib/station_ai/services")
 local ui_label = require("@lib/ui_label")
 
 local shell = {}
@@ -277,6 +278,7 @@ local function nearest_repair(at: TileAddress, repairs: { network.Node }): (netw
 end
 
 local function pinned_repair(
+    pilot: Handle,
     at: TileAddress,
     directory: network.Directory,
     address: network.Address?
@@ -289,7 +291,11 @@ local function pinned_repair(
     if distance == nil then
         return nil
     end
-    return repair_view(at, node, distance)
+    local repair = repair_view(at, node, distance)
+    if repair ~= nil then
+        repair.instruction = services.pilot_instruction(node.target, node.link, pilot) or repair.instruction
+    end
+    return repair
 end
 
 -- List healthy, placed shells on the supplied live relay set.
@@ -457,7 +463,7 @@ function shell.reconcile(player: Player, directory: network.Directory): Pilot?
         clear_active(player.key, active)
         return nil
     end
-    local repair = pinned_repair(target_tile, directory, active.repair)
+    local repair = pinned_repair(target, target_tile, directory, active.repair)
     if repair == nil then
         active.repair = nil
     end

@@ -1,5 +1,6 @@
 -- Read-only diagnostics for live same-tree network services.
 local atmos = require("@lib/station_ai/atmos")
+local light_flags = require("@lib/light_flags")
 local radio = require("@lib/radio")
 local ui_label = require("@lib/ui_label")
 
@@ -8,6 +9,9 @@ local services = {}
 local UI = "lunatic/tfs:ui.station_ai."
 
 type DeviceKind = "transceiver" | "fax" | "laptop"
+type FaxSupply = "paper" | "toner"
+-- The array carries zero-based `active_hand` metadata; hand row slots use that index.
+type PilotInventory = { InventoryItem } & { active_hand: number }
 export type Condition = "healthy" | "alert" | { instruction: ui_label.PackLabel }
 
 local function label(key: string): ui_label.PackLabel
@@ -59,6 +63,113 @@ local function fax_stock(target: Handle): (number, number)
         end
     end
     return paper, toner
+end
+
+local function held_hands(pilot: Handle): (Handle?, Handle?)
+    local rows = sim.inventory(pilot, { nested = false }) :: PilotInventory
+    local active_slot = rows.active_hand
+    if active_slot ~= 0 and active_slot ~= 1 then
+        return nil, nil
+    end
+    local other_slot = 1 - active_slot
+    local active: Handle? = nil
+    local other: Handle? = nil
+    for i = 1, #rows do
+        local row = rows[i]
+        local location = row.location
+        if location.kind == "hand" then
+            if location.slot == active_slot then
+                active = row.item
+            elseif location.slot == other_slot then
+                other = row.item
+            end
+        end
+    end
+    return active, other
+end
+
+local function item_is(item: Handle?, prototype: string): boolean
+    return item ~= nil and (item.base or item.prototype) == prototype
+end
+
+local function fax_supply_ready(item: Handle?, supply: FaxSupply): boolean
+    if item == nil then
+        return false
+    elseif supply == "paper" then
+        if not item_is(item, "paper_bin") then
+            return false
+        end
+        local paper = fax_stock(item)
+        return paper > 0
+    elseif item.prototype == "toner_cartridge" then
+        local _, toner = fax_stock(item)
+        return toner > 0
+    end
+    return false
+end
+
+local function light_supply(item: Handle?): string?
+    if item == nil then
+        return nil
+    elseif item.prototype == "light_replacer" and (item.uses or 0) > 0 then
+        return "replacer"
+    elseif item.prototype == "light_tube" then
+        return "tube"
+    end
+    return nil
+end
+
+-- Returns a held-item instruction only while an online target still needs repair.
+function services.pilot_instruction(
+    target: Handle,
+    link: LinkState,
+    pilot: Handle
+): ui_label.PackLabel?
+    if not online(link) or not pilot.alive or not target.alive then
+        return nil
+    end
+    local kind = device_kind(target, link)
+    if kind == "fax" then
+        if not sim.is_powered(target) then
+            return nil
+        end
+        local paper, toner = fax_stock(target)
+        local missing_paper, missing_toner = paper < 1, toner < 1
+        if not missing_paper and not missing_toner then
+            return nil
+        end
+
+        local active, other = held_hands(pilot)
+        if missing_paper and fax_supply_ready(active, "paper") then
+            return label("repair.apply_paper")
+        elseif missing_toner and fax_supply_ready(active, "toner") then
+            return label("repair.apply_toner")
+        elseif missing_paper and fax_supply_ready(other, "paper") then
+            return label("repair.select_paper")
+        elseif missing_toner and fax_supply_ready(other, "toner") then
+            return label("repair.select_toner")
+        elseif missing_paper and (item_is(active, "paper") or item_is(other, "paper")) then
+            return label("repair.loose_sheet")
+        elseif missing_paper and (item_is(active, "paper_bin") or item_is(other, "paper_bin")) then
+            return label("repair.empty_bin")
+        end
+        return nil
+    elseif kind ~= nil then
+        return nil
+    end
+
+    if sim.tag.has({ entity = target, tag = light_flags.TAG }) and light_flags.socket_of(target) ~= "ok" then
+        local active, other = held_hands(pilot)
+        local primary = light_supply(active)
+        if primary ~= nil then
+            return label("repair.apply_" .. primary)
+        end
+        local spare = light_supply(other)
+        if spare ~= nil then
+            return label("repair.select_" .. spare)
+        end
+    end
+    return nil
 end
 
 local function append_reference(
