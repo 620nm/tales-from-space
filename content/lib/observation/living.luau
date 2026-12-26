@@ -82,18 +82,24 @@ local function clear_trip(mind: Mind): ()
         end
     end
 end
-local function write_trip(mind: Mind, phase: Phase, body: EntityRef, id: number?): Trip
+local function new_trip(phase: Phase, body: EntityRef, id: number?): Trip
     if id == nil then
         next_id += 1
     end
-    local trip: Trip = { id = id or next_id, phase = phase, body = body }
+    return { id = id or next_id, phase = phase, body = body }
+end
+local function append_trip(mind: Mind, trip: Trip): ()
+    trips[#trips + 1] = { mind = mind, trip = trip }
+end
+local function write_trip(mind: Mind, phase: Phase, body: EntityRef, id: number?): Trip
+    local trip = new_trip(phase, body, id)
     for _, entry in trips do
         if entry.mind == mind then
             entry.trip = trip
             return trip
         end
     end
-    trips[#trips + 1] = { mind = mind, trip = trip }
+    append_trip(mind, trip)
     return trip
 end
 local function direct_tile(body: Handle): TileAddress?
@@ -102,13 +108,24 @@ end
 local function live(read: BodyRead?): boolean
     return read ~= nil and read.animate and read.plan ~= living_observe.PLAN
 end
--- Called after the current trip has been cleared or found to be stale.
-local function offer_live(mind: Mind, body: Handle, render: Render, opening: boolean): ()
+-- The caller read or cleared this Mind's row, with no callback before this write.
+local function offer_live(
+    mind: Mind,
+    body: Handle,
+    render: Render,
+    opening: boolean,
+    current: Trip?
+): ()
     local player = mind.player
     if player == nil or player.mind ~= mind then
         return
     end
-    write_trip(mind, "offered", body:ref())
+    local body_ref = body:ref()
+    if current == nil then
+        append_trip(mind, new_trip("offered", body_ref, nil))
+    else
+        write_trip(mind, "offered", body_ref, nil)
+    end
     render(player, "leave", "living", opening)
 end
 local function rides(mind: Mind, body: Handle): boolean

@@ -174,7 +174,7 @@ local function living_join(player: Player, is_staff: boolean): boolean
     if is_staff or not living_observe.live(read) then
         return false
     end
-    living_observe.offer_live(mind, body, ghost_offer, true)
+    living_observe.offer_live(mind, body, ghost_offer, true, nil)
     return true
 end
 
@@ -201,7 +201,7 @@ local function living_action(player: Player, action: string, is_staff: boolean):
         return false
     end
     if trip == nil or trip.phase ~= "offered" or trip.body ~= body:ref() then
-        living_observe.offer_live(mind, body, ghost_offer, false)
+        living_observe.offer_live(mind, body, ghost_offer, false, trip)
         return true
     end
     local at = living_observe.direct_tile(body)
@@ -630,7 +630,7 @@ local function living_second(
         return hint
     end
     if trip == nil or trip.phase ~= "offered" or trip.body ~= body:ref() then
-        living_observe.offer_live(mind, body, ghost_offer, true)
+        living_observe.offer_live(mind, body, ghost_offer, true, trip)
     end
     return following
 end

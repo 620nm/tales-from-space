@@ -292,6 +292,7 @@ press(left)
 assert(t.body_id(left) == left_id, "the earlier Mind keeps its own return")
 -- Rejoining the offers puts the first Mind behind both neighbors.
 -- A different Mind in the expected slot must not reopen their panels.
+assert(t.ui(left, "ghost") ~= nil, "left's Ghost panel is open before closing it")
 t.ui_close(left, "ghost")
 t.run_ticks(2)
 assert(t.ui(left, "ghost") == nil, "the earlier player closes their Ghost panel")
