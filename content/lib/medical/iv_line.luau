@@ -65,7 +65,6 @@ local MESSAGE_KEYS = {
     "lunatic/tfs:iv_drip.ripped",
     "lunatic/tfs:iv_drip.rip_room",
     "lunatic/tfs:iv_drip.full",
-    "lunatic/tfs:iv_drip.low_blood",
     "lunatic/tfs:iv_drip.beeps",
 }
 
@@ -146,6 +145,11 @@ end
 
 local function body_exists(handle: Handle): boolean
     return sim.body.read(handle) ~= nil
+end
+
+local function body_can_iv(handle: Handle): boolean
+    local body = sim.body.read(handle)
+    return body ~= nil and body.fluid_normal ~= nil and body.fluid_normal > 0
 end
 
 local function same_plane(left: TileAddress, right: TileAddress): boolean
@@ -386,7 +390,7 @@ local function valid_attach(attempt: AttachAttempt): boolean
         or not alive(attempt.actor)
         or not alive(attempt.patient)
         or not alive(attempt.vessel)
-        or not body_exists(attempt.patient)
+        or not body_can_iv(attempt.patient)
         or not docked_is(attempt.drip, attempt.vessel)
     then
         return false
@@ -529,7 +533,7 @@ end
 
 local function rip_line(record: Lifecycle, line: ActiveLine, moved_at: TileAddress?): ()
     local patient = line.patient
-    if not alive(patient) or not body_exists(patient) then
+    if not alive(patient) or not body_can_iv(patient) then
         retire_all(record, nil, nil)
         return
     end
@@ -553,7 +557,7 @@ function iv_line.connect(args: { drip: Handle, actor: Handle, patient: Handle, v
         or not alive(actor)
         or not alive(patient)
         or not alive(vessel)
-        or not body_exists(patient)
+        or not body_can_iv(patient)
         or not docked_is(drip, vessel)
     then
         return false
@@ -707,7 +711,7 @@ function iv_line.on_location_changed(ev: { entity: Handle }): ()
                 not alive(line.drip)
                 or not alive(line.patient)
                 or not alive(line.vessel)
-                or not body_exists(line.patient)
+                or not body_can_iv(line.patient)
                 or not docked_is(line.drip, line.vessel)
             then
                 retire_all(record, nil, nil)
@@ -771,6 +775,14 @@ function iv_line.attach(): ()
     sim.handle("entity.location.changed", { kind = "react" }, iv_line.on_location_changed)
     sim.handle("clock.second", { kind = "react" }, iv_line.on_second)
     handlers_attached = true
+end
+
+function iv_line.reset(): ()
+    generations = {}
+    lifecycles = {}
+    endpoint_drips = {}
+    pending_actor_attempts = {}
+    rip_draw_sequence = 0
 end
 
 return iv_line

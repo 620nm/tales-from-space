@@ -208,7 +208,7 @@ local function progress(
     end
 
     local recovery = definition.natural_recovery
-    infection.peaked_cycles += infection.stage / definition.max_stages
+    infection.peaked_cycles += (infection.stage / definition.max_stages) * (elapsed_seconds / 2)
 
     local cycle_span = recovery.nonthreat_cycles / recovery.recovery_scaling
     local recovery_chance = recovery.recovery_constant

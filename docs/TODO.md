@@ -26,14 +26,3 @@ speaker, older lines pushed upward with per-bubble expiry);
 Done: `ui_shot` baselines are recorded and reviewed for
 `ui/fixtures/hover/speech-stack.json` (and refreshed for `speech-spawn` and
 `speech-expiry`) with `ui-shots` green.
-
-## Freezer organ preservation
-
-`content/structures/furniture/freezer.luau` no longer preserves organs; tg
-holds organs frozen in a freezer (`code/modules/surgery/organs/_organ.dm:159-171`).
-`content/lib/closets/chamber_watch.luau` holds a corpse's seated organs in a
-cadaver chamber; a loose organ in any holder has no hold.
-
-Done: the organ-decay timer that follows the P16 container work reads the
-holder's cold state, so organs in a freezer do not decay, with a spec in
-`tests/closets/blood_freezer_test.luau`.

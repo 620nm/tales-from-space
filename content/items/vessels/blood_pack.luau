@@ -87,6 +87,7 @@ local content = {
             contents = { blood = 5.0 },
         },
         random = {
+            name_label = "lunatic/tfs:entity.blood_pack.name",
             name = "blood pack",
             contents = { blood = 5.0 },
         },
@@ -136,9 +137,7 @@ if sim ~= nil then
 
         local prototype = ev.entity.prototype
         if prototype == random_prototype then
-            local index = math.floor(
-                sim.random_for("blood_pack_type", ev.entity) * #blood_identity.IDS
-            )
+            local index = blood_identity.pick(sim.random_for("blood_pack_type", ev.entity))
             blood_identity.stamp_vessel(ev.entity, index, blood_identity.NO_DONOR_DNA)
             return
         end

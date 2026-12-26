@@ -53,7 +53,7 @@ The illness cadence applies these probabilities with keyed randomness
 (`content/lib/medical/illness_course.luau:14-33,130-140`).
 
 The host advances on its two-second life pass and converts each per-second
-chance across the elapsed time (`content/bodies/human.luau:912-914`,
+chance across the elapsed time (`content/lib/human_behavior.luau`,
 `content/lib/medical/illness_course.luau:142-159,336-354`). The lying-down and
 baseline cure rolls are separate alternatives, not a single conditional rate.
 At stage 2, lying down gives 23% per second and the independent baseline gives
@@ -101,8 +101,8 @@ The human life callback advances `host_illness` before `airborne`. Each body
 adds `ev.elapsed_seconds` to its private airborne timer and receives a breath
 attempt whenever that timer reaches eight seconds, independent of global tick
 phase. The interval matches tg's healthy breath cadence of four two-second life
-passes (`content/bodies/human.luau:912-914`,
-`content/lib/medical/airborne.luau:4,115-125`,
+passes (`content/lib/human_behavior.luau`,
+`content/lib/medical/airborne.luau`,
 `code/modules/mob/living/carbon/life.dm:46-57`).
 
 At each eligible boundary, each active rhinovirus infection uses
@@ -130,12 +130,11 @@ machines and structures do not, nor do endpoints. This shared-air approximation
 reads neither atmospheric connectivity nor FOV (`content/lib/medical/airborne.luau:114-118,131,183-184`;
 the engine's `docs/luau-api/queries.md:109-117`).
 
-Both source emission protections are hard blocks. Internals reads the current
-native breath-supply fact on the directly carried tank inventory row; it does
-not mirror the UI's supply presentation onto an entity field, so a dropped or
-stowed tank cannot protect its former carrier
-(`content/lib/medical/airborne.luau:body_source_is_blocked,uses_internals`; the engine's
-`docs/luau-api/queries.md`).
+Both source emission protections are hard blocks. Internals reads
+`breathing.is_using_internals` (the tank-supply map maintained in
+`content/lib/breathing.luau`), so a dropped or stowed tank cannot protect its
+former carrier
+(`content/lib/medical/airborne.luau:body_source_is_blocked,uses_internals`).
 
 At the target, the pack reads the `lunatic/tfs:biology.bio_protection` entity
 field only from worn head and mask slots, sums those declared BIO points, and caps

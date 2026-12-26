@@ -325,4 +325,8 @@ function chamber_watch.on_despawn(_ev: EntityDespawnDonePayload): ()
 	prune_dead()
 end
 
+function chamber_watch.reset(): ()
+	watches = {}
+end
+
 return chamber_watch

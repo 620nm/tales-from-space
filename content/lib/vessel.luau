@@ -30,6 +30,7 @@
 -- prototype happens in the roster file that calls `attach`, so "which
 -- file declared this" still answers with a name off the shelf.
 local action_rules = require("@lib/action_rules")
+local blood_identity = require("@lib/blood_identity")
 local tile_geometry = require("@lib/tile_geometry")
 
 export type Spec = {
@@ -209,6 +210,10 @@ local function do_sip(self: Handle, drinker: Handle, amount: number): MatterRefu
         amount = amount,
         channel = "circulation",
         reason = "drink",
+        token = blood_identity.transfusion_token(
+            blood_identity.type_of(self),
+            blood_identity.type_of(drinker)
+        ),
     })
 end
 
@@ -502,10 +507,15 @@ local function scoop(spec: Spec, self: Handle, user: Handle, at: TileAddress, de
         sim.message.send({ recipient = user, message = sim.msg(SOAK_FULL, { noun = spec.noun }) })
         return
     end
+    local scoop_units = SCOOP_UNITS_MIN
+        + math.floor(sim.random("vessel_scoop") * (SCOOP_UNITS_MAX - SCOOP_UNITS_MIN + 1))
+    if scoop_units > SCOOP_UNITS_MAX then
+        scoop_units = SCOOP_UNITS_MAX
+    end
     local refused = sim.matter.transfer({
         from = at.matter,
         to = self,
-        amount = math.random(SCOOP_UNITS_MIN, SCOOP_UNITS_MAX) * U,
+        amount = scoop_units * U,
         phases = { "liquid" },
     })
     if refused ~= nil then
@@ -521,6 +531,10 @@ end
 -- (tg's TRAIT_CURRENTLY_CLEANING, cleaner.dm:96). An entry past its `ends`
 -- is stale, so a stroke that faulted cannot hold its mop busy for the round.
 local stroking: { { mop: Handle, ends: number } } = {}
+
+function vessel.reset(): ()
+    table.clear(stroking)
+end
 
 local function stroke_index(mop: Handle): number?
     for index, stroke in stroking do
@@ -723,7 +737,14 @@ function vessel.attach(spec: Spec): Definition
 
             -- 3. Your own tile: a swig.
             local own = user.tile
-            if spec.sip ~= nil and own ~= nil and at.x == own.x and at.y == own.y then
+            if
+                spec.sip ~= nil
+                and own ~= nil
+                and at.instance == own.instance
+                and at.z == own.z
+                and at.x == own.x
+                and at.y == own.y
+            then
                 if dregs(spec, self, user) then
                     return true
                 end
@@ -786,6 +807,19 @@ function vessel.attach(spec: Spec): Definition
     -- moves all and only condensed phases, conserves energy with them,
     -- and lands on a standable tile. Every landing is an impact for this
     -- purpose; sealing is the content-visible way to prevent it.
+    if spec.sip ~= nil then
+        definition:handle(
+            "matter.transfer.done",
+            { kind = "react", issued_by_me = true },
+            function(ev: MatterTransferDonePayload): ()
+                if ev.result ~= "done" or ev.token == nil then
+                    return
+                end
+                blood_identity.settle_transfusion(ev.to, ev.moved, ev.token)
+            end
+        )
+    end
+
     if spec.spill ~= nil then
         local function tip_out(entity: Handle, at: TileAddress): ()
             local reading = sim.matter_read(entity)

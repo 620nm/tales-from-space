@@ -3,6 +3,8 @@
 -- damage, refill circulation blood, reset core temperature when present,
 -- clear all damage pools, and restore living body facts once viable.
 local blood_identity = require("@lib/blood_identity")
+local breathing = require("@lib/breathing")
+local host_illness = require("@lib/medical/host_illness")
 
 local body_restore = {}
 
@@ -80,6 +82,8 @@ local function repair_seated(
     sim.leak.clear({ body = body })
     sim.capacity_mod.clear({ body = body })
     sim.posture.clear({ body = body })
+    host_illness.clear(body)
+    breathing.clear_waste_clock(body)
 
     local sockets = sim.sockets(body)
     if sockets ~= nil then

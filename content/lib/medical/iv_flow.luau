@@ -111,6 +111,26 @@ local function live_body(connection: FlowConnection): BodyRead?
     return body
 end
 
+local function patient_in_room_broadcast(connection: FlowConnection): boolean
+    local drip_tile = connection.drip.tile
+    local patient_tile = connection.patient.tile
+    if drip_tile == nil or patient_tile == nil then
+        return false
+    end
+    if drip_tile.instance ~= patient_tile.instance or drip_tile.z ~= patient_tile.z then
+        return false
+    end
+    local dx = drip_tile.x - patient_tile.x
+    if dx < 0 then
+        dx = -dx
+    end
+    local dy = drip_tile.y - patient_tile.y
+    if dy < 0 then
+        dy = -dy
+    end
+    return dx <= ROOM_MESSAGE_RADIUS and dy <= ROOM_MESSAGE_RADIUS
+end
+
 local function warn_full(connection: FlowConnection, context: FlowContext): ()
     if not connection.current() then
         return
@@ -121,7 +141,9 @@ local function warn_full(connection: FlowConnection, context: FlowContext): ()
     if not context.full_notified then
         context.full_notified = true
         notify_room(connection, FULL_MESSAGE)
-        notify_patient(connection, FULL_MESSAGE)
+        if not patient_in_room_broadcast(connection) then
+            notify_patient(connection, FULL_MESSAGE)
+        end
     end
 end
 
@@ -130,7 +152,9 @@ local function beep(connection: FlowConnection): ()
         return
     end
     notify_room(connection, BEEPS_MESSAGE)
-    notify_patient(connection, BEEPS_MESSAGE)
+    if not patient_in_room_broadcast(connection) then
+        notify_patient(connection, BEEPS_MESSAGE)
+    end
     local at = connection.drip.tile
     if at ~= nil then
         sim.sound.play({ sound = BEEPS_SOUND, at = at })
@@ -302,6 +326,11 @@ function flow.on_transfer_done(ev: MatterTransferDonePayload): ()
         return
     end
     blood_identity.settle_transfusion(ev.to, ev.moved, token)
+end
+
+function flow.reset(): ()
+    next_draw_id = 0
+    pending_draws = {}
 end
 
 return flow

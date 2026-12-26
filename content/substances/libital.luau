@@ -27,16 +27,27 @@ local content = {
 if sim ~= nil then
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
-    script_definition:handle("mob.life", { kind = "react", route = "metabolize" }, function(ev)
-        local mob, _user, _moles = ev.entity, ev.entity, ev.amount
-        sim.healing.apply({ target = mob, amounts = { brute = 1.5 } })
-        if math.random(1, 10) == 1 then
+    local function on_metabolize(ev: MobLifePayload): ()
+        local amount = ev.amount
+        if amount == nil or content.metabolism_rate <= 0 then
+            return
+        end
+        local scale = amount / content.metabolism_rate
+        if scale <= 0 then
+            return
+        end
+        local mob = ev.entity
+        sim.healing.apply({ target = mob, amounts = { brute = 1.5 * scale } })
+        -- tg cat2 liver wear (`cat2_medicine_reagents.dm:102-120`).
+        sim.component.wear({ host = mob, selector = "liver", amount = 0.3 * scale })
+        if sim.random("substance_libital") < 0.1 then
             sim.message.send({
                 recipient = mob,
                 message = sim.msg("lunatic/tfs:substances.libital.your_bruises_ache_less", {}),
             })
         end
-    end)
+    end
+    script_definition:handle("mob.life", { kind = "react", route = "metabolize" }, on_metabolize)
 end
 
 return content

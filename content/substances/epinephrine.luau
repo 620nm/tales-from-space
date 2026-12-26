@@ -51,19 +51,25 @@ local content = {
 if sim ~= nil then
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
-    -- `mob.life(ctx, self, user, moles)`: the metabolism anchor hands
-    -- the same mob twice, as the thing the handler is on and as the body
-    -- it is happening to, and the moles metabolized this tick last.
-    script_definition:handle("mob.life", { kind = "react", route = "metabolize" }, function(ev)
+    local function on_metabolize(ev: MobLifePayload): ()
+        local amount = ev.amount
+        if amount == nil or content.metabolism_rate <= 0 then
+            return
+        end
+        local scale = amount / content.metabolism_rate
+        if scale <= 0 then
+            return
+        end
         local mob = ev.entity
         local down = false
         local snapshot = sim.body.read(mob)
         if snapshot == nil then
             return
         end
-        for _, id in ipairs(snapshot.thresholds) do
+        for _, id in snapshot.thresholds do
             if id == "crit" then
                 down = true
+                break
             end
         end
         if not down then
@@ -71,15 +77,21 @@ if sim ~= nil then
         end
         sim.healing.apply({
             target = mob,
-            amounts = { brute = 0.5, burn = 0.5, oxy = 0.5, tox = 0.5 },
+            amounts = {
+                brute = 0.5 * scale,
+                burn = 0.5 * scale,
+                oxy = 0.5 * scale,
+                tox = 0.5 * scale,
+            },
         })
-        if math.random(1, 10) == 1 then
+        if sim.random("substance_epinephrine") < 0.1 then
             sim.message.send({
                 recipient = mob,
                 message = sim.msg("lunatic/tfs:substances.epinephrine.your_heart_hammers", {}),
             })
         end
-    end)
+    end
+    script_definition:handle("mob.life", { kind = "react", route = "metabolize" }, on_metabolize)
 end
 
 return content

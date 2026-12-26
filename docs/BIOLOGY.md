@@ -30,14 +30,14 @@ itself; the HEA suit seals only while its own helmet is on the head. Core temper
 graspers ordered `left_grasper`, then `right_grasper` (tg defaults humans
 to two, living_defines.dm:120). Each has a single seat with `wields = true`
 and `shows = true`; the arm parts retain their direction-specific held-item
-layers. `default_zone = "chest"`, a `knockdown` posture hold (floors, at
-most 60 s a call), `pool_coeff` 1 on all four (basic.dm:51),
+layers. `default_zone = "chest"`, `knockdown` and `stun` posture holds (at most 60 s
+a call), `pool_coeff` 1 on all four (basic.dm:51),
 `doll_sprite = "target_doll"`, `height_m = 2.0`, `state_heights = { standing = 2.0, lying = 0.5 }`.
 
 **Thresholds.** `crit` at `health <= 0`, `dead` at `health <= -1`
 (combat.dm:88-90), `undone` at `viability <= 0`, `unconscious` at
 `consciousness <= 0.29`, plus `deaf`/`mute`/`no_grip` at 0. The engine latches
-each crossing; `content/bodies/human.luau`'s own handler answers it.
+each crossing; `content/lib/human_behavior.luau`'s own handler answers it.
 `incapacitated_while = { "crit" }` leaves a crit body crawling, unsteerable
 and unfrozen (tg's soft crit, carbon.dm:682-683); `unconscious` sets `controllable = false` and clears sensory/grip facts while keeping
 `animate = true`; `dead`, `undone` stop the body.
@@ -48,7 +48,7 @@ and unfrozen (tg's soft crit, carbon.dm:682-683); `unconscious` sets `controllab
 |---|---|---|---|---|
 | `head` | 1 | 200 / 1 | 0.5 | `vital`, target key 8 |
 | `chest` | 1 | 200 / 1 | 1 | `vital`, target key 5 |
-| `pelvis` | 4 | 50 / 0.75 | 0.25 | target key 2 |
+| `pelvis` | 4 | 200 / 1 | 0.25 | target key 2 |
 | `l_arm` / `r_arm` | 4 | 50 / 0.75 | 0.25 | `grasper = "left_grasper"` / `grasper = "right_grasper"`, keys 6 / 4 |
 | `l_leg` / `r_leg` | 4 | 50 / 0.75 | 0.25 | keys 3 / 1 |
 
@@ -87,9 +87,8 @@ RimWorld's; the numbers are not reconstructed from anywhere.
 | `min_capable` on `moving` | 0.15 |
 | every `lerp1` weight | 0.2 |
 | limb `efficiency` curve | `{{0,1},{1,1}}` (tg's flesh rule, not a curve tg has) |
-| brain `curve` | `{{0,1},{0.6,1},{1,0}}` — a linear brain would slow every `do_after` from the first trauma |
+| `brain` / `cybernetic_brain` `curve` | `{{0,1},{0.6,1},{1,0}}` — a linear brain would slow every `do_after` from the first trauma |
 | `pace` `base_ms` 200 | tg's run step is 150 ms (game_options.txt:36); the 400 lying and 200 `crit` adds are tg's crawl and soft-crit slowdowns (combat.dm:131-133) |
-| cybernetic `efficiency` 1.25 | one output multiplier abstracting tg's per-organ tiers (liver x1.2/x1.5, _liver.dm:266-280) |
 
 `best` is declared on no capacity in this pack.
 
@@ -122,9 +121,13 @@ multiplier).
 | `stomach` | 100 | 10 / 45 | 0.0005 | 0.0012765 (x1.15) | _stomach.dm:16 |
 | `liver` / `ears` / `appendix` | 100 | 10 / 45 | 0.0005 | 0.00111 (x1) | _organ.dm:30-33 |
 | `eyes` | 50 | 20 / 30 | 0.0005 | 0.00111 | _eyes.dm:12-14 |
-| `tongue` | 100 | 10 / 45 | 0 | 0 (x0) | brain_item.dm:16 |
+| `tongue` | 100 | 10 / 45 | 0 | 0 (x0) | _tongue.dm |
 
-`brain` and `heart` are `vital`; `brain` is `mind_seat`.
+`brain` and `heart` are `vital`; `brain` is `mind_seat`. Unplayable
+`content/bodies/android.luau` uses robotic limbs (`robotic = true`, `pool_mod = 0.8`)
+and `organ_cybernetic_brain` with no blood, breathing, or heat.
+Powered shut `cadaver_chamber` (`chamber_watch.luau`) and `freezer`
+(`freezer_watch.luau`) hold `preserved` on seated corpse and loose organs.
 
 **Lungs are a vessel**: `volume_ml = 6000` (**not ported** — tg's lungs have
 no volume) with `bellows.tidal_ml = 1990`, tg's `BREATH_VOLUME` verbatim.

@@ -38,26 +38,31 @@ local content = {
 if sim ~= nil then
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
+    local function on_threshold_done(ev: BodyThresholdDonePayload): ()
+        local body, edge = ev.body, ev.edge
+        local snap = sim.body.read(body)
+        if snap == nil or snap.animate ~= true then
+            return
+        end
+        if edge == "high" then
+            sim.message.send({
+                recipient = body,
+                message = sim.msg(
+                    "lunatic/tfs:items.organ_eyes.your_vision_blurs_and_swims",
+                    {}
+                ),
+            })
+        elseif edge == "fail" then
+            sim.message.send({
+                recipient = body,
+                message = sim.msg("lunatic/tfs:items.organ_eyes.everything_goes_dark", {}),
+            })
+        end
+    end
     script_definition:handle(
         "body.threshold.done",
         { kind = "react", route = "threshold" },
-        function(ev)
-            local body, edge = ev.body, ev.edge
-            if edge == "high" then
-                sim.message.send({
-                    recipient = body,
-                    message = sim.msg(
-                        "lunatic/tfs:items.organ_eyes.your_vision_blurs_and_swims",
-                        {}
-                    ),
-                })
-            elseif edge == "fail" then
-                sim.message.send({
-                    recipient = body,
-                    message = sim.msg("lunatic/tfs:items.organ_eyes.everything_goes_dark", {}),
-                })
-            end
-        end
+        on_threshold_done
     )
 end
 

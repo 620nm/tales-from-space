@@ -109,4 +109,9 @@ function dock.attach(
     definition:handle("entity.transfer.done", { kind = "react", issued_by_me = true }, dock.answer)
 end
 
+function dock.reset(): ()
+    asked = {}
+    next_token = 0
+end
+
 return dock

@@ -2,14 +2,20 @@ local cell_gear = require("@lib/cell_gear")
 local blast = require("@lib/blast")
 local blood_identity = require("@lib/blood_identity")
 local bloodshed = require("@lib/bloodshed")
+local body_drag = require("@lib/body_drag")
 local breathing = require("@lib/breathing")
+local chamber_watch = require("@lib/closets/chamber_watch")
 local crew_record = require("@lib/crew/crew_record")
 local devil = require("@lib/devil")
 local disinfection = require("@lib/medical/disinfection")
+local dock = require("@lib/dock")
 local door_crush = require("@lib/door_crush")
 local fall = require("@lib/fall")
+local freezer_watch = require("@lib/closets/freezer_watch")
 local ignition = require("@lib/ignition")
 local impact = require("@lib/impact")
+local iv_flow = require("@lib/medical/iv_flow")
+local iv_line = require("@lib/medical/iv_line")
 local liquid_splash = require("@lib/liquid_splash")
 local matter_examine = require("@lib/matter_examine")
 local mind_resume = require("@lib/crew/mind_resume")
@@ -19,6 +25,7 @@ local body_kill = require("@lib/staff_actions/body_kill")
 local body_restore = require("@lib/staff_actions/body_restore")
 local strip = require("@lib/strip")
 local surgery = require("@lib/medical/surgery")
+local vessel = require("@lib/vessel")
 
 matter_examine.define()
 
@@ -86,7 +93,7 @@ local climb_refusals = {
     "body_not_controllable",
     "body_observer",
 }
-for _, reason in ipairs(climb_refusals) do
+for _, reason in climb_refusals do
     sim.define("message", "lunatic/tfs:lib.climbing.refused." .. reason, { placeholders = {} })
 end
 
@@ -144,9 +151,17 @@ sim.handle("round.bootstrap", { kind = "react" }, function()
     fire_counts.fires_out = 0
     blood_identity.reset()
     bloodshed.reset()
+    body_drag.reset()
+    chamber_watch.reset()
     crew_record.reset()
+    disinfection.reset()
+    dock.reset()
+    freezer_watch.reset()
+    iv_flow.reset()
+    iv_line.reset()
     strip.reset()
     surgery.reset()
+    vessel.reset()
 end)
 
 sim.handle("round.end", { kind = "react" }, function()

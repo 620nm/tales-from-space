@@ -30,6 +30,80 @@ local function rounded(value: number): number
     return (value + 0.5) // 1
 end
 
+local function sorted_keys<V>(map: { [string]: V }): { string }
+    local keys: { string } = {}
+    for key in map do
+        keys[#keys + 1] = key
+    end
+    table.sort(keys)
+    return keys
+end
+
+local function has_condition(conditions: { string }, wanted: string): boolean
+    for _, cond in conditions do
+        if cond == wanted then
+            return true
+        end
+    end
+    return false
+end
+
+local function report_abnormalities(user: Handle, target: Handle, state: BodyRead): ()
+    local temp_k = state.properties.core_temperature_k
+    if temp_k ~= nil and (temp_k < 306.0 or temp_k > 314.0) then
+        send_line(user, "core_temp", {
+            temp = sim.qty(temp_k, "k", { decimals = 1 }),
+        })
+    end
+
+    local parts = sim.parts(target)
+    if parts ~= nil then
+        local missing: { string } = {}
+        for _, zone in sorted_keys(parts) do
+            local part = parts[zone]
+            if not part.present then
+                missing[#missing + 1] = part.label
+            end
+        end
+        if #missing > 0 then
+            send_line(user, "missing_limbs", {
+                limbs = table.concat(missing, ", "),
+            })
+        end
+    end
+
+    local sockets = sim.sockets(target)
+    if sockets == nil then
+        return
+    end
+    for _, id in sorted_keys(sockets) do
+        local sock = sockets[id]
+        local organ_label = sock.name or id
+        if sock.seated == false then
+            send_line(user, "organ_missing", { organ = organ_label })
+        else
+            local organ = sim.organ(sock.seated)
+            if organ ~= nil and organ.failing then
+                send_line(user, "organ_failing", { organ = organ_label })
+            elseif id == "heart" and has_condition(sock.conditions, "arrested") then
+                send_line(user, "heart_arrested", {})
+            elseif
+                sock.damage ~= nil
+                and sock.max ~= nil
+                and sock.max > 0
+                and (not sock.ok or sock.damage >= sock.max * 0.25)
+            then
+                send_line(user, "organ_damaged", {
+                    organ = organ_label,
+                    percent = sim.qty(rounded(sock.damage / sock.max * 100), "percent", {
+                        precision = "integer",
+                    }),
+                })
+            end
+        end
+    end
+end
+
 local function subject_name(target: Handle): string
     return target.name or target.prototype or target.base or "?"
 end
@@ -119,6 +193,8 @@ local function report_body(user: Handle, target: Handle, state: BodyRead): ()
     elseif band == "critical" then
         send_line(user, "recommend_critical", {})
     end
+
+    report_abnormalities(user, target, state)
 end
 
 local function report_vessel(user: Handle, target: Handle, read: MatterRead): ()
@@ -127,7 +203,7 @@ local function report_vessel(user: Handle, target: Handle, read: MatterRead): ()
     local blood = read.contents.blood
     local moles = 0
     if blood ~= nil then
-        moles = (blood.solid or 0) + (blood.liquid or 0) + (blood.gas or 0)
+        moles = (blood.solid or 0) + (blood.liquid or 0) + (blood.gas or 0) + (blood.suspended or 0)
     end
     local volume = sim.qty(moles / BLOOD_MOLES_PER_L, "l")
     local name = type_name(blood_identity.type_of(target))
@@ -141,10 +217,15 @@ local function report_vessel(user: Handle, target: Handle, read: MatterRead): ()
 end
 
 local function in_body_reach(user: Handle, target: Handle): boolean
-    -- This adds syringe's Chebyshev one-tile bound and rejects other planes
-    -- (content/items/vessels/syringe.luau:310-324).
+    -- Matches syringe reach and rejects other instances, planes, and obstructed sight.
     local from, to = user.tile, target.tile
-    return from ~= nil and to ~= nil and from.z == to.z and math.abs(from.x - to.x) <= 1 and math.abs(from.y - to.y) <= 1
+    return from ~= nil
+        and to ~= nil
+        and from.instance == to.instance
+        and from.z == to.z
+        and math.abs(from.x - to.x) <= 1
+        and math.abs(from.y - to.y) <= 1
+        and sim.query.crossing(user, target, "sight") == true
 end
 
 local vessel_selector: action_rules.Selector = {
@@ -184,7 +265,9 @@ local content = {
 if sim ~= nil then
     local definition = sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
 
-    definition:handle("attack.swing", { kind = "replace", route = "attack" }, function(ev)
+    local function on_attack_swing(
+        ev: AttackSwingPayload
+    ): boolean | { replaced: boolean }
         local user, target = ev.actor, ev.target
         if target == nil then
             return { replaced = false }
@@ -201,9 +284,11 @@ if sim ~= nil then
         analyzer_pathogens.report(user, target, "body")
         play_scan_sound(user)
         return true
-    end)
+    end
 
-    definition:handle("interaction.use", { kind = "replace", route = "self" }, function(ev)
+    local function on_self_use(
+        ev: InteractionUsePayload
+    ): boolean | { replaced: boolean }
         local user = ev.actor
         local state = sim.body.read(user)
         if state == nil then
@@ -213,9 +298,11 @@ if sim ~= nil then
         analyzer_pathogens.report(user, user, "body")
         play_scan_sound(user)
         return true
-    end)
+    end
 
-    definition:handle("interaction.use", { kind = "replace", route = "use" }, function(ev)
+    local function on_item_use(
+        ev: InteractionUsePayload
+    ): boolean | { replaced: boolean }
         local user = ev.actor
         local claim = ev.claim
         local target = claim and claim.entity or nil
@@ -229,7 +316,11 @@ if sim ~= nil then
         report_vessel(user, target, read)
         play_scan_sound(user)
         return true
-    end)
+    end
+
+    definition:handle("attack.swing", { kind = "replace", route = "attack" }, on_attack_swing)
+    definition:handle("interaction.use", { kind = "replace", route = "self" }, on_self_use)
+    definition:handle("interaction.use", { kind = "replace", route = "use" }, on_item_use)
 end
 
 return content

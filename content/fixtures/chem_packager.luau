@@ -19,6 +19,17 @@ type ProductRequest = {
     contents: { FillRow }?,
 }
 
+type BusyPackager = {
+    serial: number,
+    expires_tick: number,
+}
+
+type PendingFill = {
+    vessel_ref: EntityRef,
+    machine_ref: EntityRef,
+    share: number,
+}
+
 local content = {
     id = "chem_packager",
 }
@@ -48,6 +59,25 @@ if sim ~= nil then
         })
     )
 
+    local next_package_serial = 0
+    local busy_packagers: { [string]: BusyPackager } = {}
+    local next_fill_id = 0
+    local pending_fills: { [number]: PendingFill } = {}
+
+    local function reset_state(): ()
+        next_package_serial = 0
+        busy_packagers = {}
+        next_fill_id = 0
+        pending_fills = {}
+    end
+
+    local function clear_busy(key: string, serial: number): ()
+        local entry = busy_packagers[key]
+        if entry ~= nil and entry.serial == serial then
+            busy_packagers[key] = nil
+        end
+    end
+
     -- Everything that is actually IN a vessel, condensed phases only:
     -- what a pill can carry is a liquid or a powder, and a vapor over
     -- it belongs to the beaker.
@@ -61,18 +91,6 @@ if sim ~= nil then
             n = n + (phases.liquid or 0) + (phases.solid or 0)
         end
         return n
-    end
-
-    -- The one blank on the tray, or nil. A pill that already holds
-    -- something is somebody's dose and is never topped up.
-    local function blank_at(tile: TileAddress): Handle?
-        for _, pill in sim.query.range(tile, 0, { prototype = "pill" }) do
-            local read = sim.matter_read(pill)
-            if read ~= nil and read.moles < 1e-9 then
-                return pill
-            end
-        end
-        return nil
     end
 
     -- Product buttons only consume the requested solid. Liquid catalyst or
@@ -154,6 +172,10 @@ if sim ~= nil then
         -- reach, power and composition checks. There is no yield that could
         -- leave an extraction without its product or admit a stale source;
         -- a refused extraction mints nothing.
+        local tile = self.tile
+        if tile == nil then
+            return true
+        end
         local refused =
             sim.matter.extract({ owner = vessel, amount = request.amount, phases = { "solid" } })
         if refused ~= nil then
@@ -161,14 +183,50 @@ if sim ~= nil then
         end
         sim.entity.spawn({
             definition = request.definition,
-            at = assert(self.tile),
+            at = tile,
             initial = if request.contents ~= nil then { contents = request.contents } else nil,
         })
         sim.message.send({ recipient = user, message = sim.msg(request.message, {}) })
         return true
     end
 
-    script_definition:handle("interaction.act", { kind = "replace", route = "act" }, function(ev)
+    local function on_pill_spawn_done(ev: EntitySpawnDonePayload): ()
+        local tok = ev.token
+        if type(tok) ~= "table" or tok.kind ~= "packager_pill" then
+            return
+        end
+        local fill_id = tok.fill_id
+        if type(fill_id) ~= "number" then
+            return
+        end
+        local entry = pending_fills[fill_id]
+        pending_fills[fill_id] = nil
+        if entry == nil or ev.result ~= "done" or ev.entity == nil or not ev.entity.alive then
+            return
+        end
+        local vessel = sim.resolve(entry.vessel_ref)
+        local machine = sim.resolve(entry.machine_ref)
+        if
+            vessel == nil
+            or not vessel.alive
+            or machine == nil
+            or not machine.alive
+            or sim.custody.holder(vessel) ~= machine
+            or sim.matter.transfer({
+                from = vessel,
+                to = ev.entity,
+                amount = entry.share,
+                overflow = "spill",
+                reason = "pour",
+            }) ~= nil
+        then
+            sim.entity.despawn({ entity = ev.entity })
+        end
+    end
+
+    local function on_interaction_act(
+        ev: InteractionActPayload
+    ): boolean | { replaced: boolean }
         if dock_panel.act(ev) == true then
             return true
         end
@@ -216,6 +274,21 @@ if sim ~= nil then
             })
             return true
         end
+        local machine_key = tostring(self)
+        local active = busy_packagers[machine_key]
+        if active ~= nil and active.expires_tick > sim.tick() then
+            sim.message.send({
+                recipient = user,
+                message = sim.msg("lunatic/tfs:fixtures.chem_packager.busy", {}),
+            })
+            return true
+        end
+        next_package_serial += 1
+        local serial = next_package_serial
+        busy_packagers[machine_key] = {
+            serial = serial,
+            expires_tick = sim.tick() + sim.ticks(PILLS * 0.75) + sim.tick_hz(),
+        }
         -- tg computes the per-container dose ONCE, off the buffer as it
         -- stood when the print was ordered (chem_master.dm:514).
         local share = held / PILLS
@@ -226,8 +299,9 @@ if sim ~= nil then
                 {}
             ),
         })
-        sim.spawn_task(user, function()
-            local function extruder_stopped(): boolean
+        sim.spawn_task(user, function(): ()
+            local function extruder_stopped(): ()
+                clear_busy(machine_key, serial)
                 sim.message.send({
                     recipient = user,
                     message = sim.msg(
@@ -235,27 +309,30 @@ if sim ~= nil then
                         {}
                     ),
                 })
-                return true
             end
             for _ = 1, PILLS do
-                local spawn_tile = if self.alive then self.tile else nil
                 if
-                    spawn_tile == nil
+                    not self.alive
+                    or self.tile == nil
                     or not vessel.alive
                     or sim.custody.holder(vessel) ~= self
+                    or not sim.is_powered(self)
+                    or (condensed(vessel) or 0) < DREGS_MOL
                 then
-                    return extruder_stopped()
+                    extruder_stopped()
+                    return
                 end
-                sim.entity.spawn({ definition = "pill", at = spawn_tile })
-                -- tg's `printing_speed = 0.75 SECONDS`
-                -- (chem_master.dm:32).
-                if sim.do_after(user, 0.75, {}) == "interrupted" then
-                    return extruder_stopped()
+                -- tg's `printing_speed = 0.75 SECONDS` (chem_master.dm:32).
+                if sim.do_after(user, 0.75, {}) ~= "ok" then
+                    extruder_stopped()
+                    return
                 end
                 if not self.alive then
-                    return extruder_stopped()
+                    extruder_stopped()
+                    return
                 end
                 if not sim.is_powered(self) then
+                    clear_busy(machine_key, serial)
                     sim.message.send({
                         recipient = user,
                         message = sim.msg(
@@ -263,28 +340,37 @@ if sim ~= nil then
                             {}
                         ),
                     })
-                    return true
+                    return
                 end
                 local tile = self.tile
-                if tile == nil or not vessel.alive or sim.custody.holder(vessel) ~= self then
-                    return extruder_stopped()
-                end
-                local blank = blank_at(tile)
-                if blank == nil then
-                    return true
-                end
                 if
-                    sim.matter.transfer({
-                        from = vessel,
-                        to = blank,
-                        amount = share,
-                        overflow = "spill",
-                        reason = "pour",
-                    }) ~= nil
+                    tile == nil
+                    or not vessel.alive
+                    or sim.custody.holder(vessel) ~= self
+                    or (condensed(vessel) or 0) < DREGS_MOL
                 then
-                    return extruder_stopped()
+                    extruder_stopped()
+                    return
+                end
+                next_fill_id += 1
+                local fill_id = next_fill_id
+                pending_fills[fill_id] = {
+                    vessel_ref = vessel:ref(),
+                    machine_ref = self:ref(),
+                    share = share,
+                }
+                local spawn_err = sim.entity.spawn({
+                    definition = "pill",
+                    at = tile,
+                    token = { kind = "packager_pill", fill_id = fill_id },
+                })
+                if spawn_err ~= nil then
+                    pending_fills[fill_id] = nil
+                    extruder_stopped()
+                    return
                 end
             end
+            clear_busy(machine_key, serial)
             local done_tile = self.tile
             if done_tile ~= nil then
                 sim.sound.play({ sound = "vend", at = done_tile })
@@ -296,10 +382,13 @@ if sim ~= nil then
                     {}
                 ),
             })
-            return true
         end)
         return true
-    end)
+    end
+
+    sim.handle("round.bootstrap", { kind = "react" }, reset_state)
+    script_definition:handle("entity.spawn.done", { kind = "react", issued_by_me = true }, on_pill_spawn_done)
+    script_definition:handle("interaction.act", { kind = "replace", route = "act" }, on_interaction_act)
 end
 
 return content

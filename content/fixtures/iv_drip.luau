@@ -9,6 +9,17 @@ local content = {
     id = "iv_drip",
 }
 
+local REJECTED_VESSELS: { [string]: boolean } = {
+    pill = true,
+    syringe = true,
+    dropper = true,
+    bucket = true,
+    spray_bottle = true,
+    burner = true,
+    test_tube = true,
+}
+table.freeze(REJECTED_VESSELS)
+
 if sim ~= nil then
     local definition = sim.define("behavior", "lunatic/tfs:iv_drip", { prototype = content.id })
 
@@ -23,6 +34,7 @@ if sim ~= nil then
     sim.define("message", "lunatic/tfs:action.iv_drip.mode_refused", { placeholders = {} })
     sim.define("message", "lunatic/tfs:action.iv_drip.rate_set", { placeholders = { "rate" } })
     sim.define("message", "lunatic/tfs:action.iv_drip.rate_refused", { placeholders = {} })
+    sim.define("message", "lunatic/tfs:action.iv_drip.vessel_refused", { placeholders = {} })
 
     iv_line.attach()
 
@@ -112,7 +124,10 @@ if sim ~= nil then
     })
 
     definition:handle("entity.transfer.done", { kind = "react", issued_by_me = true }, dock.answer)
-    definition:handle("interaction.use", { kind = "replace", route = "interact" }, function(ev)
+
+    local function on_interaction_use(
+        ev: InteractionUsePayload
+    ): boolean | { replaced: boolean }
         local drip, actor, implement = ev.subject, ev.actor, ev.implement
         if drip == nil or actor == nil then
             return { replaced = false }
@@ -124,6 +139,11 @@ if sim ~= nil then
             return { replaced = false }
         end
         if implement.prototype ~= "wrench" then
+            local proto = implement.prototype
+            if proto ~= nil and REJECTED_VESSELS[proto] then
+                send(actor, sim.msg("lunatic/tfs:action.iv_drip.vessel_refused", {}))
+                return true
+            end
             if dock.insert(ev) then
                 return true
             end
@@ -141,14 +161,19 @@ if sim ~= nil then
         end
 
         send(actor, sim.msg("lunatic/tfs:action.iv_drip.deconstruct_start", {}))
-        sim.spawn_task(actor, function()
+        sim.spawn_task(actor, function(): ()
             if sim.do_after(actor, 4, {}) ~= "ok" then
                 if actor.alive then
                     send(actor, sim.msg("lunatic/tfs:action.iv_drip.deconstruct_stopped", {}))
                 end
                 return
             end
-            if not actor.alive or not implement.alive or implement.prototype ~= "wrench" then
+            if
+                not actor.alive
+                or not implement.alive
+                or implement.prototype ~= "wrench"
+                or sim.custody.holder(implement) ~= actor
+            then
                 if actor.alive then
                     send(actor, sim.msg("lunatic/tfs:action.iv_drip.deconstruct_refused", {}))
                 end
@@ -171,9 +196,9 @@ if sim ~= nil then
             end
         end)
         return true
-    end)
+    end
 
-    local function act(ev): boolean | { replaced: boolean }
+    local function act(ev: InteractionActPayload): boolean | { replaced: boolean }
         if dock_panel.act(ev) == true then
             return true
         end
@@ -246,6 +271,7 @@ if sim ~= nil then
         return { replaced = false }
     end
 
+    definition:handle("interaction.use", { kind = "replace", route = "interact" }, on_interaction_use)
     definition:handle("interaction.act", { kind = "replace", route = "act" }, act)
     definition:handle("interaction.drag", { kind = "replace", route = "drag" }, iv_drag.on_drag)
 end

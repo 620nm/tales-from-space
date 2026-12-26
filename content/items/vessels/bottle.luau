@@ -117,8 +117,8 @@ content.actions = vessel.actions(vessel_spec)
 
 if sim ~= nil then
     local definition = vessel.attach(vessel_spec)
-    definition:handle("entity.initialize.done", { kind = "react" }, function(ev)
-        if ev.entity.prototype ~= "bottle.rhinovirus_culture" then
+    definition:handle("entity.initialize.done", { kind = "react" }, function(ev: EntityInitializeDonePayload)
+        if ev.result ~= "done" or ev.entity.prototype ~= "bottle.rhinovirus_culture" then
             return
         end
         contagion.seed_vessel(ev.entity, { "rhinovirus" })

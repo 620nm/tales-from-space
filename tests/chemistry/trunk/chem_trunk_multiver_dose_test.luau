@@ -69,9 +69,9 @@ t.run_seconds(60)
 near(t.circulation(p).libital or 0, 0.0, 1e-9, "the dose is spent")
 near(
     hurt - ui_controls.number(t.health(p).brute),
-    ticks * 1.5,
-    1.6,
-    "and it healed 1.5 a tick while it lasted, " .. ticks .. " times over"
+    (dose / 0.003) * 1.5,
+    1e-2,
+    "and total healing scales proportionally with dose"
 )
 
 local function pool_amount(row: SpecLedgerRow, id: string): number
@@ -84,15 +84,31 @@ local function pool_amount(row: SpecLedgerRow, id: string): number
     return 0
 end
 local dosed = 0
+local first_heal: number? = nil
 for _, row in t.ledger_rows("Healed") do
     if row.actor.kind == "script" and row.actor.file == "substances/libital.luau" then
         dosed += 1
-        near(pool_amount(row, "brute"), 1.5, 1e-6, "a dosed tick is worth 1.5 brute")
+        local amt = pool_amount(row, "brute")
+        assert(amt > 0 and amt <= 1.5 + 1e-6, "dosed tick heals within 0..1.5 brute: " .. tostring(amt))
+        if first_heal == nil then
+            first_heal = amt
+        end
     end
 end
 assert(
     dosed >= ticks - 1,
     ("every tick of it is a row of its own: %d rows for %d ticks"):format(dosed, ticks)
+)
+near(assert(first_heal), 1.5, 1e-6, "first full libital tick heals 1.5 brute")
+local worn = 0
+for _, row in t.ledger_rows("ComponentWorn") do
+    if row.actor.kind == "script" and row.actor.file == "substances/libital.luau" then
+        worn += 1
+    end
+end
+assert(
+    worn == dosed,
+    ("each dosed tick wears the liver: %d worn vs %d healed"):format(worn, dosed)
 )
 
 local settled = ui_controls.number(t.health(p).brute)

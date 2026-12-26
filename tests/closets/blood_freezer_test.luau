@@ -561,3 +561,175 @@ assert_item_counts(t.items_at(4, 15), INITIAL_STOCK, "final occupied opening pre
 assert_blood_reading(4, 15, initial_blood_temperature)
 assert(#t.script_errors() == 0, "occupied custody has no script errors")
 print("blood freezer: occupied custody, stock, temperature and cord moves")
+
+-- ---- Loose organ and corpse preservation inside a powered freezer ----
+local ORGAN_MAP = [==[ (
+    name: "freezer organ preservation",
+    legend: {
+        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+        'G': (composition: (components: [(component: "station_base"), (component: "floor_tiles")]), fixture: Some(Generator)),
+        'a': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        'o': (composition: (components: [(component: "station_base"), (component: "floor_tiles")]), fixture: Some(Outlet)),
+    },
+    levels: [(
+        rows: [
+            "############",
+            "#..........#",
+            "#Ga.o......#",
+            "#..........#",
+            "#..........#",
+            "#..........#",
+            "#..........#",
+            "#..........#",
+            "#..........#",
+            "#..........#",
+            "#..........#",
+            "############",
+        ],
+        structures: [
+            (3, 4, "player_spawn", { "jobs": "medic" }),
+            (4, 4, "freezer"),
+            (2, 2, "apn"),
+        ],
+        items: [
+            (3, 3, "organ_heart"),
+        ],
+        conduits: [
+            (x: 1, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+            (x: 2, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            (x: 2, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+            (x: 3, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            (x: 4, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+        ],
+    )],
+    roof: [
+        "............",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............",
+    ],
+)]==]
+
+local function preserved_events(since_seq: number): { { socket: string, held: boolean } }
+    local out: { { socket: string, held: boolean } } = {}
+    for _, row in t.ledger_rows("ComponentConditionSet") do
+        if
+            row.seq > since_seq
+            and row.condition == "preserved"
+            and typeof(row.socket) == "string"
+            and typeof(row.held) == "boolean"
+        then
+            out[#out + 1] = { socket = row.socket, held = row.held }
+        end
+    end
+    return out
+end
+
+local function max_seq(): number
+    local m = 0
+    for _, row in t.ledger_rows() do
+        if row.seq > m then
+            m = row.seq
+        end
+    end
+    return m
+end
+
+t.world(ORGAN_MAP, 0)
+local tech = t.join("medic")
+t.run_seconds(1.0)
+assert(assert(t.outlet_at(4, 2)).powered, "the organ freezer outlet is powered")
+
+local function walk_tech(tx: number, ty: number): ()
+    for _ = 1, 16 do
+        local ax, ay = t.pos(tech)
+        if ax == tx and ay == ty then
+            return
+        end
+        if ax ~= tx then
+            t.move(tech, if tx > ax then "east" else "west")
+        elseif ay ~= ty then
+            t.move(tech, if ty > ay then "south" else "north")
+        end
+        t.run_ticks(5)
+    end
+    local fx, fy = t.pos(tech)
+    assert(fx == tx and fy == ty, "walked tech to " .. tx .. "," .. ty .. " got " .. fx .. "," .. fy)
+end
+
+local organ_freezer = assert(t.target_at(tech, 4, 4, "freezer"), "plain freezer visible")
+-- Open the freezer with an empty hand first, then load the loose heart and close.
+t.click(tech, 4, 4, organ_freezer)
+t.tick()
+local open_organ_freezer = assert(t.target_at(tech, 4, 4, "sprite:freezer_open"), "open freezer visible")
+local heart = assert(t.target_at(tech, 3, 3, "organ_heart"), "loose heart visible")
+t.click(tech, 3, 3, heart)
+t.tick()
+assert(t.hands(tech).held == "organ_heart", "medic picks up the loose heart")
+t.click(tech, 4, 4, open_organ_freezer)
+t.tick()
+assert(t.hands(tech).held == nil, "medic places the loose heart into the open freezer")
+
+local mark = max_seq()
+t.click(tech, 4, 4, open_organ_freezer)
+t.run_seconds(2.0)
+local held_rows = preserved_events(mark)
+assert(#held_rows == 1 and held_rows[1].socket == "heart" and held_rows[1].held == true,
+    "powered closed freezer holds preserved condition on loose heart")
+
+-- Stay powered and shut: preserved loose heart emits zero ComponentFailed rows.
+local fails_before = #t.ledger_rows("ComponentFailed")
+t.run_seconds(120.0)
+assert(#t.ledger_rows("ComponentFailed") == fails_before, "preserved loose heart does not fail")
+
+-- Pull the powered freezer south beyond its 6-tile cord ((4,9) is 7 tiles from (4,2)).
+mark = max_seq()
+walk_tech(3, 5)
+walk_tech(4, 5)
+t.pull(tech, 4, 4, organ_freezer)
+t.tick()
+for _ = 1, 5 do
+    t.move(tech, "south")
+    t.run_ticks(6)
+end
+t.stop_pull(tech)
+t.run_seconds(2.0)
+local dropped_rows = preserved_events(mark)
+assert(#dropped_rows == 1 and dropped_rows[1].socket == "heart" and dropped_rows[1].held == false,
+    "losing power releases preserved condition on loose heart")
+
+-- Pull back into cord range ((4,7) is 5 tiles from (4,2)): preservation resumes.
+mark = max_seq()
+walk_tech(3, 10)
+walk_tech(3, 8)
+walk_tech(4, 8)
+t.pull(tech, 4, 9, organ_freezer)
+t.tick()
+for _ = 1, 2 do
+    t.move(tech, "north")
+    t.run_ticks(6)
+end
+t.stop_pull(tech)
+t.run_seconds(2.0)
+local restored_rows = preserved_events(mark)
+assert(#restored_rows == 1 and restored_rows[1].socket == "heart" and restored_rows[1].held == true,
+    "restoring power re-preserves the loose heart")
+
+-- Open the freezer: preservation releases immediately.
+mark = max_seq()
+t.click(tech, 4, 7, organ_freezer)
+t.tick()
+local opened_rows = preserved_events(mark)
+assert(#opened_rows == 1 and opened_rows[1].socket == "heart" and opened_rows[1].held == false,
+    "opening the freezer releases preserved condition on loose heart")
+assert(#t.script_errors() == 0, "freezer organ preservation has no script errors")
+print("blood freezer: loose organ preservation verified")

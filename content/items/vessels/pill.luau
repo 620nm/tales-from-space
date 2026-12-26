@@ -1,5 +1,6 @@
 local physical_profiles = require("@lib/physical_profiles")
 local action_rules = require("@lib/action_rules")
+local blood_identity = require("@lib/blood_identity")
 
 -- The pill: one dose, once.
 -- tg: `/obj/item/reagent_containers/applicator/pill`
@@ -22,8 +23,8 @@ local action_rules = require("@lib/action_rules")
 -- fixtures/pipe_dispenser.luau), and it lands on the record as
 -- `ItemConsumed` rather than as the LOSS `entity.despawn` would write.
 
--- A pill on its way down: who swallowed it and the clicked tile.
-type PillSwallow = { user: Handle, at: TileAddress }
+-- A pill on its way down: who fed it, who took it, and where it landed.
+type PillSwallow = { user: Handle, target: Handle, at: TileAddress, animate: boolean }
 
 local content = {
     id = "pill",
@@ -60,6 +61,7 @@ local content = {
 
 content.actions = {
     action_rules.primary("drink", action_rules.fact("target.is_actor_tile", true)),
+    action_rules.attack("feed_pill"),
 }
 
 if sim ~= nil then
@@ -71,34 +73,19 @@ if sim ~= nil then
     -- swallowed.
     local next_swallow_id = 0
     local swallows: { [number]: PillSwallow } = {}
-    script_definition:handle(
-        "item.consume.done",
-        { kind = "react", issued_by_me = true },
-        function(ev: ItemConsumeDonePayload)
-            local id = ev.token
-            if type(id) ~= "number" then
-                return
-            end
-            local swallow = swallows[id]
-            swallows[id] = nil
-            if swallow == nil or ev.result ~= "done" then
-                return
-            end
-            sim.sound.play({ sound = "drink", at = swallow.at })
-            sim.message.send({
-                recipient = swallow.user,
-                message = sim.msg("lunatic/tfs:items.pill.you_swallow_the_pill", {}),
-            })
-        end
-    )
-    script_definition:handle("interaction.use", { kind = "replace", route = "use" }, function(ev)
-        local self, user, x, y, choice = ev.subject, ev.actor, ev.at.x, ev.at.y, ev.choice
-        local clicked, target = ev.claim, ev.claim
-        local _choice, _clicked, _target = choice, clicked, target
-        local px, py = user.tile.x, user.tile.y
-        if x ~= px or y ~= py then
-            return { replaced = false } -- only a click on your own tile swallows
-        end
+
+    local function reset_swallows(): ()
+        next_swallow_id = 0
+        swallows = {}
+    end
+
+    local function consume_dose(
+        self: Handle,
+        user: Handle,
+        target: Handle,
+        at: TileAddress,
+        animate: boolean
+    ): boolean
         local read = sim.matter_read(self)
         if read == nil or read.moles < 1e-9 then
             sim.message.send({
@@ -113,10 +100,14 @@ if sim ~= nil then
         if
             sim.matter.transfer({
                 from = self,
-                to = user,
+                to = target,
                 amount = "all",
                 channel = "circulation",
                 reason = "drink",
+                token = blood_identity.transfusion_token(
+                    blood_identity.type_of(self),
+                    blood_identity.type_of(target)
+                ),
             }) ~= nil
         then
             return true -- refused: nothing swallowed, the pill stays whole
@@ -124,9 +115,146 @@ if sim ~= nil then
         next_swallow_id += 1
         local id = next_swallow_id
         self:consume(id)
-        swallows[id] = { user = user, at = ev.at }
+        swallows[id] = { user = user, target = target, at = at, animate = animate }
         return true
-    end)
+    end
+
+    local function on_consume_done(ev: ItemConsumeDonePayload): ()
+        local id = ev.token
+        if type(id) ~= "number" then
+            return
+        end
+        local swallow = swallows[id]
+        swallows[id] = nil
+        if swallow == nil or ev.result ~= "done" then
+            return
+        end
+        sim.sound.play({ sound = "drink", at = swallow.at })
+        if swallow.target == swallow.user then
+            sim.message.send({
+                recipient = swallow.user,
+                message = sim.msg("lunatic/tfs:items.pill.you_swallow_the_pill", {}),
+            })
+            return
+        end
+        sim.message.send({
+            recipient = swallow.user,
+            message = sim.msg("lunatic/tfs:items.pill.fed_other", {
+                target = swallow.target.name or "",
+            }),
+        })
+        if swallow.target.alive and swallow.animate then
+            sim.message.send({
+                recipient = swallow.target,
+                message = sim.msg("lunatic/tfs:items.pill.fed_target", {
+                    actor = swallow.user.name or "",
+                }),
+            })
+        end
+    end
+
+    local function on_transfer_done(ev: MatterTransferDonePayload): ()
+        if ev.result ~= "done" or ev.token == nil then
+            return
+        end
+        blood_identity.settle_transfusion(ev.to, ev.moved, ev.token)
+    end
+
+    local function on_interaction_use(
+        ev: InteractionUsePayload
+    ): boolean | { replaced: boolean }
+        local self, user, at = ev.subject, ev.actor, ev.at
+        local own = user.tile
+        if
+            own == nil
+            or at.instance ~= own.instance
+            or at.z ~= own.z
+            or at.x ~= own.x
+            or at.y ~= own.y
+        then
+            return { replaced = false } -- only a click on your own tile swallows
+        end
+        local body = sim.body.read(user)
+        return consume_dose(self, user, user, at, body ~= nil and body.animate == true)
+    end
+
+    local function on_attack_swing(
+        ev: AttackSwingPayload
+    ): boolean | { replaced: boolean }
+        local self, user, target = ev.implement, ev.actor, ev.target
+        if self == nil or target == nil then
+            return { replaced = false }
+        end
+        local target_body = sim.body.read(target)
+        if target_body == nil then
+            return { replaced = false }
+        end
+        local read = sim.matter_read(self)
+        if read == nil or read.moles < 1e-9 then
+            sim.message.send({
+                recipient = user,
+                message = sim.msg("lunatic/tfs:items.pill.the_pill_is_a_blank", {}),
+            })
+            return true
+        end
+        if sim.custody.holder(self) ~= user then
+            return true
+        end
+        if target == user then
+            local at = user.tile or target.tile
+            if at == nil then
+                return true
+            end
+            return consume_dose(self, user, user, at, target_body.animate == true)
+        end
+        if not sim.entity.in_reach(user, target, user) then
+            sim.message.send({
+                recipient = user,
+                message = sim.msg("lunatic/tfs:items.pill.out_of_reach", {}),
+            })
+            return true
+        end
+        sim.message.send({
+            recipient = user,
+            message = sim.msg("lunatic/tfs:items.pill.feed_start", {
+                target = target.name or "",
+            }),
+        })
+        sim.spawn_task(user, function(): ()
+            if sim.do_after(user, 3.0, { subject = target }) ~= "ok" then
+                return
+            end
+            if not user.alive or not target.alive or not self.alive then
+                return
+            end
+            if sim.custody.holder(self) ~= user then
+                return
+            end
+            if not sim.entity.in_reach(user, target, user) then
+                sim.message.send({
+                    recipient = user,
+                    message = sim.msg("lunatic/tfs:items.pill.out_of_reach", {}),
+                })
+                return
+            end
+            local body = sim.body.read(target)
+            if body == nil then
+                return
+            end
+            local at = target.tile or user.tile
+            if at == nil then
+                return
+            end
+            consume_dose(self, user, target, at, body.animate == true)
+        end)
+        return true
+    end
+
+    sim.handle("round.bootstrap", { kind = "react" }, reset_swallows)
+    script_definition:handle("item.consume.done", { kind = "react", issued_by_me = true }, on_consume_done)
+    script_definition:handle("matter.transfer.done", { kind = "react", issued_by_me = true }, on_transfer_done)
+    script_definition:handle("interaction.use", { kind = "replace", route = "use" }, on_interaction_use)
+    script_definition:handle("attack.swing", { kind = "replace", route = "attack" }, on_attack_swing)
 end
 
 return content

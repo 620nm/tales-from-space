@@ -42,15 +42,15 @@ with at most 1 mL of headspace, sets the rate to zero and sends a full notice. R
 resume. The default human normal is 14 mol (560 units; `code/__DEFINES/mobs.dm:20`). See
 [Blood types](blood-types.md) for blood identity and dose effects.
 
-Ordinary matter completions run synchronously. Their records contain moved amount but no
-endpoints. `iv_flow` therefore keeps one issue-order FIFO for the `iv_drip` issuer across
-stands. Draws consume a matching blood-identity note too, with no donor or receiver type and
-no toxin reaction. Notes survive disconnect and replacement so already-issued transfers stay
-paired with their receipts. Injection receipts settle using the actual moved amount; an
-incompatible dose requests toxin at half that amount, bounded by native holder capacity. A
-receipt for a patient Handle that no longer exists consumes its note with zero moved. A
-medically dead body that still has its Handle and Body record passes the existence check; that
-is a consequence of the guard, not a separate corpse-flow rule.
+Ordinary matter completions run synchronously. `iv_flow` tags each stroke with an integer
+`draw_id` token mapped to its connection/context in `pending_draws` (cleared on
+`round.bootstrap`), so `matter.transfer.done` matches its exact bag without a FIFO queue.
+Draws carry no blood-identity token and trigger no toxin reaction. Notes survive disconnect
+and replacement so already-issued transfers stay paired with their receipts. Injection
+receipts settle using the actual moved amount; an incompatible dose requests toxin at half
+that amount, bounded by native holder capacity. A receipt for a patient Handle that no longer
+exists consumes its note with zero moved. A medically dead body that still has its Handle and
+blood-bearing Body record passes the guard; non-blood bodies are refused at attach.
 
 ## Movement and removal
 

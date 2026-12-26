@@ -468,6 +468,7 @@ local function clear_waste_clock(body: Handle): ()
         sim.field.clear({ entity = body, key = WASTE_OVERLOAD_FIELD })
     end
 end
+breathing.clear_waste_clock = clear_waste_clock
 
 local function ambient_pressure_kpa(body: Handle): number
     local at = body.tile or body.site
@@ -647,7 +648,7 @@ local function on_stroke_done(ev: BellowsStrokeDonePayload): ()
         oxy_heal += BREATH_HEAL
     end
 
-    if not pending.pressure_proof and (pending.ambient_kpa * scale) <= LOW_PRESSURE_BELOW_KPA then
+    if not pending.pressure_proof and pending.ambient_kpa <= LOW_PRESSURE_BELOW_KPA then
         oxy_dmg += LOW_PRESSURE_DAMAGE
     end
 
@@ -674,14 +675,12 @@ local function on_stroke_done(ev: BellowsStrokeDonePayload): ()
     end
 
     local toxic_pp = 0.0
-    local toxic_mol = 0.0
     for id in TOXIC do
         toxic_pp += pp_kpa_of(pending, drawn_mol, id)
-        toxic_mol += drawn_of(pending, drawn_mol, id)
     end
     local tox_dmg = 0.0
     if toxic_pp > TOXIC_MAX_KPA then
-        local raw = (toxic_mol / TOXIC_MAX_KPA) * TOXIC_DAMAGE_SCALE
+        local raw = (toxic_pp / TOXIC_MAX_KPA) * TOXIC_DAMAGE_SCALE
         tox_dmg += if raw < TOXIC_DAMAGE_MIN
             then TOXIC_DAMAGE_MIN
             elseif raw > TOXIC_DAMAGE_MAX then TOXIC_DAMAGE_MAX

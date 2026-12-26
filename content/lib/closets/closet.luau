@@ -13,6 +13,9 @@ local closet = {}
 export type Options = {
 	secure_variants: { [string]: boolean }?,
 	fixture_removal_tool: string?,
+	on_close_done: ((ContainerCloseDonePayload) -> ())?,
+	on_open_done: ((ContainerOpenDonePayload) -> ())?,
+	on_despawn_done: ((EntityDespawnDonePayload) -> ())?,
 }
 
 type FixtureExternalRemoval = {
@@ -287,10 +290,23 @@ function closet.attach(proto_id: string, opts: Options)
 	behavior:handle("latch.set.done", { kind = "react" }, latch_orders.on_done)
 	behavior:handle("access.permission", { kind = "transform" }, latch_orders.on_permission)
 	behavior:handle("container.resist", { kind = "replace", route = "interact" }, breakout.on_resist)
-	behavior:handle("container.open.done", { kind = "react" }, open_refusal.tell)
+	behavior:handle("container.open.done", { kind = "react" }, function(ev: ContainerOpenDonePayload)
+		open_refusal.tell(ev)
+		if opts.on_open_done ~= nil then
+			opts.on_open_done(ev)
+		end
+	end)
 	behavior:handle("container.closing", { kind = "veto", route = "interact" }, closing.veto)
 	behavior:handle("container.closing", { kind = "transform", route = "interact" }, closing.gather)
-	behavior:handle("container.close.done", { kind = "react" }, closing.on_closed)
+	behavior:handle("container.close.done", { kind = "react" }, function(ev: ContainerCloseDonePayload)
+		closing.on_closed(ev)
+		if opts.on_close_done ~= nil then
+			opts.on_close_done(ev)
+		end
+	end)
+	if opts.on_despawn_done ~= nil then
+		behavior:handle("entity.despawn.done", { kind = "react" }, opts.on_despawn_done)
+	end
 end
 
 return closet

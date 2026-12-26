@@ -46,7 +46,8 @@ local KITS: { { crew_outfits.OutfitRow } } =
 local MIN_HITS = 5
 local MAX_HITS = 15
 local TOOLBOX_BRUTE = 10
-local LIMBS = { "chest", "head", "l_arm", "r_arm", "l_leg", "r_leg" }
+local LIMBS: { string } = { "chest", "head", "pelvis", "l_arm", "r_arm", "l_leg", "r_leg" }
+table.freeze(LIMBS)
 
 local function roll(count: number): number
     return math.min(count, math.floor(sim.random(STREAM) * count) + 1)
@@ -89,7 +90,7 @@ local function dress(body: Handle): ()
 end
 
 local function strike(body: Handle): ()
-    local hits = math.floor((MAX_HITS - MIN_HITS) * sim.random(STREAM) + MIN_HITS)
+    local hits = math.min(MAX_HITS, math.floor((MAX_HITS - MIN_HITS + 1) * sim.random(STREAM)) + MIN_HITS)
     for _ = 1, hits do
         local limb = LIMBS[roll(#LIMBS)]
         sim.damage.apply({ target = body, amounts = { brute = TOOLBOX_BRUTE }, part = limb })

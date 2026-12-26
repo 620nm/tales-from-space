@@ -57,19 +57,26 @@ local content = {
 if sim ~= nil then
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
-    -- `mob.life`'s `metabolize` route supplies the body in `entity`
-    -- and the moles consumed this pass in `amount`.
-    script_definition:handle("mob.life", { kind = "react", route = "metabolize" }, function(ev)
-        local mob, _user, _moles = ev.entity, ev.entity, ev.amount
-        sim.healing.apply({ target = mob, amounts = { tox = 0.5 } })
-        sim.component.wear({ host = mob, selector = "lungs", amount = 0.5 })
-        if math.random(1, 10) == 1 then
+    local function on_metabolize(ev: MobLifePayload): ()
+        local amount = ev.amount
+        if amount == nil or content.metabolism_rate <= 0 then
+            return
+        end
+        local scale = amount / content.metabolism_rate
+        if scale <= 0 then
+            return
+        end
+        local mob = ev.entity
+        sim.healing.apply({ target = mob, amounts = { tox = 0.5 * scale } })
+        sim.component.wear({ host = mob, selector = "lungs", amount = 0.5 * scale })
+        if sim.random("substance_multiver") < 0.1 then
             sim.message.send({
                 recipient = mob,
                 message = sim.msg("lunatic/tfs:substances.multiver.your_chest_feels_tight", {}),
             })
         end
-    end)
+    end
+    script_definition:handle("mob.life", { kind = "react", route = "metabolize" }, on_metabolize)
 end
 
 return content

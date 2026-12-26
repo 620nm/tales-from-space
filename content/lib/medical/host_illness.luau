@@ -285,4 +285,12 @@ function host_illness.on_life(ev: MobLifePayload): ()
     synchronize_blood(body, next_records, sim.body.read(body))
 end
 
+function host_illness.clear(body: Handle): ()
+    if not body.alive then
+        return
+    end
+    write_infections(body, {})
+    synchronize_blood(body, {}, sim.body.read(body))
+end
+
 return host_illness

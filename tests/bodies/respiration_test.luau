@@ -129,7 +129,7 @@ assert(
 t.set_health(crew, { brute = 200 })
 t.run_ticks(3)
 assert(assert(t.body(crew)).animate == false, "200 brute is past the dead line")
-assert(assert(t.sockets(crew)).heart.failing, "and it stopped the heart")
+assert(t.capacity(crew, "blood") == 0, "and it stopped the heart")
 
 local o2_dead, co2_dead = gas("o2"), gas("co2")
 t.run_seconds(BREATH_SECS * 4)

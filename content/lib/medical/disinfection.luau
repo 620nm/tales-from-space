@@ -491,4 +491,8 @@ function disinfection.on_sweep_page(ev: SweepPagePayload): ()
     end
 end
 
+function disinfection.reset(): ()
+    entries = {}
+end
+
 return disinfection

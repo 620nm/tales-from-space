@@ -211,6 +211,7 @@ local content = {
         lying = "It is lying on the deck.",
         missing = {
             head = "Its head is gone.",
+            pelvis = "Its pelvis is missing.",
             l_arm = "Its left arm is missing.",
             r_arm = "Its right arm is missing.",
             l_leg = "Its left leg is missing.",
@@ -239,7 +240,9 @@ local content = {
 }
 
 local STOP: { [string]: boolean } = { dead = true, undone = true }
+table.freeze(STOP)
 local HOLD: { [string]: boolean } = { crit = true }
+table.freeze(HOLD)
 
 if sim ~= nil then
     local actor_access = require("@lib/access/actor_access")

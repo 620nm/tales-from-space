@@ -180,6 +180,7 @@ if sim ~= nil then
                 from = self,
                 to = other,
                 amount = STROKE,
+                phases = { "liquid", "solid" },
                 channel = "circulation",
                 reason = "inject",
                 token = blood_identity.transfusion_token(
@@ -201,9 +202,12 @@ if sim ~= nil then
     -- Activating it in hand turns the dial round: tg's two mouse
     -- buttons as one keypress, the way cable_coil.luau flattens tg's
     -- radial layer menu.
-    script_definition:handle("interaction.use", { kind = "replace", route = "self" }, function(ev)
+    local function on_self_use(ev: InteractionUsePayload): boolean
         local self, user = ev.subject, ev.actor
-        local dial = assert(sim.mode.read(self))
+        local dial = sim.mode.read(self)
+        if dial == nil then
+            return true
+        end
         local next_index = (dial.index + 1) % dial.count
         sim.mode.set({ entity = self, mode = next_index })
         if next_index == DRAW then
@@ -218,13 +222,12 @@ if sim ~= nil then
             })
         end
         return true
-    end)
+    end
 
-    -- A vessel you pointed at: draw out of it, or push into it.
-    script_definition:handle("interaction.use", { kind = "replace", route = "use" }, function(ev)
-        local self, user, x, y, choice = ev.subject, ev.actor, ev.at.x, ev.at.y, ev.choice
-        local clicked, target = ev.claim, ev.claim
-        local _x, _y, _choice, _target = x, y, choice, target
+    local function on_item_use(
+        ev: InteractionUsePayload
+    ): boolean | { replaced: boolean }
+        local self, user, clicked = ev.subject, ev.actor, ev.claim
         if clicked == nil or clicked.entity == nil then
             return { replaced = false } -- bare deck is not a syringe's business
         end
@@ -232,7 +235,11 @@ if sim ~= nil then
             if tostring(clicked.entity) ~= tostring(user) then
                 return { replaced = false } -- other patients use the delayed attack route
             end
-            local mode = assert(sim.mode.read(self)).index
+            local dial = sim.mode.read(self)
+            if dial == nil then
+                return true
+            end
+            local mode = dial.index
             if not stroke(self, user, clicked.entity, mode, true) then
                 return true
             end
@@ -252,7 +259,11 @@ if sim ~= nil then
         if sim.matter_read(clicked.entity) == nil then
             return { replaced = false } -- not something that holds anything
         end
-        local mode = assert(sim.mode.read(self)).index
+        local dial = sim.mode.read(self)
+        if dial == nil then
+            return true
+        end
+        local mode = dial.index
         if not stroke(self, user, clicked.entity, mode, false) then
             return true
         end
@@ -268,24 +279,21 @@ if sim ~= nil then
             })
         end
         return true
-    end)
+    end
 
-    -- A crewman you pointed at. A syringe is not a surgical tool and
-    -- carries no force, so this arrives as an ordinary armed click on a
-    -- mob (docs/LUAU-API.md 9, step 4) with `ev.refusal` empty -- and
-    -- answering it here is exactly what stops the click becoming a
-    -- swing.
-    script_definition:handle("attack.swing", { kind = "replace", route = "attack" }, function(ev)
-        local self, user = ev.implement, ev.actor
-        local target, victim, item = ev.target, ev.target, ev.target
-        local info = { surgery_refusal = ev.refusal }
-        local _self, _target, _item, _info = self, target, item, info
-        if victim == nil or sim.body.read(victim) == nil then
+    local function on_attack_swing(
+        ev: AttackSwingPayload
+    ): boolean | { replaced: boolean }
+        local self, user, victim = ev.implement, ev.actor, ev.target
+        if self == nil or victim == nil or sim.body.read(victim) == nil then
             return { replaced = false } -- not a body; let the click mean something else
         end
-        local mode = assert(sim.mode.read(self)).index
-        -- Yourself is immediate, which is the whole of tg's condition
-        -- (`if(living_target != user)`, syringes.dm:77,122).
+        local dial = sim.mode.read(self)
+        if dial == nil then
+            return true
+        end
+        local mode = dial.index
+        -- Yourself is immediate (`if(living_target != user)`, syringes.dm:77,122).
         if victim == user then
             if stroke(self, user, victim, mode, true) then
                 if mode == DRAW then
@@ -302,8 +310,6 @@ if sim ~= nil then
             end
             return true
         end
-        -- Anybody else: refuse before the wait if the barrel cannot do
-        -- the job at all, then hold still for three seconds.
         if mode == DRAW then
             if (free_l(self) or 0) <= 1e-9 then
                 sim.message.send({
@@ -329,57 +335,60 @@ if sim ~= nil then
                 message = sim.msg("lunatic/tfs:items.syringe.you_line_the_needle_up", {}),
             })
         end
-        sim.spawn_task(user, function()
+        sim.spawn_task(user, function(): ()
             -- tg's `CHEM_INTERACT_DELAY(3 SECONDS)` (syringes.dm:78).
-            if sim.do_after(user, 3.0, {}) == "interrupted" then
+            if sim.do_after(user, 3.0, {}) ~= "ok" then
                 sim.message.send({
                     recipient = user,
                     message = sim.msg("lunatic/tfs:items.syringe.the_needle_comes_away", {}),
                 })
-                return true
+                return
             end
-            -- The guard watched the TILE this started on; the patient
-            -- walks. Revalidate against where they are NOW, and that
-            -- they are still a body at all.
             if not self.alive or not user.alive or sim.custody.holder(self) ~= user then
-                return true
+                return
             end
-            if sim.body.read(victim) == nil then
-                return true
+            local victim_body = sim.body.read(victim)
+            if victim_body == nil then
+                return
             end
             if not sim.entity.in_reach(user, victim, user) then
                 sim.message.send({
                     recipient = user,
                     message = sim.msg("lunatic/tfs:items.syringe.they_are_out_of_reach", {}),
                 })
-                return true
+                return
             end
             if not stroke(self, user, victim, mode, true) then
-                return true
+                return
             end
             if mode == DRAW then
                 sim.message.send({
                     recipient = user,
                     message = sim.msg("lunatic/tfs:items.syringe.sampled", {
-                        victim = victim.name,
+                        victim = victim.name or "",
                     }),
                 })
             else
                 sim.message.send({
                     recipient = user,
                     message = sim.msg("lunatic/tfs:items.syringe.injected", {
-                        victim = victim.name,
+                        victim = victim.name or "",
                     }),
                 })
             end
-            sim.message.send({
-                recipient = victim,
-                message = sim.msg("lunatic/tfs:items.syringe.you_feel_a_needle_go", {}),
-            })
-            return true
+            if victim_body.animate == true then
+                sim.message.send({
+                    recipient = victim,
+                    message = sim.msg("lunatic/tfs:items.syringe.you_feel_a_needle_go", {}),
+                })
+            end
         end)
         return true
-    end)
+    end
+
+    script_definition:handle("interaction.use", { kind = "replace", route = "self" }, on_self_use)
+    script_definition:handle("interaction.use", { kind = "replace", route = "use" }, on_item_use)
+    script_definition:handle("attack.swing", { kind = "replace", route = "attack" }, on_attack_swing)
 
     -- The needle's answer: every incompatible body injection this barrel
     -- issued lands here with its target, moved moles, and blood-type token.

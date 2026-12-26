@@ -60,14 +60,6 @@ local function adjacent(left: Handle, right: Handle): boolean
     return dx >= -1 and dx <= 1 and dy >= -1 and dy <= 1
 end
 
-local function actor_ready(actor: Handle): boolean
-    if actor.alive ~= true then
-        return false
-    end
-    local body = sim.body.read(actor)
-    return body ~= nil and body.controllable == true
-end
-
 local function lay_actor_ready(actor: Handle): boolean
     if actor.alive ~= true then
         return false
@@ -202,6 +194,7 @@ local function begin_lay(ev: InteractionDragPayload): boolean
         sim.spawn_task(actor, function()
             local outcome = sim.do_after(actor, LAY_BODY_SECS, {
                 subject = body,
+                stationary = true,
                 target_stationary = true,
             })
             local active = laying_actors[actor_key]
@@ -212,6 +205,9 @@ local function begin_lay(ev: InteractionDragPayload): boolean
                 return
             end
             if not lay_actor_ready(actor) or not is_colliding_body(body) or onto.alive ~= true then
+                return
+            end
+            if not adjacent(actor, body) or not adjacent(actor, onto) then
                 return
             end
             -- Where the surface is now: a deck may have taken them all elsewhere.
@@ -279,7 +275,7 @@ end
 
 local function entry_context_ready(actor: Handle, body: Handle, receiver: Handle): boolean
     if
-        not actor_ready(actor)
+        not lay_actor_ready(actor)
         or body.alive ~= true
         or receiver.alive ~= true
         or receiver.state ~= "open"
@@ -387,6 +383,12 @@ function body_drag.on_transfer_done(ev: EntityTransferDonePayload): ()
         return
     end
     finish_lay(matched.actor, body, onto)
+end
+
+function body_drag.reset(): ()
+    next_lay_serial = 0
+    laying_actors = {}
+    pending_lays = {}
 end
 
 return body_drag

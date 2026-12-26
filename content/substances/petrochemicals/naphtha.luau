@@ -27,16 +27,26 @@ local content = {
 if sim ~= nil then
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
-    script_definition:handle("mob.life", { kind = "react", route = "metabolize" }, function(ev)
+    local function on_metabolize(ev: MobLifePayload): ()
+        local amount = ev.amount
+        if amount == nil or content.metabolism_rate <= 0 then
+            return
+        end
+        local scale = amount / content.metabolism_rate
+        if scale <= 0 then
+            return
+        end
         local mob = ev.entity
-        sim.damage.apply({ target = mob, amounts = { brute = 1.0 } })
-        if math.random(1, 8) == 1 then
+        -- Burn rather than brute: swallowed fuel should not open external bleed stacks.
+        sim.damage.apply({ target = mob, amounts = { burn = 1.0 * scale } })
+        if sim.random("substance_naphtha") < 0.125 then
             sim.message.send({
                 recipient = mob,
                 message = sim.msg("lunatic/tfs:substances.naphtha.your_throat_burns", {}),
             })
         end
-    end)
+    end
+    script_definition:handle("mob.life", { kind = "react", route = "metabolize" }, on_metabolize)
 end
 
 return content

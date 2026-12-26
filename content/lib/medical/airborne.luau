@@ -107,15 +107,18 @@ local function has_working_lungs(body: Handle): boolean
     return lungs ~= nil and lungs.ok == true
 end
 
-local function within_spread_range(origin_x: number, origin_y: number, target: TileAddress?): boolean
+local function within_spread_range(source_tile: TileAddress, target: TileAddress?): boolean
     if target == nil then
         return false
     end
-    local dx = origin_x - target.absolute_x
+    if target.instance ~= source_tile.instance or target.z ~= source_tile.z then
+        return false
+    end
+    local dx = source_tile.absolute_x - target.absolute_x
     if dx < 0 then
         dx = -dx
     end
-    local dy = origin_y - target.absolute_y
+    local dy = source_tile.absolute_y - target.absolute_y
     if dy < 0 then
         dy = -dy
     end
@@ -136,6 +139,14 @@ airborne.uses_internals = uses_internals
 -- Range plus the native gas crossing approximates shared air; it does not model atmos or FOV.
 function airborne.on_life(ev: MobLifePayload): ()
     local source = ev.entity
+    if not source.alive then
+        return
+    end
+    local infections = host_illness.snapshot(source)
+    if #infections == 0 then
+        return
+    end
+
     local previous_elapsed = sim.field.get(source, AIRBORNE_ELAPSED_SECONDS_VAR)
     local elapsed_seconds = if type(previous_elapsed) == "number" then previous_elapsed else 0
     local accumulated_seconds = elapsed_seconds + ev.elapsed_seconds
@@ -149,9 +160,6 @@ function airborne.on_life(ev: MobLifePayload): ()
         return
     end
 
-    if not source.alive then
-        return
-    end
     local source_facts = sim.body.read(source)
     if source_facts == nil or source_facts.animate ~= true then
         return
@@ -168,11 +176,6 @@ function airborne.on_life(ev: MobLifePayload): ()
     if source_tile == nil then
         return
     end
-    local infections = host_illness.snapshot(source)
-    if #infections == 0 then
-        return
-    end
-    local origin_x, origin_y = source_tile.absolute_x, source_tile.absolute_y
 
     for _ = 1, breaths_due do
         for _, infection in infections do
@@ -198,7 +201,7 @@ function airborne.on_life(ev: MobLifePayload): ()
                                 and can_breathe(candidate)
                             then
                                 local target_tile = candidate.tile
-                                if within_spread_range(origin_x, origin_y, target_tile)
+                                if within_spread_range(source_tile, target_tile)
                                     and sim.query.crossing(source, candidate, "gas")
                                 then
                                     local protection_passes = protection_allows_catch(

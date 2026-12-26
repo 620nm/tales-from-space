@@ -122,31 +122,26 @@ diethylamine) and tg's base element shelf:
 
 | medicine | legs | `metabolism_rate` | per 2 s metabolism pass, at standard purity | its cost |
 |---|---|---|---|---|
-| salglu | water + salt + sugar | 0.0025 | 0.25 brute + 0.25 burn, on a 1-in-3 roll | — |
+| salglu | water + salt + sugar | 0.0025 | 0.25 brute + 0.25 burn (1-in-3), +0.0125 mol blood | — |
 | multiver | ash + salt, at 400 K | 0.0025 | 0.5 tox | 0.5 onto the lungs |
-| libital | phenol + saltpeter, at 700 K | 0.003 | 1.5 brute | — (lunatic-calibrated, half tg's 3) |
+| libital | phenol + saltpeter, at 700 K | 0.003 | 1.5 brute | 0.3 onto the liver |
 | aiuri | ammonia + sulfuric acid, warm | 0.0025 | 2 burn | 0.25 onto the eyes |
 | epinephrine | phenol + acetone + diethylamine + chlorine | 0.00125 | 0.5 of each of the four pools, **only past `crit`** | — |
 
-Multiver and aiuri are `/datum/substance/medicine/c2`, tg's medicine that
-costs you something whatever the dose (`cat2_medicine_substances.dm:1`), and
-both halves ship: the organ damage is `sim.component.wear` on the socket tg
-names. Epinephrine reads the `crit` threshold declared in
+Multiver, libital and aiuri are `/datum/reagent/medicine/c2`, tg's medicines
+that cost organ wear (`cat2_medicine_reagents.dm`), scaled by `ev.amount /
+metabolism_rate`. Epinephrine reads the `crit` threshold declared in
 `content/bodies/human.luau` — a pack word, never an engine one.
 
 What did NOT port, said once rather than per file: multiver's stacking
-bonus (it reads the whole bloodstream per tick and the handler is handed one
-substance), salglu's blood-volume nudge (there is blood and no content call
-that moves it), and epinephrine's stun, stamina and `losebreath` half (no
-pool holds them).
+bonus, salglu's temporary virtual dilution substitute (permanent blood
+restoration via `sim.matter.deposit` does ship), and epinephrine's stun,
+stamina and `losebreath` half (no pool holds them).
 
 **The trunk is not a tree.** The schema is proven at every rung and the
-rest of tg's ~40–50 medical substances are data entry, as are its labeled
-bottle variants and the beaker's large/gold/bluespace siblings. What the
-trunk does NOT have is a branch: no chem that converts one damage type into
-another, no addiction or overdose (no per-holder reaction state to hang a
-threshold on), and no inverse chems, which are what tg's purity system is
-FOR.
+rest of tg's ~40–50 medical substances are data entry. What the trunk does
+NOT have is a branch: no chem that converts one damage type into another,
+no addiction or overdose, and no inverse chems for purity.
 
 ## The bell numbers this pack carries
 
@@ -179,7 +174,7 @@ inhalation live in `content/lib/breathing.luau` over the engine's
 |---|---|---|
 | breathable | `o2` (`breath.breathable = true` also flags atmos hazard checks) | 16 kPa min, 3 suffocation / 5 heal |
 | waste | `co2` | 10 kPa max; 12 s -> +3 oxy, 30 s -> +8 oxy |
-| toxic | `plasma` | 0.05 kPa max; `clamp(moles / 0.05 * 10, 1, 10)` tox |
+| toxic | `plasma` | 0.05 kPa max; `clamp(partial_kpa / 0.05 * 10, 1, 10)` tox |
 | inhalable vapors | `chlorine` (0.9), `ammonia` (0.5), `hcn` (0.9) | transferred to circulation, ledgered `lunatic/tfs:inhaled` |
 
 ## Specs

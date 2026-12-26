@@ -19,11 +19,10 @@
 -- which is what `SPT_PROB(18, 2)` works out to. Both halves ship: a
 -- weak heal, on a die.
 --
--- The blood-volume half of tg's hook is not ported. Salglu there is a
--- temporary blood substitute and nudges `adjust_blood_volume` every
--- tick; this engine has blood and no content call that moves it, and
--- inventing one for a single substance is the wrong shape (AGENTS.md's
--- boundary test). What ships is the healing.
+-- Permanent blood restoration (`medicine_reagents.dm:341-348`) restores
+-- 0.25 u/s (0.5 u = 0.0125 mol per 2 s pass, scaled by `ev.amount`) up to
+-- `fluid_normal` through `sim.matter.deposit`. The temporary virtual
+-- saline-glucose dilution substitute is not modeled here.
 --
 -- Fiction-grade product -- it is a SOLUTION rather than a molecule, so
 -- there is nothing real to measure. The mass and the heat capacity are
@@ -52,18 +51,40 @@ local content = {
 if sim ~= nil then
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
-    -- `mob.life(ctx, self, user, moles)`: the metabolism anchor hands
-    -- the same mob twice, as the thing the handler is on and as the body
-    -- it is happening to, and the moles metabolized this tick last.
-    script_definition:handle("mob.life", { kind = "react", route = "metabolize" }, function(ev)
-        local mob, _user, _moles = ev.entity, ev.entity, ev.amount
-        -- tg's SPT_PROB(18, 2), which its own description rounds to a
-        -- third of the ticks.
-        if math.random(1, 3) ~= 1 then
+    local function on_metabolize(ev: MobLifePayload): ()
+        local amount = ev.amount
+        if amount == nil or content.metabolism_rate <= 0 then
             return
         end
-        sim.healing.apply({ target = mob, amounts = { brute = 0.25, burn = 0.25 } })
-    end)
+        local scale = amount / content.metabolism_rate
+        if scale <= 0 then
+            return
+        end
+        local mob = ev.entity
+        local snap = sim.body.read(mob)
+        if snap ~= nil and snap.fluid ~= nil and snap.fluid_normal ~= nil and snap.fluid < snap.fluid_normal then
+            local gain = 0.0125 * scale
+            local room = snap.fluid_normal - snap.fluid
+            if gain > room then
+                gain = room
+            end
+            sim.matter.deposit({
+                owner = mob,
+                substance = "blood",
+                moles = gain,
+                temp_k = 310.15,
+            })
+        end
+        -- tg's SPT_PROB(18, 2), which its own description rounds to a
+        -- third of the ticks.
+        if sim.random("substance_salglu") < (1 / 3) then
+            sim.healing.apply({
+                target = mob,
+                amounts = { brute = 0.25 * scale, burn = 0.25 * scale },
+            })
+        end
+    end
+    script_definition:handle("mob.life", { kind = "react", route = "metabolize" }, on_metabolize)
 end
 
 return content
