@@ -171,7 +171,13 @@ local function focus(
     positions: network.TileObservations?
 ): Row
     local selected = row(node, positions)
-    local details, operations = instruments.detail(node.target, node.link, uplink, uplink_link)
+    local details, operations = instruments.detail(
+        node.target,
+        node.link,
+        uplink,
+        uplink_link,
+        node.powered_transceiver_sockets
+    )
     if node.camera then
         table.insert(operations, { id = "watch", label = panel.label("watch") })
     end

@@ -136,52 +136,55 @@ local function door_operations(door: DoorState): { Operation }
 end
 
 -- Returns one localized condition label and its typed device condition.
-function instruments.status(target: Handle, link: LinkState): (UiLabel, Condition)
+function instruments.status(
+    target: Handle,
+    link: LinkState
+): (UiLabel, Condition, number?)
     if not online(target, link) then
-        return label("device.offline"), "alert"
+        return label("device.offline"), "alert", nil
     end
     local atmos_label, atmos_alert = atmos.status(target, link)
     if atmos_label ~= nil then
-        return atmos_label, if atmos_alert then "alert" else "healthy"
+        return atmos_label, if atmos_alert then "alert" else "healthy", nil
     end
     local door = sim.door.state(target)
     if door ~= nil then
         if not door.powered then
-            return label("door.unpowered"), "alert"
+            return label("door.unpowered"), "alert", nil
         elseif door.moving then
-            return label("door.moving"), "healthy"
+            return label("door.moving"), "healthy", nil
         elseif door.latches.bolted == true then
-            return label("door.bolted"), "healthy"
+            return label("door.bolted"), "healthy", nil
         elseif door.open then
-            return label("door.open"), "healthy"
+            return label("door.open"), "healthy", nil
         end
-        return label("door.closed"), "healthy"
+        return label("door.closed"), "healthy", nil
     end
     if sim.tag.has({ entity = target, tag = light_flags.TAG }) then
         local socket = light_flags.socket_of(target)
         if socket ~= "ok" then
             local instruction = if socket == "empty" then "repair.fit_tube" else "repair.replace_tube"
-            return label("light.socket." .. socket), { instruction = label(instruction) }
+            return label("light.socket." .. socket), { instruction = label(instruction) }, nil
         end
         local light = sim.light.read(target)
         if light == nil then
-            return label("light.off"), "healthy"
+            return label("light.off"), "healthy", nil
         elseif light.enabled and not light.lit then
-            return label("light.unpowered"), "alert"
+            return label("light.unpowered"), "alert", nil
         elseif light.enabled then
-            return label("light.on"), "healthy"
+            return label("light.on"), "healthy", nil
         end
-        return label("light.off"), "healthy"
+        return label("light.off"), "healthy", nil
     end
     local power_label, power_alert = power.status(target, link)
     if power_label ~= nil then
-        return power_label, if power_alert then "alert" else "healthy"
+        return power_label, if power_alert then "alert" else "healthy", nil
     end
-    local service_label, service_condition = services.status(target, link)
+    local service_label, service_condition, powered_transceiver_sockets = services.status(target, link)
     if service_label ~= nil then
-        return service_label, service_condition
+        return service_label, service_condition, powered_transceiver_sockets
     end
-    return label("device.online"), "healthy"
+    return label("device.online"), "healthy", nil
 end
 
 -- Returns numeric atmospheric measurements and supported safe live operations.
@@ -189,7 +192,8 @@ function instruments.detail(
     target: Handle,
     link: LinkState,
     uplink: Handle,
-    uplink_link: LinkState
+    uplink_link: LinkState,
+    powered_transceiver_sockets: number?
 ): ({ Reading }, { Operation })
     local readings = atmos.detail(target, link)
     local operations = atmos.operations(target, link)
@@ -203,7 +207,7 @@ function instruments.detail(
     for _, setting in power_operations do
         operations[#operations + 1] = setting
     end
-    for _, reading in services.detail(target, link) do
+    for _, reading in services.detail(target, link, powered_transceiver_sockets) do
         table.insert(readings, reading)
     end
     if button_press_available(target, link) then

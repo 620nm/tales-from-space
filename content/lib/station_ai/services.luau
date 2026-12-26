@@ -42,17 +42,21 @@ local function online(link: LinkState): boolean
     return link.state == "online" and not link.suspended and link.mac ~= ""
 end
 
-local function encryption_sockets(target: Handle): number
-    local count = 0
+local function encryption_sockets(target: Handle): (number, boolean)
+    local socket_count = 0
+    local recognized_key = false
     local components = target.components
     if components ~= nil then
         for _, component in components do
             if component.kind == "encryption" then
-                count += 1
+                socket_count += 1
+                if radio.key_for[component.item] ~= nil then
+                    recognized_key = true
+                end
             end
         end
     end
-    return count
+    return socket_count, recognized_key
 end
 
 local function fax_stock(target: Handle): (number, number)
@@ -237,55 +241,68 @@ local function append_number(out: { atmos.Reading }, key: string, argument: stri
 end
 
 -- Returns a localized status and typed condition for supported addressed devices.
-function services.status(target: Handle, link: LinkState): (ui_label.PackLabel?, Condition)
+function services.status(
+    target: Handle,
+    link: LinkState
+): (ui_label.PackLabel?, Condition, number?)
     local kind = device_kind(target, link)
     if kind == nil then
-        return nil, "healthy"
+        return nil, "healthy", nil
     elseif not online(link) then
-        return label("device.offline"), "alert"
+        return label("device.offline"), "alert", nil
     elseif kind == "transceiver" then
         if not sim.is_powered(target) then
-            return label("transceiver.unpowered"), "alert"
-        elseif radio.keyed_words(target) == nil then
-            return label("transceiver.unkeyed"), { instruction = label("repair.fit_key") }
+            return label("transceiver.unpowered"), "alert", nil
         end
-        return label("transceiver.ready"), "healthy"
+        local socket_count, recognized_key = encryption_sockets(target)
+        if not recognized_key then
+            return label("transceiver.unkeyed"), { instruction = label("repair.fit_key") }, socket_count
+        end
+        return label("transceiver.ready"), "healthy", socket_count
     elseif kind == "fax" then
         if not sim.is_powered(target) then
-            return label("fax.unpowered"), "alert"
+            return label("fax.unpowered"), "alert", nil
         end
         local paper, toner = fax_stock(target)
         if paper < 1 or toner < 1 then
             local instruction = if paper < 1 and toner < 1 then "repair.both"
                 elseif paper < 1 then "repair.paper"
                 else "repair.toner"
-            return label("fax.out_of_stock"), { instruction = label(instruction) }
+            return label("fax.out_of_stock"), { instruction = label(instruction) }, nil
         end
-        return label("fax.supplied"), "healthy"
+        return label("fax.supplied"), "healthy", nil
     end
     local state = target.state
     if state == "closed" then
-        return label("laptop.closed"), "healthy"
+        return label("laptop.closed"), "healthy", nil
     elseif state == "off" then
-        return label("laptop.unpowered"), "alert"
+        return label("laptop.unpowered"), "alert", nil
     end
-    return label("laptop.ready"), "healthy"
+    return label("laptop.ready"), "healthy", nil
 end
 
 -- Returns bounded power, readiness, socket and stock readings for one live device.
-function services.detail(target: Handle, link: LinkState): { atmos.Reading }
+function services.detail(
+    target: Handle,
+    link: LinkState,
+    powered_transceiver_sockets: number?
+): { atmos.Reading }
     local out: { atmos.Reading } = {}
     local kind = device_kind(target, link)
     if kind == nil or not online(link) then
         return out
     elseif kind == "transceiver" then
+        local powered = powered_transceiver_sockets ~= nil or sim.is_powered(target)
+        local socket_count = if powered_transceiver_sockets ~= nil
+            then powered_transceiver_sockets
+            else encryption_sockets(target)
         append_reference(
             out,
             "reading.transceiver.power",
             "state",
-            if sim.is_powered(target) then "value.powered" else "value.unpowered"
+            if powered then "value.powered" else "value.unpowered"
         )
-        append_number(out, "reading.transceiver.key_sockets", "count", encryption_sockets(target))
+        append_number(out, "reading.transceiver.key_sockets", "count", socket_count)
     elseif kind == "fax" then
         append_reference(
             out,

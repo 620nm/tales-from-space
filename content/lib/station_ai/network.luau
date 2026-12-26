@@ -15,6 +15,7 @@ export type Node = {
     instruction: instruments.UiLabel?,
     alert: boolean,
     camera: boolean,
+    powered_transceiver_sockets: number?,
 }
 
 export type Directory = {
@@ -109,7 +110,7 @@ local function insert(
     if link == nil or not online(link) or directory.by_mac[link.mac] ~= nil then
         return
     end
-    local status, condition = instruments.status(target, link)
+    local status, condition, powered_transceiver_sockets = instruments.status(target, link)
     local alert = condition ~= "healthy"
     local instruction = if condition == "healthy" or condition == "alert" then nil else condition.instruction
     local is_camera = cameras[link.mac] == target
@@ -121,6 +122,7 @@ local function insert(
         instruction = instruction,
         alert = alert,
         camera = is_camera,
+        powered_transceiver_sockets = powered_transceiver_sockets,
     }
     directory.by_mac[link.mac] = node
     table.insert(directory.devices, node)
