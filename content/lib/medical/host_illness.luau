@@ -256,21 +256,21 @@ function host_illness.attach(): ()
     })
 end
 
--- A valid result is the batch map for this synchronous life pass; nil keeps airborne's fallback reads.
-function host_illness.on_life(ev: MobLifePayload): { [string]: any }?
+-- The fields batch and body read belong to this synchronous life pass.
+function host_illness.on_life(ev: MobLifePayload): ({ [string]: any }?, BodyRead?)
     local body = ev.entity
     if not body.alive then
-        return nil
+        return nil, nil
     end
 
     local state = sim.body.read(body)
     if not can_host(body, state) then
-        return nil
+        return nil, nil
     end
 
     local elapsed_seconds = ev.elapsed_seconds
     if not valid_number(elapsed_seconds) or elapsed_seconds <= 0 then
-        return nil
+        return nil, nil
     end
 
     local fields = sim.field.read(body, HOST_FIELDS)
@@ -278,7 +278,7 @@ function host_illness.on_life(ev: MobLifePayload): { [string]: any }?
     if #records == 0 then
         synchronize_blood(body, records, state)
         fields[INFECTIONS_KEY] = records
-        return fields
+        return fields, state
     end
     local resistance = parse_resistance(fields[RESISTANCE_KEY])
     local next_records: { InfectionRecord } = {}
@@ -304,9 +304,9 @@ function host_illness.on_life(ev: MobLifePayload): { [string]: any }?
     if resistance_changed then
         write_resistance(body, resistance)
     end
-    synchronize_blood(body, next_records, sim.body.read(body))
+    synchronize_blood(body, next_records, state)
     fields[INFECTIONS_KEY] = if infection_write_queued then next_records else nil
-    return fields
+    return fields, state
 end
 
 function host_illness.clear(body: Handle): ()

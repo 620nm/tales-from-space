@@ -3,11 +3,9 @@
 -- breathing, illness, pulling, and threshold reactions.
 local actor_access = require("@lib/access/actor_access")
 local afterlife = require("@lib/rounds/afterlife")
-local airborne = require("@lib/medical/airborne")
-local blood_harmony = require("@lib/medical/blood_harmony")
+local human_life = require("@lib/medical/human_life")
 local blood_identity = require("@lib/blood_identity")
 local body_drag = require("@lib/body_drag")
-local body_heat = require("@lib/medical/body_heat")
 local breathing = require("@lib/breathing")
 local cadaver_stock = require("@lib/cadaver_stock")
 local climbing = require("@lib/climbing")
@@ -23,34 +21,6 @@ local wading = require("@lib/wading")
 
 local human_behavior = {}
 local globals_installed = false
-
--- Only STOP freezes and stops the body; HOLD names soft crit.
-local STOP: { [string]: boolean } = { dead = true, undone = true }
-table.freeze(STOP)
-local HOLD: { [string]: boolean } = { crit = true }
-table.freeze(HOLD)
-
-local function can_pull(actor: Handle): boolean
-    if actor.alive ~= true then
-        return false
-    end
-    local snapshot = sim.body.read(actor)
-    if snapshot == nil then
-        return false
-    end
-    if snapshot.plan == "observer" or snapshot.plan == "room_observer" then
-        return false
-    end
-    if not snapshot.controllable or not snapshot.animate then
-        return false
-    end
-    for _, id in snapshot.thresholds do
-        if STOP[id] or HOLD[id] or id == "unconscious" then
-            return false
-        end
-    end
-    return true
-end
 
 local function on_move_cross(ev: MoveCrossPayload)
     local answer = wading.on_cross(ev)
@@ -133,18 +103,7 @@ local function on_entity_pull(ev: EntityPullPayload): { canceled: boolean }
     if ev.canceled then
         return { canceled = true }
     end
-    return { canceled = not can_pull(ev.actor) }
-end
-
-local function on_mob_life(ev: MobLifePayload): ()
-    local body_state = blood_harmony.on_life(ev)
-    body_heat.on_life(ev, body_state)
-    local illness_fields = host_illness.on_life(ev)
-    airborne.on_life(ev, illness_fields)
-    wading.on_life(ev)
-    if ev.entity.pulling ~= nil and not can_pull(ev.entity) then
-        sim.pull.release({ puller = ev.entity })
-    end
+    return { canceled = not human_life.can_pull(ev.actor) }
 end
 
 local function has_condition(conditions: { string }, wanted: string): boolean
@@ -165,10 +124,10 @@ local function on_threshold_done(ev: BodyThresholdDonePayload): ()
         return
     end
     for _, id in snapshot.thresholds do
-        if STOP[id] then
+        if human_life.STOP[id] then
             stop = true
         end
-        if HOLD[id] then
+        if human_life.HOLD[id] then
             hold = true
         end
         if id == "dead" then
@@ -289,7 +248,7 @@ function human_behavior.install(prototype_id: string): ()
     script_definition:handle("climb.done", { kind = "react" }, climbing.on_done)
     script_definition:handle("access.derive", { kind = "transform" }, actor_access.derive)
     script_definition:handle("body.spawn.done", { kind = "react", route = "lifecycle" }, on_body_spawn_done)
-    script_definition:handle("mob.life", { kind = "react", route = "lifecycle" }, on_mob_life)
+    script_definition:handle("mob.life", { kind = "react", route = "lifecycle" }, human_life.on_life)
     script_definition:handle("body.threshold.done", { kind = "react", route = "threshold" }, on_threshold_done)
 end
 

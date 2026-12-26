@@ -137,7 +137,11 @@ airborne.uses_internals = uses_internals
 -- tg: code/datums/diseases/_MobProcs.dm:102-109,136-186 and code/__DEFINES/maths.dm:244-247.
 -- The 8 s cadence follows code/modules/mob/living/carbon/life.dm:46-57.
 -- Range plus the native gas crossing approximates shared air; it does not model atmos or FOV.
-function airborne.on_life(ev: MobLifePayload, life_fields: { [string]: any }?): ()
+function airborne.on_life(
+    ev: MobLifePayload,
+    life_fields: { [string]: any }?,
+    body_facts: BodyRead?
+): ()
     local source = ev.entity
     if not source.alive then
         return
@@ -165,7 +169,7 @@ function airborne.on_life(ev: MobLifePayload, life_fields: { [string]: any }?): 
         return
     end
 
-    local source_facts = sim.body.read(source)
+    local source_facts = if body_facts ~= nil then body_facts else sim.body.read(source)
     if source_facts == nil or source_facts.animate ~= true then
         return
     end
