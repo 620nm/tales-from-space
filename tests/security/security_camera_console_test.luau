@@ -100,9 +100,13 @@ local function data(reader: number?): ui_controls.Record
     return ui_controls.record(panel.data)
 end
 
-local function control(suffix: string): string
-    local address = assert(t.ui_document(p, CONSOLE_CHANNEL), "document scope open")
+local function control_for(reader: number, suffix: string): string
+    local address = assert(t.ui_document(reader, CONSOLE_CHANNEL), "document scope open")
     return "doc/" .. address.document .. "/" .. address.generation .. suffix
+end
+
+local function control(suffix: string): string
+    return control_for(p, suffix)
 end
 
 local function in_use_count(): number
@@ -136,6 +140,24 @@ t.click(other, 5, 3, assert(t.target_at(other, 5, 3, "security_camera_console"))
 t.run_ticks(2)
 assert(#ui_controls.rows(data(other).cameras or {}) == 2, "second reader sees both cameras")
 assert(#ui_controls.rows(data(other).panes or {}) == 1, "second reader starts with one pane")
+
+local first_camera_mac = ui_controls.text(ui_controls.rows(data().cameras or {})[1].mac)
+local first_pane_id = ui_controls.number(ui_controls.rows(data().panes or {})[1].pane_id)
+local other_pane_id = ui_controls.number(ui_controls.rows(data(other).panes or {})[1].pane_id)
+local other_select = control_for(other, "/pane/" .. tostring(other_pane_id) .. "/select")
+t.ui_edit(other, other_select, first_camera_mac)
+t.ui_press(other, other_select, "change")
+local first_select = control("/pane/" .. tostring(first_pane_id) .. "/select")
+t.ui_edit(p, first_select, first_camera_mac)
+t.ui_press(p, first_select, "change")
+t.run_ticks(3)
+assert(in_use_count() == 1, "both readers can watch the same camera")
+
+t.run_seconds(2.2)
+for _, reader in { p, other } do
+    local pane = ui_controls.rows(data(reader).panes or {})[1]
+    assert(pane.mac == first_camera_mac and pane.online == true, "each reader keeps its live feed")
+end
 
 -- Layout presets drive `set_panes` for 4, 6, and 9 panes.
 t.ui_press(p, control("/layout/2x2"))

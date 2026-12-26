@@ -756,14 +756,13 @@ function device_networking.handle_action(
         return false
     end
     if action == "network_auto_discover" then
-        local current = device_networking.auto_discover_enabled(entity, default_auto_discover)
         local next_val: boolean
         if value == "true" then
             next_val = true
         elseif value == "false" then
             next_val = false
         else
-            next_val = not current
+            next_val = not device_networking.auto_discover_enabled(entity, default_auto_discover)
         end
         device_networking.set_auto_discover(entity, next_val)
         if next_val then

@@ -110,12 +110,14 @@ function camera_console_view.view(
     watch: Watch,
     session: ReaderSession,
     cameras: { CameraChoice },
-    embedded_clients: { connected_clients.ClientRecord }?
+    embedded_clients: { connected_clients.ClientRecord }?,
+    network_cache: device_networking.NetworkSnapshotCache?
 ): { [string]: unknown }
     local network = device_networking.snapshot(
         console,
         session.viewer,
-        camera_console_view.default_auto_discover(watch)
+        camera_console_view.default_auto_discover(watch),
+        network_cache
     )
     local panes: { { [string]: unknown } } = {}
     for _, pane in session.panes do

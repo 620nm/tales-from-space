@@ -14,9 +14,7 @@ local laptop_apps = require("@lib/laptop_apps")
 
 local camera_console = {}
 
-type PaneState = camera_console_view.PaneState
 type ReaderSession = camera_console_view.ReaderSession
-type SwitchName = camera_console_view.SwitchName
 type Watch = camera_console_view.Watch
 
 local CHANNEL = "security_cameras"
@@ -315,8 +313,8 @@ local function close_window(watch: Watch, reader: Handle): ()
     end
 end
 
-local function prune(watch: Watch, close_unauthorized: boolean): (boolean, { string })
-    local any = false
+local function prune(watch: Watch, close_unauthorized: boolean): (number, { string })
+    local count = 0
     local reader_keys = sorted_reader_keys(watch)
     for _, key in reader_keys do
         local session = watch.readers[key]
@@ -339,12 +337,12 @@ local function prune(watch: Watch, close_unauthorized: boolean): (boolean, { str
                     })
                 end
             elseif reader_in_reach(watch, reader) then
-                any = true
+                count += 1
             else
                 drop_reader(watch, key)
             end
         elseif reader_in_reach(watch, reader) then
-            any = true
+            count += 1
         else
             drop_reader(watch, key)
             if close_unauthorized then
@@ -352,7 +350,7 @@ local function prune(watch: Watch, close_unauthorized: boolean): (boolean, { str
             end
         end
     end
-    return any, reader_keys
+    return count, reader_keys
 end
 
 -- The laptop sessions a console answers for: those standing in its own device tree.
@@ -379,17 +377,22 @@ end
 
 -- Only the sweep has already checked these readers for this refresh.
 -- Its link discovery changes neither a session's authority nor its reach.
-local function push_refresh(console: Handle, reader_keys: { string }?): ()
+local function push_refresh(
+    console: Handle,
+    reader_keys: { string }?,
+    reader_count: number?
+): ()
     local key = tostring(console)
     local watch = watches[key]
     if watch == nil or not console.alive then
         return
     end
     local refresh_reader_keys: { string }
-    if reader_keys == nil then
-        local _, pruned_keys = prune(watch, true)
-        refresh_reader_keys = pruned_keys
+    local active: number
+    if reader_keys == nil or reader_count == nil then
+        active, refresh_reader_keys = prune(watch, true)
     else
+        active = reader_count
         refresh_reader_keys = reader_keys
     end
     local available = camera_network.discover_cameras(console)
@@ -397,6 +400,7 @@ local function push_refresh(console: Handle, reader_keys: { string }?): ()
     local remote_rows: { connected_clients.ClientRecord }? = nil
     local embedded_clients: { connected_clients.ClientRecord }? = nil
     local by_mac: { [string]: camera_network.CameraEntry }? = nil
+    local network_cache: device_networking.NetworkSnapshotCache? = if active > 1 then {} else nil
     for _, reader_key in refresh_reader_keys do
         local session = watch.readers[reader_key]
         if session == nil then
@@ -419,7 +423,14 @@ local function push_refresh(console: Handle, reader_keys: { string }?): ()
             viewer = session.viewer,
             owner = console,
             channel = watch.channel,
-            view = camera_console_view.view(console, watch, session, choices, embedded_clients),
+            view = camera_console_view.view(
+                console,
+                watch,
+                session,
+                choices,
+                embedded_clients,
+                network_cache
+            ),
             actions = ACTIONS,
             token = {
                 kind = UI_UPDATE_TOKEN,
@@ -624,14 +635,14 @@ function camera_console.on_sweep_page(ev: SweepPagePayload): ()
         elseif current == nil then
             sim.tag.remove({ entity = console, tag = camera_console.WATCH_TAG })
         else
-            local has_readers, reader_keys = prune(current, true)
-            if not has_readers then
+            local reader_count, reader_keys = prune(current, true)
+            if reader_count == 0 then
                 watches[key] = nil
                 sim.tag.remove({ entity = console, tag = camera_console.WATCH_TAG })
             else
                 device_networking.observe_link_drop(console)
                 device_networking.auto_connect(console, nil, true)
-                push_refresh(console, reader_keys)
+                push_refresh(console, reader_keys, reader_count)
             end
         end
     end
