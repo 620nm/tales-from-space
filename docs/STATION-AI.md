@@ -131,7 +131,11 @@ The launcher requests a temperature of 0.2 for this player and supplies
 `tools/station-ai.txt` as its instructions. Individual decisions can vary.
 The endpoint needs to support required tool calls. At the fixed core
 the model can edit fields, press buttons, speak and wait. During deployment
-it can also examine, move and use the shell's tools.
+it can also examine, move and use the shell's tools. The model sees
+which body it controls each turn. After two identical button refusals
+in a row, the launcher withholds the button tool for one decision.
+This gives the player a chance to report or wait after a successful
+recall.
 
 The default model brief prioritizes equipment within eight tiles on
 each axis of an available shell on that deck. It asks crew for help with

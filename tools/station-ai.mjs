@@ -419,6 +419,7 @@ async function run(options) {
         host_instructions: prompt,
         tool_access: {
           primary: ["ui_edit", "ui_press", "say", "wait"],
+          pause_rejected_tools: true,
         },
       };
       writePrivate(llmConfig, `${JSON.stringify(modelConfig)}\n`);
