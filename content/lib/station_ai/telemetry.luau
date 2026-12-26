@@ -1,5 +1,6 @@
--- One fresh status sample for the AI's selected turbine on its live device tree.
+-- One live turbine selection and one correlated request at a time.
 local turbine = require("@lib/power/turbine")
+local turbine_run = require("@lib/power/turbine_run")
 local turbine_service = require("@lib/power/turbine_service")
 
 local telemetry = {}
@@ -8,6 +9,7 @@ local UPLINK = "station_ai_uplink"
 local STATUS_FRESH_SECONDS = 3
 local REQUEST_INTERVAL_SECONDS = 2
 local REQUEST_TIMEOUT_SECONDS = 4
+local REFUSAL_SECONDS = 5
 local MAX_EARLY_REPLIES = 8
 local REQUEST_TOKEN_PREFIX = "station_ai.turbine.telemetry/"
 
@@ -16,7 +18,15 @@ type EarlyReply = {
     reply: turbine_service.Reply?,
 }
 
+type Order = {
+    authorize: () -> Handle?,
+    intake: number?,
+    previous: number,
+}
+
 type Request = {
+    op: string,
+    order: Order?,
     id: string,
     started_at: number,
     correlation: LinkReplyToken?,
@@ -29,6 +39,7 @@ type Watch = {
     rotor: Handle,
     rotor_mac: string,
     last_request_at: number?,
+    refused_until: number?,
     request: Request?,
     status: turbine_service.Status?,
     status_at: number?,
@@ -63,25 +74,30 @@ local function copy_status(status: turbine_service.Status): turbine_service.Stat
 end
 
 local function fail_request(current: Watch): ()
+    if current.request ~= nil and current.request.op ~= "status" then
+        current.refused_until = sim.tick() + sim.ticks(REFUSAL_SECONDS)
+    end
     current.request = nil
     current.status = nil
     current.status_at = nil
 end
 
 local function finish_reply(current: Watch, reply: turbine_service.Reply?): ()
-    current.request = nil
-    current.status = nil
-    current.status_at = nil
+    local request = current.request
     if
-        reply == nil
+        request == nil
+        or reply == nil
         or not reply.ok
-        or reply.op ~= "status"
+        or reply.op ~= request.op
+        or request.order ~= nil
         or reply.status == nil
         or reply.revoked == true
         or reply.reason == "revoked"
     then
+        fail_request(current)
         return
     end
+    current.request = nil
     current.status = reply.status
     current.status_at = sim.tick()
 end
@@ -119,12 +135,38 @@ local function select_pair(uplink: Handle, uplink_mac: string, rotor: Handle, ro
         rotor = rotor,
         rotor_mac = rotor_mac,
         last_request_at = nil,
+        refused_until = nil,
         request = nil,
         status = nil,
         status_at = nil,
     }
     watch = selected
     return selected
+end
+
+local function issue(current: Watch, op: string, order: Order?): ()
+    next_request_id += 1
+    local request_id = REQUEST_TOKEN_PREFIX .. tostring(next_request_id)
+    local now = sim.tick()
+    current.last_request_at = now
+    current.request = {
+        id = request_id,
+        op = op,
+        order = order,
+        started_at = now,
+        correlation = nil,
+        early_replies = {},
+    }
+    current.status = nil
+    current.status_at = nil
+    sim.link.send({
+        subject = current.uplink,
+        to = current.rotor_mac,
+        service = turbine_service.SERVICE,
+        payload = { op = op, intake = if order then order.intake else nil },
+        request = true,
+        token = request_id,
+    })
 end
 
 -- Return a fresh sample, or issue one bounded addressed status request.
@@ -173,26 +215,64 @@ function telemetry.read(uplink: Handle, rotor: Handle): turbine_service.Status?
         return nil
     end
 
-    next_request_id += 1
-    local request_id = REQUEST_TOKEN_PREFIX .. tostring(next_request_id)
-    current.last_request_at = now
-    current.request = {
-        id = request_id,
-        started_at = now,
-        correlation = nil,
-        early_replies = {},
-    }
-    current.status = nil
-    current.status_at = nil
-    sim.link.send({
-        subject = uplink,
-        to = active_rotor_link.mac,
-        service = turbine_service.SERVICE,
-        payload = { op = "status" },
-        request = true,
-        token = request_id,
-    })
+    issue(current, "status", nil)
     return nil
+end
+
+function telemetry.refused(uplink: Handle, rotor: Handle): boolean
+    local current = watch
+    return current ~= nil and current.uplink == uplink and current.rotor == rotor
+        and current.refused_until ~= nil and sim.tick() < current.refused_until
+end
+
+-- The console supplies a fresh custody check to run once, on the rotor's delivery.
+function telemetry.operate(
+    uplink: Handle,
+    rotor: Handle,
+    op: string,
+    intake: number?,
+    authorize: () -> Handle?
+): boolean
+    local status = telemetry.read(uplink, rotor)
+    local current = watch
+    if status == nil or not status.connected or current == nil or current.request ~= nil then
+        return false
+    end
+    if op ~= "start" and op ~= "stop" and op ~= "set_intake" then
+        return false
+    end
+    current.refused_until = nil
+    issue(current, op, { authorize = authorize, intake = intake, previous = status.intake })
+    return true
+end
+
+-- A matching delivery spends this order even if custody or the valve changed.
+function telemetry.take_order(sender: Handle, ev: LinkServiceDeliveryPayload): Handle?
+    local current = watch
+    if current == nil or current.uplink ~= sender or current.rotor ~= ev.self
+        or ev.service ~= turbine_service.SERVICE or ev.from ~= current.uplink_mac then
+        return nil
+    end
+    local request = current.request
+    -- A queued console command can reach its service on the following tick.
+    if request == nil or sim.tick() > request.started_at + 1 or request.correlation == nil
+        or request.correlation ~= ev.reply or ev.payload.op ~= request.op then
+        return nil
+    end
+    local order = request.order
+    if order == nil or ev.payload.intake ~= order.intake then
+        return nil
+    end
+    request.order = nil
+    local link = sim.link_state(ev.self)
+    if link == nil or link.mac ~= current.rotor_mac then
+        return nil
+    end
+    local status = turbine_run.readout(ev.self)
+    if not status.connected or (order.intake ~= nil and status.intake ~= order.previous) then
+        return nil
+    end
+    return order.authorize()
 end
 
 -- Match the native send completion before accepting any response correlation.

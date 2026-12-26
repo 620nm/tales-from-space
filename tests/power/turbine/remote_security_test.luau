@@ -55,6 +55,8 @@ assert(parse_uid(nil) == nil, "nil is refused")
 
 local service_mod = t.content_module("power/turbine_service")
 local admit_uplink_status = service_mod.admit_uplink_status :: (unknown, UplinkStatusContext) -> boolean
+local admit_uplink_order = service_mod.admit_uplink_order :: (unknown, UplinkStatusContext) -> boolean
+local valid_uplink_order = service_mod.valid_uplink_order :: (unknown) -> boolean
 local resolve_laptop_session = service_mod.resolve_laptop_session :: (
     string?,
     boolean,
@@ -110,6 +112,47 @@ assert(
 assert(
     not admit_uplink_status({ op = "status" }, uplink_context("station_ai_uplink", true, false, true, false, false)),
     "source outside the recipient link tree is refused"
+)
+assert(admit_uplink_order({ op = "start" }, live_uplink), "live AI uplink admits a bare start order")
+assert(admit_uplink_order({ op = "stop" }, live_uplink), "live AI uplink admits a bare stop order")
+assert(
+    admit_uplink_order({ op = "set_intake", intake = 0.01 }, live_uplink)
+        and admit_uplink_order({ op = "set_intake", intake = 1 }, live_uplink),
+    "live AI uplink admits intake at both limits"
+)
+local denied_uplink_orders: { unknown } = {
+    { op = "status" },
+    { op = "connect" },
+    { op = "start", intake = 0.5 },
+    { op = "start", actor_kind = "silicon" },
+    { op = "stop", privileged = true },
+    { op = "set_intake" },
+    { op = "set_intake", intake = 0 },
+    { op = "set_intake", intake = 1.01 },
+    { op = "set_intake", intake = math.huge },
+    { op = "set_intake", intake = -math.huge },
+    { op = "set_intake", intake = 0 / 0 },
+    { op = "set_intake", intake = 0.5, admin = true },
+    { op = "start", silicon = true, status = true, history = true, client_mac = "spoof" },
+}
+for _, payload in denied_uplink_orders do
+    assert(not valid_uplink_order(payload), "AI uplink rejects malformed, credential-bearing, or privileged orders")
+end
+assert(
+    not admit_uplink_order({ op = "start" }, uplink_context("laptop", true, false, true, false, true)),
+    "a non-AI sender cannot use AI order admission"
+)
+assert(
+    not admit_uplink_order({ op = "start" }, uplink_context("station_ai_uplink", true, true, true, false, true)),
+    "a suspended AI hub cannot issue orders"
+)
+assert(
+    not admit_uplink_order({ op = "start" }, uplink_context("station_ai_uplink", true, false, false, false, true)),
+    "an offline rotor cannot receive AI orders"
+)
+assert(
+    not admit_uplink_order({ op = "start" }, uplink_context("station_ai_uplink", true, false, true, false, false)),
+    "an AI order outside the same link tree is refused"
 )
 local user_ok = resolve_laptop_session("user", true, false)
 assert(

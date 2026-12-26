@@ -1,9 +1,7 @@
 -- The turbine on the device network: the core rotor advertises one
--- addressed service, `turbine.control`, and every remote hand rides it --
--- the control console's window, remote laptop `.app` windows
--- (lib/power/turbine_console.luau), and controller guests
--- (lib/controller.luau) alike. Connected clients, revocations, and audit
--- history live directly on the core rotor via `lib/connected_clients.luau`.
+-- addressed service, `turbine.control`, for console, laptop and guest
+-- requests. The seated AI may read status and send callback-authorized
+-- orders. Connected clients, revocations and audit history live on the rotor.
 
 local connected_clients = require("@lib/connected_clients")
 local turbine = require("@lib/power/turbine")
@@ -37,6 +35,7 @@ export type UplinkStatusContext = {
     recipient_suspended: boolean,
     reachable: boolean,
 }
+type UplinkOrderCheck = (Handle, LinkServiceDeliveryPayload) -> Handle?
 export type LaptopSessionDecision = {
     is_silicon: boolean,
     reachable: boolean,
@@ -95,6 +94,7 @@ local STATUS_NUMBERS: { string } = table.freeze({
 })
 
 local rotors: { [string]: Handle } = {}
+local uplink_order_check: UplinkOrderCheck? = nil
 
 local function finite(value: unknown): boolean
     return type(value) == "number" and value == value and math.abs(value) ~= math.huge
@@ -157,18 +157,19 @@ function turbine_service.valid_request(payload: unknown): boolean
     return fields.intake == nil and fields.client_mac == nil
 end
 
--- The resolved source context must describe an online station AI hub in the
--- same link tree; only its bare status request crosses the service boundary.
+local function live_uplink(context: UplinkStatusContext): boolean
+    return context.source_prototype == STATION_AI_UPLINK
+        and context.source_online_hub
+        and not context.source_suspended
+        and context.recipient_online
+        and not context.recipient_suspended
+        and context.reachable
+end
+
+-- The resolved source context must describe a live station AI hub and rotor
+-- reachable in its link tree; status accepts only the bare status request.
 function turbine_service.admit_uplink_status(payload: unknown, context: UplinkStatusContext): boolean
-    if
-        context.source_prototype ~= STATION_AI_UPLINK
-        or not context.source_online_hub
-        or context.source_suspended
-        or not context.recipient_online
-        or context.recipient_suspended
-        or not context.reachable
-        or type(payload) ~= "table"
-    then
+    if not live_uplink(context) or type(payload) ~= "table" then
         return false
     end
     local fields = payload :: { [unknown]: unknown }
@@ -180,6 +181,41 @@ function turbine_service.admit_uplink_status(payload: unknown, context: UplinkSt
         has_op = true
     end
     return has_op
+end
+
+-- AI orders accept only a bare start/stop or one finite, bounded intake value.
+function turbine_service.valid_uplink_order(payload: unknown): boolean
+    if type(payload) ~= "table" then
+        return false
+    end
+    local fields = payload :: { [unknown]: unknown }
+    local count = 0
+    for key in fields do
+        if type(key) ~= "string" or (key ~= "op" and key ~= "intake") then
+            return false
+        end
+        count += 1
+    end
+    local op = fields.op
+    if op == "start" or op == "stop" then
+        return count == 1 and fields.intake == nil
+    end
+    local intake = fields.intake
+    return op == "set_intake"
+        and count == 2
+        and finite(intake)
+        and (intake :: number) >= 0.01
+        and (intake :: number) <= 1
+end
+
+-- The source and destination must both be live on the addressed AI link.
+function turbine_service.admit_uplink_order(payload: unknown, context: UplinkStatusContext): boolean
+    return live_uplink(context) and turbine_service.valid_uplink_order(payload)
+end
+
+-- Install the sole callback that binds an AI role, request and current target.
+function turbine_service.on_uplink_order(check: UplinkOrderCheck): ()
+    uplink_order_check = check
 end
 
 local function clean_status(value: unknown): Status?
@@ -357,6 +393,44 @@ local function reason_of(key: string?): string?
         end
     end
     return "bad_request"
+end
+
+local function actuate_order(
+    rotor: Handle,
+    op: string,
+    intake: number?,
+    actor: Handle?,
+    actor_kind: connected_clients.ActorKind,
+    actor_name: string?,
+    source_mac: string,
+    source_name: string
+): (boolean, string?)
+    local ok = false
+    local refusal: string? = nil
+    local detail: string? = nil
+    if op == "start" then
+        ok, refusal = turbine_run.start(rotor, actor)
+    elseif op == "stop" then
+        ok, refusal = turbine_run.stop(rotor, actor)
+    elseif op == "set_intake" and intake ~= nil then
+        local clamped = clamp_intake(intake)
+        turbine_run.set_intake(rotor, clamped)
+        detail = string.format("%.2f", clamped)
+        ok = true
+    else
+        return false, "bad_request"
+    end
+    if ok then
+        connected_clients.record_change(rotor, {
+            actor_kind = actor_kind,
+            actor_name = actor_name,
+            source_mac = source_mac,
+            source_name = source_name,
+            action = op,
+            detail = detail,
+        })
+    end
+    return ok, reason_of(refusal)
 end
 
 local DEFAULT_CORE_NAME = "steam turbine core"
@@ -588,7 +662,7 @@ function turbine_service.on_delivery(ev: LinkServiceDeliveryPayload): ()
     -- untrusted DISL controllers cannot spoof embedded, laptop, or silicon roles.
     local sender_proto = sender.base or sender.prototype
     if sender_proto == STATION_AI_UPLINK then
-        local allowed = turbine_service.admit_uplink_status(payload, {
+        local context = {
             source_prototype = sender_proto,
             source_online_hub = sender.alive
                 and sender_state.role == "hub"
@@ -597,12 +671,42 @@ function turbine_service.on_delivery(ev: LinkServiceDeliveryPayload): ()
             recipient_online = rotor.alive and own.state == "online",
             recipient_suspended = own.suspended,
             reachable = true,
-        })
-        if allowed then
-            reply(true, nil, true, false, false, false)
-        else
-            reply(false, "unauthorized", false, false, false, false)
+        }
+        if request.op == "status" then
+            if turbine_service.admit_uplink_status(payload, context) then
+                reply(true, nil, true, false, false, false)
+            else
+                reply(false, "unauthorized", false, false, false, false)
+            end
+            return
         end
+        local check = uplink_order_check
+        if
+            ev.result ~= "done"
+            or correlation == nil
+            or check == nil
+            or not turbine_service.admit_uplink_order(payload, context)
+        then
+            reply(false, "unauthorized", false, false, false, false)
+            return
+        end
+        local actor = check(sender, ev)
+        if actor == nil or not connected_clients.actor_is_silicon(actor) then
+            reply(false, "unauthorized", false, false, false, false)
+            return
+        end
+        local actor_name = connected_clients.resolve_actor_name(actor, nil) or actor.name
+        local ok, refusal = actuate_order(
+            rotor,
+            request.op,
+            request.intake,
+            actor,
+            "silicon",
+            actor_name,
+            ev.from,
+            sender.name or "station AI uplink"
+        )
+        reply(ok, refusal, true, false, false, true)
         return
     end
     local registered_kind: connected_clients.ClientKind? = nil
@@ -701,42 +805,18 @@ function turbine_service.on_delivery(ev: LinkServiceDeliveryPayload): ()
         })
         local self_revoked = registered_kind == "laptop" and not is_silicon and target_mac == ev.from
         reply(true, nil, not self_revoked, privileged and not self_revoked, self_revoked, is_silicon)
-    elseif request.op == "start" then
-        local started, refusal = turbine_run.start(rotor, nil)
-        if started then
-            connected_clients.record_change(rotor, {
-                actor_kind = audit_actor_kind,
-                actor_name = audit_actor_name,
-                source_mac = ev.from,
-                source_name = source_name,
-                action = "start",
-            })
-        end
-        reply(started, reason_of(refusal), true, privileged, false, is_silicon)
-    elseif request.op == "stop" then
-        local stopped, refusal = turbine_run.stop(rotor, nil)
-        if stopped then
-            connected_clients.record_change(rotor, {
-                actor_kind = audit_actor_kind,
-                actor_name = audit_actor_name,
-                source_mac = ev.from,
-                source_name = source_name,
-                action = "stop",
-            })
-        end
-        reply(stopped, reason_of(refusal), true, privileged, false, is_silicon)
-    elseif request.op == "set_intake" then
-        local clamped = clamp_intake(request.intake :: number)
-        turbine_run.set_intake(rotor, clamped)
-        connected_clients.record_change(rotor, {
-            actor_kind = audit_actor_kind,
-            actor_name = audit_actor_name,
-            source_mac = ev.from,
-            source_name = source_name,
-            action = "set_intake",
-            detail = string.format("%.2f", clamped),
-        })
-        reply(true, nil, true, privileged, false, is_silicon)
+    elseif request.op == "start" or request.op == "stop" or request.op == "set_intake" then
+        local changed, refusal = actuate_order(
+            rotor,
+            request.op,
+            request.intake,
+            nil,
+            audit_actor_kind,
+            audit_actor_name,
+            ev.from,
+            source_name
+        )
+        reply(changed, refusal, true, privileged, false, is_silicon)
     else
         reply(true, nil, true, privileged, false, is_silicon)
     end

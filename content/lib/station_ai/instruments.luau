@@ -1,5 +1,6 @@
 -- Disclosed same-network device status, readings and actor-attributed controls.
 local atmos = require("@lib/station_ai/atmos")
+local telemetry = require("@lib/station_ai/telemetry")
 local controller = require("@lib/controller")
 local light_flags = require("@lib/light_flags")
 local door_order = require("@lib/station_ai/door_order")
@@ -177,8 +178,12 @@ function instruments.detail(target: Handle, link: LinkState, uplink: Handle): ({
     if not online(target, link) then
         return readings, operations
     end
-    for _, reading in power.detail(target, link, uplink) do
+    local power_readings, power_operations = power.detail(target, link, uplink)
+    for _, reading in power_readings do
         table.insert(readings, reading)
+    end
+    for _, setting in power_operations do
+        operations[#operations + 1] = setting
     end
     for _, reading in services.detail(target, link) do
         table.insert(readings, reading)
@@ -228,6 +233,36 @@ function instruments.detail(target: Handle, link: LinkState, uplink: Handle): ({
         end
     end
     return readings, operations
+end
+
+-- Dispatch only an operation present in the same fresh reading that supplies its target value.
+function instruments.operate_turbine(
+    uplink: Handle,
+    rotor: Handle,
+    op: string,
+    authorize: () -> Handle?
+): boolean
+    if rotor.prototype ~= "steam_core" then
+        return false
+    end
+    local status = telemetry.read(uplink, rotor)
+    if status == nil then
+        return false
+    end
+    for _, available in power.turbine_operations(status) do
+        if available.id == op then
+            if op == "turbine.start" then
+                return telemetry.operate(uplink, rotor, "start", nil, authorize)
+            elseif op == "turbine.stop" then
+                return telemetry.operate(uplink, rotor, "stop", nil, authorize)
+            elseif op == "turbine.increase" or op == "turbine.decrease" then
+                local delta = if op == "turbine.increase" then 0.05 else -0.05
+                local intake = math.clamp(status.intake + delta, 0.01, 1)
+                return telemetry.operate(uplink, rotor, "set_intake", intake, authorize)
+            end
+        end
+    end
+    return false
 end
 
 -- Uses actor-attributed native door and latch commands; remote light control follows caller authorization.

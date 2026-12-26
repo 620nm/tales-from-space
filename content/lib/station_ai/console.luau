@@ -8,6 +8,7 @@ local network = require("@lib/station_ai/network")
 local panel = require("@lib/station_ai/panel")
 local shell = require("@lib/station_ai/shell")
 local telemetry = require("@lib/station_ai/telemetry")
+local turbine_service = require("@lib/power/turbine_service")
 
 local console = {}
 local CAMERA = "station_ai.watch"
@@ -189,6 +190,19 @@ local function act(
         local op = string.sub(value, #prefix + 1)
         if op == "watch" then
             return watch(screen, node, uplink)
+        elseif node.target.prototype == "steam_core" then
+            local rotor = node.target
+            return instruments.operate_turbine(uplink, rotor, op, function(): Handle?
+                if active ~= screen or authorized(screen.player) ~= core then
+                    return nil
+                end
+                local live = network.read(core)
+                local focus = network.resolve(live, screen.selected)
+                if live.uplink ~= uplink or live.mac ~= screen.host or focus == nil or focus.target ~= rotor then
+                    return nil
+                end
+                return core
+            end)
         end
         return instruments.operate(core, node.target, op)
     end
@@ -247,6 +261,7 @@ function console.install(behavior: Definition): ()
             screen.note = panel.label("refused")
         end
     end)
+    turbine_service.on_uplink_order(telemetry.take_order)
     door_order.register()
     shell.register()
     panel.register()

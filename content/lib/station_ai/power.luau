@@ -2,11 +2,13 @@
 -- through the addressed turbine service.
 local telemetry = require("@lib/station_ai/telemetry")
 local atmos = require("@lib/station_ai/atmos")
+local turbine_service = require("@lib/power/turbine_service")
 local ui_label = require("@lib/ui_label")
 
 local power = {}
 
 type Reading = atmos.Reading
+type Operation = { id: string, label: ui_label.PackLabel }
 
 local UI = "lunatic/tfs:ui.station_ai."
 local TRIPPED_FIELD = "gates.tripped"
@@ -109,11 +111,16 @@ function power.status(target: Handle, link: LinkState): (ui_label.PackLabel?, bo
     return nil, false
 end
 
-local function turbine_readings(uplink: Handle, rotor: Handle): { Reading }
+local function turbine_readings(uplink: Handle, rotor: Handle, status: turbine_service.Status?): { Reading }
     local out: { Reading } = {}
-    local status = telemetry.read(uplink, rotor)
+    local refused = telemetry.refused(uplink, rotor)
+    if refused then
+        out[#out + 1] = { keyed = { reference = { pack = UI .. "turbine.refused" }, args = {} } }
+    end
     if status == nil then
-        out[1] = { keyed = { reference = { pack = UI .. "turbine.waiting" }, args = {} } }
+        if not refused then
+            out[#out + 1] = { keyed = { reference = { pack = UI .. "turbine.waiting" }, args = {} } }
+        end
         return out
     end
     local running = if status.active then "turbine.running" else "turbine.stopped"
@@ -128,21 +135,43 @@ local function turbine_readings(uplink: Handle, rotor: Handle): { Reading }
     return out
 end
 
--- Return fresh measurements for one live focus.
-function power.detail(target: Handle, link: LinkState, uplink: Handle): { Reading }
-    local out: { Reading } = {}
-    if not target.alive or not link_online(link) then
+-- Return only controls supported by one fresh, connected turbine reading.
+function power.turbine_operations(status: turbine_service.Status): { Operation }
+    local out: { Operation } = {}
+    if not status.connected then
         return out
     end
+    if status.active then
+        out[#out + 1] = { id = "turbine.stop", label = label("operation.turbine.stop") }
+    else
+        out[#out + 1] = { id = "turbine.start", label = label("operation.turbine.start") }
+    end
+    if status.intake < 1 then
+        out[#out + 1] = { id = "turbine.increase", label = label("operation.turbine.increase") }
+    end
+    if status.intake > 0.01 then
+        out[#out + 1] = { id = "turbine.decrease", label = label("operation.turbine.decrease") }
+    end
+    return out
+end
+
+-- Return fresh measurements for one live focus.
+function power.detail(target: Handle, link: LinkState, uplink: Handle): ({ Reading }, { Operation })
+    local out: { Reading } = {}
+    if not target.alive or not link_online(link) then
+        return out, {}
+    end
     if target.prototype == "steam_core" then
-        return turbine_readings(uplink, target)
+        local status = telemetry.read(uplink, target)
+        local operations = if status ~= nil then power.turbine_operations(status) else {}
+        return turbine_readings(uplink, target, status), operations
     elseif target.prototype ~= "apn" then
-        return out
+        return out, {}
     end
 
     local store = sim.flow.store(target)
     if store == nil then
-        return out
+        return out, {}
     end
     if store.unlimited then
         append_reference(out, "reading.power.charge", "state", "value.unlimited")
@@ -176,7 +205,7 @@ function power.detail(target: Handle, link: LinkState, uplink: Handle): { Readin
         elseif store.charging == "full" then "value.full"
         else "value.standby"
     append_reference(out, "reading.power.battery", "state", battery_state)
-    return out
+    return out, {}
 end
 
 return power

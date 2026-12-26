@@ -44,10 +44,9 @@ available operations. The server checks the selected device again for
 each command. An address grants no access to a separate tree, disconnected
 hardware or a replacement at the same address.
 
-* **Alerts** lists failures and hazards by when they first appeared,
-  newest first. Page through them when several occur at once.
-  A dangerous air sample beside
-  a door calls for checking conditions on each side before opening it.
+* **Alerts** lists new failures and hazards first. Page through them
+  when several occur at once. A dangerous air sample beside a door
+  calls for checking both sides before opening it.
   A cleared notice lasts up to 45 seconds. It requires a healthy reading
   from the same device at the same address. Power loss can take a device
   off the network altogether. A missing device needs a local check.
@@ -65,10 +64,13 @@ hardware or a replacement at the same address.
   controller to handle a press. The controller uses the core's own
   engineering access and its usual interlocks. Check the door state after
   a request. A busy, unprogrammed or isolated controller may do nothing.
-* Select a turbine core for a live, read-only `turbine.control` status
-  request. It reports speed, output, integrity, intake and ratings.
-  The console shows a waiting message until a fresh reply arrives. It
-  has no access to client history or regulator commands through this link.
+* Select a turbine core for a fresh `turbine.control` reading. Check
+  the shaft speed, output, integrity and temperature before operating
+  the switch or changing intake. Each intake button moves the regulator
+  by five percentage points within its limits. A disconnected assembly
+  has no controls. A fast rotor can refuse a stop. Wait for the new
+  reading and check the actual operating state after each order.
+  [Turbine controls](power/steam-turbine.md) describes the interlocks.
 * Hardware without a remote operation has an inventory entry. Physical
   operations and local-only data stay at the device. Use the shell for
   local work under its ordinary reach, access and movement rules.

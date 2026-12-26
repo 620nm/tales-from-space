@@ -37,6 +37,13 @@ many-to-many remote control; the rotor stores up to 16 connected clients, 32
 revoked MACs, and 32 audit entries (`lib/connected_clients.luau`), distinguishing
 `root` console access from authenticated `user` and `silicon` actors.
 
+A seated [station AI](../STATION-AI.md) can use the same service from
+its own uplink across one connected device tree. The rotor checks the
+live sender and consumes one matching order for the switch or regulator.
+A successful change records the silicon operator and uplink address.
+Replies to the AI omit the client roster and audit history. Only the
+configured console and laptop clients can administer connections.
+
 Both `turbine_computer` and `app.turbine_control` pin three tabs in the
 window toolbar (`ui/documents-turbine.ts`, `ui/documents-embedded.ts`):
 
