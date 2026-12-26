@@ -44,9 +44,16 @@ export const stationAiStyle = {
     paddingLeft: 8, paddingRight: 8, backgroundColor: alpha(amber, 0.08),
     border: edge(amberLine), borderRadius: 2, color: bright,
   },
+  cleared: {
+    marginTop: 5, marginBottom: 4, paddingTop: 5, paddingBottom: 5,
+    paddingLeft: 8, paddingRight: 8, backgroundColor: alpha(teal, 0.1),
+    border: edge(teal), borderRadius: 2, color: bright,
+  },
+  core: {
+    marginTop: 4, paddingTop: 3, paddingBottom: 3, paddingLeft: 7, paddingRight: 7,
+    borderLeft: edge(teal), color: dim, fontSize: 11,
+  },
   pilot: { fontFamily: "mono", fontSize: 11, color: amber, marginTop: 3 },
-  watchingRow: { alignItems: "center", justifyContent: "space-between", gap: 5, marginTop: 3 },
-  watching: { minWidth: 0, flexGrow: 1, fontSize: 11, color: dim },
   tabs: {
     alignItems: "center", gap: 3, marginTop: 5, marginBottom: 5,
     borderBottom: edge(ruleLine), paddingBottom: 4,

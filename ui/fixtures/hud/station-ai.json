@@ -71,6 +71,15 @@
             "tab": "network",
             "page": 1,
             "pages": 3,
+            "cleared": {
+              "mac": "fixture-04",
+              "name": "Light fixture",
+              "x": 8,
+              "y": 14,
+              "z": 1,
+              "status": { "plain": "On" },
+              "alert": false
+            },
             "devices": [
               {
                 "mac": "device-07",
@@ -125,6 +134,7 @@
   "expect": {
     "visible": [
       "ai/panel",
+      "ai/cleared",
       "ai/recall",
       "ai/watch-pane",
       "ai/watch",
@@ -136,7 +146,7 @@
       "remote/3/ai-cyborg/hud-comms",
       "remote/3/ai-cyborg/i1/hand/0/pick"
     ],
-    "omitted": ["hud-comms", "hand/0/pick", "ai/deploy/cyborg-01"],
+    "omitted": ["ai/core", "hud-comms", "hand/0/pick", "ai/deploy/cyborg-01"],
     "nodes": {
       "ai/title": { "text": "Station AI" },
       "ai/recall": { "text": "Recall", "disabled": false },
@@ -256,8 +266,8 @@
         "log": []
       },
       "expect": {
-        "visible": ["ai/deploy/cyborg-01"],
-        "omitted": ["ai/recall", "ai/remote-stage"],
+        "visible": ["ai/deploy/cyborg-01", "ai/core", "ai/shells/title"],
+        "omitted": ["ai/recall", "ai/remote-stage", "ai/cleared"],
         "nodes": { "ai/deploy/cyborg-01": { "text": "Deploy", "disabled": false } }
       }
     },

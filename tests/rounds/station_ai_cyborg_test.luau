@@ -18,13 +18,18 @@ local function body_stays_at(x: number, y: number, id: number): boolean
     return false
 end
 
-local function light_alert(player: number): boolean?
+local function light_row(player: number): ui_controls.Record?
     for _, device in ui_controls.rows(station_data(player).devices) do
         if device.name == "light fixture" and device.x == 5 and device.y == 1 then
-            return device.alert == true
+            return device
         end
     end
     return nil
+end
+
+local function light_alert(player: number): boolean?
+    local device = light_row(player)
+    return if device == nil then nil else device.alert == true
 end
 
 t.world_file("relay_workshop.ron", 0, "space_station")
@@ -35,6 +40,7 @@ local core_id = t.body_id(ai)
 assert(body_stays_at(3, 1, core_id), "AI core is seated on the station uplink")
 local online = station_data(ai)
 assert(online.online == true, "AI sees its live router")
+assert(online.cleared == nil, "the panel starts without a cleared fault")
 local shells = ui_controls.rows(online.shells)
 assert(#shells == 1, "AI sees the one commissioned shell on its network")
 local shell = assert(shells[1], "the commissioned shell row is present")
@@ -77,9 +83,29 @@ local refreshed = station_data(ai)
 local refreshed_pilot = ui_controls.record(assert(refreshed.pilot, "fresh panel still shows the pilot"))
 assert(refreshed_pilot.id == shell_id, "fresh status retains the deployed shell")
 assert(refreshed.faults == 0 and light_alert(ai) == nil, "the fixed light has left the alerts tab")
+local cleared_light = ui_controls.record(assert(refreshed.cleared, "the fixed light has a cleared status row"))
+assert(
+    cleared_light.name == "light fixture"
+        and ui_controls.number(cleared_light.x) == 5
+        and ui_controls.number(cleared_light.y) == 1,
+    "the cleared row names the repaired light at its tile"
+)
+assert(
+    ui_controls.label_reference(cleared_light.status, "pack") == "lunatic/tfs:ui.station_ai.light.on"
+        and cleared_light.alert == false,
+    "the cleared row reports the light's current working status"
+)
 t.ui_press(ai, "ai/tab/network")
 t.run_ticks(2)
+local network_light = assert(light_row(ai), "the repaired light remains on the live network")
 assert(light_alert(ai) == false, "fresh network status clears the repaired light")
+assert(
+    ui_controls.text(network_light.mac) == ui_controls.text(cleared_light.mac)
+        and ui_controls.number(network_light.x) == ui_controls.number(cleared_light.x)
+        and ui_controls.number(network_light.y) == ui_controls.number(cleared_light.y)
+        and ui_controls.number(network_light.z) == ui_controls.number(cleared_light.z),
+    "the cleared row matches the repaired fixture's live network identity and coordinates"
+)
 
 t.ui_press(ai, "ai/recall")
 t.run_ticks(2)
@@ -125,3 +151,9 @@ local detached = station_data(ai)
 assert(detached.pilot == nil, "the panel clears a lost pilot")
 assert(#ui_controls.rows(detached.shells) == 0, "a disconnected shell cannot be redeployed")
 assert(t.body_id(ai) == core_id, "loss returns the player to the original core")
+assert(t.destroy(broken_light.entity) == nil, "the repaired fixture is physically removed")
+t.run_seconds(2)
+local fixture_removed = station_data(ai)
+assert(fixture_removed.cleared == nil, "device loss removes the stale cleared row")
+assert(fixture_removed.online == true, "device loss leaves the AI uplink online")
+assert(body_stays_at(3, 1, core_id) and t.body_id(ai) == core_id, "device loss leaves the AI core in place")

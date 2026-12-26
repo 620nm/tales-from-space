@@ -44,7 +44,9 @@ hardware or a replacement at the same address.
 
 * **Alerts** lists failures and hazards. A dangerous air sample beside
   a door calls for checking conditions on each side before opening it.
-  Power loss can take a device off the network altogether.
+  A cleared notice lasts up to 45 seconds. It requires a healthy reading
+  from the same device at the same address. Power loss can take a device
+  off the network altogether. A missing device needs a local check.
 * **Cameras** lists live advertised feeds. A watch is a separate picture
   with its own field of view. It carries no sound, chat, inspection or
   context-menu access. **Stop watching** releases the feed.
@@ -108,6 +110,9 @@ The host supplies `tools/station-ai.txt` as the player's instructions.
 The model uses the delivered interface and disclosed scene. It receives
 no server ledger or privileged controls. The two players have separate
 identities. Let the model take the AI seat and choose another job.
+Its `approach` tool walks up to four ordinary steps in the current
+view. It checks each move and takes a fresh observation before acting
+again. The player has a finite request budget. Use `--turns` to change it.
 
 ## Design references
 

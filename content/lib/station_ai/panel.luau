@@ -24,6 +24,9 @@ export type Screen = {
     page: number,
     pages: number,
     visible: { [string]: network.Address },
+    faults_seen: { [string]: network.Address },
+    cleared: network.Address?,
+    clear_until: number,
     selected: network.Address?,
     watching: network.Address?,
     note: ui_label.PackLabel?,
@@ -54,6 +57,9 @@ function panel.new(player: Player, core: Handle): Screen
         page = 1,
         pages = 1,
         visible = {},
+        faults_seen = {},
+        cleared = nil,
+        clear_until = 0,
         selected = nil,
         watching = nil,
         note = nil,
@@ -79,6 +85,30 @@ local function row(node: network.Node): Row
         details = nil,
         actions = nil,
     }
+end
+
+-- Only a fresh, healthy reading from the same address and entity proves
+-- recovery. Losing a link or replacing a device must not dismiss its fault.
+local function recently_cleared(screen: Screen, directory: network.Directory): Row?
+    local now = sim.tick()
+    local previous = screen.faults_seen
+    local current: { [string]: network.Address } = {}
+    for _, node in directory.devices do
+        local mac = node.link.mac
+        if node.alert then
+            current[mac] = network.address(node)
+        elseif network.resolve(directory, previous[mac]) == node then
+            screen.cleared = previous[mac]
+            screen.clear_until = now + sim.ticks(45)
+        end
+    end
+    screen.faults_seen = current
+    local cleared = network.resolve(directory, screen.cleared)
+    if cleared == nil or cleared.alert or now >= screen.clear_until then
+        screen.cleared = nil
+        return nil
+    end
+    return row(cleared)
 end
 
 local function reading(key: string, value: string): instruments.Reading
@@ -148,6 +178,7 @@ function panel.send(screen: Screen, directory: network.Directory, pilot: shell.P
         minimized = screen.minimized,
         count = #directory.devices,
         faults = directory.faults,
+        cleared = recently_cleared(screen, directory),
         tab = screen.tab,
         page = screen.page,
         pages = screen.pages,

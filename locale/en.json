@@ -3184,5 +3184,9 @@
   "lunatic/tfs:ui.station_ai.turbine.intake": "Intake opening {value} {unit}",
   "lunatic/tfs:ui.station_ai.turbine.temperature": "Intake temperature {value} {unit}",
   "lunatic/tfs:ui.station_ai.turbine.rated_speed": "Rated speed {value} {unit}",
-  "lunatic/tfs:ui.station_ai.turbine.rated_temperature": "Rated temperature {value} {unit}"
+  "lunatic/tfs:ui.station_ai.turbine.rated_temperature": "Rated temperature {value} {unit}",
+  "lunatic/tfs:ui.ai.core": "Fixed core. Deploy a Cyborg for physical work.",
+  "lunatic/tfs:ui.ai.cleared": "Alert cleared · {name} · {location} · {status}",
+  "lunatic/tfs:ui.ai.no_alerts": "No active alerts.",
+  "lunatic/tfs:ui.ai.no_cameras": "No live cameras."
 }

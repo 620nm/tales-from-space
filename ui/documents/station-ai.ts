@@ -58,6 +58,7 @@ export interface StationAiProjection {
   page: number;
   pages: number;
   devices: StationAiDevice[];
+  cleared?: StationAiDevice;
   focus?: StationAiFocus;
   shells: StationAiShell[];
   pilot?: StationAiPilot;
@@ -150,6 +151,12 @@ function stationAiData(value: Json | undefined): StationAiProjection | null {
   if (!deviceValues || !shellValues) return null;
   const devices = deviceValues.map(stationAiDevice);
   if (devices.some((device) => device === null)) return null;
+  let cleared: StationAiDevice | undefined;
+  if (data.cleared !== undefined) {
+    const candidate = stationAiDevice(data.cleared);
+    if (!candidate) return null;
+    cleared = candidate;
+  }
   const shells: StationAiShell[] = [];
   for (const candidate of shellValues) {
     const shell = record(candidate);
@@ -179,6 +186,7 @@ function stationAiData(value: Json | undefined): StationAiProjection | null {
     page: data.page,
     pages: data.pages,
     devices: devices as StationAiDevice[],
+    ...(cleared ? { cleared } : {}),
     ...(focus ? { focus } : {}),
     shells,
     ...(pilot ? { pilot } : {}),
@@ -260,7 +268,7 @@ function focusCard(context: StationAiPanelContext): UiNode | null {
     ], { style: stationAiStyle.focusHeading }),
     text(`${id}/status`, renderLabel(focus.status), undefined, stationAiStyle.deviceStatus),
     ...focus.details.map((detail, index) => text(`${id}/detail/${index}`, renderLabel(detail), undefined, stationAiStyle.detail)),
-    ...some(focus.actions.length
+    ...some(focus.actions.length > 1
       ? text(`${id}/operations-title`, tfs("ui.ai.operations"), undefined, stationAiStyle.sectionTitle)
       : null),
     ...focus.actions.map((operation) => actionPress(
@@ -312,6 +320,12 @@ function tabNodes(context: StationAiPanelContext): UiNode[] {
 function panelBody(context: StationAiPanelContext): UiNode[] {
   const data = context.data;
   if (!data) return [text("ai/unavailable", tfs("ui.ai.unavailable"), undefined, stationAiStyle.empty)];
+  const cleared = data.cleared;
+  const clearedLocation = cleared
+    ? finite(cleared.x) && finite(cleared.y) && finite(cleared.z)
+      ? tfs("ui.ai.coordinates", { x: cleared.x, y: cleared.y, z: cleared.z })
+      : cleared.mac
+    : undefined;
   const body: UiNode[] = [
     row("ai/summary", some(
       text("ai/count", tfs("ui.ai.count", { count: data.count }), undefined, stationAiStyle.stat),
@@ -320,10 +334,18 @@ function panelBody(context: StationAiPanelContext): UiNode[] {
       data.host ? text("ai/host", tfs("ui.ai.host", { host: data.host }), undefined, stationAiStyle.host) : null,
     ), { style: stationAiStyle.summary }),
     ...(data.note ? [text("ai/note", renderLabel(data.note), undefined, stationAiStyle.note)] : []),
+    ...(cleared && clearedLocation !== undefined ? [text(
+      "ai/cleared",
+      tfs("ui.ai.cleared", {
+        name: cleared.name,
+        location: clearedLocation,
+        status: renderLabel(cleared.status),
+      }),
+      undefined,
+      stationAiStyle.cleared,
+    )] : []),
+    ...(!data.pilot && data.online && data.shells.length > 0 ? [text("ai/core", tfs("ui.ai.core"), undefined, stationAiStyle.core)] : []),
     ...(data.pilot ? [text("ai/pilot", tfs("ui.ai.piloting", { name: data.pilot.name }), undefined, stationAiStyle.pilot)] : []),
-    ...(data.watching ? [row("ai/watching", [
-      text("ai/watching/label", tfs("ui.ai.watching", { target: data.watching }), undefined, stationAiStyle.watching),
-    ], { style: stationAiStyle.watchingRow })] : []),
   ];
 
   body.push(row("ai/tabs", tabNodes(context), { style: stationAiStyle.tabs }));
@@ -337,10 +359,20 @@ function panelBody(context: StationAiPanelContext): UiNode[] {
       body.push(...shellRows(context));
     }
     const devices = data.devices;
-    body.push(text("ai/devices/title", tfs("ui.ai.devices"), undefined, stationAiStyle.sectionTitle));
+    const titleKey = data.tab === "alerts"
+      ? "ui.ai.tab.alerts"
+      : data.tab === "cameras"
+        ? "ui.ai.tab.cameras"
+        : "ui.ai.devices";
+    const emptyKey = data.online && data.tab === "alerts"
+      ? "ui.ai.no_alerts"
+      : data.online && data.tab === "cameras"
+        ? "ui.ai.no_cameras"
+        : "ui.ai.empty";
+    body.push(text("ai/devices/title", tfs(titleKey), undefined, stationAiStyle.sectionTitle));
     body.push(...(devices.length
       ? devices.map((device, index) => deviceRow(context, device, index))
-      : [text("ai/devices/empty", tfs("ui.ai.empty"), undefined, stationAiStyle.empty)]));
+      : [text("ai/devices/empty", tfs(emptyKey), undefined, stationAiStyle.empty)]));
   }
   return body;
 }
@@ -438,7 +470,7 @@ export function stationAiPanel(view: GameplayView): UiNode | null {
       top: 12,
       width: 410,
       maxWidth: "48%",
-      height: data?.minimized ? 53 : "52%",
+      height: data?.minimized ? 53 : "55%",
       maxHeight: "56%",
     },
   });

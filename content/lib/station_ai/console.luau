@@ -86,6 +86,9 @@ local function refresh_network(screen: panel.Screen, core: Handle): network.Dire
         shell.recall(screen.player)
         screen.selected = nil
         table.clear(screen.visible)
+        table.clear(screen.faults_seen)
+        screen.cleared = nil
+        telemetry.reset()
         screen.uplink = if uplink then uplink:ref() else nil
         screen.host = directory.mac
     end
