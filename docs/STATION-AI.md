@@ -156,17 +156,17 @@ the client waits through preparation without spending requests. Let the
 model take Station AI and choose another job. It sees the player view,
 has no staff controls and can use the core and pilot the shell.
 
-The brief prioritizes safe repairs within eight tiles per axis on the
-shell's deck. Human pilots can travel farther. Opal should use **Report on Common** for each
-matching repair and combine all current
-**Deadly air detected** locations into one separate warning. It may
-repeat a still-active warning after repairing the radio. Check reports
-against live readings. The model can make mistakes.
+While connected, the model sees the console, visible scene, hands and
+incoming speech. Only the pilot gets the physical action list. The
+brief prioritizes safe repairs within eight tiles per axis on the shell's
+deck. Human pilots can travel farther. Opal should recall as soon as the
+job clears, press **Report on Common** for a matching repair and combine
+current **Deadly air detected** locations into a separate warning.
+The model can make mistakes. Check reports against live readings.
 
 Two identical button refusals pause button presses for one decision.
-After a successful `say`, the model must finish the reply and make its
-next decision in that view without `say`. It can check for other repairs.
-Human controls are unchanged.
+After a successful `say`, the next decision in that view omits `say` so
+the model can check for work. Human controls are unchanged.
 
 For ordinary hand use, call `approach_or_interact` with the visible
 target's numeric ID. Within one tile per axis on the same deck, it uses
@@ -178,7 +178,7 @@ A normal click takes one sheet. `use_item` is exposed only for a
 visible adjacent Ground target with an allowed gesture.
 The launcher waits 1.25 seconds between decisions for the console to
 refresh. After a lone wait in a body, the client keeps
-checking locally for up to two minutes. New chat, a changed reading,
+checking locally for up to 15 seconds. New chat, a changed reading,
 movement or another change in view wakes it for a decision. An
 unchanged check uses no model request. Use `--turns` to change the
 request budget.

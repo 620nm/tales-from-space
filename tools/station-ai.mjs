@@ -419,9 +419,13 @@ async function run(options) {
         turn_interval_ms: 1250,
         settle_ms: 300,
         wait_while_ready: true,
-        standby_after_wait_ms: 120_000,
+        standby_after_wait_ms: 15_000,
         transcript_path: path.join(runDirectory, "transcript.jsonl"),
         host_instructions: prompt,
+        observation: {
+          primary: { ui_root: "ai/panel", omit_action_hints: true },
+          remote: { ui_root: "ai/panel" },
+        },
         tool_access: {
           primary: ["ui_edit", "ui_press", "say", "wait"],
           nearby_ground_gestures: ["alt_primary"],
