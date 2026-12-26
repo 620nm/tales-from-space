@@ -180,6 +180,11 @@ t.run_ticks(1)
 assert(not pcall(t.body, joiner), "capped joiner stays bodiless")
 assert(note_key(joiner) == "lunatic/tfs:ui.crew.full", "capped role reports full")
 
+-- The engineer connects first but waits for the medic to board. This puts
+-- the unassigned Mind ahead of a role holder in the next census.
+local named = t.connect()
+t.run_ticks(1)
+
 -- Serialized claim + cap in one tick: two bodiless players pressing `job/medic` (cap = 1)
 -- in the same tick seat exactly one medic; the second sees `full`.
 -- Caution C2: `sim.body.spawn{ kit }` mints and equips the kit BEFORE `entity.spawn.done`
@@ -220,8 +225,7 @@ step(medic_a, "east")
 
 -- Draft name (§2.1): a late joiner with an accepted draft boards under that exact name,
 -- and keeps it across death and return-to-lobby without retyping.
-local named = t.connect()
-t.run_ticks(1)
+assert(role_taken(joiner, "engineer") == 0, "the census sees no engineer before the draft")
 assert(t.prepare(named, {
     name = "Grace Engineer",
     choices = { ranked = { "engineer" }, fallback = true },

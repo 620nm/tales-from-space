@@ -37,12 +37,11 @@ local cohort_claims: { [string]: string } = {}
 local mind_roles: { MindRoleEntry } = {}
 local mind_pending: { MindRoleEntry } = {}
 
-local function role_index(entries: { MindRoleEntry }, mind: Mind, likely: number?): number?
-    -- Cohort rows usually follow query order. A reconnect can change that.
-    local entry = if likely ~= nil then entries[likely] else nil
-    if entry ~= nil and entry.mind == mind then
-        return likely
-    end
+-- At most one negative result per bounded census position. Mind userdata
+-- can be rewrapped, so compare the value at this row on every reuse.
+local unassigned: { [number]: Mind }? = nil
+
+local function role_index(entries: { MindRoleEntry }, mind: Mind): number?
     for index, candidate in entries do
         if candidate.mind == mind then
             return index
@@ -52,12 +51,12 @@ local function role_index(entries: { MindRoleEntry }, mind: Mind, likely: number
 end
 
 local function find_mind_role(entries: { MindRoleEntry }, mind: Mind): string?
-    local index = role_index(entries, mind, nil)
+    local index = role_index(entries, mind)
     return if index ~= nil then entries[index].role else nil
 end
 
 local function set_mind_role(entries: { MindRoleEntry }, mind: Mind, role: string?): ()
-    local index = role_index(entries, mind, nil)
+    local index = role_index(entries, mind)
     if index ~= nil then
         if role == nil then
             table.remove(entries, index)
@@ -65,6 +64,9 @@ local function set_mind_role(entries: { MindRoleEntry }, mind: Mind, role: strin
             entries[index].role = role
         end
     elseif role ~= nil then
+        if entries == mind_roles then
+            unassigned = nil
+        end
         entries[#entries + 1] = { mind = mind, role = role }
     end
 end
@@ -269,6 +271,7 @@ local function on_round_bootstrap(): ()
     table.clear(last_action_tick)
     table.clear(cohort_claims)
     table.clear(mind_roles)
+    unassigned = nil
     table.clear(mind_pending)
 end
 
@@ -305,6 +308,7 @@ function join_board.on_round_end(): ()
     round_playing = false
     table.clear(cohort_claims)
     table.clear(mind_roles)
+    unassigned = nil
     table.clear(mind_pending)
 end
 
@@ -452,10 +456,25 @@ function join_board.on_second(_ev: ClockSecondPayload): ()
     -- Otherwise count pending claims first, including same-player suppression.
     local settled: { string }? = if #mind_pending == 0 then {} else nil
     local next_index = 1
-    for _, mind in minds do
-        local index = role_index(mind_roles, mind, next_index)
-        if index == nil then
-            continue
+    for row, mind in minds do
+        -- Cohort rows usually follow query order. A reconnect can change that.
+        local index = next_index
+        local entry = mind_roles[index]
+        if entry == nil or entry.mind ~= mind then
+            local misses = unassigned
+            if misses ~= nil and misses[row] == mind then
+                continue
+            end
+            local found = role_index(mind_roles, mind)
+            if found == nil then
+                if misses == nil then
+                    unassigned = { [row] = mind }
+                else
+                    misses[row] = mind
+                end
+                continue
+            end
+            index = found
         end
         next_index = index + 1
         if settled == nil and find_mind_role(mind_pending, mind) ~= nil then
