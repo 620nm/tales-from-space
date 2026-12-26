@@ -45,6 +45,7 @@ for _, map in ipairs({
     "morgue.ron",
     "plant_loop.ron",
     "programmable_airlock.ron",
+    "relay_workshop.ron",
     "stairwell.ron",
     "tank_row.ron",
 }) do
