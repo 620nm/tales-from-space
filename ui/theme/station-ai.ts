@@ -50,6 +50,7 @@ export const stationAiStyle = {
     paddingLeft: 8, paddingRight: 8, backgroundColor: alpha(teal, 0.1),
     border: edge(teal), borderRadius: 2, color: bright,
   },
+  report: { alignSelf: "start", minWidth: 28, minHeight: 28, paddingLeft: 8, paddingRight: 8, fontSize: 10 },
   core: {
     marginTop: 4, paddingTop: 3, paddingBottom: 3, paddingLeft: 7, paddingRight: 7,
     borderLeft: edge(teal), color: dim, fontSize: 11,

@@ -116,6 +116,8 @@ local function assert_cleared_reading(reading: unknown, expected_mac: string, st
             and ui_controls.text(cleared.mac) == expected_mac,
         stage .. " pairs the prior fault with the same healthy radio"
     )
+    local report_tick = ui_controls.number(cleared.report_tick)
+    assert(report_tick >= 0 and report_tick % 1 == 0, stage .. " retains the repairable fault occurrence tick")
     return cleared
 end
 
@@ -280,6 +282,7 @@ local after_repair = panel_data(ai)
 local repaired_pilot = ui_controls.record(assert(after_repair.pilot, "the repaired shell remains under AI control"))
 assert(repaired_pilot.repair == nil, "repair clears the pinned advisory despite the other radio fault")
 local cleared = assert_cleared_reading(after_repair.cleared, ui_controls.text(repaired.mac), "repair")
+local report_tick = ui_controls.number(cleared.report_tick)
 t.ui_press(ai, "ai/device/" .. ui_controls.text(repaired.mac))
 t.run_ticks(2)
 local repaired_focus = focus(ai)
@@ -295,7 +298,8 @@ assert(t.remote_target_at(ai, 6, remaining_y, "encryption key") == nil, "a blank
 t.ui_press(ai, "ai/recall")
 t.run_ticks(2)
 local recalled = panel_data(ai)
-assert_cleared_reading(recalled.cleared, ui_controls.text(cleared.mac), "recall")
+local recalled_clear = assert_cleared_reading(recalled.cleared, ui_controls.text(cleared.mac), "recall")
+assert(ui_controls.number(recalled_clear.report_tick) == report_tick, "recall retains the same radio fault occurrence identity")
 local repaired_shells = ui_controls.rows(recalled.shells)
 assert(#repaired_shells == 1, "the serviced Cyborg is available after recall")
 local next_repair = ui_controls.record(assert(assert(repaired_shells[1]).repair, "the second radio is still silent"))

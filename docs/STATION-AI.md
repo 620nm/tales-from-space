@@ -70,7 +70,9 @@ hardware or a replacement at the same address.
   **Alert cleared** shows the last fault beside the current reading from
   the same device at the same address. The notice survives recall and
   lasts up to 45 seconds. Losing the connection removes the notice.
-  Power loss can take a device off the network. Check missing devices in person.
+  Back at the core, use **Report on Common** once to read the displayed
+  repair notice over your radio. The button disappears after use.
+  Check missing devices in person. A power loss can disconnect them.
 * **Cameras** lists live advertised feeds. A watch is a separate picture
   with its own field of view. It carries no sound, chat, inspection or
   context-menu access. **Stop watching** releases the feed.
@@ -155,8 +157,8 @@ model take Station AI and choose another job. It sees the player view,
 has no staff controls and can use the core and pilot the shell.
 
 The brief prioritizes safe repairs within eight tiles per axis on the
-shell's deck. Human pilots can travel farther. Opal should report each
-matching **Alert cleared** notice on Common and combine all current
+shell's deck. Human pilots can travel farther. Opal should use **Report on Common** for each
+matching repair and combine all current
 **Deadly air detected** locations into one separate warning. It may
 repeat a still-active warning after repairing the radio. Check reports
 against live readings. The model can make mistakes.

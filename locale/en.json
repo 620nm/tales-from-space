@@ -3219,5 +3219,6 @@
   "lunatic/tfs:ui.ai.core": "Fixed core. Deploy a Cyborg for physical work.",
   "lunatic/tfs:ui.ai.cleared": "Alert cleared · {name} · {location} · {previous} → {status}",
   "lunatic/tfs:ui.ai.no_alerts": "No active alerts.",
-  "lunatic/tfs:ui.ai.no_cameras": "No live cameras."
+  "lunatic/tfs:ui.ai.no_cameras": "No live cameras.",
+  "lunatic/tfs:ui.ai.report": "Report on Common"
 }

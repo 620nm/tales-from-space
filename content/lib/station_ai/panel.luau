@@ -18,6 +18,7 @@ type FaultSeen = {
     address: network.Address,
     first_tick: number,
     previous: instruments.UiLabel,
+    report_tick: number?,
 }
 
 export type Screen = {
@@ -48,6 +49,7 @@ type Row = {
     z: number?,
     status: instruments.UiLabel,
     previous: instruments.UiLabel?,
+    report_tick: number?,
     alert: boolean,
     details: { instruments.Reading }?,
     actions: { instruments.Operation }?,
@@ -107,10 +109,12 @@ local function recently_cleared(screen: Screen, directory: network.Directory): R
             seen = nil
         end
         if node.alert then
+            local first_tick = if seen then seen.first_tick else now
             current[mac] = {
                 address = if seen then seen.address else network.address(node),
-                first_tick = if seen then seen.first_tick else now,
+                first_tick = first_tick,
                 previous = node.status,
+                report_tick = if node.instruction ~= nil then first_tick else nil,
             }
         elseif seen then
             screen.cleared = seen
@@ -129,6 +133,7 @@ local function recently_cleared(screen: Screen, directory: network.Directory): R
     end
     local recovered = row(cleared)
     recovered.previous = cleared_seen.previous
+    recovered.report_tick = cleared_seen.report_tick
     return recovered
 end
 

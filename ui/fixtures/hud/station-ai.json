@@ -73,6 +73,7 @@
             "pages": 3,
             "cleared": {
               "mac": "fixture-04",
+              "report_tick": 89,
               "name": "Light fixture",
               "x": 8,
               "y": 14,
@@ -169,7 +170,7 @@
       "remote/3/ai-cyborg/hud-comms",
       "remote/3/ai-cyborg/i1/hand/0/pick"
     ],
-    "omitted": ["ai/core", "hud-comms", "hand/0/pick", "ai/deploy/cyborg-01"],
+    "omitted": ["ai/core", "hud-comms", "hand/0/pick", "ai/deploy/cyborg-01", "ai/report/fixture-04/89"],
     "nodes": {
       "ai/title": { "text": "Station AI" },
       "ai/cleared": { "text": "Alert cleared · Light fixture · 8, 14, deck 1 · Tube missing → On" },
@@ -324,6 +325,15 @@
                 "page": 1,
                 "pages": 1,
                 "devices": [],
+                "cleared": {
+                  "mac": "radio-02",
+                  "name": "Radio transceiver",
+                  "x": 24, "y": 18, "z": 1,
+                  "status": { "plain": "Transceiver ready" },
+                  "previous": { "plain": "No active radio channel" },
+                  "alert": false,
+                  "report_tick": -1
+                },
                 "shells": [{ "id": "cyborg-03", "name": "Reserve shell", "x": 28, "y": 16, "z": 2 }]
               },
               "actions": [{ "id": "deploy", "input": 96 }]
@@ -333,8 +343,8 @@
         "log": []
       },
       "expect": {
-        "visible": ["ai/shell/0/idle", "ai/deploy/cyborg-03"],
-        "omitted": ["ai/shell/0/repair"],
+        "visible": ["ai/shell/0/idle", "ai/deploy/cyborg-03", "ai/cleared"],
+        "omitted": ["ai/shell/0/repair", "ai/report/radio-02/-1"],
         "nodes": {
           "ai/shell/0/name": { "text": "Reserve shell" },
           "ai/shell/0/idle": { "text": "No repair calls on this deck." }
@@ -371,6 +381,7 @@
                 "pages": 1,
                 "cleared": {
                   "mac": "radio-02",
+                  "report_tick": 90,
                   "name": "Radio transceiver",
                   "x": 24,
                   "y": 18,
@@ -435,7 +446,7 @@
         "log": []
       },
       "expect": {
-        "visible": ["ai/deploy/cyborg-01", "ai/deploy/cyborg-02", "ai/shell/0/repair", "ai/shell/0/repair/location", "ai/shell/1/repair", "ai/core", "ai/shells/title", "ai/cleared"],
+        "visible": ["ai/deploy/cyborg-01", "ai/deploy/cyborg-02", "ai/shell/0/repair", "ai/shell/0/repair/location", "ai/shell/1/repair", "ai/core", "ai/shells/title", "ai/cleared", "ai/report/radio-02/90"],
         "omitted": ["ai/recall", "ai/remote-stage", "ai/shell/0/idle", "ai/shell/1/idle"],
         "nodes": {
           "ai/deploy/cyborg-01": { "text": "Deploy cyborg-01", "disabled": false },
@@ -445,8 +456,17 @@
           "ai/shell/0/repair": { "text": "Nearest repair · Light fixture · 26 tiles away · Tube missing." },
           "ai/shell/1/repair": { "text": "Nearest repair · Light fixture · 2 tiles away · Tube missing." },
           "ai/shell/0/repair/location": { "text": "10, 14, deck 1" },
-          "ai/cleared": { "text": "Alert cleared · Radio transceiver · 24, 18, deck 1 · No active radio channel → Transceiver ready" }
+          "ai/cleared": { "text": "Alert cleared · Radio transceiver · 24, 18, deck 1 · No active radio channel → Transceiver ready" },
+          "ai/report/radio-02/90": { "text": "Report on Common" }
         }
+      }
+    },
+    {
+      "type": "click",
+      "id": "ai/report/radio-02/90",
+      "expect": {
+        "actions": [{ "kind": "say", "text": ";Alert cleared · Radio transceiver · 24, 18, deck 1 · No active radio channel → Transceiver ready" }],
+        "omitted": ["ai/report/radio-02/90"]
       }
     },
     {

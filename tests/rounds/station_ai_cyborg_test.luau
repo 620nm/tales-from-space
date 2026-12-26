@@ -146,6 +146,8 @@ assert(
     ui_controls.label_reference(cleared_light.previous, "pack") == BROKEN_LIGHT,
     "the cleared row preserves the light's most recent faulty status"
 )
+local report_tick = ui_controls.number(cleared_light.report_tick)
+assert(report_tick >= 0 and report_tick % 1 == 0, "the cleared repairable fault has a nonnegative integer occurrence tick")
 t.ui_press(ai, "ai/tab/network")
 t.run_ticks(2)
 local network_light = assert(light_row(ai), "the repaired light remains on the live network")
@@ -157,6 +159,22 @@ assert(
         and ui_controls.number(network_light.z) == ui_controls.number(cleared_light.z),
     "the cleared row matches the repaired fixture's live network identity and coordinates"
 )
+assert(network_light.report_tick == nil, "a live device row does not expose a cleared occurrence tick")
+t.ui_press(ai, "ai/refresh")
+t.run_ticks(2)
+local refreshed_clear = ui_controls.record(assert(station_data(ai).cleared, "refresh retains the cleared repair row"))
+assert(ui_controls.number(refreshed_clear.report_tick) == report_tick, "refresh retains this repair occurrence identity")
+
+t.ui_press(ai, "ai/toggle")
+t.run_ticks(2)
+local minimized = station_data(ai)
+assert(minimized.minimized == true, "the AI panel can minimize while retaining its repair notice")
+local minimized_clear = ui_controls.record(assert(minimized.cleared, "minimize retains the cleared repair row"))
+assert(ui_controls.number(minimized_clear.report_tick) == report_tick, "minimize retains this repair occurrence identity")
+t.ui_press(ai, "ai/toggle")
+t.run_ticks(2)
+local restored_clear = ui_controls.record(assert(station_data(ai).cleared, "restore retains the cleared repair row"))
+assert(ui_controls.number(restored_clear.report_tick) == report_tick, "restore retains this repair occurrence identity")
 
 t.ui_press(ai, "ai/recall")
 t.run_ticks(2)
@@ -170,6 +188,7 @@ assert(
         and recalled_light.alert == false,
     "recall keeps the same repaired light's prior fault and current healthy status"
 )
+assert(ui_controls.number(recalled_light.report_tick) == report_tick, "recall retains this repair occurrence identity")
 assert(
     ui_controls.text(recalled_light.mac) == ui_controls.text(cleared_light.mac)
         and ui_controls.number(recalled_light.x) == ui_controls.number(cleared_light.x)

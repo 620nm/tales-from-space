@@ -35,6 +35,7 @@ export interface StationAiFocus extends StationAiDevice {
 
 export interface StationAiCleared extends StationAiDevice {
   previous: UiLabel;
+  report_tick: number | undefined;
 }
 
 export interface StationAiRepair {
@@ -97,6 +98,8 @@ export interface StationAiRemoteContext {
 }
 
 export type RemoteHudRenderer = (view: GameplayView, scope: HudScope) => UiNode[];
+
+let submittedReport: { id: string; operator: number } | undefined;
 
 const TABS: readonly { id: StationAiTab; key: string }[] = [
   { id: "alerts", key: "ui.ai.tab.alerts" },
@@ -188,7 +191,13 @@ function stationAiData(value: Json | undefined): StationAiProjection | null {
     const candidate = stationAiDevice(data.cleared);
     const clearedData = record(data.cleared);
     if (!candidate || !clearedData || !uiLabel(clearedData.previous)) return null;
-    cleared = { ...candidate, previous: clearedData.previous };
+    const reportTick = clearedData.report_tick;
+    cleared = {
+      ...candidate,
+      previous: clearedData.previous,
+      report_tick: typeof reportTick === "number" && Number.isSafeInteger(reportTick) && reportTick >= 0
+        ? reportTick : undefined,
+    };
   }
   const shells: StationAiShell[] = [];
   for (const candidate of shellValues) {
@@ -269,6 +278,64 @@ function stationAiDocument(view: GameplayView): StationAiPanelContext | null {
     };
   }
   return null;
+}
+
+function stationAiClearedLine(cleared: StationAiCleared): string {
+  const location = finite(cleared.x) && finite(cleared.y) && finite(cleared.z)
+    ? tfs("ui.ai.coordinates", { x: cleared.x, y: cleared.y, z: cleared.z })
+    : cleared.mac;
+  return tfs("ui.ai.cleared", {
+    name: cleared.name,
+    location,
+    previous: renderLabel(cleared.previous),
+    status: renderLabel(cleared.status),
+  });
+}
+
+interface StationAiReport {
+  document: number;
+  generation: number;
+  operator: number;
+  id: string;
+  line: string;
+}
+
+// The Common prefix counts toward MAX_SAY_LEN. Keep control, line break and
+// direction overrides out of the single line the operator approves.
+function canReadOnCommon(line: string): boolean {
+  return line.length > 0 && line.trim() === line && Array.from(line).length < 200
+    && !line.includes("lunatic/tfs:")
+    && !/[;<>{}\u0000-\u001f\u007f-\u009f\u061c\u200b-\u200f\u2028-\u202e\u2060\u2066-\u2069\ud800-\udfff\ufeff]/u.test(line);
+}
+
+function stationAiReport(view: GameplayView, context: StationAiPanelContext): StationAiReport | undefined {
+  const data = context.data;
+  const cleared = data?.cleared;
+  const operator = view.state.identity?.you;
+  if (!context.active || !data?.online || data.minimized || data.pilot
+    || view.body !== true || !finite(operator) || view.state.remote?.active
+    || !cleared || cleared.alert || cleared.report_tick === undefined || !cleared.name.trim()
+    || !finite(cleared.x) || !finite(cleared.y) || !finite(cleared.z)
+    || !/^[A-Za-z0-9._:-]{1,64}$/.test(cleared.mac)) return undefined;
+  const id = "ai/report/" + cleared.mac + "/" + cleared.report_tick;
+  if (submittedReport?.id === id && submittedReport.operator === operator) return undefined;
+  const line = stationAiClearedLine(cleared);
+  if (!canReadOnCommon(line)) return undefined;
+  return { document: context.document.id, generation: context.document.generation, operator, id, line };
+}
+
+// Recheck the currently disclosed row. A delayed click cannot retarget a
+// later repair. Submission means a chat action, never proof of reception.
+function reportStationAiClearance(eventId: string, expected: StationAiReport, rawView?: Json) {
+  if (eventId !== expected.id || !record(rawView)) return undefined;
+  const view = rawView as unknown as GameplayView;
+  const context = stationAiDocument(view);
+  const current = context && stationAiReport(view, context);
+  if (!current || current.id !== expected.id || current.line !== expected.line
+    || current.operator !== expected.operator || current.document !== expected.document
+    || current.generation !== expected.generation) return undefined;
+  submittedReport = { id: current.id, operator: current.operator };
+  return { kind: "say", text: ";" + current.line };
 }
 
 function offered(state: Partial<ScriptState>, action: string): boolean {
@@ -395,15 +462,12 @@ function tabNodes(context: StationAiPanelContext): UiNode[] {
   });
 }
 
-function panelBody(context: StationAiPanelContext): UiNode[] {
+function panelBody(context: StationAiPanelContext, view: GameplayView): UiNode[] {
   const data = context.data;
   if (!data) return [text("ai/unavailable", tfs("ui.ai.unavailable"), undefined, stationAiStyle.empty)];
   const cleared = data.cleared;
-  const clearedLocation = cleared
-    ? finite(cleared.x) && finite(cleared.y) && finite(cleared.z)
-      ? tfs("ui.ai.coordinates", { x: cleared.x, y: cleared.y, z: cleared.z })
-      : cleared.mac
-    : undefined;
+  const report = stationAiReport(view, context);
+  const clearedLine = report?.line ?? (cleared ? stationAiClearedLine(cleared) : undefined);
   const body: UiNode[] = [
     row("ai/summary", some(
       text("ai/count", tfs("ui.ai.count", { count: data.count }), undefined, stationAiStyle.stat),
@@ -412,17 +476,17 @@ function panelBody(context: StationAiPanelContext): UiNode[] {
       data.host ? text("ai/host", tfs("ui.ai.host", { host: data.host }), undefined, stationAiStyle.host) : null,
     ), { style: stationAiStyle.summary }),
     ...(data.note ? [text("ai/note", renderLabel(data.note), undefined, stationAiStyle.note)] : []),
-    ...(cleared && clearedLocation !== undefined ? [text(
-      "ai/cleared",
-      tfs("ui.ai.cleared", {
-        name: cleared.name,
-        location: clearedLocation,
-        previous: renderLabel(cleared.previous),
-        status: renderLabel(cleared.status),
-      }),
-      undefined,
-      stationAiStyle.cleared,
-    )] : []),
+    ...(cleared && clearedLine !== undefined ? [
+      text("ai/cleared", clearedLine, undefined, stationAiStyle.cleared),
+      ...(report
+        ? [press(
+          report.id,
+          tfs("ui.ai.report"),
+          (event, rawView) => reportStationAiClearance(event.id, report, rawView),
+          { style: stationAiStyle.report },
+        )]
+        : []),
+    ] : []),
     ...(!data.pilot && data.online && data.shells.length > 0 ? [text("ai/core", tfs("ui.ai.core"), undefined, stationAiStyle.core)] : []),
     ...(data.pilot ? [
       text("ai/pilot", tfs("ui.ai.piloting", { id: data.pilot.id, name: data.pilot.name }), undefined, stationAiStyle.pilot),
@@ -557,7 +621,7 @@ export function stationAiPanel(view: GameplayView): UiNode | null {
       toolbar,
       data && !data.minimized ? row("ai/tabs", tabNodes(context), { style: stationAiStyle.tabs }) : null,
     ), { cls: ["grow"] })],
-    body: data?.minimized ? [] : panelBody(context),
+    body: data?.minimized ? [] : panelBody(context, view),
     ...(footer ? { footer } : {}),
   }, {
     cls: ["pane"],

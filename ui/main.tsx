@@ -236,7 +236,7 @@ const ui: GuestUi = {
     if (command && stationAiPiloting && !activeRemote) return { action: undefined };
     if (command && renderedRemote !== activeRemote?.scope.scopeKey) return { action: undefined };
     if (command) return { action: activeRemote ? activeRemote.scope.wrap(command) : command };
-    return event(e);
+    return event(e, rawView);
   },
 };
 export default ui;
