@@ -413,7 +413,8 @@ async function run(options) {
           max_total_tokens: options.turns * 76536,
           max_retries: 0,
         },
-        turn_interval_ms: 700,
+        // Let the one-second dashboard refresh after a hand action.
+        turn_interval_ms: 1250,
         settle_ms: 300,
         transcript_path: path.join(runDirectory, "transcript.jsonl"),
         host_instructions: prompt,
@@ -421,7 +422,7 @@ async function run(options) {
           primary: ["ui_edit", "ui_press", "say", "wait"],
           // The core carries the Common radio. The shell handles field work.
           remote: [
-            "move_step", "approach", "interact", "interact_conduit", "interact_component",
+            "move_step", "approach", "approach_or_interact", "interact_conduit", "interact_component",
             "examine", "drop_item", "swap_hands", "set_active_hand", "use_self",
             "use_item", "interact_item", "use_on_other_hand", "ui_press", "wait",
           ],

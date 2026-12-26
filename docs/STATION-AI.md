@@ -166,9 +166,14 @@ reading and listen for the report on Common. Model reports can be wrong.
 The model uses the delivered interface and disclosed scene. It receives
 no server ledger or privileged controls. The two players have separate
 identities. Let the model take the AI seat and choose another job.
-Its `approach` tool walks up to four ordinary steps in the current
-view. It checks each move and takes a fresh observation before acting
-again. The player has a finite request budget. Use `--turns` to change it.
+For hand use, the model chooses a visible target with
+`approach_or_interact`. If the object is already within one tile on
+each axis of the same deck, the shell tries to use its active hand.
+Otherwise it walks up to four ordinary steps and stops. The model
+must check the new view and choose the target again to use its hand.
+For a special gesture such as picking up a paper bin, `approach`
+just walks. The launcher waits 1.25 seconds between decisions so the
+console can refresh. Use `--turns` to change the request budget.
 
 ## Design references
 
