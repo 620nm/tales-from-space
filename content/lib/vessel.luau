@@ -504,15 +504,10 @@ local function scoop(spec: Spec, self: Handle, user: Handle, at: TileAddress, de
         sim.message.send({ recipient = user, message = sim.msg(SOAK_FULL, { noun = spec.noun }) })
         return
     end
-    local scoop_units = SCOOP_UNITS_MIN
-        + math.floor(sim.random("vessel_scoop") * (SCOOP_UNITS_MAX - SCOOP_UNITS_MIN + 1))
-    if scoop_units > SCOOP_UNITS_MAX then
-        scoop_units = SCOOP_UNITS_MAX
-    end
     local refused = sim.matter.transfer({
         from = at.matter,
         to = self,
-        amount = scoop_units * U,
+        amount = math.random(SCOOP_UNITS_MIN, SCOOP_UNITS_MAX) * U,
         phases = { "liquid" },
     })
     if refused ~= nil then
