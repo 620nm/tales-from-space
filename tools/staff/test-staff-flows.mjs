@@ -92,9 +92,25 @@ test("case workspace shares its context projection in fixture order", { concurre
     .map((step) => step.view.state.staff.payload.records?.response)
     .filter(Boolean);
   const caseResponse = responses.find((item) => item.result?.kind === "case");
-  const contextResponses = responses.filter((item) => item.result?.kind === "context");
+  const contextResponses = responses.filter((item) => item.result?.kind === "context").map((item) => structuredClone(item));
   assert.ok(caseResponse);
   assert.equal(contextResponses.length, 2, "the fixture keeps its two direct-anchor context pages");
+
+  let profileReads = 0;
+  for (const item of contextResponses) {
+    const profiles = Array.from({ length: MAX_CONTEXT_PROFILES + 44 }, (_, index) => ({
+      id: index === MAX_CONTEXT_PROFILES - 1 ? account : index.toString(16).padStart(64, "0"),
+      username: index === MAX_CONTEXT_PROFILES - 1 ? "Rowan" : `Profile ${index}`,
+      avatar: "portrait-02",
+      role: "player",
+    }));
+    item.result.profiles = new Proxy(profiles, {
+      get(target, property, receiver) {
+        if (typeof property === "string" && /^(0|[1-9]\d*)$/.test(property)) profileReads += 1;
+        return Reflect.get(target, property, receiver);
+      },
+    });
+  }
 
   const view = structuredClone(caseContextFixture.steps.at(-1).view);
   const payload = view.state.staff.payload;
@@ -118,6 +134,8 @@ test("case workspace shares its context projection in fixture order", { concurre
       return Reflect.get(target, key, receiver);
     },
   });
+  assert.equal(profileReads, 2 * MAX_CONTEXT_PROFILES, "each context reads the raw prefix once on admission");
+  profileReads = 0;
   const rendered = casesWorkspace(session);
   assert.equal(scans, 1, "timeline, chain, and selected-event inspector share one history scan");
 
@@ -129,8 +147,10 @@ test("case workspace shares its context projection in fixture order", { concurre
     "staff/cases/event/12",
   ]);
   assert.equal(byId.get("staff/cases/event/11/profile/username")?.text, "Rowan");
+  assert.equal(byId.get("staff/cases/event/12/profile/username")?.text, "Rowan");
   assert.equal(byId.get("staff/cases/event/12/action/name")?.text, "row 12");
   assert.ok(byId.has("staff/cases/event-inspector"), "the exact selected context event remains in the inspector");
+  assert.equal(profileReads, MAX_CONTEXT_PROFILES, "both visible events share one capped response page");
 });
 
 test("record caches use LRU and per-context bounds", { concurrency: false }, () => {

@@ -458,16 +458,28 @@ function mergeCases(left: StaffCase, right: StaffCase): StaffCase {
   return merged;
 }
 
-function saveProfiles(entry: SavedContext, values: unknown): void {
+function forEachNormalizedProfile(values: unknown, visit: (profile: StaffProfile) => void): void {
   if (!Array.isArray(values)) return;
-  for (const value of values.slice(0, MAX_CONTEXT_PROFILES)) {
-    const raw = objectValue(value);
-    if (!raw || !isProfileId(raw.id) || typeof raw.username !== "string" || typeof raw.avatar !== "string" || typeof raw.role !== "string") continue;
-    const avatar = raw.avatar === "portrait-01" || raw.avatar === "portrait-02" || raw.avatar === "portrait-03" || raw.avatar === "portrait-04" || raw.avatar === "unknown"
-      ? raw.avatar
+  for (let index = 0; index < values.length && index < MAX_CONTEXT_PROFILES; index += 1) {
+    const raw = objectValue(values[index]);
+    if (!raw) continue;
+    const id = raw.id;
+    if (!isProfileId(id)) continue;
+    const username = raw.username;
+    if (typeof username !== "string") continue;
+    const rawAvatar = raw.avatar;
+    if (typeof rawAvatar !== "string") continue;
+    const role = raw.role;
+    if (typeof role !== "string") continue;
+    const avatar = rawAvatar === "portrait-01" || rawAvatar === "portrait-02" || rawAvatar === "portrait-03" || rawAvatar === "portrait-04" || rawAvatar === "unknown"
+      ? rawAvatar
       : "unknown";
-    lruSet(entry.profiles, raw.id, { id: raw.id, username: raw.username, avatar, role: raw.role }, MAX_CONTEXT_PROFILES);
+    visit({ id, username, avatar, role });
   }
+}
+
+function saveProfiles(entry: SavedContext, values: unknown): void {
+  forEachNormalizedProfile(values, (profile) => lruSet(entry.profiles, profile.id, profile, MAX_CONTEXT_PROFILES));
 }
 
 /** Save every response row before another query replaces the bridge value. */
@@ -599,34 +611,29 @@ export function casePageFor(session: StaffSession, reference: StaffRef): RecordP
   return { items: [saved.raw], next: saved.next, error: saved.error, loading: false };
 }
 
-/** Resolve only profile metadata included by the authoritative record result. */
-export function responseProfileFor(session: StaffSession, id: string): StaffProfile | null {
-  if (typeof session.roundId === "string") ensureCacheRound(session.roundId);
+function admitResponseProfiles(session: StaffSession, writes?: StaffProfile[]): void {
   const response = recordResponse(session);
   const result = response?.error ? null : objectValue(response?.result);
+  let context: SavedContext | null = null;
+  let values: unknown;
   if (result?.kind === "context") {
     const query = objectValue(response?.query);
     const anchor = readRef(query?.anchor, session.roundId) ?? readRef(objectValue(result.context)?.anchor, session.roundId);
-    if (anchor) {
-      const entry = contextEntry(refKey(anchor));
-      saveProfiles(entry, result.profiles);
-    }
+    if (anchor) context = contextEntry(refKey(anchor));
+    values = result.profiles;
+  } else if (result?.kind === "profile") {
+    values = [objectValue(objectValue(result.profile)?.identity)];
+  } else {
+    return;
   }
-  const values = result?.kind === "context"
-    ? result.profiles
-    : result?.kind === "profile"
-      ? [objectValue(objectValue(result.profile)?.identity)]
-      : null;
-  if (Array.isArray(values)) {
-    for (const value of values.slice(0, MAX_CONTEXT_PROFILES)) {
-      const raw = objectValue(value);
-      if (!raw || !isProfileId(raw.id) || typeof raw.username !== "string" || typeof raw.avatar !== "string" || typeof raw.role !== "string") continue;
-      const avatar = raw.avatar === "portrait-01" || raw.avatar === "portrait-02" || raw.avatar === "portrait-03" || raw.avatar === "portrait-04" || raw.avatar === "unknown"
-        ? raw.avatar
-        : "unknown";
-      lruSet(responseProfiles, `${session.roundId}:${raw.id}`, { id: raw.id, username: raw.username, avatar, role: raw.role }, MAX_CONTEXT_PROFILES);
-    }
-  }
+  forEachNormalizedProfile(values, (profile) => {
+    if (context) lruSet(context.profiles, profile.id, { ...profile }, MAX_CONTEXT_PROFILES);
+    lruSet(responseProfiles, `${session.roundId}:${profile.id}`, profile, MAX_CONTEXT_PROFILES);
+    writes?.push(profile);
+  });
+}
+
+function cachedResponseProfile(session: StaffSession, id: string): StaffProfile | null {
   const responseProfile = lruGet(responseProfiles, `${session.roundId}:${id}`);
   if (responseProfile) return responseProfile;
   for (const entry of contextCache.values()) {
@@ -634,6 +641,40 @@ export function responseProfileFor(session: StaffSession, id: string): StaffProf
     if (profile) return profile;
   }
   return null;
+}
+
+/** Resolve only profile metadata included by the authoritative record result. */
+export function responseProfileFor(session: StaffSession, id: string): StaffProfile | null {
+  admitResponseProfiles(session);
+  return cachedResponseProfile(session, id);
+}
+
+/** Batch adjacent read-only timeline lookups. The render must not change the session or record caches. */
+export function withResponseProfileBatch<T>(
+  session: StaffSession,
+  render: (profileFor: (id: string) => StaffProfile | null) => T,
+): T {
+  const writes: StaffProfile[] = [];
+  let lastId: string | null = null;
+  let repeated = false;
+  const profileFor = (id: string): StaffProfile | null => {
+    if (lastId === null) admitResponseProfiles(session, writes);
+    else repeated = true;
+    lastId = id;
+    return cachedResponseProfile(session, id);
+  };
+  try {
+    return render(profileFor);
+  } finally {
+    // A page fits the LRU. After its first admission, hits reorder but never evict.
+    // Restore the page prefix's write order, then the final hit, as in per-row admission.
+    if (repeated && writes.length) {
+      for (const profile of writes) {
+        lruSet(responseProfiles, `${session.roundId}:${profile.id}`, profile, MAX_CONTEXT_PROFILES);
+      }
+      lruGet(responseProfiles, `${session.roundId}:${lastId}`);
+    }
+  }
 }
 
 /** The engine's refusal of a page cursor it did not issue to this session for this query. */

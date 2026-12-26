@@ -9,6 +9,7 @@ import { profileDrill } from "./profile";
 import {
   allCaseEvents, cachedCase, caseAccountIds, caseAnchorRefs, caseEventRefs, caseId, caseLabel, casePageFor, caseQuery, caseRef,
   contextPageFor, contextQuery, eventRef, objectValue, pageFor, queryJson, responseCase, responseProfileFor, stringValue, uniqueRefs,
+  withResponseProfileBatch,
 } from "./cases/records";
 import { recordsRequest, staffRequest } from "./shared/actions";
 import { openedCase } from "./flows";
@@ -106,7 +107,7 @@ function caseTimeline(session: StaffSession, item: StaffCase | null, allRows: St
     anchors.length ? Stack("staff/cases/timeline/anchors", anchors.map((ref, index) => contextPress(`staff/cases/timeline/anchor/${index}`, `${S.ALL_RECORDS} · ${refCaption(session, ref)}`, session, ref)), { cls: ["staff-action-row"], gap: 4, wrap: true }) : null,
     evidenceChain(session, item, allRows),
     state.recordFilter ? Stack("staff/cases/timeline/filter", [textNode("staff/cases/timeline/filter/text", state.recordFilter, "staff-muted"), localPress("staff/cases/timeline/filter/clear", S.ALL_RECORDS, () => { state.recordFilter = null; }, { variant: "ghost" })], { cls: ["staff-filter-banner"], gap: 5, align: "center" }) : null,
-    rows.length ? Table("staff/cases/timeline/table", ["auto", "1fr", "1fr", "1fr"], rows.map((event) => eventRow(session, event)), { header: [S.TIME, S.ACTION_TARGET, S.INCLUSION, S.ACCOUNT_PROFILE] }) : textNode("staff/cases/timeline/empty", S.EMPTY_FILTER, "staff-muted"),
+    rows.length ? Table("staff/cases/timeline/table", ["auto", "1fr", "1fr", "1fr"], withResponseProfileBatch(session, (profileForId) => rows.map((event) => eventRow(session, event, profileForId))), { header: [S.TIME, S.ACTION_TARGET, S.INCLUSION, S.ACCOUNT_PROFILE] }) : textNode("staff/cases/timeline/empty", S.EMPTY_FILTER, "staff-muted"),
     page.error ? textNode("staff/cases/timeline/error", page.error, "staff-warning") : null,
     page.next && target ? staffPress("staff/cases/timeline/load-more", S.ALL_RECORDS, session, caseQuery(session, item, page.next), { variant: "ghost" }) : null,
     ...contextPages.flatMap(({ ref, page }, index) => page.next
@@ -125,14 +126,14 @@ function contextPress(id: string, caption: unknown, session: StaffSession, ancho
   }, { variant: "ghost" });
 }
 
-function eventRow(session: StaffSession, event: StaffEvent): UiNode[] {
+function eventRow(session: StaffSession, event: StaffEvent, responseProfileForId: (id: string) => ReturnType<typeof profileFor>): UiNode[] {
   const state = staffLocal(session);
   const target = eventRef(session, event);
   if (!target) return [textNode(`staff/cases/event/${event.id}/time`, event.time, "staff-mono")];
   const selected = !!state.selectedRef && state.selectedRef.round === target.round && state.selectedRef.kind === target.kind && state.selectedRef.id === target.id;
   const adminProfileId = (event as StaffEvent & { adminProfileId?: string }).adminProfileId;
   const identityId = event.admin ? adminProfileId ?? event.accountId : event.accountId;
-  const profile = accountProfile(session, identityId);
+  const profile = accountProfile(session, identityId, responseProfileForId);
   const actor = event.actor || event.actorMind || event.actorBody || S.RECORD_ONLY;
   const identity = profile
     ? profileActionCard(`staff/cases/event/${event.id}/profile`, session, profile, event.admin ? S.ADMIN : `${S.ACTOR} · ${actor}`)
@@ -181,8 +182,13 @@ function shortId(id: string): string {
   return id.length > 14 ? `${id.slice(0, 6)}…${id.slice(-4)}` : id;
 }
 
-function accountProfile(session: StaffSession, id: string | undefined): ReturnType<typeof profileFor> {
-  return (id ? responseProfileFor(session, id) : null) ?? profileFor(session, id);
+function accountProfile(
+  session: StaffSession,
+  id: string | undefined,
+  responseLookup?: (id: string) => ReturnType<typeof profileFor>,
+): ReturnType<typeof profileFor> {
+  const response = id ? (responseLookup ? responseLookup(id) : responseProfileFor(session, id)) : null;
+  return response ?? profileFor(session, id);
 }
 
 function itemActions(session: StaffSession, target: StaffRef | null, anchor: StaffRef | null): UiNode {
