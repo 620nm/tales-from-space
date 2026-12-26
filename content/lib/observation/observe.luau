@@ -171,7 +171,7 @@ local function living_join(player: Player, is_staff: boolean): boolean
     if trip ~= nil then
         living_observe.clear_trip(mind)
     end
-    if is_staff or not living_observe.live(body) then
+    if is_staff or not living_observe.live(read) then
         return false
     end
     living_observe.offer_live(mind, body, ghost_offer, true)
@@ -197,7 +197,7 @@ local function living_action(player: Player, action: string, is_staff: boolean):
         ghost_offer(player, "none", "living_waiting", false)
         return true
     end
-    if action ~= "leave" or is_staff or not living_observe.live(body) or not living_observe.rides(mind, body) then
+    if action ~= "leave" or is_staff or not living_observe.live(read) or not living_observe.rides(mind, body) then
         return false
     end
     if trip == nil or trip.phase ~= "offered" or trip.body ~= body:ref() then
@@ -282,6 +282,14 @@ end
 local function observing(body: Handle?): boolean
     local read = if body ~= nil then sim.body.read(body) else nil
     return wide_observer(read)
+end
+
+local function current_observing(player: Player, body: Handle?, read: BodyRead?): boolean
+    local current_body = player.body
+    if current_body == body then
+        return wide_observer(read)
+    end
+    return observing(current_body)
 end
 
 local function same_tile(body: Handle, expected: TileAddress): boolean
@@ -570,26 +578,27 @@ local function offer_ghost(player: Player, mind: Mind, is_staff: boolean, read: 
 end
 
 local function living_second(
+    hint: number,
     mind: Mind,
     player: Player,
     body: Handle?,
     read: BodyRead?,
     is_staff: boolean
-): ()
+): number
     if wide_observer(read) then
-        return
+        return hint
     end
     if body == nil then
         living_observe.clear_trip(mind)
-        return
+        return hint
     end
     if read ~= nil and read.plan == living_observe.PLAN then
         if not read.animate or living_observe.retire_if_prior_lost(mind, body) then
             living_observe.clear_trip(mind)
-            return
+            return hint
         end
         local prior = assert(mind.prior)
-        local trip = living_observe.read_trip(mind)
+        local trip, following = living_observe.read_trip(mind, hint)
         if trip == nil or trip.body ~= prior:ref()
             or (trip.phase ~= "active" and trip.phase ~= "returning")
         then
@@ -599,9 +608,9 @@ local function living_second(
         if read.controllable then
             sim.body.set_facts({ entity = body, facts = { controllable = false } })
         end
-        return
+        return following
     end
-    local trip = living_observe.read_trip(mind)
+    local trip, following = living_observe.read_trip(mind, hint)
     if trip ~= nil and trip.phase == "pending" and sim.resolve(trip.body) == body
         and living_observe.rides(mind, body)
     then
@@ -609,20 +618,21 @@ local function living_second(
             living_observe.clear_trip(mind)
             ui.close_participant({ participant = player, channel = GHOST })
         end
-        return
+        return if is_staff then hint else following
     end
-    if is_staff or not living_observe.live(body) then
+    if is_staff or not living_observe.live(read) then
         if trip ~= nil then
             living_observe.clear_trip(mind)
             if ghost_state(player) == nil then
                 ui.close_participant({ participant = player, channel = GHOST })
             end
         end
-        return
+        return hint
     end
     if trip == nil or trip.phase ~= "offered" or trip.body ~= body:ref() then
         living_observe.offer_live(mind, body, ghost_offer, true)
     end
+    return following
 end
 
 -- Paged sweep of seated observers: remove any observer once nobody rides it.
@@ -677,6 +687,7 @@ function observe.on_timer_fire(ev: TimerFirePayload): ()
     if ev.timer ~= observe.POLICY_TIMER or round_ended then
         return
     end
+    local hint = 1
     for _, mind in sim.query.minds({ current = true }) do
         local player = mind.player
         if player == nil then
@@ -686,13 +697,15 @@ function observe.on_timer_fire(ev: TimerFirePayload): ()
         local body = player.body
         local read = if body ~= nil then sim.body.read(body) else nil
         offer_ghost(player, mind, is_staff, read)
-        living_second(mind, player, body, read, is_staff)
+        hint = living_second(hint, mind, player, body, read, is_staff)
         -- A ghost whose body lives again goes back to it, never drifts on.
         local revived = mind.prior
-        if ghosting(mind) and observing(player.body) and revived ~= nil and steppable(revived) then
+        if ghosting(mind) and current_observing(player, body, read)
+            and revived ~= nil and steppable(revived)
+        then
             come_back(player)
         end
-        if observing(player.body) and not is_staff and not ghosting(mind) then
+        if current_observing(player, body, read) and not is_staff and not ghosting(mind) then
             local prior = mind.prior
             if prior ~= nil and steppable(prior) then
                 come_back(player)

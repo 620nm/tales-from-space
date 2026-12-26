@@ -60,13 +60,19 @@ local function schedule_step(observer: Handle, step: PendingStep): ()
         delay_seconds = sim.seconds(1),
     })
 end
-local function read_trip(mind: Mind): Trip?
-    for _, entry in trips do
-        if entry.mind == mind then
-            return entry.trip
+-- During one sweep the next trip often belongs to the next Mind. A
+-- mismatch or removal falls back to the authoritative identity search.
+local function read_trip(mind: Mind, hint: number?): (Trip?, number)
+    local entry = if hint ~= nil then trips[hint] else nil
+    if hint ~= nil and entry ~= nil and entry.mind == mind then
+        return entry.trip, hint + 1
+    end
+    for index, row in trips do
+        if row.mind == mind then
+            return row.trip, index + 1
         end
     end
-    return nil
+    return nil, hint or 1
 end
 local function clear_trip(mind: Mind): ()
     for index, entry in trips do
@@ -93,23 +99,17 @@ end
 local function direct_tile(body: Handle): TileAddress?
     return body.tile
 end
-local function live(body: Handle): boolean
-    local read = sim.body.read(body)
+local function live(read: BodyRead?): boolean
     return read ~= nil and read.animate and read.plan ~= living_observe.PLAN
 end
+-- Called after the current trip has been cleared or found to be stale.
 local function offer_live(mind: Mind, body: Handle, render: Render, opening: boolean): ()
     local player = mind.player
     if player == nil or player.mind ~= mind then
         return
     end
-    local trip = read_trip(mind)
-    local ref = body:ref()
-    if trip == nil or trip.phase ~= "offered" or trip.body ~= ref then
-        write_trip(mind, "offered", ref)
-        render(player, "leave", "living", opening)
-    elseif opening then
-        render(player, "leave", "living", true)
-    end
+    write_trip(mind, "offered", body:ref())
+    render(player, "leave", "living", opening)
 end
 local function rides(mind: Mind, body: Handle): boolean
     local player = mind.player
@@ -152,7 +152,7 @@ local function refuse(
     if player == nil then
         return
     end
-    if source ~= nil and rides(mind, source) and live(source) and not is_staff(player) then
+    if source ~= nil and rides(mind, source) and live(sim.body.read(source)) and not is_staff(player) then
         clear_trip(mind)
         render(player, "leave", "refused", false)
     else
@@ -239,7 +239,7 @@ local function recover_bad_seat(
     if mind.player == nil then
         return
     end
-    if source.mind ~= nil or not live(source) or not sim.control.seat({ mind = mind, entity = source }) then
+    if source.mind ~= nil or not live(sim.body.read(source)) or not sim.control.seat({ mind = mind, entity = source }) then
         retire(mind, observer)
         return
     end
