@@ -69,25 +69,12 @@ local MSG_PRY_EMPTY = "lunatic/tfs:lib.piloting.pry_empty"
 local MSG_BUSY_EXITING = "lunatic/tfs:lib.piloting.busy_exiting"
 local MSG_SUSPENDED = "lunatic/tfs:lib.piloting.suspended"
 
-local COCKPIT_ACTIONS: { [string]: number } = {
-    resume = 0,
-    exit = 0,
-    eject = 0,
-    unload = 16,
-}
-
-local SUSPEND_REASONS: { [string]: boolean } = {
-    operator_unavailable = true,
-    disconnected = true,
-    staff_active = true,
-}
-
+local COCKPIT_ACTIONS: { [string]: number } = { resume = 0, exit = 0, eject = 0, unload = 16 }
+local SUSPEND_REASONS: { [string]: boolean } = { operator_unavailable = true, disconnected = true, staff_active = true }
 local LANDING_OFFSETS: { { read x: number, read y: number } } = table.freeze({
-    table.freeze({ x = 0, y = 0 }), table.freeze({ x = 0, y = -1 }), table.freeze({ x = 0, y = 1 }), table.freeze({ x = 1, y = 0 }), table.freeze({ x = -1, y = 0 }),
-    table.freeze({ x = 1, y = -1 }), table.freeze({ x = -1, y = -1 }), table.freeze({ x = 1, y = 1 }), table.freeze({ x = -1, y = 1 }), table.freeze({ x = 0, y = -2 }),
-    table.freeze({ x = 1, y = -2 }), table.freeze({ x = -1, y = -2 }), table.freeze({ x = 2, y = -2 }), table.freeze({ x = -2, y = -2 }), table.freeze({ x = 2, y = -1 }),
-    table.freeze({ x = 2, y = 0 }), table.freeze({ x = 2, y = 1 }), table.freeze({ x = 2, y = 2 }), table.freeze({ x = 1, y = 2 }), table.freeze({ x = 0, y = 2 }),
-    table.freeze({ x = -1, y = 2 }), table.freeze({ x = -2, y = 2 }), table.freeze({ x = -2, y = 1 }), table.freeze({ x = -2, y = 0 }), table.freeze({ x = -2, y = -1 }),
+    table.freeze({ x = 0, y = 0 }), table.freeze({ x = 0, y = -1 }), table.freeze({ x = 0, y = 1 }), table.freeze({ x = 1, y = 0 }), table.freeze({ x = -1, y = 0 }), table.freeze({ x = 1, y = -1 }), table.freeze({ x = -1, y = -1 }), table.freeze({ x = 1, y = 1 }), table.freeze({ x = -1, y = 1 }),
+    table.freeze({ x = 0, y = -2 }), table.freeze({ x = 1, y = -2 }), table.freeze({ x = -1, y = -2 }), table.freeze({ x = 2, y = -2 }), table.freeze({ x = -2, y = -2 }), table.freeze({ x = 2, y = -1 }), table.freeze({ x = 2, y = 0 }), table.freeze({ x = 2, y = 1 }),
+    table.freeze({ x = 2, y = 2 }), table.freeze({ x = 1, y = 2 }), table.freeze({ x = 0, y = 2 }), table.freeze({ x = -1, y = 2 }), table.freeze({ x = -2, y = 2 }), table.freeze({ x = -2, y = 1 }), table.freeze({ x = -2, y = 0 }), table.freeze({ x = -2, y = -1 }),
 })
 
 type PendingEnter = {
@@ -219,6 +206,12 @@ local function tile_for_offset(origin: TileAddress, offset_index: number): TileA
     return sim.map_tile(origin, origin.x + off.x, origin.y + off.y, origin.z)
 end
 
+local function tile_open(candidate: TileAddress): boolean
+    local solid = sim.solid_at(candidate, "walk")
+    if solid ~= nil and solid.blocking then return false end
+    return #sim.query.range(candidate, 0, { kind = "body" }) == 0 and #sim.query.range(candidate, 0, { kind = "structure" }) == 0
+end
+
 local function queue_transfer_out(
     entity: Handle,
     vehicle: Handle,
@@ -233,28 +226,24 @@ local function queue_transfer_out(
             first = 2
         end
     end
+    local picked_idx: number? = nil
+    local picked_tile: TileAddress? = nil
     for idx = first, #LANDING_OFFSETS do
-        local candidate = tile_for_offset(origin, idx)
-        if candidate ~= nil then
-            local seq = next_transfer_seq
-            next_transfer_seq += 1
-            pending_exits[seq] = {
-                entity = entity:ref(),
-                vehicle = vehicle:ref(),
-                origin = origin,
-                next_offset = idx + 1,
-                finish_exit = finish_exit,
-            }
-            sim.entity.transfer({
-                entity = entity,
-                to = candidate,
-                reason = "exit",
-                token = { kind = "pilot_exit", seq = seq },
-            })
-            return true
+        local c = tile_for_offset(origin, idx)
+        if c ~= nil and tile_open(c) then picked_idx, picked_tile = idx, c; break end
+    end
+    if picked_idx == nil then
+        for idx = first, #LANDING_OFFSETS do
+            local c = tile_for_offset(origin, idx)
+            if c ~= nil then picked_idx, picked_tile = idx, c; break end
         end
     end
-    return false
+    if picked_idx == nil or picked_tile == nil then return false end
+    local seq = next_transfer_seq
+    next_transfer_seq += 1
+    pending_exits[seq] = { entity = entity:ref(), vehicle = vehicle:ref(), origin = origin, next_offset = picked_idx + 1, finish_exit = finish_exit }
+    sim.entity.transfer({ entity = entity, to = picked_tile, reason = "exit", token = { kind = "pilot_exit", seq = seq } })
+    return true
 end
 
 local function build_view(vehicle: Handle, cfg: VehicleConfig): CockpitView
@@ -400,10 +389,10 @@ local function on_remote_ended(ev: ControlRemoteEndedPayload): ()
         end
         return
     end
-    sim.field.clear({ entity = vehicle, key = piloting.EXITING_FIELD })
     if pilot ~= nil then
         open_or_update_cockpit(pilot, vehicle, cfg)
     else
+        sim.field.clear({ entity = vehicle, key = piloting.EXITING_FIELD })
         set_occupied(cfg, vehicle, false)
         dirty_cockpits[tostring(vehicle)] = nil
         ui.close_all({ owner = vehicle, channel = piloting.CHANNEL })
@@ -452,11 +441,9 @@ local function ensure_global_hooks(): ()
         replicate = "server",
     })
     local messages = {
-        MSG_OCCUPIED, MSG_HANDS_FULL, MSG_ALREADY_PILOTING,
-        MSG_ENTER_START, MSG_ENTER_ABORTED, MSG_LINK_REFUSED,
-        MSG_NO_ROOM, MSG_EXIT_START, MSG_EXIT_ABORTED,
-        MSG_EJECTED, MSG_PRY_START, MSG_PRY_ABORTED,
-        MSG_PRY_EMPTY, MSG_BUSY_EXITING, MSG_SUSPENDED,
+        MSG_OCCUPIED, MSG_HANDS_FULL, MSG_ALREADY_PILOTING, MSG_ENTER_START, MSG_ENTER_ABORTED,
+        MSG_LINK_REFUSED, MSG_NO_ROOM, MSG_EXIT_START, MSG_EXIT_ABORTED, MSG_EJECTED,
+        MSG_PRY_START, MSG_PRY_ABORTED, MSG_PRY_EMPTY, MSG_BUSY_EXITING, MSG_SUSPENDED,
     }
     for i = 1, #messages do
         sim.define("message", messages[i], { placeholders = {} })
@@ -497,7 +484,7 @@ local function ensure_global_hooks(): ()
                 return
             end
             local cfg = config_of(vehicle)
-            if cfg == nil then
+            if cfg == nil or (cfg.can_board ~= nil and not cfg.can_board(vehicle)) then
                 local fallback = entry.origin or vehicle.tile
                 if fallback ~= nil then
                     queue_transfer_out(actor, vehicle, fallback, 1, false)
@@ -585,15 +572,22 @@ function piloting.is_vehicle(entity: Handle): boolean
     return config_of(entity) ~= nil
 end
 
--- Clear cached camera and dirty-HUD tracking for a vehicle being despawned.
+-- Return the stored camera key for `vehicle`, if any.
+function piloting.camera_key_of(vehicle: Handle): string?
+    if not vehicle.alive then return nil end
+    local stored: unknown = sim.field.get(vehicle, piloting.CAMERA_KEY_FIELD)
+    return if type(stored) == "string" and stored ~= "" then stored else nil
+end
+
+-- Clear cached camera and dirty-HUD tracking using captured keys after despawn.
+function piloting.cleanup_key(vehicle_key: string, camera_key: string?): ()
+    dirty_cockpits[vehicle_key] = nil
+    if camera_key ~= nil and camera_key ~= "" then vehicle_by_camera[camera_key] = nil end
+end
+
+-- Clear cached camera and dirty-HUD tracking for a live vehicle.
 function piloting.cleanup_vehicle(vehicle: Handle): ()
-    dirty_cockpits[tostring(vehicle)] = nil
-    if vehicle.alive then
-        local stored: unknown = sim.field.get(vehicle, piloting.CAMERA_KEY_FIELD)
-        if type(stored) == "string" and stored ~= "" then
-            vehicle_by_camera[stored] = nil
-        end
-    end
+    piloting.cleanup_key(tostring(vehicle), piloting.camera_key_of(vehicle))
 end
 
 -- Return the body currently seated in the vehicle's enclosure seat, if any.

@@ -65,6 +65,8 @@ type PendingUnload = {
 type PendingDespawn = {
     ref: EntityRef,
     origin: TileAddress?,
+    camera_key: string?,
+    preparing: boolean,
     waiting_pilot: boolean,
     issued: boolean,
     fallback_destroy: boolean,
@@ -110,6 +112,10 @@ local function tile_for_cargo_offset(origin: TileAddress, offset_index: number):
 end
 
 local function tile_has_blocker(candidate: TileAddress): boolean
+    local solid = sim.solid_at(candidate, "walk")
+    if solid ~= nil and solid.blocking then
+        return true
+    end
     return #sim.query.range(candidate, 0, { kind = "structure" }) > 0
         or #sim.query.range(candidate, 0, { kind = "body" }) > 0
 end
@@ -201,14 +207,13 @@ local function maybe_despawn_destroyed(vehicle: Handle): ()
     end
     local key = tostring(vehicle)
     local pending = pending_despawns[key]
-    if pending == nil or pending.issued then
+    if pending == nil or pending.preparing or pending.issued then
         return
     end
     if pending.waiting_pilot or pending_drop_counts[key] ~= nil then
         return
     end
     pending.issued = true
-    piloting.cleanup_vehicle(vehicle)
     local token = "ripley_despawn:" .. key
     pending_despawn_tokens[token] = key
     local refusal = sim.entity.despawn({ entity = vehicle, contents = "release", token = token })
@@ -235,9 +240,7 @@ local function on_despawn_done(ev: EntityDespawnDonePayload): ()
     local vehicle = sim.resolve(pending.ref)
     if ev.result == "done" then
         pending_despawns[key] = nil
-        if vehicle ~= nil then
-            piloting.cleanup_vehicle(vehicle)
-        end
+        piloting.cleanup_key(key, pending.camera_key)
         local at = ev.at or pending.origin
         if at ~= nil then
             sim.entity.spawn({ definition = WRECKAGE_PROTOTYPE, at = at })
@@ -456,6 +459,8 @@ local function on_threshold_done(ev: BodyThresholdDonePayload): ()
     pending_despawns[key] = {
         ref = vehicle:ref(),
         origin = origin,
+        camera_key = piloting.camera_key_of(vehicle),
+        preparing = true,
         waiting_pilot = waiting_pilot,
         issued = false,
         fallback_destroy = false,
@@ -463,6 +468,10 @@ local function on_threshold_done(ev: BodyThresholdDonePayload): ()
     piloting.eject(vehicle, DESTRUCTION_KNOCKDOWN_SECONDS)
     if origin ~= nil then
         drop_cargo(vehicle, origin)
+    end
+    local pending = pending_despawns[key]
+    if pending ~= nil then
+        pending.preparing = false
     end
     maybe_despawn_destroyed(vehicle)
 end
