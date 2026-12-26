@@ -134,7 +134,7 @@ if sim ~= nil then
             key = WATTS_FIELD,
             value = average + (watts - average) * AVERAGE_SHARE,
         })
-        cell_gear.show(gear, suit, nil)
+        cell_gear.show(gear, suit, nil, wearer, body)
         tick_later(suit)
     end)
 

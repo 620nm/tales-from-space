@@ -156,19 +156,20 @@ function cell_gear.site_of(item: Handle): TileAddress?
     return nil
 end
 
-local function holder_body(item: Handle): (Handle?, BodyRead?)
+-- A carrier gets a blank panel. Only a wearer supplies a body for a readout.
+local function holder_and_worn_body(item: Handle, slot: string): (Handle?, BodyRead?)
     local holder = sim.custody.holder(item)
     local body = if holder ~= nil then sim.body.read(holder) else nil
-    return holder, body
+    if holder == nil or body == nil then
+        return nil, nil
+    end
+    return holder, if sim.seat.contents(holder, slot)[1] == item then body else nil
 end
 
 -- The body wearing this item and its current reading.
 function cell_gear.wearer(item: Handle, slot: string): (Handle?, BodyRead?)
-    local holder, body = holder_body(item)
-    if holder == nil or body == nil or sim.seat.contents(holder, slot)[1] ~= item then
-        return nil, nil
-    end
-    return holder, body
+    local holder, body = holder_and_worn_body(item, slot)
+    return if body ~= nil then holder else nil, body
 end
 
 -- Carried gear draws nothing. A supplied readout reflects changes queued
@@ -180,7 +181,7 @@ local function view_of(
     holder: Handle?,
     body: BodyRead?
 ): JsonObjectInput
-    if holder == nil or body == nil or sim.seat.contents(holder, gear.slot)[1] ~= item then
+    if holder == nil or body == nil then
         return { presentation = "gear" }
     end
     local cell = cell_gear.cell(item)
@@ -204,10 +205,19 @@ local function view_of(
     }
 end
 
--- Refreshes the readout of whoever holds `item`.
-function cell_gear.show(gear: Gear, item: Handle, now: GearReadout?): ()
-    local holder, body = holder_body(item)
+-- Refreshes the readout of whoever holds `item`. A caller may reuse its
+-- same-handler pair from wearer while the slot is unchanged.
+function cell_gear.show(
+    gear: Gear,
+    item: Handle,
+    now: GearReadout?,
+    holder: Handle?,
+    body: BodyRead?
+): ()
     if holder == nil or body == nil then
+        holder, body = holder_and_worn_body(item, gear.slot)
+    end
+    if holder == nil then
         return
     end
     ui.update({
@@ -290,11 +300,12 @@ function cell_gear.attach(
     behavior:handle("examine.lines", { kind = "transform" }, examine_lines)
     behavior:handle("inventory.present", { kind = "react" }, function(ev: InventoryPresentPayload)
         if ev.initial then
+            local holder, body = holder_and_worn_body(ev.subject, gear.slot)
             ui.open({
                 viewer = ev.actor,
                 owner = ev.subject,
                 channel = CHANNEL,
-                view = view_of(gear, ev.subject, nil, holder_body(ev.subject)),
+                view = view_of(gear, ev.subject, nil, holder, body),
                 actions = NO_ACTIONS,
                 possession = true,
                 usable_while_uncontrollable = true,
