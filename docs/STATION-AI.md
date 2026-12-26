@@ -23,6 +23,11 @@ shell, a working light and a broken one.
    to confirm its condition and try its switch. **Recall** returns the
    controls to your core. The shell and its equipment stay where you left them.
 
+The core wears a **Common radio pack**. Prefix speech with `;` to call
+crew on Common. Reception depends on ordinary radio range and relays.
+While driving, speech comes from the shell. Recall before reporting from
+the core.
+
 ## Console and authority
 
 The console refreshes each second. **Network** pages through the online
@@ -103,4 +108,5 @@ and `code/_onclick/ai.dm:9-50,84-87`. The shell handoff draws on
 `ai.dm:998-1044,1064-1069` in that AI directory and
 `code/modules/mob/living/silicon/robot/robot.dm:888-911,928-952`.
 Here the game keeps the Mind in the core and uses a live device connection
-for access to the remote body.
+for access to the remote body. For radio use see
+`code/modules/mob/living/silicon/ai/ai_say.dm:25-42`.

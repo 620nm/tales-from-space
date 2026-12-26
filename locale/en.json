@@ -579,6 +579,7 @@
   "lunatic/tfs:entity.radiator_junction.name": "junction",
   "lunatic/tfs:entity.radiator_junction_fitting.name": "junction fitting",
   "lunatic/tfs:entity.radiator_pipe.name": "radiator pipe",
+  "lunatic/tfs:entity.radio_pack.name": "Common radio pack",
   "lunatic/tfs:entity.reflection_chamber.name": "reflection chamber",
   "lunatic/tfs:entity.reinforced_floor.name": "reinforced floor",
   "lunatic/tfs:entity.reinforced_girder.name": "reinforced girder",

@@ -63,7 +63,9 @@ roles.list = {
         category = "silicon",
         cap = 1,
         body = "station_ai",
-        kit = {},
+        kit = {
+            { slot = "back", item = "radio_pack" },
+        },
     },
 } :: { RoleSpec }
 

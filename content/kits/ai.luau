@@ -1,4 +1,4 @@
--- The station AI has a body plan but receives no humanoid starting kit.
+-- The fixed station AI receives its role kit without a humanoid loadout.
 local roles = require("@lib/crew/roles")
 local role = roles.get("ai")
 
