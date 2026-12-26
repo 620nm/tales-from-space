@@ -167,7 +167,7 @@ local function stroke(
     body: BodyRead,
     mode: Mode,
     rate: number,
-    headspace_l: number
+    reading: MatterRead
 ): boolean
     local amount = rate * STROKE_SECONDS * MOL_PER_UNIT
     local phases: { "solid" | "liquid" | "gas" | "suspended" }
@@ -176,11 +176,7 @@ local function stroke(
 
     if mode == "inject" then
         phases = INJECT_PHASES
-        local available = vessel.moles(connection.vessel)
-        if available == nil then
-            disconnect_if_current(connection)
-            return false
-        end
+        local available = reading.moles
         if available <= 0 then
             return true
         end
@@ -205,7 +201,7 @@ local function stroke(
             end
         end
 
-        local max_draw = headspace_l * BLOOD_MOLES_PER_LITER
+        local max_draw = reading.headspace_l * BLOOD_MOLES_PER_LITER
         if max_draw < amount then
             amount = max_draw
         end
@@ -260,11 +256,12 @@ local function run(connection: FlowConnection, context: FlowContext): ()
         end
 
         local mode = connection.mode()
-        local headspace = vessel.headspace_l(connection.vessel)
-        if headspace == nil then
+        local reading = sim.matter_read(connection.vessel)
+        if reading == nil then
             disconnect_if_current(connection)
             return
         end
+        local headspace = reading.headspace_l
         if headspace > FULL_HEADSPACE_L then
             context.full_notified = false
         elseif mode == "draw" then
@@ -279,7 +276,7 @@ local function run(connection: FlowConnection, context: FlowContext): ()
         if rate > MAX_RATE_UNITS_PER_SECOND then
             rate = MAX_RATE_UNITS_PER_SECOND
         end
-        if not stroke(connection, context, body, mode, rate, headspace) then
+        if not stroke(connection, context, body, mode, rate, reading) then
             return
         end
     end

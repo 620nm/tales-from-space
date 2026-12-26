@@ -42,9 +42,16 @@ local function is_infinite(shelf: shelves.ShelfConfig): boolean
     return infinite_mode or shelf.infinite_stock == true
 end
 
-local function read_stock(machine: Handle, shelf: shelves.ShelfConfig): { number }
-    local stored = sim.field.get(machine, STOCK_KEY)
+local function stored_stock(stored: unknown, shelf: shelves.ShelfConfig): { number }?
     if type(stored) == "table" and #stored == #shelf.vends then
+        return stored :: { number }
+    end
+    return nil
+end
+
+local function read_stock(machine: Handle, shelf: shelves.ShelfConfig): { number }
+    local stored = stored_stock(sim.field.get(machine, STOCK_KEY), shelf)
+    if stored ~= nil then
         local copy: { number } = {}
         for i = 1, #shelf.vends do
             copy[i] = stored[i]
@@ -56,6 +63,14 @@ local function read_stock(machine: Handle, shelf: shelves.ShelfConfig): { number
         initial[i] = row.amount
     end
     return initial
+end
+
+local function read_stock_slot(machine: Handle, shelf: shelves.ShelfConfig, slot: number): number
+    local stored = stored_stock(sim.field.get(machine, STOCK_KEY), shelf)
+    if stored ~= nil then
+        return stored[slot]
+    end
+    return shelf.vends[slot].amount
 end
 
 local function build_view(shelf: shelves.ShelfConfig, stock: { number }): { [string]: any }
@@ -136,11 +151,10 @@ function vending.attach(behavior: Definition): ()
         if type(wanted) ~= "string" then
             return true
         end
-        local stock = read_stock(machine, shelf)
         for i, row in shelf.vends do
             if row.item == wanted then
                 local infinite = is_infinite(shelf)
-                if not infinite and stock[i] <= 0 then
+                if not infinite and read_stock_slot(machine, shelf, i) <= 0 then
                     return true
                 end
                 next_vend_token += 1

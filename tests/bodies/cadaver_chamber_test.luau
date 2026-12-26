@@ -34,7 +34,14 @@ t.world(
                 "#######",
             ],
             items: [(2, 1, "headset")],
-            structures: [(1, 1, "player_spawn", { "jobs": "medic" }), (3, 1, "player_spawn", { "jobs": "assistant" }), (2, 1, "cadaver_chamber"), (2, 2, "apn")],
+            structures: [
+                (1, 1, "player_spawn", { "jobs": "medic" }),
+                (3, 1, "player_spawn", { "jobs": "assistant" }),
+                (4, 1, "player_spawn", { "jobs": "engineer" }),
+                (5, 1, "player_spawn", { "jobs": "security" }),
+                (2, 1, "cadaver_chamber"),
+                (2, 2, "apn"),
+            ],
             conduits: [
                 (x: 1, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
                 (x: 2, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
@@ -62,10 +69,25 @@ local function has(rows, wanted)
     return false
 end
 
+local function preserved(body): boolean
+    return has(assert(assert(t.sockets(body)).brain.conditions), "preserved")
+end
+
+local function enter_and_lie(body: number, steps: number): ()
+    for _ = 1, steps do
+        t.move(body, "west")
+        t.run_ticks(4)
+    end
+    t.rest(body)
+    t.run_ticks(2)
+end
+
 local WATCH_TICKS = clock.deadline_ticks(1.0) + 2
 
 local attendant = t.join("medic")
 local patient = t.join("assistant")
+local engineer = t.join("engineer")
+local security = t.join("security")
 t.tick()
 local ax, ay = t.pos(attendant)
 assert(ax == 1 and ay == 1, "the attendant stands beside the chamber")
@@ -189,6 +211,45 @@ assert(px == 2 and py == 2, "and the tray slides the patient out onto its tile")
 assert(has(t.items_at(2, 2), "headset"), "with the headset")
 assert(#t.script_errors() == 0, "the engine's open reaches the tray cleanly")
 
+-- Three real bodies fit the declared body capacity. The first starts on the
+-- tray, then each open carries the held sequence out for the next entrant.
+t.set_health(patient, { brute = 400 })
+t.tick()
+assert(not assert(t.body(patient)).animate, "the first body stops on the tray")
+enter_and_lie(engineer, 2)
+t.click(attendant, 2, 1, chamber)
+t.tick()
+t.set_health(engineer, { brute = 400 })
+t.tick()
+t.run_ticks(WATCH_TICKS)
+assert(assert(t.structure_at(2, 1)).state == "closed_bodies", "two corpses light the body lamp")
+assert(preserved(patient) and preserved(engineer), "both corpses are held")
+
+t.click(attendant, 2, 1, chamber)
+t.run_ticks(2)
+assert(#t.bodies_at(2, 2) == 2, "opening slides both corpses onto the tray")
+enter_and_lie(security, 3)
+t.click(attendant, 2, 1, chamber)
+t.tick()
+t.set_health(security, { brute = 400 })
+t.tick()
+t.run_ticks(WATCH_TICKS)
+assert(assert(t.structure_at(2, 1)).state == "closed_bodies", "three corpses keep the body lamp")
+assert(#t.bodies_at(2, 2) == 0, "the closed chamber takes all three bodies")
+assert(preserved(patient) and preserved(engineer) and preserved(security), "all three corpses are held")
+t.run_ticks(WATCH_TICKS)
+assert(preserved(patient) and preserved(engineer) and preserved(security), "the unchanged sequence stays held")
+
+t.set_health(patient, { brute = 0, burn = 0, oxy = 0, tox = 0 })
+t.set_organ_damage(patient, "heart", 0)
+t.run_seconds(3)
+assert(assert(t.body(patient)).animate, "the first corpse revives inside")
+assert(assert(t.structure_at(2, 1)).state == "closed", "the living body keeps the exact shut face")
+assert(not preserved(patient) and preserved(engineer) and preserved(security), "only the changed body is released")
+t.run_ticks(WATCH_TICKS)
+assert(not preserved(patient) and preserved(engineer) and preserved(security), "the changed sequence settles")
+assert(#t.script_errors() == 0, "the multi-corpse watch runs cleanly")
+
 -- ---- stuffing somebody in from the next tile --------------------------
 -- The closet's drag: four seconds, then the close takes the body off its own
 -- tile (lib/body_drag.luau). tg's own body drag is onto the tray
@@ -309,4 +370,4 @@ assert(assert(t.structure_at(2, 1)).state == "open", "it opens again")
 assert(has(t.items_at(2, 1), "headset"), "and the wall keeps the headset on the slab")
 assert(#t.script_errors() == 0, "the walled chamber runs cleanly")
 
-print("cadaver chamber: obstacle, walkable open, concealment, the push out onto the tray's tile, the items lamp, the stuff, a wall")
+print("cadaver chamber: obstacle, tray, lamps, three-body preservation, changed-body release, stuff, wall")

@@ -56,8 +56,7 @@ local function pourable_hold(): action_rules.Selector
 end
 
 -- Moles a pour can tip out: gas stays in the vessel.
-local function condensed_moles(held: Handle): number
-    local reading = sim.matter_read(held)
+local function condensed_moles(reading: MatterRead?): number
     if reading == nil then
         return 0
     end
@@ -140,7 +139,7 @@ function wheeled_tub.attach(spec: Spec): Definition
     local pending_transfers: { [number]: PendingTransfer } = {}
 
     local function dump(tub: Handle, user: Handle, crowbar: Handle): ()
-        if condensed_moles(tub) < MINIMUM_MOL then
+        if condensed_moles(sim.matter_read(tub)) < MINIMUM_MOL then
             say(user, "lunatic/tfs:lib.wheeled_tub.empty", spec.noun)
             return
         end
@@ -226,7 +225,7 @@ function wheeled_tub.attach(spec: Spec): Definition
             sim.message.send({ recipient = user, message = sim.msg("lunatic/tfs:lib.vessel.open_before_pouring", {}) })
             return true
         end
-        if condensed_moles(held) < MINIMUM_MOL then
+        if condensed_moles(source) < MINIMUM_MOL then
             sim.message.send({ recipient = user, message = sim.msg("lunatic/tfs:lib.wheeled_tub.source_empty", {}) })
             return true
         end

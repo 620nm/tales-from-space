@@ -155,8 +155,14 @@ function firearm.reload(weapon: Handle, actor: Handle): ()
                             charges = { item = weapon, amount = 1 },
                         })
                         fed += 1
+                        if have + fed >= MAG_ROUNDS then
+                            break
+                        end
                     end
                 end
+            end
+            if have + fed >= MAG_ROUNDS then
+                break
             end
         end
     end
