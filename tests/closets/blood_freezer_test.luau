@@ -733,3 +733,167 @@ assert(#opened_rows == 1 and opened_rows[1].socket == "heart" and opened_rows[1]
     "opening the freezer releases preserved condition on loose heart")
 assert(#t.script_errors() == 0, "freezer organ preservation has no script errors")
 print("blood freezer: loose organ preservation verified")
+
+-- ---- Corpse preservation, robotic skips, living-dies-inside, chamber handoff ----
+local COLD_MAP = [==[ (
+    name: "freezer and chamber preservation",
+    legend: {
+        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+        'G': (composition: (components: [(component: "station_base"), (component: "floor_tiles")]), fixture: Some(Generator)),
+        'a': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        'o': (composition: (components: [(component: "station_base"), (component: "floor_tiles")]), fixture: Some(Outlet)),
+    },
+    levels: [(
+        rows: [
+            "############",
+            "#..........#",
+            "#Ga.o......#",
+            "#..........#",
+            "#..........#",
+            "#..........#",
+            "#..........#",
+            "#..........#",
+            "############",
+        ],
+        structures: [
+            (3, 4, "player_spawn", { "jobs": "medic" }),
+            (4, 5, "player_spawn", { "jobs": "assistant" }),
+            (2, 4, "freezer"),
+            (4, 4, "freezer"),
+            (5, 3, "cadaver_chamber"),
+            (2, 2, "apn"),
+        ],
+        items: [
+            (2, 3, "organ_cybernetic_brain"),
+        ],
+        mobs: [
+            (1, 4, "android_shell"),
+        ],
+        conduits: [
+            (x: 1, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+            (x: 2, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            (x: 2, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+            (x: 3, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            (x: 4, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+        ],
+    )],
+    roof: [
+        "............",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............",
+    ],
+)]==]
+
+local function has_word(list: { string }, wanted: string): boolean
+    for _, item in list do
+        if item == wanted then
+            return true
+        end
+    end
+    return false
+end
+
+local function is_brain_preserved(player: number): boolean
+    local sockets = t.sockets(player)
+    return sockets ~= nil and has_word(sockets.brain.conditions, "preserved")
+end
+
+t.world(COLD_MAP, 0)
+local nurse = t.join("medic")
+local victim = t.join("assistant")
+t.run_seconds(1.0)
+assert(assert(t.outlet_at(4, 2)).powered, "cold map outlet is powered")
+
+-- 1. Robotic loose organ & dead android_shell emit zero ScriptEffectRefused.
+local refused0 = #t.ledger_rows("ScriptEffectRefused")
+local bot_fz = assert(t.target_at(nurse, 2, 4, "freezer"), "robotic freezer visible")
+t.click(nurse, 2, 4, bot_fz)
+t.tick()
+local bot_fz_open = assert(t.target_at(nurse, 2, 4, "sprite:freezer_open"), "open robotic freezer visible")
+local cyber_brain = assert(t.target_at(nurse, 2, 3, "organ_cybernetic_brain"), "cyber brain visible")
+t.click(nurse, 2, 3, cyber_brain)
+t.tick()
+t.click(nurse, 2, 4, bot_fz_open)
+t.tick()
+local bot = assert(t.bodies_at(1, 4)[1], "android shell present")
+assert(t.staff_action(nurse, "lunatic/tfs:body_kill", { target = bot.id }).ok, "staff kill android")
+t.tick()
+local bot_tgt = assert(t.target_at(nurse, 1, 4, "name:" .. bot.name), "dead android visible")
+t.move(nurse, "north")
+t.run_ticks(4)
+t.move(nurse, "west")
+t.run_ticks(4)
+t.drag(nurse, 1, 4, bot_tgt, 2, 4, bot_fz_open)
+t.run_ticks(clock.deadline_ticks(4.0) + 2)
+assert(assert(t.structure_at(2, 4)).state == "closed", "freezer closed on robotic organ and dead android")
+t.run_seconds(2.0)
+t.click(nurse, 2, 4, bot_fz)
+t.tick()
+assert(assert(t.structure_at(2, 4)).state == "open", "freezer opened after robotic test")
+assert(#t.ledger_rows("ScriptEffectRefused") == refused0, "robotic organ and dead android emit zero ScriptEffectRefused")
+
+-- Step back beside the clean freezer at (4, 4).
+t.move(nurse, "east")
+t.run_ticks(4)
+t.move(nurse, "south")
+t.run_ticks(4)
+local fz = assert(t.target_at(nurse, 4, 4, "freezer"), "freezer visible")
+t.click(nurse, 4, 4, fz)
+t.tick()
+local fz_open = assert(t.target_at(nurse, 4, 4, "sprite:freezer_open"), "open freezer visible")
+
+-- 2. Living crewman shut inside powered freezer dies inside -> preserved!
+t.drag(nurse, 4, 5, t.body_target(nurse, victim), 4, 4, fz_open)
+t.run_ticks(clock.deadline_ticks(4.0) + 2)
+assert(assert(t.structure_at(4, 4)).state == "closed", "freezer closed on living crewman")
+assert(not body_on_tile(4, 4, victim), "living crewman is in closed freezer custody")
+t.run_seconds(2.0)
+assert(not is_brain_preserved(victim), "living crewman brain is not preserved")
+t.set_health(victim, { brute = 400 })
+t.run_seconds(2.0)
+assert(is_brain_preserved(victim), "living crewman dying inside shut powered freezer gets preserved")
+local brain_dmg_held = assert(t.organ_damage(victim, "brain"))
+t.run_seconds(120.0)
+assert(t.organ_damage(victim, "brain") == brain_dmg_held, "corpse brain damage stays flat in powered freezer")
+t.click(nurse, 4, 4, fz)
+t.tick()
+assert(assert(t.structure_at(4, 4)).state == "open", "freezer opened to release corpse")
+assert(not is_brain_preserved(victim), "opening freezer releases corpse brain preservation")
+
+-- 3. Cadaver chamber -> powered freezer handoff within 1 s does not clobber preserved.
+local chamber = assert(t.target_at(nurse, 5, 3, "cadaver_chamber"), "cadaver chamber visible")
+t.move(nurse, "north")
+t.run_ticks(4)
+t.move(nurse, "east")
+t.run_ticks(4)
+t.click(nurse, 5, 3, chamber)
+t.tick()
+local victim_name = assert(t.bodies_at(4, 4)[1]).name
+t.drag(nurse, 4, 4, assert(t.target_at(nurse, 4, 4, "name:" .. victim_name), "corpse visible"), 5, 3, chamber)
+t.run_ticks(clock.deadline_ticks(4.0) + 2)
+t.run_seconds(2.0)
+assert(assert(t.structure_at(5, 3)).state == "closed_bodies", "powered cadaver chamber lit body lamp")
+assert(is_brain_preserved(victim), "powered cadaver chamber preserves corpse")
+-- Open chamber: release must happen immediately (not 1 s later).
+t.click(nurse, 5, 3, chamber)
+t.tick()
+assert(assert(t.structure_at(5, 3)).state == "open", "cadaver chamber opened")
+assert(not is_brain_preserved(victim), "opening cadaver chamber immediately releases preserved")
+-- Immediately drag corpse from tray (5, 4) back to open freezer (4, 4) within 1 s.
+t.drag(nurse, 5, 4, assert(t.target_at(nurse, 5, 4, "name:" .. victim_name), "corpse on tray"), 4, 4, fz_open)
+t.run_ticks(clock.deadline_ticks(4.0) + 2)
+t.run_seconds(3.0)
+assert(assert(t.structure_at(4, 4)).state == "closed", "freezer closed after rapid chamber handoff")
+assert(is_brain_preserved(victim), "freezer keeps preservation after rapid chamber handoff")
+local handoff_dmg = assert(t.organ_damage(victim, "brain"))
+t.run_seconds(60.0)
+assert(t.organ_damage(victim, "brain") == handoff_dmg, "brain damage stays flat after chamber-to-freezer handoff")
+assert(#t.script_errors() == 0, "cold storage regressions have zero script errors")
+print("blood freezer: corpse, robotic skip, living-dies-inside, and chamber handoff verified")

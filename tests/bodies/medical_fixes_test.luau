@@ -10,10 +10,17 @@ local ui_controls = require("@helpers/ui_controls")
 --   3. Damaged lungs in normal 101.3 kPa air do not trigger vacuum damage.
 --   4. Chem packager cancel leaves zero blank pills and busy lock refuses a
 --      concurrent package click.
---   5. Libital scales with ev.amount and wears liver; salglu restores blood.
---   6. Health analyzer reports abnormal organ failure/arrest and missing limbs.
---   7. IV drip refuses android_shell and refuses deconstruction if wrench drops.
---   8. Unconscious / unconscious_clear emit blackout and wake-up lines.
+--   5. Libital scales with ev.amount and wears liver; salglu restores blood
+--      at tg's 0.00625 mol per 2 s pass.
+--   6. Health analyzer reports abnormal organ failure/arrest (even alongside
+--      heart damage), works on bloodless androids, and uses entity reach.
+--   7. IV drip refuses android_shell, spray_bottle.cleaner, and deconstruction
+--      if the wrench drops.
+--   8. Unconscious / unconscious_clear toggle controllable state and body
+--      label without emitting spurious wake-up lines.
+--   9. Low plasma (0.5 kPa) deals < 10 tox; mixed blood+water deals
+--      proportional toxin; 0-blood receiver keeps identity and reacts;
+--      feeding a pill to android_shell leaves the pill intact with no refusals.
 
 local function said(who: number, needle: string): boolean
     return (" " .. table.concat(t.messages(who), " || ") .. " "):find(needle, 1, true) ~= nil
@@ -97,6 +104,11 @@ local BLOOD_ARENA = [==[(
             (1, 4, "beaker"),
             (2, 4, "syringe"),
             (3, 4, "pill"),
+            (4, 4, "beaker"),
+            (4, 3, "pill"),
+        ],
+        mobs: [
+            (4, 1, "android_shell"),
         ],
     )],
     roof: [ "......", "......", "......", "......", "......", "......" ],
@@ -205,11 +217,104 @@ t.run_ticks(2)
 assert(said(d_who, "You try to feed a pill"), "feeding pill starts")
 t.run_ticks(clock.deadline_ticks(3.0) + 4)
 assert(said(d_who, "You feed the pill"), "feeding pill completes")
-assert(t.count_items("pill") == 0, "fed pill was consumed")
+assert(t.count_items("pill") == 1, "fed pill was consumed (leaving the second pill)")
 local after_pill_tox = (t.circulation(r_who).toxin or 0) - tox_before
 assert(
     after_pill_tox > sip_tox + 0.005,
     "swallowed incompatible blood pill deposited toxin: " .. tostring(after_pill_tox)
+)
+
+-- Mixed incompatible blood + water beaker deposits toxin proportional to the
+-- blood mole fraction (not total ev.moved).
+walk(d_who, 2, 3, "donor to syringe tile")
+walk(d_who, 4, 3, "donor to dropped syringe")
+local dropped_syr = assert(t.target_at(d_who, 4, 3, "syringe"), "dropped syringe visible")
+t.click(d_who, 4, 3, dropped_syr)
+t.tick()
+t.use_self(d_who)
+t.tick()
+dx, dy = t.pos(d_who)
+t.click(d_who, dx, dy, t.body_target(d_who, d_who))
+t.tick()
+t.use_self(d_who)
+t.tick()
+local mix_bkr = assert(t.target_at(d_who, 4, 4, "beaker"), "mix beaker visible")
+t.click(d_who, 4, 4, mix_bkr)
+t.tick()
+assert(t.charge(mix_bkr, "water", 1.0, { phase = "liquid" }), "charged water dilution into mix beaker")
+-- Put a second blood pill aside on (3, 4) for the android + zero-blood tests.
+t.use_self(d_who)
+t.tick()
+t.click(d_who, dx, dy, t.body_target(d_who, d_who))
+t.tick()
+t.use_self(d_who)
+t.tick()
+local extra_pill = assert(t.target_at(d_who, 4, 3, "pill"), "second pill visible")
+t.click(d_who, 4, 3, extra_pill)
+t.tick()
+t.drop(d_who)
+t.tick()
+local moved_pill = assert(t.target_at(d_who, 4, 3, "pill"), "second pill to stash")
+t.click(d_who, 4, 3, moved_pill)
+t.tick()
+walk(d_who, 3, 4, "donor to pill stash tile")
+t.drop(d_who)
+t.tick()
+walk(d_who, 3, 3, "donor clears mix column")
+-- Receiver sips diluted incompatible beaker: toxin must stay far below 0.5 * 0.05 = 0.025.
+walk(r_who, 4, 2, "receiver to mix column")
+walk(r_who, 4, 3, "receiver to mix beaker")
+local tox_before_mix = t.circulation(r_who).toxin or 0
+local r_mix_bkr = assert(t.target_at(r_who, 4, 4, "beaker"), "receiver sees mix beaker")
+t.click(r_who, 4, 4, r_mix_bkr)
+t.tick()
+composition.click_deck(r_who, 4, 3)
+t.run_ticks(4)
+local mix_tox = (t.circulation(r_who).toxin or 0) - tox_before_mix
+assert(
+    mix_tox > 0.0002 and mix_tox < 0.005,
+    "mixed blood+water sip scaled toxin by blood share: " .. tostring(mix_tox)
+)
+t.drop(r_who)
+t.tick()
+walk(r_who, 3, 2, "receiver beside donor for zero-blood test")
+
+-- Verify feeding the pill to android_shell at (4, 1) leaves it intact with zero refusals.
+walk(d_who, 3, 4, "donor to stashed pill")
+local grabbed_pill = assert(t.target_at(d_who, 3, 4, "pill"), "donor grabs extra pill")
+t.click(d_who, 3, 4, grabbed_pill)
+t.tick()
+walk(d_who, 3, 3, "donor north with pill")
+walk(d_who, 4, 2, "donor beside android shell")
+local shell_name_b = assert(t.bodies_at(4, 1)[1]).name
+local shell_tgt_b = assert(t.target_at(d_who, 4, 1, "name:" .. shell_name_b), "android shell visible")
+local refused_before_pill = #t.ledger_rows("ScriptEffectRefused")
+local pills_before_android = t.count_items("pill")
+t.messages(d_who)
+t.click(d_who, 4, 1, shell_tgt_b)
+t.run_ticks(clock.deadline_ticks(3.0) + 4)
+assert(not said(d_who, "You try to feed a pill"), "pill refuses android_shell up front")
+assert(not said(d_who, "You feed the pill"), "pill does not claim delivery to android_shell")
+assert(t.count_items("pill") == pills_before_android, "pill stays intact on android_shell refusal")
+assert(#t.ledger_rows("ScriptEffectRefused") == refused_before_pill, "no ScriptEffectRefused on android pill")
+
+-- Exsanguinated 0-blood receiver keeps assigned blood identity and still reacts
+-- to incompatible blood when fed that intact pill.
+local r_orig_type = blood_type_of(crew_a, r_who)
+t.set_fluid_moles(r_who, 0)
+t.run_ticks(2)
+assert(blood_type_of(crew_a, r_who) == -1, "zero blood cleared settled blood_identity rider")
+local d_target_for_r = t.body_target(d_who, r_who)
+local tox_before_zero = t.circulation(r_who).toxin or 0
+t.messages(d_who)
+t.click(d_who, 3, 2, d_target_for_r)
+t.run_ticks(clock.deadline_ticks(3.0) + 4)
+assert(said(d_who, "You feed the pill"), "intact pill feeds 0-blood receiver after android refusal")
+local zero_tox = (t.circulation(r_who).toxin or 0) - tox_before_zero
+assert(zero_tox > 0.005, "0-blood receiver still suffered incompatible blood toxin: " .. tostring(zero_tox))
+assert(
+    blood_type_of(crew_a, r_who) == r_orig_type,
+    "0-blood receiver kept original blood type instead of adopting donor type"
 )
 
 -- ---- 3. Damaged lungs in 101.3 kPa air do not take vacuum damage --------
@@ -235,6 +340,26 @@ local oxy_before = oxy_of(wheezer)
 t.run_seconds(8.5)
 local oxy_gain = oxy_of(wheezer) - oxy_before
 assert(oxy_gain < 10.0, "damaged lungs in 101.3 kPa air do not take 20 vacuum oxy: " .. tostring(oxy_gain))
+
+-- Low plasma (0.5 kPa) deals clamped-minimum tox (< 10), not max 10.
+local R_GAS = 8.314462618
+local CELL_VOLUME_M3 = 3.0
+local ROOM_TEMP_K = 293.15
+local function moles_for_kpa(kpa: number): number
+    return (kpa * 1000.0) * CELL_VOLUME_M3 / (R_GAS * ROOM_TEMP_K)
+end
+t.world(LUNG_ARENA, 0)
+local sniffer = t.join("assistant")
+t.run_ticks(2)
+assert(t.foul_room(1, 1, "plasma", moles_for_kpa(0.5)), "plasma 0.5 kPa at 1,1")
+assert(t.foul_room(2, 1, "plasma", moles_for_kpa(0.5)), "plasma 0.5 kPa at 2,1")
+assert(t.foul_room(3, 1, "plasma", moles_for_kpa(0.5)), "plasma 0.5 kPa at 3,1")
+t.run_seconds(8.5)
+local low_plasma_tox = ui_controls.number(t.health(sniffer).tox)
+assert(
+    low_plasma_tox >= 1.0 and low_plasma_tox < 10.0,
+    "0.5 kPa plasma deals minimum scaled tox, not max 10: " .. tostring(low_plasma_tox)
+)
 
 -- ---- 4. Chem packager cancel leaves zero blank pills & busy lock works ---
 local PACK_ARENA = [==[(
@@ -345,7 +470,8 @@ assert(liver_dmg > 0, "libital applied cat2 liver wear")
 t.drop(testee)
 t.tick()
 
--- Salglu restores blood volume faster than blood_harmony alone (~0.025 mol in 5 s).
+-- Salglu restores blood volume at tg's 0.00625 mol per 2 s pass on top of
+-- blood_harmony (~0.025 mol in 5 s -> ~0.0375 mol total).
 assert(t.charge(sal_bkr, "salglu", 0.05, { phase = "liquid" }), "charged salglu")
 t.set_fluid_moles(sal_pat, 12.0)
 t.tick()
@@ -355,7 +481,10 @@ t.tick()
 composition.click_deck(sal_pat, 3, 1)
 t.run_seconds(5.0)
 local blood_after = t.circulation(sal_pat).blood or 0
-assert(blood_after > blood_before + 0.04, "salglu restored blood volume: " .. blood_after .. " vs " .. blood_before)
+assert(
+    blood_after > blood_before + 0.032 and blood_after < blood_before + 0.045,
+    "salglu restored blood at tg rate: " .. blood_after .. " vs " .. blood_before
+)
 
 -- ---- 6, 7, 8. Analyzer abnormalities, IV android refusal, unconscious ----
 local CLINIC_ARENA = [==[(
@@ -377,6 +506,7 @@ local CLINIC_ARENA = [==[(
             (1, 2, "health_analyzer"),
             (2, 3, "wrench"),
             (3, 1, "blood_pack.o_minus"),
+            (2, 2, "spray_bottle.cleaner"),
         ],
     )],
     roof: [ "......", "......", "......", "......", "......" ],
@@ -392,13 +522,18 @@ t.set_fluid_moles(pat, 4.0)
 t.run_seconds(2.5)
 local low_body = assert(t.body(pat))
 assert(not low_body.controllable and low_body.label == "Unconscious", "blood loss drops body unconscious")
+t.messages(pat)
 t.set_fluid_moles(pat, 14.0)
 t.run_seconds(2.5)
 local awake_body = assert(t.body(pat))
 assert(awake_body.controllable and awake_body.label == "", "restoring blood wakes body")
+assert(not said(pat, "You come to"), "faint recovery stays intentionally silent")
 
--- Analyzer reports failing organ and arrested heart.
+-- Analyzer reports failing organ, arrested + damaged heart together, and
+-- abnormalities on a bloodless android_shell.
 t.set_organ_damage(pat, "liver", 100)
+t.set_organ_damage(pat, "heart", 50)
+t.set_health(pat, { brute = 400 })
 t.run_ticks(2)
 local analyzer = assert(t.target_at(doc, 1, 2, "health_analyzer"), "analyzer visible")
 t.click(doc, 1, 2, analyzer)
@@ -406,22 +541,50 @@ t.tick()
 t.messages(doc)
 t.click(doc, 2, 1, t.body_target(doc, pat))
 t.tick()
-assert(said(doc, "Organ failure: liver."), "analyzer reports failing liver")
+local report = table.concat(t.messages(doc), " || ")
+assert(report:find("Organ failure: liver.", 1, true) ~= nil, "analyzer reports failing liver: " .. report)
+assert(report:find("Heart status: cardiac arrest.", 1, true) ~= nil, "analyzer reports arrested heart: " .. report)
+assert(report:find("Organ damage: heart", 1, true) ~= nil, "analyzer also reports damage on arrested heart: " .. report)
+
+local shell_name = assert(t.bodies_at(4, 2)[1]).name
+assert(t.staff_action(doc, "lunatic/tfs:body_kill", { target = assert(t.bodies_at(4, 2)[1]).id }).ok, "kill android for analyzer scan")
+t.run_ticks(2)
+walk(doc, 3, 1, "doc beside android")
+local shell_scan_target = assert(t.target_at(doc, 4, 2, "name:" .. shell_name), "android shell visible for scan")
+t.messages(doc)
+t.click(doc, 4, 2, shell_scan_target)
+t.tick()
+local android_report = table.concat(t.messages(doc), " || ")
+assert(
+    android_report:find("Organ failure: cybernetic brain.", 1, true) ~= nil,
+    "analyzer reports organ failure on bloodless android: " .. android_report
+)
+walk(doc, 1, 1, "doc returns")
+t.drop(doc)
+t.tick()
+
+-- IV drip refuses spray_bottle.cleaner variant.
+walk(doc, 2, 2, "doc to spray bottle")
+local cleaner = assert(t.target_at(doc, 2, 2, "spray_bottle.cleaner"), "cleaner spray visible")
+t.click(doc, 2, 2, cleaner)
+t.tick()
+local stand = assert(t.target_at(doc, 3, 2, "iv_drip"), "iv stand visible")
+t.messages(doc)
+t.click(doc, 3, 2, stand)
+t.tick()
+assert(said(doc, "does not fit the IV stand"), "iv drip refuses spray_bottle.cleaner variant")
 t.drop(doc)
 t.tick()
 
 -- IV drip refuses attaching to android_shell.
 local pack_o = assert(t.target_at(doc, 3, 1, "blood_pack.o_minus"), "O- pack visible")
-walk(doc, 1, 2, "clinic south")
 walk(doc, 2, 2, "clinic pack")
 t.click(doc, 3, 1, pack_o)
 t.tick()
-local stand = assert(t.target_at(doc, 3, 2, "iv_drip"), "iv stand visible")
 t.click(doc, 3, 2, stand)
 t.tick()
 walk(doc, 2, 3, "clinic south of drip")
 walk(doc, 3, 3, "clinic drag")
-local shell_name = assert(t.bodies_at(4, 2)[1]).name
 local shell_target = assert(t.target_at(doc, 4, 2, "name:" .. shell_name), "android shell visible")
 t.messages(doc)
 t.drag(doc, 3, 2, stand, 4, 2, shell_target)

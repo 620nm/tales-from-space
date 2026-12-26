@@ -122,7 +122,7 @@ diethylamine) and tg's base element shelf:
 
 | medicine | legs | `metabolism_rate` | per 2 s metabolism pass, at standard purity | its cost |
 |---|---|---|---|---|
-| salglu | water + salt + sugar | 0.0025 | 0.25 brute + 0.25 burn (1-in-3), +0.0125 mol blood | — |
+| salglu | water + salt + sugar | 0.0025 | 0.25 brute + 0.25 burn (1-in-3), +0.00625 mol blood | — |
 | multiver | ash + salt, at 400 K | 0.0025 | 0.5 tox | 0.5 onto the lungs |
 | libital | phenol + saltpeter, at 700 K | 0.003 | 1.5 brute | 0.3 onto the liver |
 | aiuri | ammonia + sulfuric acid, warm | 0.0025 | 2 burn | 0.25 onto the eyes |
@@ -174,7 +174,7 @@ inhalation live in `content/lib/breathing.luau` over the engine's
 |---|---|---|
 | breathable | `o2` (`breath.breathable = true` also flags atmos hazard checks) | 16 kPa min, 3 suffocation / 5 heal |
 | waste | `co2` | 10 kPa max; 12 s -> +3 oxy, 30 s -> +8 oxy |
-| toxic | `plasma` | 0.05 kPa max; `clamp(partial_kpa / 0.05 * 10, 1, 10)` tox |
+| toxic | `plasma` | 0.05 kPa max; `clamp(inhaled_mol / 0.05 * 10, 1, 10)` tox |
 | inhalable vapors | `chlorine` (0.9), `ammonia` (0.5), `hcn` (0.9) | transferred to circulation, ledgered `lunatic/tfs:inhaled` |
 
 ## Specs

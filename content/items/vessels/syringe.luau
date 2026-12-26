@@ -2,6 +2,7 @@ local physical_profiles = require("@lib/physical_profiles")
 local action_rules = require("@lib/action_rules")
 local vessel = require("@lib/vessel")
 local blood_identity = require("@lib/blood_identity")
+local surgery_tools = require("@lib/medical/surgery_tools")
 
 -- The syringe: fifteen milliliters of glass with a needle on it, and
 -- the only thing on the station that reaches INTO somebody.
@@ -126,25 +127,41 @@ if sim ~= nil then
     -- every other vessel asks, so they are asked in one place
     -- (`lib/vessel.luau`); the syringe's GESTURE stays its own, because
     -- a stroke with a direction is not a pour.
-    local moles_in, free_l = vessel.moles, vessel.headspace_l
+    local function condensed_moles(obj: Handle): number?
+        local read = sim.matter_read(obj)
+        if read == nil then
+            return nil
+        end
+        local sum = 0
+        for _, phases in read.contents do
+            sum += (phases.liquid or 0) + (phases.solid or 0)
+        end
+        return sum
+    end
 
     -- The one transfer, pointed whichever way the dial says, and said
     -- with the word the far end deserves: `into_body` is true when what
     -- was pointed at is a crewman. Answers false with the refusal
     -- already spoken.
-    local function stroke(self, user, other, mode, into_body)
-        if sim.custody.holder(self) ~= user then
+    local function stroke(
+        self: Handle,
+        user: Handle,
+        other: Handle,
+        mode: number,
+        into_body: boolean
+    ): boolean
+        if surgery_tools.active_held(user) ~= self then
             return false
         end
         if mode == DRAW then
-            if (free_l(self) or 0) <= 1e-9 then
+            if (vessel.headspace_l(self) or 0) <= 1e-9 then
                 sim.message.send({
                     recipient = user,
                     message = sim.msg("lunatic/tfs:items.syringe.the_syringe_is_full", {}),
                 })
                 return false
             end
-            if (moles_in(other) or 0) < 1e-9 then
+            if (condensed_moles(other) or 0) < 1e-9 then
                 sim.message.send({
                     recipient = user,
                     message = sim.msg("lunatic/tfs:items.syringe.there_is_nothing_there_to", {}),
@@ -159,14 +176,14 @@ if sim ~= nil then
             }) == nil
         end
         assert(mode == INJECT, "the dial has two positions")
-        if (moles_in(self) or 0) < 1e-9 then
+        if (condensed_moles(self) or 0) < 1e-9 then
             sim.message.send({
                 recipient = user,
                 message = sim.msg("lunatic/tfs:items.syringe.the_syringe_is_empty", {}),
             })
             return false
         end
-        if (free_l(other) or 0) <= 1e-9 then
+        if (vessel.headspace_l(other) or 0) <= 1e-9 then
             sim.message.send({
                 recipient = user,
                 message = sim.msg("lunatic/tfs:items.syringe.there_is_no_room_in", {}),
@@ -183,10 +200,7 @@ if sim ~= nil then
                 phases = { "liquid", "solid" },
                 channel = "circulation",
                 reason = "inject",
-                token = blood_identity.transfusion_token(
-                    blood_identity.type_of(self),
-                    blood_identity.type_of(other)
-                ),
+                token = blood_identity.transfer_token(self, other, { "liquid", "solid" }),
             }) == nil
         else
             return sim.matter.transfer({
@@ -234,6 +248,9 @@ if sim ~= nil then
         if sim.body.read(clicked.entity) ~= nil then
             if tostring(clicked.entity) ~= tostring(user) then
                 return { replaced = false } -- other patients use the delayed attack route
+            end
+            if sim.matter_read(clicked.entity) == nil then
+                return { replaced = false }
             end
             local dial = sim.mode.read(self)
             if dial == nil then
@@ -285,8 +302,8 @@ if sim ~= nil then
         ev: AttackSwingPayload
     ): boolean | { replaced: boolean }
         local self, user, victim = ev.implement, ev.actor, ev.target
-        if self == nil or victim == nil or sim.body.read(victim) == nil then
-            return { replaced = false } -- not a body; let the click mean something else
+        if self == nil or victim == nil or sim.body.read(victim) == nil or sim.matter_read(victim) == nil then
+            return { replaced = false } -- not a blood-bearing body; let the click mean something else
         end
         local dial = sim.mode.read(self)
         if dial == nil then
@@ -311,7 +328,7 @@ if sim ~= nil then
             return true
         end
         if mode == DRAW then
-            if (free_l(self) or 0) <= 1e-9 then
+            if (vessel.headspace_l(self) or 0) <= 1e-9 then
                 sim.message.send({
                     recipient = user,
                     message = sim.msg("lunatic/tfs:items.syringe.the_syringe_is_full", {}),
@@ -323,7 +340,7 @@ if sim ~= nil then
                 message = sim.msg("lunatic/tfs:items.syringe.you_start_taking_a_sample", {}),
             })
         else
-            if (moles_in(self) or 0) < 1e-9 then
+            if (condensed_moles(self) or 0) < 1e-9 then
                 sim.message.send({
                     recipient = user,
                     message = sim.msg("lunatic/tfs:items.syringe.the_syringe_is_empty", {}),
@@ -337,18 +354,18 @@ if sim ~= nil then
         end
         sim.spawn_task(user, function(): ()
             -- tg's `CHEM_INTERACT_DELAY(3 SECONDS)` (syringes.dm:78).
-            if sim.do_after(user, 3.0, {}) ~= "ok" then
+            if sim.do_after(user, 3.0, { subject = victim }) ~= "ok" then
                 sim.message.send({
                     recipient = user,
                     message = sim.msg("lunatic/tfs:items.syringe.the_needle_comes_away", {}),
                 })
                 return
             end
-            if not self.alive or not user.alive or sim.custody.holder(self) ~= user then
+            if not self.alive or not user.alive or surgery_tools.active_held(user) ~= self then
                 return
             end
             local victim_body = sim.body.read(victim)
-            if victim_body == nil then
+            if victim_body == nil or sim.matter_read(victim) == nil then
                 return
             end
             if not sim.entity.in_reach(user, victim, user) then
@@ -358,10 +375,15 @@ if sim ~= nil then
                 })
                 return
             end
-            if not stroke(self, user, victim, mode, true) then
+            local current_dial = sim.mode.read(self)
+            if current_dial == nil then
                 return
             end
-            if mode == DRAW then
+            local active_mode = current_dial.index
+            if not stroke(self, user, victim, active_mode, true) then
+                return
+            end
+            if active_mode == DRAW then
                 sim.message.send({
                     recipient = user,
                     message = sim.msg("lunatic/tfs:items.syringe.sampled", {

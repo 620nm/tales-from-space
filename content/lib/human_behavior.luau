@@ -22,9 +22,9 @@ local surgery = require("@lib/medical/surgery")
 local wading = require("@lib/wading")
 
 local human_behavior = {}
+local globals_installed = false
 
--- Settled from the full set of crossed thresholds: only STOP freezes and stops
--- the body; HOLD names soft crit while `incapacitated_while` holds it down.
+-- Only STOP freezes and stops the body; HOLD names soft crit.
 local STOP: { [string]: boolean } = { dead = true, undone = true }
 table.freeze(STOP)
 local HOLD: { [string]: boolean } = { crit = true }
@@ -123,7 +123,7 @@ local function on_interaction_use(
     return { replaced = false }
 end
 
-local function on_body_spawn_done(ev: { body: Handle }): ()
+local function on_body_spawn_done(ev: BodySpawnDonePayload): ()
     local assigned = blood_identity.stamp(ev.body)
     crew_record.record_body(ev.body, assigned)
     breathing.schedule(ev.body)
@@ -264,11 +264,15 @@ local function on_threshold_done(ev: BodyThresholdDonePayload): ()
 end
 
 function human_behavior.install(prototype_id: string): ()
-    host_illness.attach()
-    local swim_timer = sim.define("timer", wading.SWIM_TIMER, { scope = "entity" })
-    swim_timer:handle("timer.fire", { kind = "react" }, wading.on_timer_fire)
-    local script_definition =
-        sim.define("behavior", "lunatic/tfs:" .. prototype_id, { prototype = prototype_id })
+    if not globals_installed then
+        globals_installed = true
+        host_illness.attach()
+        local swim_timer = sim.define("timer", wading.SWIM_TIMER, { scope = "entity" })
+        swim_timer:handle("timer.fire", { kind = "react" }, wading.on_timer_fire)
+        sim.handle("entity.location.changed", { kind = "react" }, strip.on_location_changed)
+        sim.handle("entity.pull", { kind = "veto" }, on_entity_pull)
+    end
+    local script_definition = sim.define("behavior", "lunatic/tfs:" .. prototype_id, { prototype = prototype_id })
     cadaver_stock.install(script_definition)
     join_board.install_body(script_definition)
     script_definition:handle("entity.spawn.done", { kind = "react" }, afterlife.on_body)
@@ -280,21 +284,11 @@ function human_behavior.install(prototype_id: string): ()
     script_definition:handle("interaction.drag", { kind = "replace", route = "drag" }, body_drag.on_drag)
     script_definition:handle("interaction.act", { kind = "replace", route = "act" }, on_interaction_act)
     script_definition:handle("entity.transfer.done", { kind = "react", issued_by_me = true }, on_transfer_done)
-    sim.handle("entity.location.changed", { kind = "react" }, strip.on_location_changed)
     script_definition:handle("attack.swing", { kind = "replace", route = "attack" }, on_attack_swing)
-    script_definition:handle(
-        "interaction.use",
-        {
-            kind = "replace",
-            route = "interact",
-            hidden = "self-cauterize click when holding a heat source",
-        },
-        on_interaction_use
-    )
+    script_definition:handle("interaction.use", { kind = "replace", route = "interact", hidden = "self-cauterize click when holding a heat source" }, on_interaction_use)
     script_definition:handle("climb.done", { kind = "react" }, climbing.on_done)
     script_definition:handle("access.derive", { kind = "transform" }, actor_access.derive)
     script_definition:handle("body.spawn.done", { kind = "react", route = "lifecycle" }, on_body_spawn_done)
-    sim.handle("entity.pull", { kind = "veto" }, on_entity_pull)
     script_definition:handle("mob.life", { kind = "react", route = "lifecycle" }, on_mob_life)
     script_definition:handle("body.threshold.done", { kind = "react", route = "threshold" }, on_threshold_done)
 end

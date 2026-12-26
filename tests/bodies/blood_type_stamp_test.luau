@@ -181,6 +181,7 @@ local expected_report = {
     "Damage: 0 brute, 200 burn, 0 toxin, and 0 suffocation.",
     "Blood level: 100%, 5.60 L " .. blood_report.name .. ".",
     "Can receive from types " .. blood_report.donors .. ".",
+    "Heart status: cardiac arrest.",
 }
 local all_messages = t.messages(attendant)
 local new_messages: { string } = {}
@@ -189,7 +190,7 @@ for index = report_before + 1, #all_messages do
 end
 assert(
     #new_messages == #expected_report or #new_messages == #expected_report + 1,
-    ("the corpse scan emits its five-line report and optional pathogen suffix, got %d lines: %s"):format(
+    ("the corpse scan emits its six-line report and optional pathogen suffix, got %d lines: %s"):format(
         #new_messages,
         table.concat(new_messages, " || ")
     )

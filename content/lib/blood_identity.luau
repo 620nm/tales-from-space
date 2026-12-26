@@ -15,6 +15,7 @@ local blood_identity = {}
 export type TransfusionToken = {
     donor: number,
     receiver: number,
+    blood_share: number,
 }
 
 export type DonorIdentity = {
@@ -382,12 +383,74 @@ function blood_identity.stamp_vessel(vessel: Handle, index: number, dna: number?
     })
 end
 
+local function phase_sum(
+    entry: MatterPhases,
+    phases: { "solid" | "liquid" | "gas" | "suspended" }?
+): number
+    if phases == nil then
+        -- Matches engine `PhaseMask::CONDENSED` default for `sim.matter.transfer`.
+        return (entry.liquid or 0) + (entry.solid or 0)
+    end
+    local sum = 0
+    for _, phase in phases do
+        if phase == "solid" then
+            sum += entry.solid or 0
+        elseif phase == "liquid" then
+            sum += entry.liquid or 0
+        elseif phase == "gas" then
+            sum += entry.gas or 0
+        elseif phase == "suspended" then
+            sum += entry.suspended or 0
+        end
+    end
+    return sum
+end
+
+-- Fraction of `source`'s transferable moles that are `blood`, in [0, 1].
+function blood_identity.blood_share(
+    source: Handle,
+    phases: { "solid" | "liquid" | "gas" | "suspended" }?
+): number
+    local read = sim.matter_read(source)
+    if read == nil then
+        return 0
+    end
+    local blood_entry = read.contents.blood
+    if blood_entry == nil then
+        return 0
+    end
+    local blood_mol = phase_sum(blood_entry, phases)
+    if blood_mol <= 0 then
+        return 0
+    end
+    local total_mol = 0
+    for _, entry in read.contents do
+        total_mol += phase_sum(entry, phases)
+    end
+    if total_mol <= 0 then
+        return 0
+    end
+    local share = blood_mol / total_mol
+    return if share > 1.0 then 1.0 else share
+end
+
+-- Receiver's blood type, falling back to the assigned round identity when
+-- an exsanguinated body currently has no settled `blood_identity` rider.
+function blood_identity.receiver_type(target: Handle): number?
+    local settled = blood_identity.type_of(target)
+    if settled ~= nil then
+        return settled
+    end
+    local assigned = blood_identity.assigned_for(target)
+    return if assigned ~= nil then assigned.blood_type else nil
+end
+
 -- THE ONE MEET DISPATCHER. Receiver wins, settled explicitly: the
 -- settled entry's type and donor DNA are written back over the meeting,
 -- compatible or not. The meet carries no moles, so an incompatible type
 -- settles here and reacts at the transfer completion, which knows the dose.
--- With no settled entry the first pending one stays, the engine's own
--- default (the engine's docs/matter/rider.md, Meeting).
+-- With no settled entry, an assigned body keeps its own identity; otherwise
+-- the first pending entry stays (engine docs/matter/rider.md, Meeting).
 function blood_identity.on_meet(ev: MatterRiderMeetPayload): ()
     if ev.result ~= "done" then
         return
@@ -417,8 +480,19 @@ function blood_identity.on_meet(ev: MatterRiderMeetPayload): ()
             end
         end
     end
-    local keep_type = if settled_type ~= nil then settled_type else first_type
-    local keep_dna = if settled_dna ~= nil then settled_dna else first_dna
+    local keep_type = settled_type
+    local keep_dna = settled_dna
+    if keep_type == nil or keep_dna == nil then
+        local body = ev.body
+        local assigned = if body ~= nil then blood_identity.assigned_for(body) else nil
+        if assigned ~= nil then
+            keep_type = assigned.blood_type
+            keep_dna = assigned.dna
+        else
+            keep_type = first_type
+            keep_dna = first_dna
+        end
+    end
     if keep_type == nil or keep_dna == nil then
         return
     end
@@ -429,11 +503,37 @@ function blood_identity.on_meet(ev: MatterRiderMeetPayload): ()
     })
 end
 
+-- Keep an exsanguinated body's assigned identity if foreign blood arrives
+-- while its `blood_identity` rider was cleared by zero blood.
+function blood_identity.on_arrived(ev: MatterRiderArrivedPayload): ()
+    if ev.result ~= "done" or round_ended then
+        return
+    end
+    local body = ev.body
+    if body == nil then
+        return
+    end
+    local assigned = blood_identity.assigned_for(body)
+    if assigned == nil then
+        return
+    end
+    local cur_type, cur_dna = settled_fields(ev.holder)
+    if cur_type == assigned.blood_type and cur_dna == assigned.dna then
+        return
+    end
+    sim.rider.set({
+        owner = ev.holder,
+        rider = blood_identity.KIND,
+        fields = { type = assigned.blood_type, dna = assigned.dna },
+    })
+end
+
 -- Plain-value command token for an incompatible transfusion, or nil when
--- either end is untyped or compatible (nothing to react to).
+-- either end is untyped, compatible, or carries no blood.
 function blood_identity.transfusion_token(
     donor: number?,
-    receiver: number?
+    receiver: number?,
+    blood_share: number?
 ): TransfusionToken?
     if donor == nil or receiver == nil then
         return nil
@@ -441,13 +541,39 @@ function blood_identity.transfusion_token(
     if blood_identity.compatible(receiver, donor) then
         return nil
     end
-    return { donor = donor, receiver = receiver }
+    local share = if blood_share ~= nil then blood_share else 1.0
+    if share ~= share or share <= 0 then
+        return nil
+    end
+    if share > 1.0 then
+        share = 1.0
+    end
+    return { donor = donor, receiver = receiver, blood_share = share }
+end
+
+-- Build a transfusion token directly from source and target handles, scaling
+-- incompatible toxin by the source's transferable `blood` mole fraction.
+function blood_identity.transfer_token(
+    source: Handle,
+    target: Handle,
+    phases: { "solid" | "liquid" | "gas" | "suspended" }?
+): TransfusionToken?
+    local donor = blood_identity.type_of(source)
+    local receiver = blood_identity.receiver_type(target)
+    if donor == nil or receiver == nil or blood_identity.compatible(receiver, donor) then
+        return nil
+    end
+    return blood_identity.transfusion_token(
+        donor,
+        receiver,
+        blood_identity.blood_share(source, phases)
+    )
 end
 
 -- Answer a transfusion completion (`matter.transfer.done`): an incompatible
 -- transfusion that moved blood into a live body answers with tg's toxin at
--- half the volume (blood.dm:406-410). Riderless or compatible transfers
--- carry no token.
+-- half the moved blood volume (blood.dm:406-410). Riderless or compatible
+-- transfers carry no token.
 function blood_identity.settle_transfusion(
     target: Handle?,
     moved: number?,
@@ -467,15 +593,27 @@ function blood_identity.settle_transfusion(
     if blood_identity.compatible(receiver, donor) then
         return
     end
+    local raw_share = pair.blood_share
+    local share = if type(raw_share) == "number" then raw_share else 1.0
+    if share ~= share or share <= 0 then
+        return
+    end
+    if share > 1.0 then
+        share = 1.0
+    end
+    local toxin_mol = moved * share * TOXIN_HALF
+    if toxin_mol <= 0 then
+        return
+    end
     sim.matter.deposit({
         owner = target,
         substance = "toxin",
-        moles = moved * TOXIN_HALF,
+        moles = toxin_mol,
         temp_k = BLOOD_TEMP_K,
     })
 end
 
--- Claim the kind's definition and bind its dispatcher. Called once
+-- Claim the kind's definition and bind its dispatchers. Called once
 -- from the blood substance file, the carrier it rides: this roster
 -- never runs as a script, so the kind's behavior has to be defined
 -- from a file that does.
@@ -483,6 +621,7 @@ function blood_identity.attach(): ()
     local definition =
         sim.define("behavior", "lunatic/tfs:" .. blood_identity.KIND, { prototype = blood_identity.KIND })
     definition:handle("matter.rider.meet", { kind = "react" }, blood_identity.on_meet)
+    definition:handle("matter.rider.arrived", { kind = "react" }, blood_identity.on_arrived)
 end
 
 return blood_identity

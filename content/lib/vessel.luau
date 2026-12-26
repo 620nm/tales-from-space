@@ -210,10 +210,7 @@ local function do_sip(self: Handle, drinker: Handle, amount: number): MatterRefu
         amount = amount,
         channel = "circulation",
         reason = "drink",
-        token = blood_identity.transfusion_token(
-            blood_identity.type_of(self),
-            blood_identity.type_of(drinker)
-        ),
+        token = blood_identity.transfer_token(self, drinker, nil),
     })
 end
 

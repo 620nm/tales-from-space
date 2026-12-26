@@ -63,12 +63,21 @@ if sim ~= nil then
     local busy_packagers: { [string]: BusyPackager } = {}
     local next_fill_id = 0
     local pending_fills: { [number]: PendingFill } = {}
+    local next_transfer_id = 0
+    local pending_transfers: { [number]: EntityRef } = {}
 
     local function reset_state(): ()
         next_package_serial = 0
         busy_packagers = {}
         next_fill_id = 0
         pending_fills = {}
+        next_transfer_id = 0
+        pending_transfers = {}
+    end
+
+    local function is_busy(self: Handle): boolean
+        local active = busy_packagers[tostring(self)]
+        return active ~= nil and active.expires_tick > sim.tick()
     end
 
     local function clear_busy(key: string, serial: number): ()
@@ -156,6 +165,13 @@ if sim ~= nil then
             })
             return true
         end
+        if is_busy(self) then
+            sim.message.send({
+                recipient = user,
+                message = sim.msg("lunatic/tfs:fixtures.chem_packager.busy", {}),
+            })
+            return true
+        end
         local read = sim.matter_read(vessel)
         if read == nil or not pure_solid(read, request.substance, request.amount) then
             sim.message.send({
@@ -212,15 +228,44 @@ if sim ~= nil then
             or machine == nil
             or not machine.alive
             or sim.custody.holder(vessel) ~= machine
-            or sim.matter.transfer({
+            or (condensed(vessel) or 0) < DREGS_MOL
+        then
+            sim.entity.despawn({ entity = ev.entity })
+            return
+        end
+        next_transfer_id += 1
+        local transfer_id = next_transfer_id
+        pending_transfers[transfer_id] = ev.entity:ref()
+        if
+            sim.matter.transfer({
                 from = vessel,
                 to = ev.entity,
                 amount = entry.share,
                 overflow = "spill",
                 reason = "pour",
+                token = transfer_id,
             }) ~= nil
         then
+            pending_transfers[transfer_id] = nil
             sim.entity.despawn({ entity = ev.entity })
+        end
+    end
+
+    local function on_pill_transfer_done(ev: MatterTransferDonePayload): ()
+        local transfer_id = ev.token
+        if type(transfer_id) ~= "number" then
+            return
+        end
+        local pill_ref = pending_transfers[transfer_id]
+        pending_transfers[transfer_id] = nil
+        if pill_ref == nil then
+            return
+        end
+        if ev.result ~= "done" or (ev.moved or 0) < DREGS_MOL then
+            local pill = sim.resolve(pill_ref)
+            if pill ~= nil and pill.alive then
+                sim.entity.despawn({ entity = pill })
+            end
         end
     end
 
@@ -275,8 +320,7 @@ if sim ~= nil then
             return true
         end
         local machine_key = tostring(self)
-        local active = busy_packagers[machine_key]
-        if active ~= nil and active.expires_tick > sim.tick() then
+        if is_busy(self) then
             sim.message.send({
                 recipient = user,
                 message = sim.msg("lunatic/tfs:fixtures.chem_packager.busy", {}),
@@ -388,6 +432,7 @@ if sim ~= nil then
 
     sim.handle("round.bootstrap", { kind = "react" }, reset_state)
     script_definition:handle("entity.spawn.done", { kind = "react", issued_by_me = true }, on_pill_spawn_done)
+    script_definition:handle("matter.transfer.done", { kind = "react", issued_by_me = true }, on_pill_transfer_done)
     script_definition:handle("interaction.act", { kind = "replace", route = "act" }, on_interaction_act)
 end
 

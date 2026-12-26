@@ -1,6 +1,7 @@
 local physical_profiles = require("@lib/physical_profiles")
 local action_rules = require("@lib/action_rules")
 local blood_identity = require("@lib/blood_identity")
+local surgery_tools = require("@lib/medical/surgery_tools")
 
 -- The pill: one dose, once.
 -- tg: `/obj/item/reagent_containers/applicator/pill`
@@ -25,6 +26,19 @@ local blood_identity = require("@lib/blood_identity")
 
 -- A pill on its way down: who fed it, who took it, and where it landed.
 type PillSwallow = { user: Handle, target: Handle, at: TileAddress, animate: boolean }
+type PendingTransfer = {
+    pill_ref: EntityRef,
+    pill_key: string,
+    user: Handle,
+    target: Handle,
+    at: TileAddress,
+    animate: boolean,
+    transfusion: blood_identity.TransfusionToken?,
+}
+type BusyFeed = {
+    serial: number,
+    expires_tick: number,
+}
 
 local content = {
     id = "pill",
@@ -73,10 +87,40 @@ if sim ~= nil then
     -- swallowed.
     local next_swallow_id = 0
     local swallows: { [number]: PillSwallow } = {}
+    local next_transfer_id = 0
+    local pending_transfers: { [number]: PendingTransfer } = {}
+    local in_flight_pills: { [string]: boolean } = {}
+    local next_feed_serial = 0
+    local busy_feeders: { [string]: BusyFeed } = {}
 
-    local function reset_swallows(): ()
+    local function reset_state(): ()
         next_swallow_id = 0
         swallows = {}
+        next_transfer_id = 0
+        pending_transfers = {}
+        in_flight_pills = {}
+        next_feed_serial = 0
+        busy_feeders = {}
+    end
+
+    local function clear_busy(actor_key: string, serial: number): ()
+        local entry = busy_feeders[actor_key]
+        if entry ~= nil and entry.serial == serial then
+            busy_feeders[actor_key] = nil
+        end
+    end
+
+    -- Matches engine `PhaseMask::CONDENSED` default for `sim.matter.transfer`.
+    local function condensed_moles(obj: Handle): number?
+        local read = sim.matter_read(obj)
+        if read == nil then
+            return nil
+        end
+        local sum = 0
+        for _, phases in read.contents do
+            sum += (phases.liquid or 0) + (phases.solid or 0)
+        end
+        return sum
     end
 
     local function consume_dose(
@@ -86,17 +130,35 @@ if sim ~= nil then
         at: TileAddress,
         animate: boolean
     ): boolean
-        local read = sim.matter_read(self)
-        if read == nil or read.moles < 1e-9 then
+        if (condensed_moles(self) or 0) < 1e-9 then
             sim.message.send({
                 recipient = user,
                 message = sim.msg("lunatic/tfs:items.pill.the_pill_is_a_blank", {}),
             })
             return true
         end
-        if sim.custody.holder(self) ~= user then
+        if surgery_tools.active_held(user) ~= self then
             return true
         end
+        if sim.matter_read(target) == nil then
+            return true
+        end
+        local pill_key = tostring(self)
+        if in_flight_pills[pill_key] then
+            return true
+        end
+        next_transfer_id += 1
+        local transfer_id = next_transfer_id
+        in_flight_pills[pill_key] = true
+        pending_transfers[transfer_id] = {
+            pill_ref = self:ref(),
+            pill_key = pill_key,
+            user = user,
+            target = target,
+            at = at,
+            animate = animate,
+            transfusion = blood_identity.transfer_token(self, target, nil),
+        }
         if
             sim.matter.transfer({
                 from = self,
@@ -104,18 +166,13 @@ if sim ~= nil then
                 amount = "all",
                 channel = "circulation",
                 reason = "drink",
-                token = blood_identity.transfusion_token(
-                    blood_identity.type_of(self),
-                    blood_identity.type_of(target)
-                ),
+                token = transfer_id,
             }) ~= nil
         then
+            pending_transfers[transfer_id] = nil
+            in_flight_pills[pill_key] = nil
             return true -- refused: nothing swallowed, the pill stays whole
         end
-        next_swallow_id += 1
-        local id = next_swallow_id
-        self:consume(id)
-        swallows[id] = { user = user, target = target, at = at, animate = animate }
         return true
     end
 
@@ -154,10 +211,34 @@ if sim ~= nil then
     end
 
     local function on_transfer_done(ev: MatterTransferDonePayload): ()
-        if ev.result ~= "done" or ev.token == nil then
+        local transfer_id = ev.token
+        if type(transfer_id) ~= "number" then
             return
         end
-        blood_identity.settle_transfusion(ev.to, ev.moved, ev.token)
+        local pending = pending_transfers[transfer_id]
+        pending_transfers[transfer_id] = nil
+        if pending == nil then
+            return
+        end
+        in_flight_pills[pending.pill_key] = nil
+        if ev.result ~= "done" or (ev.moved or 0) <= 0 then
+            return
+        end
+        blood_identity.settle_transfusion(ev.to, ev.moved, pending.transfusion)
+        local pill = sim.resolve(pending.pill_ref)
+        if pill == nil or not pill.alive then
+            return
+        end
+        next_swallow_id += 1
+        local id = next_swallow_id
+        if pill:consume(id) == nil then
+            swallows[id] = {
+                user = pending.user,
+                target = pending.target,
+                at = pending.at,
+                animate = pending.animate,
+            }
+        end
     end
 
     local function on_interaction_use(
@@ -174,6 +255,9 @@ if sim ~= nil then
         then
             return { replaced = false } -- only a click on your own tile swallows
         end
+        if sim.matter_read(user) == nil then
+            return { replaced = false }
+        end
         local body = sim.body.read(user)
         return consume_dose(self, user, user, at, body ~= nil and body.animate == true)
     end
@@ -186,18 +270,17 @@ if sim ~= nil then
             return { replaced = false }
         end
         local target_body = sim.body.read(target)
-        if target_body == nil then
+        if target_body == nil or sim.matter_read(target) == nil then
             return { replaced = false }
         end
-        local read = sim.matter_read(self)
-        if read == nil or read.moles < 1e-9 then
+        if (condensed_moles(self) or 0) < 1e-9 then
             sim.message.send({
                 recipient = user,
                 message = sim.msg("lunatic/tfs:items.pill.the_pill_is_a_blank", {}),
             })
             return true
         end
-        if sim.custody.holder(self) ~= user then
+        if surgery_tools.active_held(user) ~= self then
             return true
         end
         if target == user then
@@ -214,6 +297,17 @@ if sim ~= nil then
             })
             return true
         end
+        local actor_key = tostring(user)
+        local active = busy_feeders[actor_key]
+        if active ~= nil and active.expires_tick > sim.tick() then
+            return true
+        end
+        next_feed_serial += 1
+        local serial = next_feed_serial
+        busy_feeders[actor_key] = {
+            serial = serial,
+            expires_tick = sim.tick() + sim.ticks(3.0) + sim.tick_hz(),
+        }
         sim.message.send({
             recipient = user,
             message = sim.msg("lunatic/tfs:items.pill.feed_start", {
@@ -221,13 +315,15 @@ if sim ~= nil then
             }),
         })
         sim.spawn_task(user, function(): ()
-            if sim.do_after(user, 3.0, { subject = target }) ~= "ok" then
+            local outcome = sim.do_after(user, 3.0, { subject = target })
+            clear_busy(actor_key, serial)
+            if outcome ~= "ok" then
                 return
             end
             if not user.alive or not target.alive or not self.alive then
                 return
             end
-            if sim.custody.holder(self) ~= user then
+            if surgery_tools.active_held(user) ~= self then
                 return
             end
             if not sim.entity.in_reach(user, target, user) then
@@ -238,7 +334,7 @@ if sim ~= nil then
                 return
             end
             local body = sim.body.read(target)
-            if body == nil then
+            if body == nil or sim.matter_read(target) == nil then
                 return
             end
             local at = target.tile or user.tile
@@ -250,7 +346,7 @@ if sim ~= nil then
         return true
     end
 
-    sim.handle("round.bootstrap", { kind = "react" }, reset_swallows)
+    sim.handle("round.bootstrap", { kind = "react" }, reset_state)
     script_definition:handle("item.consume.done", { kind = "react", issued_by_me = true }, on_consume_done)
     script_definition:handle("matter.transfer.done", { kind = "react", issued_by_me = true }, on_transfer_done)
     script_definition:handle("interaction.use", { kind = "replace", route = "use" }, on_interaction_use)

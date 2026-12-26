@@ -56,6 +56,7 @@ if sim ~= nil then
     end)
     behavior:handle("container.resist", { kind = "replace", route = "interact" }, breakout.on_resist)
     behavior:handle("container.open.done", { kind = "react" }, function(ev: ContainerOpenDonePayload)
+        chamber_watch.on_open_done(ev)
         tray.slide_out(ev)
         open_refusal.tell(ev)
     end)

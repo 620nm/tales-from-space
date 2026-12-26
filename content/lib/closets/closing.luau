@@ -210,4 +210,8 @@ function closing.on_closed(ev: ContainerCloseDonePayload)
 	end
 end
 
+function closing.reset(): ()
+	table.clear(pending_entrants)
+end
+
 return closing

@@ -473,15 +473,7 @@ function execution.on_transfer_done(ev: EntityTransferDonePayload): ()
             apply_chunked_damage(holder, seat, { tox = ATTACH_REJECTION_TOX })
         end
     elseif kind == "surgery_insert" then
-        local organ = sim.organ(ev.entity)
-        if organ ~= nil and catalog.list_has(organ.conditions, preserved_organ.condition) then
-            sim.component.set_condition({
-                host = holder,
-                selector = seat,
-                condition = preserved_organ.condition,
-                held = false,
-            })
-        end
+        preserved_organ.clear_all(ev.entity)
     end
 end
 

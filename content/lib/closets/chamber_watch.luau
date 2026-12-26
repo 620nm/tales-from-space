@@ -33,7 +33,7 @@ type ChamberAnswer = { lamp: string, alert: boolean }
 type ChamberWatch = {
 	key: string,
 	chamber: Handle,
-	-- The bodies whose organs this watch holds.
+	-- The organic organs whose preservation this watch holds.
 	held: { Handle },
 	-- Survives the door, as tg's `next_beep` does: a cycled door beeps no faster.
 	next_alarm_tick: number,
@@ -44,7 +44,8 @@ type ChamberWatch = {
 type ChamberContents = {
 	items: boolean,
 	living: boolean,
-	dead: { Handle },
+	dead_count: number,
+	organs: { Handle },
 }
 
 local ANSWER_FIELDS: { [string]: boolean } = { lamp = true, alert = true }
@@ -59,8 +60,15 @@ table.freeze(LAMPS)
 
 local watches: { [string]: ChamberWatch } = {}
 
+local function has_watches(): boolean
+	for _ in watches do
+		return true
+	end
+	return false
+end
+
 local function contains(list: { Handle }, wanted: Handle): boolean
-	for _, entry in ipairs(list) do
+	for _, entry in list do
 		if entry == wanted then
 			return true
 		end
@@ -68,24 +76,7 @@ local function contains(list: { Handle }, wanted: Handle): boolean
 	return false
 end
 
-local function read_contents(chamber: Handle): ChamberContents
-	local reading: ChamberContents = { items = false, living = false, dead = {} }
-	for _, held in ipairs(chamber.contents or {}) do
-		local body = sim.body.read(held)
-		if body == nil then
-			reading.items = true
-		elseif body.animate == true then
-			reading.living = true
-		else
-			table.insert(reading.dead, held)
-		end
-	end
-	return reading
-end
-
--- Socket by socket in id order, so the ledger rows replay; an empty socket
--- selects nothing.
-local function set_preserved(body: Handle, held: boolean): ()
+local function collect_corpse_organs(body: Handle, out: { Handle }): ()
 	if body.alive ~= true then
 		return
 	end
@@ -94,39 +85,54 @@ local function set_preserved(body: Handle, held: boolean): ()
 		return
 	end
 	local ids: { string } = {}
-	for id in pairs(sockets) do
-		table.insert(ids, id)
+	for id in sockets do
+		ids[#ids + 1] = id
 	end
 	table.sort(ids)
-	for _, id in ipairs(ids) do
-		sim.component.set_condition({
-			host = body,
-			selector = id,
-			condition = preserved_organ.condition,
-			held = held,
-		})
+	for _, id in ids do
+		local sock = sockets[id]
+		local seated = sock.seated
+		if seated ~= false and preserved_organ.can_preserve_tags(sock.tags) then
+			out[#out + 1] = seated
+		end
 	end
+end
+
+local function read_contents(chamber: Handle): ChamberContents
+	local reading: ChamberContents = { items = false, living = false, dead_count = 0, organs = {} }
+	for _, held in chamber.contents or {} do
+		local body = sim.body.read(held)
+		if body == nil then
+			reading.items = true
+		elseif body.animate == true then
+			reading.living = true
+		else
+			reading.dead_count += 1
+			collect_corpse_organs(held, reading.organs)
+		end
+	end
+	return reading
 end
 
 local function hold_exactly(watch: ChamberWatch, wanted: { Handle }): ()
 	for index = #watch.held, 1, -1 do
-		local body = watch.held[index]
-		if not contains(wanted, body) then
-			set_preserved(body, false)
+		local organ = watch.held[index]
+		if not contains(wanted, organ) then
+			preserved_organ.release(watch.key, organ)
 			table.remove(watch.held, index)
 		end
 	end
-	for _, body in ipairs(wanted) do
-		if not contains(watch.held, body) then
-			set_preserved(body, true)
-			table.insert(watch.held, body)
+	for _, organ in wanted do
+		if not contains(watch.held, organ) then
+			preserved_organ.acquire(watch.key, organ)
+			watch.held[#watch.held + 1] = organ
 		end
 	end
 end
 
 -- The stock answer, for a chamber whose program gave none.
 local function stock_answer(reading: ChamberContents): ChamberAnswer
-	local lamp = if #reading.dead > 0 then "bodies" elseif reading.items then "items" else "none"
+	local lamp = if reading.dead_count > 0 then "bodies" elseif reading.items then "items" else "none"
 	return { lamp = lamp, alert = reading.living }
 end
 
@@ -147,7 +153,7 @@ local function answer_for(watch: ChamberWatch, reading: ChamberContents): Chambe
 		machine = watch.chamber,
 		slot = chamber_watch.SLOT,
 		name = "contents",
-		reading = { items = reading.items, living = reading.living, dead = #reading.dead },
+		reading = { items = reading.items, living = reading.living, dead = reading.dead_count },
 		check = check_answer,
 		fault_field = chamber_watch.FAULT,
 	})
@@ -158,7 +164,7 @@ end
 -- Dark for anyone animate and dark for nothing at all, whatever the program
 -- says, so a dark chamber never tells the two apart.
 local function lamp_state(answer: ChamberAnswer, reading: ChamberContents): string
-	if reading.living or not (reading.items or #reading.dead > 0) then
+	if reading.living or not (reading.items or reading.dead_count > 0) then
 		return data.closed_state
 	end
 	return LAMPS[answer.lamp]
@@ -186,8 +192,8 @@ local function pass(watch: ChamberWatch): boolean
 	end
 	local reading = read_contents(chamber)
 	local powered = sim.is_powered(chamber)
-	local corpses: { Handle } = if powered then reading.dead else {}
-	hold_exactly(watch, corpses)
+	local wanted: { Handle } = if powered then reading.organs else {}
+	hold_exactly(watch, wanted)
 	local lamp, alert = data.closed_state, false
 	if powered then
 		local answer = answer_for(watch, reading)
@@ -201,7 +207,7 @@ local function pass(watch: ChamberWatch): boolean
 		sim.sound.play({ sound = ALERT_SOUND, at = at })
 		watch.next_alarm_tick = sim.tick() + sim.ticks(ALARM_SECONDS)
 	end
-	return reading.items or reading.living or #reading.dead > 0
+	return reading.items or reading.living or reading.dead_count > 0
 end
 
 local function watch_of(chamber: Handle): ChamberWatch
@@ -221,7 +227,7 @@ local function watch_of(chamber: Handle): ChamberWatch
 end
 
 local function schedule_prune(): ()
-	if next(watches) == nil then
+	if not has_watches() then
 		return
 	end
 	if sim.timer.remaining({ scope = "round", id = chamber_watch.PRUNE_TIMER }) == nil then
@@ -252,28 +258,42 @@ end
 
 local function prune_dead(): ()
 	local dead: { string } = {}
-	for key, watch in pairs(watches) do
+	for key, watch in watches do
 		if watch.chamber.alive ~= true then
-			table.insert(dead, key)
+			dead[#dead + 1] = key
 		else
 			drop_old_fault(watch)
 		end
 	end
 	table.sort(dead)
-	for _, key in ipairs(dead) do
+	for _, key in dead do
 		local watch = watches[key]
 		if watch ~= nil then
 			hold_exactly(watch, {})
 			forget(watch)
 		end
 	end
-	if next(watches) ~= nil then
+	if has_watches() then
 		sim.timer.schedule({
 			id = chamber_watch.PRUNE_TIMER,
 			scope = "round",
 			delay_seconds = PRUNE_SECONDS,
 		})
 	end
+end
+
+-- Release preservation immediately on open while retaining the watch entry so
+-- `next_alarm_tick` survives door cycles.
+function chamber_watch.on_open_done(ev: ContainerOpenDonePayload): ()
+	local chamber = ev.subject
+	if ev.result ~= "done" or chamber == nil then
+		return
+	end
+	local watch = watches[tostring(chamber)]
+	if watch ~= nil then
+		hold_exactly(watch, {})
+	end
+	sim.timer.cancel({ scope = chamber, id = chamber_watch.WATCH_TIMER })
 end
 
 -- Entity-scoped timer on the chamber (so `sound.play` inherits the chamber's
@@ -326,7 +346,7 @@ function chamber_watch.on_despawn(_ev: EntityDespawnDonePayload): ()
 end
 
 function chamber_watch.reset(): ()
-	watches = {}
+	table.clear(watches)
 end
 
 return chamber_watch

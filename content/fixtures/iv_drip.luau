@@ -4,6 +4,7 @@ local iv_drag = require("@lib/medical/iv_drag")
 local deconstruction = require("@lib/closets/deconstruction")
 local dock = require("@lib/dock")
 local dock_panel = require("@lib/dock_panel")
+local surgery_tools = require("@lib/medical/surgery_tools")
 
 local content = {
     id = "iv_drip",
@@ -56,28 +57,6 @@ if sim ~= nil then
 
     local function send(user: Handle, message: Message): ()
         sim.message.send({ recipient = user, message = message })
-    end
-
-    local function safe_tile(entity: Handle): TileAddress?
-        return entity.tile
-    end
-
-    local function within_one_tile(first: TileAddress, second: TileAddress): boolean
-        if first.instance ~= second.instance or first.z ~= second.z then
-            return false
-        end
-        local dx = first.x - second.x
-        local dy = first.y - second.y
-        return dx >= -1 and dx <= 1 and dy >= -1 and dy <= 1
-    end
-
-    local function can_reach_stand(actor: Handle, drip: Handle): boolean
-        local actor_tile = safe_tile(actor)
-        local drip_tile = safe_tile(drip)
-        return actor_tile ~= nil
-            and drip_tile ~= nil
-            and within_one_tile(actor_tile, drip_tile)
-            and sim.query.crossing(actor, drip, "sight")
     end
 
     local function rate_cents(rate: number): number?
@@ -140,7 +119,8 @@ if sim ~= nil then
         end
         if implement.prototype ~= "wrench" then
             local proto = implement.prototype
-            if proto ~= nil and REJECTED_VESSELS[proto] then
+            local base = implement.base
+            if (proto ~= nil and REJECTED_VESSELS[proto]) or (base ~= nil and REJECTED_VESSELS[base]) then
                 send(actor, sim.msg("lunatic/tfs:action.iv_drip.vessel_refused", {}))
                 return true
             end
@@ -152,7 +132,7 @@ if sim ~= nil then
         if not drip.alive or not actor.alive then
             return true
         end
-        if not can_reach_stand(actor, drip) then
+        if not sim.entity.in_reach(actor, drip, actor) then
             return true
         end
         if drip:docked() ~= nil then
@@ -172,14 +152,14 @@ if sim ~= nil then
                 not actor.alive
                 or not implement.alive
                 or implement.prototype ~= "wrench"
-                or sim.custody.holder(implement) ~= actor
+                or surgery_tools.active_held(actor) ~= implement
             then
                 if actor.alive then
                     send(actor, sim.msg("lunatic/tfs:action.iv_drip.deconstruct_refused", {}))
                 end
                 return
             end
-            if not can_reach_stand(actor, drip) then
+            if not sim.entity.in_reach(actor, drip, actor) then
                 if actor.alive then
                     send(actor, sim.msg("lunatic/tfs:action.iv_drip.deconstruct_refused", {}))
                 end

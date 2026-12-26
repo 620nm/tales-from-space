@@ -137,7 +137,11 @@ if sim ~= nil then
 
         local prototype = ev.entity.prototype
         if prototype == random_prototype then
-            local index = blood_identity.pick(sim.random_for("blood_pack_type", ev.entity))
+            local count = #blood_identity.IDS
+            local index = (sim.random_for("blood_pack_type", ev.entity) * count) // 1
+            if index >= count then
+                index = count - 1
+            end
             blood_identity.stamp_vessel(ev.entity, index, blood_identity.NO_DONOR_DNA)
             return
         end

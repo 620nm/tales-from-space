@@ -19,8 +19,9 @@
 -- which is what `SPT_PROB(18, 2)` works out to. Both halves ship: a
 -- weak heal, on a die.
 --
--- Permanent blood restoration (`medicine_reagents.dm:341-348`) restores
--- 0.25 u/s (0.5 u = 0.0125 mol per 2 s pass, scaled by `ev.amount`) up to
+-- Permanent blood restoration (`medicine_reagents.dm:310,316,341-348`)
+-- restores 0.125 u/s (0.25 u = 0.00625 mol per 2 s pass, scaled by
+-- `ev.amount`: extra_regen 0.25 * metabolization_ratio 0.5 * spt 2) up to
 -- `fluid_normal` through `sim.matter.deposit`. The temporary virtual
 -- saline-glucose dilution substitute is not modeled here.
 --
@@ -63,7 +64,7 @@ if sim ~= nil then
         local mob = ev.entity
         local snap = sim.body.read(mob)
         if snap ~= nil and snap.fluid ~= nil and snap.fluid_normal ~= nil and snap.fluid < snap.fluid_normal then
-            local gain = 0.0125 * scale
+            local gain = 0.00625 * scale
             local room = snap.fluid_normal - snap.fluid
             if gain > room then
                 gain = room

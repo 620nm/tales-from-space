@@ -141,4 +141,10 @@ function latch_orders.is_secured(holder: Handle): boolean
 	return false
 end
 
+function latch_orders.reset(): ()
+	table.clear(pending_latch_orders)
+	table.clear(breakout_orders)
+	latch_order_count = 0
+end
+
 return latch_orders

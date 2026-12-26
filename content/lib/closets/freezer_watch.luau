@@ -1,4 +1,4 @@
--- Preserves loose organs and dead corpses' seated organs inside a shut,
+-- Preserves loose organs and dead corpses' seated organic organs inside a shut,
 -- powered freezer (`code/modules/surgery/organs/_organ.dm:159-171`).
 -- Losing power releases preservation immediately while keeping the watch armed
 -- so restored power re-preserves the contents.
@@ -12,21 +12,15 @@ freezer_watch.PRUNE_TIMER = "lunatic/tfs:freezer_prune"
 local PASS_SECONDS = 1.0
 local PRUNE_SECONDS = 5.0
 
-type HeldOrgan = {
-    handle: Handle,
-    slot: string,
-}
-
 type FreezerWatch = {
     key: string,
     freezer: Handle,
-    organs: { HeldOrgan },
-    bodies: { Handle },
+    held: { Handle },
 }
 
 type FreezerContents = {
-    organs: { HeldOrgan },
-    bodies: { Handle },
+    organs: { Handle },
+    has_living: boolean,
 }
 
 local watches: { [string]: FreezerWatch } = {}
@@ -47,28 +41,7 @@ local function contains_handle(list: { Handle }, wanted: Handle): boolean
     return false
 end
 
-local function contains_organ(list: { HeldOrgan }, wanted: Handle): boolean
-    for _, entry in list do
-        if entry.handle == wanted then
-            return true
-        end
-    end
-    return false
-end
-
-local function set_organ_preserved(organ: HeldOrgan, held: boolean): ()
-    if organ.handle.alive ~= true then
-        return
-    end
-    sim.component.set_condition({
-        host = organ.handle,
-        selector = organ.slot,
-        condition = preserved_organ.condition,
-        held = held,
-    })
-end
-
-local function set_body_preserved(body: Handle, held: boolean): ()
+local function collect_corpse_organs(body: Handle, out: { Handle }): ()
     if body.alive ~= true then
         return
     end
@@ -82,66 +55,54 @@ local function set_body_preserved(body: Handle, held: boolean): ()
     end
     table.sort(ids)
     for _, id in ids do
-        sim.component.set_condition({
-            host = body,
-            selector = id,
-            condition = preserved_organ.condition,
-            held = held,
-        })
+        local sock = sockets[id]
+        local seated = sock.seated
+        if seated ~= false and preserved_organ.can_preserve_tags(sock.tags) then
+            out[#out + 1] = seated
+        end
     end
 end
 
 local function read_contents(freezer: Handle): FreezerContents
-    local reading: FreezerContents = { organs = {}, bodies = {} }
+    local reading: FreezerContents = { organs = {}, has_living = false }
     for _, item in freezer.contents or {} do
         local organ = sim.organ(item)
         if organ ~= nil then
-            reading.organs[#reading.organs + 1] = { handle = item, slot = organ.slot }
+            if preserved_organ.can_preserve(organ) then
+                reading.organs[#reading.organs + 1] = item
+            end
         else
             local body = sim.body.read(item)
-            if body ~= nil and body.animate ~= true then
-                reading.bodies[#reading.bodies + 1] = item
+            if body ~= nil then
+                if body.animate == true then
+                    reading.has_living = true
+                else
+                    collect_corpse_organs(item, reading.organs)
+                end
             end
         end
     end
     return reading
 end
 
-local function hold_organs(watch: FreezerWatch, wanted: { HeldOrgan }): ()
-    for index = #watch.organs, 1, -1 do
-        local entry = watch.organs[index]
-        if not contains_organ(wanted, entry.handle) then
-            set_organ_preserved(entry, false)
-            table.remove(watch.organs, index)
+local function hold_organs(watch: FreezerWatch, wanted: { Handle }): ()
+    for index = #watch.held, 1, -1 do
+        local organ = watch.held[index]
+        if not contains_handle(wanted, organ) then
+            preserved_organ.release(watch.key, organ)
+            table.remove(watch.held, index)
         end
     end
-    for _, entry in wanted do
-        if not contains_organ(watch.organs, entry.handle) then
-            set_organ_preserved(entry, true)
-            watch.organs[#watch.organs + 1] = entry
-        end
-    end
-end
-
-local function hold_bodies(watch: FreezerWatch, wanted: { Handle }): ()
-    for index = #watch.bodies, 1, -1 do
-        local body = watch.bodies[index]
-        if not contains_handle(wanted, body) then
-            set_body_preserved(body, false)
-            table.remove(watch.bodies, index)
-        end
-    end
-    for _, body in wanted do
-        if not contains_handle(watch.bodies, body) then
-            set_body_preserved(body, true)
-            watch.bodies[#watch.bodies + 1] = body
+    for _, organ in wanted do
+        if not contains_handle(watch.held, organ) then
+            preserved_organ.acquire(watch.key, organ)
+            watch.held[#watch.held + 1] = organ
         end
     end
 end
 
 local function release_all(watch: FreezerWatch): ()
     hold_organs(watch, {})
-    hold_bodies(watch, {})
 end
 
 local function forget(watch: FreezerWatch): ()
@@ -152,23 +113,22 @@ end
 
 local function pass(watch: FreezerWatch): boolean
     local freezer = watch.freezer
-    if freezer.alive ~= true then
+    if freezer.alive ~= true or freezer.state == data.open_state then
         release_all(watch)
         forget(watch)
-        return false
-    end
-    if freezer.state == data.open_state then
-        release_all(watch)
         return false
     end
     local reading = read_contents(freezer)
     if sim.is_powered(freezer) then
         hold_organs(watch, reading.organs)
-        hold_bodies(watch, reading.bodies)
     else
         release_all(watch)
     end
-    return #reading.organs > 0 or #reading.bodies > 0
+    local keep = #reading.organs > 0 or reading.has_living
+    if not keep then
+        forget(watch)
+    end
+    return keep
 end
 
 local function watch_of(freezer: Handle): FreezerWatch
@@ -180,8 +140,7 @@ local function watch_of(freezer: Handle): FreezerWatch
     local watch: FreezerWatch = {
         key = key,
         freezer = freezer,
-        organs = {},
-        bodies = {},
+        held = {},
     }
     watches[key] = watch
     return watch
@@ -253,7 +212,9 @@ function freezer_watch.on_open_done(ev: ContainerOpenDonePayload): ()
     local watch = watches[tostring(freezer)]
     if watch ~= nil then
         release_all(watch)
+        forget(watch)
     end
+    sim.timer.cancel({ scope = freezer, id = freezer_watch.WATCH_TIMER })
 end
 
 function freezer_watch.on_timer_fire(ev: TimerFirePayload): ()
@@ -286,7 +247,7 @@ function freezer_watch.on_despawn(_ev: EntityDespawnDonePayload): ()
 end
 
 function freezer_watch.reset(): ()
-    watches = {}
+    table.clear(watches)
 end
 
 return freezer_watch

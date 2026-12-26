@@ -675,12 +675,16 @@ local function on_stroke_done(ev: BellowsStrokeDonePayload): ()
     end
 
     local toxic_pp = 0.0
+    local toxic_mol = 0.0
     for id in TOXIC do
         toxic_pp += pp_kpa_of(pending, drawn_mol, id)
+        toxic_mol += drawn_of(pending, drawn_mol, id)
     end
     local tox_dmg = 0.0
     if toxic_pp > TOXIC_MAX_KPA then
-        local raw = (toxic_pp / TOXIC_MAX_KPA) * TOXIC_DAMAGE_SCALE
+        -- tg `_lungs.dm:380`: `(breath.moles[/datum/gas/plasma] / safe_plasma_max) * 10`,
+        -- dividing inhaled moles by `safe_plasma_max` (0.05 kPa) before clamping 1..10.
+        local raw = (toxic_mol / TOXIC_MAX_KPA) * TOXIC_DAMAGE_SCALE
         tox_dmg += if raw < TOXIC_DAMAGE_MIN
             then TOXIC_DAMAGE_MIN
             elseif raw > TOXIC_DAMAGE_MAX then TOXIC_DAMAGE_MAX

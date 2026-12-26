@@ -231,4 +231,8 @@ function welding.begin(
 	end
 end
 
+function welding.reset(): ()
+	table.clear(active_welder_operations)
+end
+
 return welding

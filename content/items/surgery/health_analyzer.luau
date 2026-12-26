@@ -82,11 +82,12 @@ local function report_abnormalities(user: Handle, target: Handle, state: BodyRea
         if sock.seated == false then
             send_line(user, "organ_missing", { organ = organ_label })
         else
+            if id == "heart" and has_condition(sock.conditions, "arrested") then
+                send_line(user, "heart_arrested", {})
+            end
             local organ = sim.organ(sock.seated)
             if organ ~= nil and organ.failing then
                 send_line(user, "organ_failing", { organ = organ_label })
-            elseif id == "heart" and has_condition(sock.conditions, "arrested") then
-                send_line(user, "heart_arrested", {})
             elseif
                 sock.damage ~= nil
                 and sock.max ~= nil
@@ -156,42 +157,40 @@ local function report_body(user: Handle, target: Handle, state: BodyRead): ()
 
     local blood: number? = state.fluid
     local normal: number? = state.fluid_normal
-    if blood == nil or normal == nil or normal <= 0 then
-        return
-    end
+    if blood ~= nil and normal ~= nil and normal > 0 then
+        local fraction = blood / normal
+        local percent = sim.qty(rounded(fraction * 100), "percent", { precision = "integer" })
+        local volume = sim.qty(blood / BLOOD_MOLES_PER_L, "l")
+        local band = "normal"
+        if fraction <= CRITICAL_BLOOD_FRACTION then
+            band = "critical"
+        elseif fraction <= LOW_BLOOD_FRACTION then
+            band = "low"
+        end
 
-    local fraction = blood / normal
-    local percent = sim.qty(rounded(fraction * 100), "percent", { precision = "integer" })
-    local volume = sim.qty(blood / BLOOD_MOLES_PER_L, "l")
-    local band = "normal"
-    if fraction <= CRITICAL_BLOOD_FRACTION then
-        band = "critical"
-    elseif fraction <= LOW_BLOOD_FRACTION then
-        band = "low"
-    end
+        local blood_type = blood_identity.type_of(target)
+        local name = type_name(blood_type)
+        if name == nil then
+            send_line(user, "blood_" .. band .. "_untyped", {
+                percent = percent,
+                volume = volume,
+            })
+        else
+            send_line(user, "blood_" .. band .. "_typed", {
+                percent = percent,
+                volume = volume,
+                type = name,
+            })
+            send_line(user, "compatible_donors", {
+                types = compatible_donor_names(blood_type :: number),
+            })
+        end
 
-    local blood_type = blood_identity.type_of(target)
-    local name = type_name(blood_type)
-    if name == nil then
-        send_line(user, "blood_" .. band .. "_untyped", {
-            percent = percent,
-            volume = volume,
-        })
-    else
-        send_line(user, "blood_" .. band .. "_typed", {
-            percent = percent,
-            volume = volume,
-            type = name,
-        })
-        send_line(user, "compatible_donors", {
-            types = compatible_donor_names(blood_type :: number),
-        })
-    end
-
-    if band == "low" then
-        send_line(user, "recommend_low", {})
-    elseif band == "critical" then
-        send_line(user, "recommend_critical", {})
+        if band == "low" then
+            send_line(user, "recommend_low", {})
+        elseif band == "critical" then
+            send_line(user, "recommend_critical", {})
+        end
     end
 
     report_abnormalities(user, target, state)
@@ -214,18 +213,6 @@ local function report_vessel(user: Handle, target: Handle, read: MatterRead): ()
     end
 
     analyzer_pathogens.report(user, target, "vessel")
-end
-
-local function in_body_reach(user: Handle, target: Handle): boolean
-    -- Matches syringe reach and rejects other instances, planes, and obstructed sight.
-    local from, to = user.tile, target.tile
-    return from ~= nil
-        and to ~= nil
-        and from.instance == to.instance
-        and from.z == to.z
-        and math.abs(from.x - to.x) <= 1
-        and math.abs(from.y - to.y) <= 1
-        and sim.query.crossing(user, target, "sight") == true
 end
 
 local vessel_selector: action_rules.Selector = {
@@ -276,7 +263,7 @@ if sim ~= nil then
         if state == nil then
             return { replaced = false }
         end
-        if not in_body_reach(user, target) then
+        if not sim.entity.in_reach(user, target, user) then
             send_line(user, "out_of_reach", {})
             return true
         end

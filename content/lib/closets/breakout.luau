@@ -347,4 +347,8 @@ function breakout.on_resist(ev: ContainerResistPayload)
 	return { replaced = true }
 end
 
+function breakout.reset(): ()
+	table.clear(active_breakouts)
+end
+
 return breakout

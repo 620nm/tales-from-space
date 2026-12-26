@@ -170,8 +170,6 @@ local function stroke(
     headspace_l: number
 ): boolean
     local amount = rate * STROKE_SECONDS * MOL_PER_UNIT
-    local donor: number? = nil
-    local receiver: number? = nil
     local phases: { "solid" | "liquid" | "gas" | "suspended" }
     local from: Handle
     local to: Handle
@@ -186,8 +184,6 @@ local function stroke(
         if available <= 0 then
             return true
         end
-        donor = blood_identity.type_of(connection.vessel)
-        receiver = blood_identity.type_of(connection.patient)
         from = connection.vessel
         to = connection.patient
     else
@@ -246,7 +242,7 @@ local function stroke(
             to = to,
             amount = amount,
             phases = phases,
-            token = blood_identity.transfusion_token(donor, receiver),
+            token = blood_identity.transfer_token(from, to, phases),
         }) ~= nil
     then
         disconnect_if_current(connection)
