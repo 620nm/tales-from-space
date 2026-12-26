@@ -1,5 +1,6 @@
 -- Read-only diagnostics for live same-tree network services.
 local atmos = require("@lib/station_ai/atmos")
+local radio = require("@lib/radio")
 local ui_label = require("@lib/ui_label")
 
 local services = {}
@@ -92,7 +93,7 @@ function services.status(target: Handle, link: LinkState): (ui_label.PackLabel?,
     elseif kind == "transceiver" then
         if not sim.is_powered(target) then
             return label("transceiver.unpowered"), true
-        elseif encryption_sockets(target) == 0 then
+        elseif radio.keyed_words(target) == nil then
             return label("transceiver.unkeyed"), true
         end
         return label("transceiver.ready"), false

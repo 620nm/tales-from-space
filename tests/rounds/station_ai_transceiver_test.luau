@@ -1,0 +1,202 @@
+local ui_controls = require("@helpers/ui_controls")
+
+local CHANNEL = "station_ai"
+local UNKEYED = "lunatic/tfs:ui.station_ai.transceiver.unkeyed"
+local READY = "lunatic/tfs:ui.station_ai.transceiver.ready"
+local SOCKETS = "lunatic/tfs:ui.station_ai.reading.transceiver.key_sockets"
+
+local MAP = [==[ (
+    name: "station AI transceiver diagnostics",
+    environment: (gravity_m_s2: Exact(9.80665)),
+    legend: {
+        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+        'G': (composition: (components: [(component: "station_base"), (component: "floor_tiles")]), fixture: Some(Generator)),
+        'o': (composition: (components: [(component: "station_base"), (component: "floor_tiles")]), fixture: Some(Outlet)),
+    },
+    levels: [
+        (
+            rows: [
+                "#########",
+                "#.......#",
+                "#G.o....#",
+                "#.......#",
+                "#########",
+            ],
+            structures: [
+                (7, 3, "player_spawn", { "fallback": true }),
+                (3, 1, "station_ai_uplink"),
+                (4, 1, "cyborg_relay"),
+                (2, 2, "apn", { "device_link_1": "network_card" }),
+                (7, 1, "access_point", { "device_link_1": "network_card", "mount": "north" }),
+            ],
+            machines: [
+                (2, 1, "network_router", { "device_link_1": "network_card" }),
+                (6, 1, "transceiver", {
+                    "device_link_1": "network_card",
+                    "encryption_1": "encryption_key",
+                    "encryption_2": "encryption_key",
+                }),
+                (6, 3, "transceiver", {
+                    "encryption_1": "encryption_key",
+                    "encryption_2": "encryption_key",
+                }),
+                (5, 1, "transceiver", {
+                    "device_link_1": "network_card",
+                    "encryption_1": "encryption_key.common",
+                    "encryption_2": "encryption_key",
+                }),
+            ],
+            mobs: [(4, 1, "android_shell")],
+            items: [(4, 2, "encryption_key.common")],
+            links: [
+                (2, 1, 3, 1),
+                (2, 1, 4, 1),
+                (2, 1, 2, 2),
+                (2, 1, 7, 1),
+                (7, 1, 5, 1),
+                (7, 1, 6, 1),
+            ],
+            conduits: [
+                (x: 1, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 2, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 2, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 3, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 4, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 5, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 5, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 6, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 7, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            ],
+        ),
+    ],
+    roof: [
+        ".........",
+        ".........",
+        ".........",
+        ".........",
+        ".........",
+    ],
+)]==]
+
+t.world(MAP, 0, "space_station")
+local ai = t.join("ai")
+local crew = t.join("assistant")
+assert(assert(t.body(ai)).plan == "station_ai", "the ordinary AI role seats the fixed core")
+assert(t.body(crew) ~= nil, "ordinary crew joins the same station round")
+t.run_seconds(3)
+assert(t.ui(ai, CHANNEL) ~= nil, "the station AI opens its own diagnostics panel")
+assert(t.ui(crew, CHANNEL) == nil, "ordinary crew gets no station AI panel")
+
+local function panel_data(player: number): ui_controls.Record
+    local panel = ui_controls.record(assert(t.ui(player, CHANNEL), "the AI panel is open"))
+    return ui_controls.record(panel.data)
+end
+
+local function device_at(player: number, x: number, y: number): ui_controls.Record?
+    for _, device in ui_controls.rows(panel_data(player).devices) do
+        if device.x == x and device.y == y then
+            return device
+        end
+    end
+    return nil
+end
+
+local function focus(player: number): ui_controls.Record
+    return ui_controls.record(assert(panel_data(player).focus, "the selected device has current details"))
+end
+
+local function key_socket_count(reading_rows: unknown): string?
+    for _, reading in ui_controls.rows(reading_rows) do
+        if ui_controls.label_reference(reading, "pack") == SOCKETS then
+            return ui_controls.label_argument(reading, "count", "plain")
+        end
+    end
+    return nil
+end
+
+local blank_alert = assert(device_at(ai, 6, 1), "the blank transceiver is on the AI's alert list")
+assert(blank_alert.alert == true, "blank keys alert even while both sockets hold keys")
+assert(ui_controls.label_reference(blank_alert.status, "pack") == UNKEYED, "blank keys report unkeyed")
+assert(device_at(ai, 5, 1) == nil, "the usable Common transceiver is clear of the alerts list")
+
+t.ui_press(ai, "ai/tab/network")
+t.run_ticks(2)
+local network = panel_data(ai)
+assert(network.count == #ui_controls.rows(network.devices), "the full access-point tree lists all its devices")
+local blank = assert(device_at(ai, 6, 1), "the blank transceiver is on the full tree")
+local common = assert(device_at(ai, 5, 1), "the Common transceiver is on the same full tree")
+assert(blank.alert == true and ui_controls.label_reference(blank.status, "pack") == UNKEYED, "a powered blank-key transceiver alerts")
+assert(common.alert == false and ui_controls.label_reference(common.status, "pack") == READY, "a powered Common key clears the alert")
+
+local blank_mac = ui_controls.text(blank.mac)
+t.ui_press(ai, "ai/device/" .. blank_mac)
+t.run_ticks(2)
+local selected_blank = focus(ai)
+assert(ui_controls.text(selected_blank.mac) == blank_mac, "the blank transceiver is the current selection")
+assert(key_socket_count(selected_blank.details) == "2", "blank keys physically occupy both encryption sockets")
+t.ui_press(ai, "ai/refresh")
+t.run_ticks(2)
+local refreshed_blank = focus(ai)
+assert(ui_controls.text(refreshed_blank.mac) == blank_mac, "refresh retains the selected transceiver")
+assert(refreshed_blank.alert == true and ui_controls.label_reference(refreshed_blank.status, "pack") == UNKEYED, "refresh keeps the blank-key alert truthful")
+
+local common_mac = ui_controls.text(common.mac)
+t.ui_press(ai, "ai/device/" .. common_mac)
+t.run_ticks(2)
+local selected_common = focus(ai)
+assert(ui_controls.text(selected_common.mac) == common_mac, "the Common transceiver can be selected")
+assert(selected_common.alert == false and ui_controls.label_reference(selected_common.status, "pack") == READY, "selection reports its usable Common key")
+assert(key_socket_count(selected_common.details) == "2", "the Common key and blank key occupy sockets")
+
+t.ui_press(ai, "ai/tab/alerts")
+t.run_ticks(2)
+local shells = ui_controls.rows(panel_data(ai).shells)
+assert(#shells == 1, "the AI sees the commissioned Cyborg on this network")
+local shell_id = ui_controls.text(assert(shells[1]).id)
+t.ui_press(ai, "ai/deploy/" .. shell_id)
+t.run_ticks(2)
+assert(t.remote(ai) ~= nil, "the AI deploys the shell through its panel")
+
+t.ui_press(ai, "ai/tab/network")
+t.run_ticks(2)
+t.ui_press(ai, "ai/device/" .. blank_mac)
+t.run_ticks(2)
+local common_key = assert(
+    t.remote_target_at(ai, 4, 2, "encryption key (Common)"),
+    "the deployed shell can reach the Common key on the deck"
+)
+t.remote_click(ai, 4, 2, common_key)
+t.run_ticks(2)
+assert(t.remote_target_at(ai, 4, 2, "encryption key (Common)") == nil, "the shell picks up the Common key")
+local function try_tower(x: number, y: number): ()
+    local tower = assert(t.remote_target_at(ai, x, y, "radio transceiver"), "the target tower is visible")
+    t.remote_click(ai, x, y, tower)
+    t.run_ticks(2)
+end
+
+t.remote_move(ai, "south")
+t.run_seconds(0.5)
+try_tower(5, 1)
+assert(t.remote_target_at(ai, 5, 1, "encryption key") == nil, "an in-service tower keeps its keys")
+try_tower(6, 1)
+assert(t.remote_target_at(ai, 6, 1, "encryption key") == nil, "the shell cannot install a key at a distance")
+
+t.remote_move(ai, "east")
+t.run_seconds(0.5)
+try_tower(6, 1)
+local spare = assert(t.remote_target_at(ai, 6, 1, "encryption key"), "the displaced blank key returns to the deck")
+assert(t.remote(ai) ~= nil, "the physical repair leaves the shell under AI control")
+
+t.run_seconds(1)
+local repaired = assert(device_at(ai, 6, 1), "the refreshed network keeps the repaired tower")
+assert(repaired.alert == false and ui_controls.label_reference(repaired.status, "pack") == READY, "the Common key clears the former alert")
+local repaired_focus = focus(ai)
+assert(ui_controls.text(repaired_focus.mac) == blank_mac, "refresh keeps the repaired tower selected")
+assert(repaired_focus.alert == false and ui_controls.label_reference(repaired_focus.status, "pack") == READY, "the selected readout refreshes to ready")
+
+t.remote_click(ai, 6, 1, spare)
+t.run_ticks(2)
+assert(t.remote_target_at(ai, 6, 1, "encryption key") == nil, "the shell can pick up the displaced key")
+try_tower(6, 3)
+assert(t.remote_target_at(ai, 6, 3, "encryption key") == nil, "a blank key cannot refit a silent tower")

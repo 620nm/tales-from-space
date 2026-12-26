@@ -28,6 +28,11 @@ crew on Common. Reception depends on ordinary radio range and relays.
 While driving, speech comes from the shell. Recall before reporting from
 the core.
 
+A silent transceiver with no active channel needs a working radio key.
+Carry a spare Common encryption key and use it on the transceiver.
+The fitted blank drops onto the machine tile. The dashboard reports a
+working channel after the swap. An already keyed unit keeps its channels.
+
 ## Console and authority
 
 The console refreshes each second. **Network** pages through the online

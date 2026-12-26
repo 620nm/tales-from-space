@@ -137,7 +137,7 @@ if sim ~= nil then
         script_definition,
         native_panel.opener({
             live = { "parts" },
-            decline_protos = { "screwdriver", "crowbar", "part_replacer", "laptop" },
+            decline_protos = { "screwdriver", "crowbar", "part_replacer", "laptop", "encryption_key" },
             on_open = function(ev)
                 sim.message.send({ recipient = ev.actor, message = radio.status_line(ev.subject) })
             end,

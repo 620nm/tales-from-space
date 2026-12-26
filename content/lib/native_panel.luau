@@ -117,8 +117,12 @@ function native_panel.opener(opts: PanelOpts): (ev: InteractionUsePayload) -> bo
             return false
         end
         local held = ev.implement
-        if held ~= nil and held.prototype ~= nil and declined[held.prototype] then
-            return false
+        if held ~= nil then
+            -- Mirror held.proto in the action selector, including a variant's base.
+            local proto, base = held.prototype, held.base
+            if (proto ~= nil and declined[proto]) or (base ~= nil and declined[base]) then
+                return false
+            end
         end
         ui.open({
             viewer = ev.actor,

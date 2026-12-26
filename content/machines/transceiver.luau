@@ -34,7 +34,7 @@ return {
     actions = {
         media_drive.action("floppy"),
         native_panel.action({
-            protos = { "screwdriver", "crowbar", "part_replacer", "laptop" },
+            protos = { "screwdriver", "crowbar", "part_replacer", "laptop", "encryption_key" },
             tags = { "floppy" },
         }),
     },

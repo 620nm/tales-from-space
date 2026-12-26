@@ -1,3 +1,5 @@
+local action_rules = require("@lib/action_rules")
+local device_link = require("@lib/device_link")
 local physical_profiles = require("@lib/physical_profiles")
 local radio = require("@lib/radio")
 local stock_parts = require("@lib/stock_parts")
@@ -33,6 +35,9 @@ local content = {
     name = "encryption key",
     sprite = "encryption_key",
     category = "machine components",
+    actions = {
+        action_rules.primary("restore_radio", action_rules.fact("target.proto", "transceiver")),
+    },
     examine = {
         flavor = "A stubby cylinder of cipher circuitry. The word cut "
             .. "into it is the channel it talks on; blank, it says nothing.",
@@ -85,6 +90,39 @@ if sim ~= nil then
     -- beside every number it reads (docs/luau-api/speech-radio.md).
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
+    -- Restore only an idle channel bank. A physical exchange preserves the
+    -- blank key and leaves every already configured tower alone.
+    script_definition:handle("interaction.use", { kind = "replace", route = "use" }, function(ev: InteractionUsePayload)
+        local claim = ev.claim
+        local tower: Handle? = if claim and claim.kind == "machine" then claim.entity else nil
+        if tower == nil or (tower.base or tower.prototype) ~= "transceiver" then
+            return { replaced = false }
+        end
+        local at = tower.tile
+        if at == nil or not sim.entity.in_reach(ev.actor, tower) or device_link.locked(tower) then
+            return { replaced = false }
+        end
+        local key = ev.subject.prototype
+        if key == nil or radio.key_for[key] == nil then
+            return { refused = "lunatic/tfs:items.encryption_key.blank" }
+        end
+        if radio.keyed_words(tower) ~= nil then
+            return { refused = "lunatic/tfs:items.encryption_key.in_service" }
+        end
+        local sockets: { PartSlotView } = tower.components or {}
+        for index, slot in sockets do
+            if slot.kind == "encryption" and slot.item == "encryption_key" then
+                sim.entity.transfer({
+                    entity = ev.subject,
+                    to = { holder = tower, seat = "parts", index = index - 1 },
+                    displace_to = at,
+                    reason = "part_swap",
+                })
+                return true
+            end
+        end
+        return { replaced = false }
+    end)
     script_definition:handle("speech.radio", { kind = "transform", route = "item" }, function(ev)
         return radio.deliver(ev)
     end)
