@@ -173,7 +173,11 @@ Otherwise it walks up to four ordinary steps and stops. The model
 must check the new view and choose the target again to use its hand.
 For a special gesture such as picking up a paper bin, `approach`
 just walks. The launcher waits 1.25 seconds between decisions so the
-console can refresh. Use `--turns` to change the request budget.
+console can refresh. After a lone wait in a body, the client keeps
+checking locally for up to two minutes. New chat, a changed reading,
+movement or another change in view wakes it for a decision. An
+unchanged check uses no model request. Use `--turns` to change the
+request budget.
 
 ## Design references
 

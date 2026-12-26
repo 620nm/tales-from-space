@@ -416,6 +416,7 @@ async function run(options) {
         // Let the one-second dashboard refresh after a hand action.
         turn_interval_ms: 1250,
         settle_ms: 300,
+        standby_after_wait_ms: 120_000,
         transcript_path: path.join(runDirectory, "transcript.jsonl"),
         host_instructions: prompt,
         tool_access: {
