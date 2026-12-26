@@ -40,6 +40,7 @@ export interface StationAiCleared extends StationAiDevice {
 export interface StationAiRepair {
   name: string;
   status: UiLabel;
+  instruction: UiLabel;
   x: number;
   y: number;
   z: number;
@@ -59,6 +60,7 @@ export interface StationAiPilot {
   id: string;
   name: string;
   camera_key: string;
+  repair?: StationAiRepair;
 }
 
 export interface StationAiProjection {
@@ -134,6 +136,22 @@ function stationAiDevice(value: unknown): StationAiDevice | null {
   return device as unknown as StationAiDevice;
 }
 
+function stationAiRepair(value: unknown): StationAiRepair | undefined {
+  const repair = record(value);
+  if (!repair || typeof repair.name !== "string" || !uiLabel(repair.status)
+    || !uiLabel(repair.instruction) || !finite(repair.x) || !finite(repair.y)
+    || !finite(repair.z) || !finite(repair.distance)) return undefined;
+  return {
+    name: repair.name,
+    status: repair.status,
+    instruction: repair.instruction,
+    x: repair.x,
+    y: repair.y,
+    z: repair.z,
+    distance: repair.distance,
+  };
+}
+
 function stationAiFocus(value: unknown): StationAiFocus | undefined {
   const focus = record(value);
   if (!focus) return undefined;
@@ -179,18 +197,8 @@ function stationAiData(value: Json | undefined): StationAiProjection | null {
       || !finite(shell.x) || !finite(shell.y) || !finite(shell.z)) return null;
     let repair: StationAiRepair | undefined;
     if (shell.repair !== undefined) {
-      const candidateRepair = record(shell.repair);
-      if (!candidateRepair || typeof candidateRepair.name !== "string" || !uiLabel(candidateRepair.status)
-        || !finite(candidateRepair.x) || !finite(candidateRepair.y) || !finite(candidateRepair.z)
-        || !finite(candidateRepair.distance)) return null;
-      repair = {
-        name: candidateRepair.name,
-        status: candidateRepair.status,
-        x: candidateRepair.x,
-        y: candidateRepair.y,
-        z: candidateRepair.z,
-        distance: candidateRepair.distance,
-      };
+      repair = stationAiRepair(shell.repair);
+      if (!repair) return null;
     }
     shells.push({
       id: shell.id,
@@ -206,7 +214,14 @@ function stationAiData(value: Json | undefined): StationAiProjection | null {
     const candidate = record(data.pilot);
     if (!candidate || typeof candidate.id !== "string" || typeof candidate.name !== "string"
       || typeof candidate.camera_key !== "string") return null;
-    pilot = candidate as unknown as StationAiPilot;
+    const repair = candidate.repair === undefined ? undefined : stationAiRepair(candidate.repair);
+    if (candidate.repair !== undefined && !repair) return null;
+    pilot = {
+      id: candidate.id,
+      name: candidate.name,
+      camera_key: candidate.camera_key,
+      ...(repair ? { repair } : {}),
+    };
   }
   if (data.host !== undefined && typeof data.host !== "string") return null;
   if (data.watching !== undefined && typeof data.watching !== "string") return null;
@@ -397,7 +412,21 @@ function panelBody(context: StationAiPanelContext): UiNode[] {
       stationAiStyle.cleared,
     )] : []),
     ...(!data.pilot && data.online && data.shells.length > 0 ? [text("ai/core", tfs("ui.ai.core"), undefined, stationAiStyle.core)] : []),
-    ...(data.pilot ? [text("ai/pilot", tfs("ui.ai.piloting", { name: data.pilot.name }), undefined, stationAiStyle.pilot)] : []),
+    ...(data.pilot ? [
+      text("ai/pilot", tfs("ui.ai.piloting", { name: data.pilot.name }), undefined, stationAiStyle.pilot),
+      ...(data.pilot.repair ? [
+        text("ai/pilot/repair", tfs("ui.ai.pilot_repair", {
+          name: data.pilot.repair.name,
+          location: tfs("ui.ai.coordinates", {
+            x: data.pilot.repair.x,
+            y: data.pilot.repair.y,
+            z: data.pilot.repair.z,
+          }),
+          status: renderLabel(data.pilot.repair.status),
+        }), undefined, stationAiStyle.pilotRepair),
+        text("ai/pilot/instruction", renderLabel(data.pilot.repair.instruction), undefined, stationAiStyle.detail),
+      ] : []),
+    ] : []),
   ];
 
   if (data.tab === "laws") {

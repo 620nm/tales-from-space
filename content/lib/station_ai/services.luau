@@ -8,7 +8,7 @@ local services = {}
 local UI = "lunatic/tfs:ui.station_ai."
 
 type DeviceKind = "transceiver" | "fax" | "laptop"
-export type Condition = "healthy" | "alert" | "repair"
+export type Condition = "healthy" | "alert" | { instruction: ui_label.PackLabel }
 
 local function label(key: string): ui_label.PackLabel
     return ui_label.pack(UI .. key)
@@ -95,7 +95,7 @@ function services.status(target: Handle, link: LinkState): (ui_label.PackLabel?,
         if not sim.is_powered(target) then
             return label("transceiver.unpowered"), "alert"
         elseif radio.keyed_words(target) == nil then
-            return label("transceiver.unkeyed"), "repair"
+            return label("transceiver.unkeyed"), { instruction = label("repair.fit_key") }
         end
         return label("transceiver.ready"), "healthy"
     elseif kind == "fax" then
@@ -104,7 +104,10 @@ function services.status(target: Handle, link: LinkState): (ui_label.PackLabel?,
         end
         local paper, toner = fax_stock(target)
         if paper < 1 or toner < 1 then
-            return label("fax.out_of_stock"), "repair"
+            local instruction = if paper < 1 and toner < 1 then "repair.both"
+                elseif paper < 1 then "repair.paper"
+                else "repair.toner"
+            return label("fax.out_of_stock"), { instruction = label(instruction) }
         end
         return label("fax.supplied"), "healthy"
     end

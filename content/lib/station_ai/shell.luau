@@ -7,6 +7,7 @@ local shell = {}
 
 type Repair = {
     name: string,
+    instruction: ui_label.PackLabel,
     status: ui_label.PackLabel,
     x: number,
     y: number,
@@ -27,6 +28,7 @@ export type Pilot = {
     id: string,
     name: string,
     camera_key: string,
+    repair: Repair?,
 }
 
 type ActivePilot = {
@@ -34,6 +36,7 @@ type ActivePilot = {
     target: EntityRef?,
     id: string,
     camera_key: string,
+    repair: network.Address?,
 }
 
 local PAIR_ID_FIELD = "lunatic/tfs:station_ai_shell_id"
@@ -162,6 +165,7 @@ local function active_for(player: Player): ActivePilot?
                     target = if target ~= nil then target:ref() else nil,
                     id = id,
                     camera_key = camera_key(id),
+                    repair = nil,
                 }
                 active_by_player[player.key] = active
                 return active
@@ -234,25 +238,58 @@ end
 
 -- The tile distance on this deck promises no walkable route.
 -- The directory orders equal distances by device name and address.
-local function nearest_repair(at: TileAddress, repairs: { network.Node }): Repair?
-    local best: Repair? = nil
+local function repair_distance(at: TileAddress, node: network.Node): number?
+    local tile = node.target.tile
+    if tile == nil or node.instruction == nil or tile.instance ~= at.instance or tile.z ~= at.z then
+        return nil
+    end
+    return math.max(math.abs(tile.x - at.x), math.abs(tile.y - at.y))
+end
+
+local function repair_view(at: TileAddress, node: network.Node, distance: number): Repair?
+    local tile = node.target.tile
+    local instruction = node.instruction
+    if tile == nil or instruction == nil or tile.instance ~= at.instance or tile.z ~= at.z then
+        return nil
+    end
+    return {
+        name = node.name,
+        instruction = instruction,
+        status = node.status,
+        x = tile.x,
+        y = tile.y,
+        z = tile.z,
+        distance = distance,
+    }
+end
+
+local function nearest_repair(at: TileAddress, repairs: { network.Node }): (network.Node?, number?)
+    local best: network.Node? = nil
+    local best_distance: number? = nil
     for _, node in repairs do
-        local tile = node.target.tile
-        if tile ~= nil and tile.instance == at.instance and tile.z == at.z then
-            local distance = math.max(math.abs(tile.x - at.x), math.abs(tile.y - at.y))
-            if best == nil or distance < best.distance then
-                best = {
-                    name = node.name,
-                    status = node.status,
-                    x = tile.x,
-                    y = tile.y,
-                    z = tile.z,
-                    distance = distance,
-                }
-            end
+        local distance = repair_distance(at, node)
+        if distance ~= nil and (best_distance == nil or distance < best_distance) then
+            best = node
+            best_distance = distance
         end
     end
-    return best
+    return best, best_distance
+end
+
+local function pinned_repair(
+    at: TileAddress,
+    directory: network.Directory,
+    address: network.Address?
+): Repair?
+    local node = network.resolve(directory, address)
+    if node == nil then
+        return nil
+    end
+    local distance = repair_distance(at, node)
+    if distance == nil then
+        return nil
+    end
+    return repair_view(at, node, distance)
 end
 
 -- List healthy, placed shells on the supplied live relay set.
@@ -264,13 +301,15 @@ function shell.list(directory: network.Directory): { Row }
             if id ~= nil and target ~= nil and usable_shell(target) and same_instance(relay, target) then
                 local tile = target.tile
                 if tile ~= nil then
+                    local node, distance = nearest_repair(tile, directory.repairs)
+                    local repair = if node ~= nil and distance ~= nil then repair_view(tile, node, distance) else nil
                     out[#out + 1] = {
                         id = id,
                         name = target.name or id,
                         x = tile.x,
                         y = tile.y,
                         z = tile.z,
-                        repair = nearest_repair(tile, directory.repairs),
+                        repair = repair,
                     }
                 end
             end
@@ -283,11 +322,13 @@ function shell.list(directory: network.Directory): { Row }
 end
 
 -- Start a generation-safe native remote session through one live network relay.
-function shell.deploy(player: Player, uplink: Handle, relays: { Handle }, id: string): boolean
+function shell.deploy(player: Player, directory: network.Directory, id: string): boolean
+    local uplink = directory.uplink
     local actor = player.body
     if
         player.key == ""
         or actor == nil
+        or uplink == nil
         or not online_node(uplink, "hub")
         or not same_tile(actor, uplink)
     then
@@ -295,14 +336,14 @@ function shell.deploy(player: Player, uplink: Handle, relays: { Handle }, id: st
     end
     local previous = active_for(player)
     if previous ~= nil and previous.id == id then
-        local pilot = shell.reconcile(player, uplink, relays)
+        local pilot = shell.reconcile(player, directory)
         if pilot ~= nil and pilot.id == id then
             return true
         end
     end
     local chosen_relay: Handle? = nil
     local chosen_target: Handle? = nil
-    for _, relay in relays do
+    for _, relay in directory.relays do
         if relay_is_current(relay) and in_uplink_tree(uplink, relay) and same_instance(uplink, relay) then
             local paired_id, target = paired_shell(relay)
             if paired_id == id and target ~= nil and usable_shell(target) and same_instance(relay, target) then
@@ -337,11 +378,20 @@ function shell.deploy(player: Player, uplink: Handle, relays: { Handle }, id: st
         sim.field.clear({ entity = chosen_relay, key = PILOT_KEY_FIELD })
         return false
     end
+    local repair_address: network.Address? = nil
+    local target_tile = chosen_target.tile
+    if target_tile ~= nil then
+        local suggested = nearest_repair(target_tile, directory.repairs)
+        if suggested ~= nil then
+            repair_address = network.address(suggested)
+        end
+    end
     active_by_player[player.key] = {
         relay = chosen_relay:ref(),
         target = chosen_target:ref(),
         id = id,
         camera_key = key,
+        repair = repair_address,
     }
     return true
 end
@@ -357,11 +407,13 @@ function shell.recall(player: Player): ()
 end
 
 -- Revoke a pilot when the uplink, relay, shell or instance relationship is lost.
-function shell.reconcile(player: Player, uplink: Handle?, relays: { Handle }): Pilot?
+function shell.reconcile(player: Player, directory: network.Directory): Pilot?
     local active = active_for(player)
     if active == nil then
         return nil
     end
+    local uplink = directory.uplink
+    local relays = directory.relays
     local relay = sim.resolve(active.relay)
     local target = if active.target ~= nil then sim.resolve(active.target) else nil
     local actor = player.body
@@ -399,10 +451,21 @@ function shell.reconcile(player: Player, uplink: Handle?, relays: { Handle }): P
         clear_active(player.key, active)
         return nil
     end
+    local target_tile = target.tile
+    if target_tile == nil then
+        sim.control.remote_stop({ participant = player, key = active.camera_key })
+        clear_active(player.key, active)
+        return nil
+    end
+    local repair = pinned_repair(target_tile, directory, active.repair)
+    if repair == nil then
+        active.repair = nil
+    end
     return {
         id = id,
         name = target.name or id,
         camera_key = active.camera_key,
+        repair = repair,
     }
 end
 

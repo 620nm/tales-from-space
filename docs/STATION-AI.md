@@ -20,6 +20,10 @@ shell, a working light and a broken one.
    Compare the device, reading, location and distance before deploying.
    The estimate counts tiles along the longer axis on the same deck.
    It ignores obstacles and hazards. Check the route as you move.
+   The pilot sees the suggested repair and the supplies it needs.
+   You can still pilot the shell freely. The suggestion follows the
+   same device as you move. It ends on recovery, loss of the device,
+   a change of deck or recall. Deploy again to pick up a new suggestion.
 3. Pick up the light replacer on the floor with an empty hand. Stand beside
    the broken fixture and use the held tool on it. A spare tube works on
    an empty socket.
@@ -38,9 +42,12 @@ The fitted blank drops onto the machine tile. The dashboard reports a
 working channel after the swap. An already keyed unit keeps its channels.
 
 A fax can run out of paper or toner. Select it to check its supplies.
-Use a loaded paper bin or a toner cartridge at the machine. If both are
-empty, replenish both. **Nearest repair** considers socket, radio and
-fax faults anywhere on the connected deck, including later alert pages.
+With an empty hand, Alt-click a loaded paper bin to pick up the whole
+bin. A normal click takes a sheet. Use the bin or a toner cartridge
+on the machine. If both stocks are empty, replenish both.
+
+**Nearest repair** considers socket, radio and fax faults anywhere on
+the connected deck, including later alert pages.
 It updates when a device changes or a shell returns. If the deck has no
 repair calls, the shell remains available for manual patrols. Check
 **Alerts** separately for air and power warnings.

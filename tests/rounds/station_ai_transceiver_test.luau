@@ -4,6 +4,7 @@ local CHANNEL = "station_ai"
 local UNKEYED = "lunatic/tfs:ui.station_ai.transceiver.unkeyed"
 local READY = "lunatic/tfs:ui.station_ai.transceiver.ready"
 local SOCKETS = "lunatic/tfs:ui.station_ai.reading.transceiver.key_sockets"
+local FIT_KEY = "lunatic/tfs:ui.station_ai.repair.fit_key"
 
 local MAP = [==[ (
     name: "station AI transceiver diagnostics",
@@ -175,13 +176,26 @@ assert(
         and repair.y == first_y
         and repair.z == 0
         and repair.distance == 2
-        and ui_controls.label_reference(repair.status, "pack") == UNKEYED,
+        and ui_controls.label_reference(repair.status, "pack") == UNKEYED
+        and ui_controls.label_reference(repair.instruction, "pack") == FIT_KEY,
     "the shell skips the nearer ready radio and breaks equal distances by address"
 )
 local shell_id = ui_controls.text(shell.id)
 t.ui_press(ai, "ai/deploy/" .. shell_id)
 t.run_ticks(2)
 assert(t.remote(ai) ~= nil, "the AI deploys the shell through its panel")
+local piloting = ui_controls.record(assert(panel_data(ai).pilot, "the panel reports the deployed shell"))
+local pilot_repair = ui_controls.record(assert(piloting.repair, "deployment keeps its radio advisory"))
+assert(
+    pilot_repair.name == repair.name
+        and pilot_repair.x == repair.x
+        and pilot_repair.y == repair.y
+        and pilot_repair.z == repair.z
+        and pilot_repair.distance == repair.distance
+        and ui_controls.label_reference(pilot_repair.status, "pack") == UNKEYED
+        and ui_controls.label_reference(pilot_repair.instruction, "pack") == FIT_KEY,
+    "deployment preserves the previewed unkeyed radio and key fitting instruction"
+)
 
 t.ui_press(ai, "ai/tab/network")
 t.run_ticks(2)
@@ -209,28 +223,47 @@ assert(t.remote_target_at(ai, 6, 1, "encryption key") == nil, "the shell cannot 
 
 t.remote_move(ai, "east")
 t.run_seconds(0.5)
-try_tower(6, 1)
-local spare = assert(t.remote_target_at(ai, 6, 1, "encryption key"), "the displaced blank key returns to the deck")
+local closer_pilot = ui_controls.record(assert(panel_data(ai).pilot, "the panel refreshes the moving pilot"))
+local closer_repair = ui_controls.record(assert(closer_pilot.repair, "the radio advisory stays pinned"))
+assert(
+    closer_repair.x == repair.x
+        and closer_repair.y == repair.y
+        and closer_repair.distance == 1
+        and ui_controls.label_reference(closer_repair.status, "pack") == UNKEYED
+        and ui_controls.label_reference(closer_repair.instruction, "pack") == FIT_KEY,
+    "moving toward the assigned radio updates its distance without retargeting"
+)
+try_tower(6, first_y)
+local spare = assert(
+    t.remote_target_at(ai, 6, first_y, "encryption key"),
+    "the displaced blank key returns to the assigned radio"
+)
 assert(t.remote(ai) ~= nil, "the physical repair leaves the shell under AI control")
 
 t.run_seconds(1)
-local repaired = assert(device_at(ai, 6, 1), "the refreshed network keeps the repaired tower")
+local repaired = assert(device_at(ai, 6, first_y), "the refreshed network keeps the repaired tower")
 assert(repaired.alert == false and ui_controls.label_reference(repaired.status, "pack") == READY, "the Common key clears the former alert")
-local remaining_alert = assert(device_at(ai, 6, 3), "the second unkeyed tower remains on the network")
+local remaining_y = if first_y == 1 then 3 else 1
+local remaining_alert = assert(device_at(ai, 6, remaining_y), "the second unkeyed tower remains on the network")
 assert(
     remaining_alert.alert == true and ui_controls.label_reference(remaining_alert.status, "pack") == UNKEYED,
     "repair leaves the second tower's alert live"
 )
-local cleared = assert_cleared_reading(panel_data(ai).cleared, ui_controls.text(repaired.mac), "repair")
+local after_repair = panel_data(ai)
+local repaired_pilot = ui_controls.record(assert(after_repair.pilot, "the repaired shell remains under AI control"))
+assert(repaired_pilot.repair == nil, "repair clears the pinned advisory despite the other radio fault")
+local cleared = assert_cleared_reading(after_repair.cleared, ui_controls.text(repaired.mac), "repair")
+t.ui_press(ai, "ai/device/" .. ui_controls.text(repaired.mac))
+t.run_ticks(2)
 local repaired_focus = focus(ai)
-assert(ui_controls.text(repaired_focus.mac) == blank_mac, "refresh keeps the repaired tower selected")
+assert(ui_controls.text(repaired_focus.mac) == ui_controls.text(repaired.mac), "the repaired radio can be selected")
 assert(repaired_focus.alert == false and ui_controls.label_reference(repaired_focus.status, "pack") == READY, "the selected readout refreshes to ready")
 
-t.remote_click(ai, 6, 1, spare)
+t.remote_click(ai, 6, first_y, spare)
 t.run_ticks(2)
-assert(t.remote_target_at(ai, 6, 1, "encryption key") == nil, "the shell can pick up the displaced key")
-try_tower(6, 3)
-assert(t.remote_target_at(ai, 6, 3, "encryption key") == nil, "a blank key cannot refit a silent tower")
+assert(t.remote_target_at(ai, 6, first_y, "encryption key") == nil, "the shell can pick up the displaced key")
+try_tower(6, remaining_y)
+assert(t.remote_target_at(ai, 6, remaining_y, "encryption key") == nil, "a blank key cannot refit a silent tower")
 
 t.ui_press(ai, "ai/recall")
 t.run_ticks(2)
@@ -240,8 +273,9 @@ local repaired_shells = ui_controls.rows(recalled.shells)
 assert(#repaired_shells == 1, "the serviced Cyborg is available after recall")
 local next_repair = ui_controls.record(assert(assert(repaired_shells[1]).repair, "the second radio is still silent"))
 assert(
-    next_repair.x == 6 and next_repair.y == 3 and next_repair.distance == 1
-        and ui_controls.label_reference(next_repair.status, "pack") == UNKEYED,
+    next_repair.x == 6 and next_repair.y == remaining_y and next_repair.distance == 1
+        and ui_controls.label_reference(next_repair.status, "pack") == UNKEYED
+        and ui_controls.label_reference(next_repair.instruction, "pack") == FIT_KEY,
     "recall shows the remaining silent radio from the shell's new position"
 )
 
@@ -250,12 +284,12 @@ t.ui_press(ai, "ai/refresh")
 t.run_ticks(2)
 local expired = panel_data(ai)
 assert(expired.cleared == nil, "the cleared reading expires after 45 seconds")
-local live_radio = assert(device_at(ai, 6, 1), "the repaired radio remains on the network after expiry")
+local live_radio = assert(device_at(ai, 6, first_y), "the repaired radio remains on the network after expiry")
 assert(
     live_radio.alert == false and ui_controls.label_reference(live_radio.status, "pack") == READY,
     "the repaired radio remains valid after its reading expires"
 )
-local live_alert = assert(device_at(ai, 6, 3), "the other radio remains on the network after expiry")
+local live_alert = assert(device_at(ai, 6, remaining_y), "the other radio remains on the network after expiry")
 assert(
     live_alert.alert == true and ui_controls.label_reference(live_alert.status, "pack") == UNKEYED,
     "the other radio's unkeyed alert survives expiry"

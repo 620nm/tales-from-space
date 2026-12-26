@@ -149,7 +149,8 @@ function instruments.status(target: Handle, link: LinkState): (UiLabel, Conditio
     if sim.tag.has({ entity = target, tag = light_flags.TAG }) then
         local socket = light_flags.socket_of(target)
         if socket ~= "ok" then
-            return label("light.socket." .. socket), "repair"
+            local instruction = if socket == "empty" then "repair.fit_tube" else "repair.replace_tube"
+            return label("light.socket." .. socket), { instruction = label(instruction) }
         end
         local light = sim.light.read(target)
         if light == nil then

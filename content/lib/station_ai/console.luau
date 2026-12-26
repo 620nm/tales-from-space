@@ -102,7 +102,7 @@ local function refresh_network(screen: panel.Screen, core: Handle): network.Dire
 end
 
 local function send(screen: panel.Screen, directory: network.Directory): ()
-    local pilot = shell.reconcile(screen.player, directory.uplink, directory.relays)
+    local pilot = shell.reconcile(screen.player, directory)
     panel.send(screen, directory, pilot)
 end
 
@@ -168,7 +168,7 @@ local function act(
         return false
     end
     if action == "deploy" then
-        if shell.deploy(screen.player, uplink, directory.relays, value) then
+        if shell.deploy(screen.player, directory, value) then
             close_camera(screen)
             return true
         end

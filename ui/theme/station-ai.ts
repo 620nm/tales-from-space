@@ -55,6 +55,7 @@ export const stationAiStyle = {
     borderLeft: edge(teal), color: dim, fontSize: 11,
   },
   pilot: { fontFamily: "mono", fontSize: 11, color: amber, marginTop: 3 },
+  pilotRepair: { minWidth: 0, fontSize: 11, fontWeight: 600, color: bright, whiteSpace: "normal", marginTop: 3 },
   tabs: {
     alignItems: "center", gap: 3, marginTop: 5, marginBottom: 5,
     borderBottom: edge(ruleLine), paddingBottom: 4,

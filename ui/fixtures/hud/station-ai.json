@@ -113,7 +113,25 @@
               "actions": [{ "id": "watch", "label": { "plain": "Open camera" } }]
             },
             "shells": [],
-            "pilot": { "id": "cyborg-01", "name": "Cyborg 01", "camera_key": "ai-cyborg" },
+            "pilot": {
+              "id": "cyborg-01",
+              "name": "Cyborg 01",
+              "camera_key": "ai-cyborg",
+              "repair": {
+                "name": "Light fixture",
+                "status": { "plain": "Tube missing" },
+                "instruction": {
+                  "keyed": {
+                    "reference": { "pack": "lunatic/tfs:ui.station_ai.repair.fit_tube" },
+                    "args": []
+                  }
+                },
+                "x": 10,
+                "y": 14,
+                "z": 1,
+                "distance": 2
+              }
+            },
             "watching": "North corridor camera"
           },
           "actions": [
@@ -138,6 +156,8 @@
       "ai/navigation",
       "ai/tabs",
       "ai/cleared",
+      "ai/pilot/repair",
+      "ai/pilot/instruction",
       "ai/recall",
       "ai/watch-pane",
       "ai/watch",
@@ -153,6 +173,8 @@
     "nodes": {
       "ai/title": { "text": "Station AI" },
       "ai/cleared": { "text": "Alert cleared · Light fixture · 8, 14, deck 1 · Tube missing → On" },
+      "ai/pilot/repair": { "text": "Repair · Light fixture · 10, 14, deck 1 · Tube missing" },
+      "ai/pilot/instruction": { "text": "Pick up a light tube and use it on the empty fixture." },
       "ai/recall": { "text": "Recall", "disabled": false },
       "ai/device/device-07": { "text": "Atmosphere controller" }
     },
@@ -201,6 +223,50 @@
               "status": 2,
               "data": {
                 "kind": "station_ai",
+                "online": true,
+                "minimized": false,
+                "count": 12,
+                "faults": 2,
+                "tab": "alerts",
+                "page": 1,
+                "pages": 1,
+                "devices": {},
+                "shells": {},
+                "pilot": { "id": "cyborg-01", "name": "Cyborg 01", "camera_key": "ai-cyborg" }
+              },
+              "actions": [{ "id": "recall", "input": 4 }]
+            }
+          }
+        },
+        "log": []
+      },
+      "expect": {
+        "visible": ["ai/panel", "ai/pilot", "ai/tabs", "ai/tab/alerts"],
+        "omitted": ["ai/pilot/repair", "ai/pilot/instruction", "ai/core", "ai/shells/title"],
+        "nodes": { "ai/pilot": { "text": "Piloting Cyborg • Cyborg 01" } }
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 5,
+        "revision": 3,
+        "body": true,
+        "state": {
+          "identity": { "you": 41, "name": "Relay Operator" },
+          "round": { "phase": "playing" }
+        },
+        "documents": {
+          "90": {
+            "id": 90,
+            "generation": 3,
+            "title": "Station AI",
+            "state": {
+              "document": "script",
+              "channel": "station_ai",
+              "status": 2,
+              "data": {
+                "kind": "station_ai",
                 "online": false,
                 "minimized": true,
                 "count": 0,
@@ -236,7 +302,7 @@
       "type": "view",
       "view": {
         "version": 5,
-        "revision": 3,
+        "revision": 4,
         "body": true,
         "state": {
           "identity": { "you": 41, "name": "Relay Operator" },
@@ -245,7 +311,7 @@
         "documents": {
           "90": {
             "id": 90,
-            "generation": 3,
+            "generation": 4,
             "title": "Station AI",
             "state": {
               "document": "script",
@@ -289,6 +355,12 @@
                     "repair": {
                       "name": "Light fixture",
                       "status": { "plain": "Tube missing" },
+                      "instruction": {
+                        "keyed": {
+                          "reference": { "pack": "lunatic/tfs:ui.station_ai.repair.fit_tube" },
+                          "args": []
+                        }
+                      },
                       "x": 10,
                       "y": 14,
                       "z": 1,
@@ -320,7 +392,7 @@
       "type": "click",
       "id": "ai/deploy/cyborg-01",
       "expect": {
-        "actions": [{ "kind": "document", "document": 90, "generation": 3, "act": "deploy", "payload": { "value": "cyborg-01" } }]
+        "actions": [{ "kind": "document", "document": 90, "generation": 4, "act": "deploy", "payload": { "value": "cyborg-01" } }]
       }
     }
   ]

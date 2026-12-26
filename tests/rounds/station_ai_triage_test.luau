@@ -2,9 +2,12 @@ local ui_controls = require("@helpers/ui_controls")
 
 local CHANNEL = "station_ai"
 local OLD_FAULTS = 8
-local NEW_LIGHT_X = 13
+local NEW_LIGHT_X = 5
 local NEW_LIGHT_Y = 1
 local BROKEN_LIGHT = "lunatic/tfs:ui.station_ai.light.socket.broken"
+local EMPTY_LIGHT = "lunatic/tfs:ui.station_ai.light.socket.empty"
+local FIT_TUBE = "lunatic/tfs:ui.station_ai.repair.fit_tube"
+local REPLACE_TUBE = "lunatic/tfs:ui.station_ai.repair.replace_tube"
 
 -- A separate powered network leaves one working fixture for the crew to break.
 local MAP = [==[(
@@ -28,18 +31,18 @@ local MAP = [==[(
             structures: [
                 (3, 1, "station_ai_uplink"),
                 (4, 1, "cyborg_relay"),
-                (5, 1, "light", "broken", { "mount": "north" }),
-                (6, 1, "light", "broken", { "mount": "north" }),
+                (5, 1, "light", { "mount": "north" }),
+                (6, 1, "light", "empty", { "mount": "north" }),
                 (7, 1, "light", "broken", { "mount": "north" }),
                 (8, 1, "light", "broken", { "mount": "north" }),
                 (9, 1, "light", "broken", { "mount": "north" }),
                 (10, 1, "light", "broken", { "mount": "north" }),
                 (11, 1, "light", "broken", { "mount": "north" }),
                 (12, 1, "light", "broken", { "mount": "north" }),
-                (13, 1, "light", { "mount": "north" }),
+                (13, 1, "light", "broken", { "mount": "north" }),
                 (15, 1, "access_point", { "device_link_1": "network_card", "mount": "north" }),
                 (2, 2, "apn", { "device_link_1": "network_card" }),
-                (13, 2, "player_spawn", { "jobs": "assistant" }),
+                (5, 2, "player_spawn", { "jobs": "assistant" }),
             ],
             machines: [(2, 1, "network_router", { "device_link_1": "network_card" })],
             mobs: [(4, 1, "android_shell")],
@@ -89,7 +92,7 @@ t.run_seconds(3)
 
 local initial = panel_data(ai)
 assert(initial.online == true and initial.tab == "alerts", "AI opens its live Alerts panel")
-assert(initial.faults == OLD_FAULTS, "eight powered fittings start with broken tubes")
+assert(initial.faults == OLD_FAULTS, "seven broken fittings and one empty fitting start as faults")
 assert(initial.page == 1 and initial.pages == 1, "the startup faults fill one page")
 assert(#ui_controls.rows(initial.devices) == OLD_FAULTS, "the Alerts panel shows all eight startup faults")
 local working = assert(t.light_at(NEW_LIGHT_X, NEW_LIGHT_Y), "the ninth fixture is present")
@@ -98,6 +101,17 @@ assert(working.enabled, "the ninth fixture starts working")
 local shell_rows = ui_controls.rows(initial.shells)
 assert(#shell_rows == 1, "the network offers one commissioned shell")
 local shell = assert(shell_rows[1], "the commissioned shell is on the panel")
+local preview = ui_controls.record(assert(shell.repair, "the shell previews its nearest empty light"))
+assert(
+    preview.name == "light fixture"
+        and preview.x == 6
+        and preview.y == 1
+        and preview.z == 0
+        and preview.distance == 2
+        and ui_controls.label_reference(preview.status, "pack") == EMPTY_LIGHT
+        and ui_controls.label_reference(preview.instruction, "pack") == FIT_TUBE,
+    "the shell previews fitting a tube in the nearest empty socket"
+)
 local shell_id = ui_controls.text(shell.id)
 t.ui_press(ai, "ai/deploy/" .. shell_id)
 t.run_ticks(2)
@@ -105,6 +119,17 @@ assert(t.remote(ai) ~= nil, "the AI deploys the shell from Alerts")
 local piloting = panel_data(ai)
 local pilot = ui_controls.record(assert(piloting.pilot, "the panel names the deployed shell"))
 assert(pilot.id == shell_id, "the AI is piloting the commissioned shell")
+local pilot_repair = ui_controls.record(assert(pilot.repair, "deployment keeps its repair advisory"))
+assert(
+    pilot_repair.name == preview.name
+        and pilot_repair.x == preview.x
+        and pilot_repair.y == preview.y
+        and pilot_repair.z == preview.z
+        and pilot_repair.distance == preview.distance
+        and ui_controls.label_reference(pilot_repair.status, "pack") == EMPTY_LIGHT
+        and ui_controls.label_reference(pilot_repair.instruction, "pack") == FIT_TUBE,
+    "deployment preserves the previewed empty socket and tube fitting instruction"
+)
 
 t.unequip(crew, "id")
 t.run_ticks(2)
@@ -119,6 +144,15 @@ local crowded = panel_data(ai)
 assert(crowded.pilot ~= nil and t.remote(ai) ~= nil, "the late fault leaves shell control live")
 local current_pilot = ui_controls.record(crowded.pilot)
 assert(current_pilot.id == shell_id, "the same shell remains under AI control")
+local current_repair = ui_controls.record(assert(current_pilot.repair, "the original advisory remains while piloting"))
+assert(
+    current_repair.x == preview.x
+        and current_repair.y == preview.y
+        and current_repair.distance == preview.distance
+        and ui_controls.label_reference(current_repair.status, "pack") == EMPTY_LIGHT
+        and ui_controls.label_reference(current_repair.instruction, "pack") == FIT_TUBE,
+    "a newly closer broken light does not retarget the empty-socket advisory"
+)
 assert(
     crowded.faults == OLD_FAULTS + 1 and crowded.tab == "alerts" and crowded.page == 1 and crowded.pages == 2,
     "the ninth fault raises the Alerts count without changing the current page"
@@ -154,8 +188,9 @@ assert(
         and repair.y == 1
         and repair.z == 0
         and repair.distance == 1
-        and ui_controls.label_reference(repair.status, "pack") == BROKEN_LIGHT,
-    "the nearest repair stays at x5 after recall from Alerts page two"
+        and ui_controls.label_reference(repair.status, "pack") == BROKEN_LIGHT
+        and ui_controls.label_reference(repair.instruction, "pack") == REPLACE_TUBE,
+    "after recall the new x5 fault is the nearest repair"
 )
 
 t.ui_press(ai, "ai/prev")
@@ -164,6 +199,24 @@ local back = panel_data(ai)
 local first_shell = assert(ui_controls.rows(back.shells)[1], "the recalled shell remains available")
 local first_repair = ui_controls.record(assert(first_shell.repair, "the shell has work on either alert page"))
 assert(
-    back.page == 1 and first_repair.x == repair.x and first_repair.y == repair.y,
+    back.page == 1
+        and first_repair.x == repair.x
+        and first_repair.y == repair.y
+        and ui_controls.label_reference(first_repair.status, "pack") == BROKEN_LIGHT
+        and ui_controls.label_reference(first_repair.instruction, "pack") == REPLACE_TUBE,
     "changing alert pages leaves the nearest repair unchanged"
 )
+
+t.ui_press(ai, "ai/deploy/" .. shell_id)
+t.run_ticks(2)
+local redeployed = ui_controls.record(assert(panel_data(ai).pilot))
+local pinned = ui_controls.record(assert(redeployed.repair))
+assert(pinned.x == NEW_LIGHT_X and pinned.y == NEW_LIGHT_Y, "a new deployment selects the new nearest fault")
+local fixture = assert(t.structure_at(NEW_LIGHT_X, NEW_LIGHT_Y))
+assert(t.destroy(fixture.entity) == nil, "remove the assigned fixture while the shell is active")
+t.run_seconds(2)
+local after_loss = panel_data(ai)
+local unassigned = ui_controls.record(assert(after_loss.pilot))
+assert(t.remote(ai) ~= nil and unassigned.id == shell_id, "loss of the fixture preserves shell control")
+assert(after_loss.faults == OLD_FAULTS and after_loss.cleared == nil, "loss is distinct from repair")
+assert(unassigned.repair == nil, "the pilot stays unassigned even with other repairs available")

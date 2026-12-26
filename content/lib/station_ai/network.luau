@@ -10,6 +10,7 @@ export type Node = {
     link: LinkState,
     name: string,
     status: instruments.UiLabel,
+    instruction: instruments.UiLabel?,
     alert: boolean,
     camera: boolean,
 }
@@ -64,12 +65,14 @@ local function insert(directory: Directory, target: Handle, cameras: { [string]:
     end
     local status, condition = instruments.status(target, link)
     local alert = condition ~= "healthy"
+    local instruction = if condition == "healthy" or condition == "alert" then nil else condition.instruction
     local is_camera = cameras[link.mac] == target
     local node: Node = {
         target = target,
         link = link,
         name = if is_camera then camera_network.camera_label(target) else target.name or target.prototype or link.mac,
         status = status,
+        instruction = instruction,
         alert = alert,
         camera = is_camera,
     }
@@ -78,7 +81,7 @@ local function insert(directory: Directory, target: Handle, cameras: { [string]:
     if alert then
         directory.faults += 1
     end
-    if condition == "repair" then
+    if instruction ~= nil then
         table.insert(directory.repairs, node)
     end
     if target.prototype == "cyborg_relay" then

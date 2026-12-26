@@ -4,6 +4,7 @@ local ui_controls = require("@helpers/ui_controls")
 -- pickup, repair and recall use the AI's rendered controls and remote input.
 local CHANNEL = "station_ai"
 local BROKEN_LIGHT = "lunatic/tfs:ui.station_ai.light.socket.broken"
+local REPLACE_TUBE = "lunatic/tfs:ui.station_ai.repair.replace_tube"
 
 local function station_data(player: number): ui_controls.Record
     local state = ui_controls.record(assert(t.ui(player, CHANNEL), "station AI panel is open"))
@@ -53,7 +54,8 @@ assert(
         and repair.y == 1
         and repair.z == 0
         and repair.distance == 1
-        and ui_controls.label_reference(repair.status, "pack") == BROKEN_LIGHT,
+        and ui_controls.label_reference(repair.status, "pack") == BROKEN_LIGHT
+        and ui_controls.label_reference(repair.instruction, "pack") == REPLACE_TUBE,
     "the shell previews the broken light one tile away on its deck"
 )
 assert(
@@ -70,6 +72,17 @@ assert(t.remote(ai) ~= nil, "the AI deploys through the ordinary panel")
 local piloting = station_data(ai)
 local pilot = ui_controls.record(assert(piloting.pilot, "the panel names the active shell"))
 assert(pilot.id == shell_id, "the rendered pilot is the commissioned shell")
+local pilot_repair = ui_controls.record(assert(pilot.repair, "deployment keeps its repair advisory"))
+assert(
+    pilot_repair.name == repair.name
+        and pilot_repair.x == repair.x
+        and pilot_repair.y == repair.y
+        and pilot_repair.z == repair.z
+        and pilot_repair.distance == repair.distance
+        and ui_controls.label_reference(pilot_repair.status, "pack") == BROKEN_LIGHT
+        and ui_controls.label_reference(pilot_repair.instruction, "pack") == REPLACE_TUBE,
+    "deployment preserves the previewed broken light and tube replacement instruction"
+)
 assert(
     body_stays_at(3, 1, core_id),
     "remote deployment leaves the AI core seated on its uplink"
@@ -93,6 +106,7 @@ t.run_seconds(1)
 local refreshed = station_data(ai)
 local refreshed_pilot = ui_controls.record(assert(refreshed.pilot, "fresh panel still shows the pilot"))
 assert(refreshed_pilot.id == shell_id, "fresh status retains the deployed shell")
+assert(refreshed_pilot.repair == nil, "repair clears the pilot advisory")
 assert(refreshed.faults == 0 and light_alert(ai) == nil, "the fixed light has left the alerts tab")
 local cleared_light = ui_controls.record(assert(refreshed.cleared, "the fixed light has a cleared status row"))
 assert(
