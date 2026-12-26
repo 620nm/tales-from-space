@@ -145,6 +145,15 @@ local function device_at(player: number, x: number, y: number): ui_controls.Reco
     return nil
 end
 
+local function has_operation(focus: ui_controls.Record, id: string): boolean
+    for _, operation in ui_controls.rows(focus.actions) do
+        if operation.id == id then
+            return true
+        end
+    end
+    return false
+end
+
 t.ui_press(ai, "ai/tab/network")
 t.run_ticks(2)
 local local_camera = assert(device_named(ai, LOCAL_CAMERA), "the AI can see a camera on its own tree")
@@ -209,3 +218,17 @@ t.ui_press(ai, "ai/do/button.press")
 t.run_seconds(1)
 assert(assert(t.door_at(13, 2)).open, "the joined guest opens its controlled leaf")
 assert(#t.ledger_rows("disl_run") > runs_before, "the AI button request reaches the joined guest")
+
+local door = assert(device_at(ai, 13, 2), "the AI sees the atmos-linked engineering door")
+local door_mac = ui_controls.text(door.mac)
+t.ui_press(ai, "ai/device/" .. door_mac)
+t.run_ticks(2)
+local door_focus = ui_controls.record(assert(panel_data(ai).focus, "the selected door has current details"))
+assert(door_focus.mac == door_mac, "the AI focus addresses the selected atmos-linked door")
+assert(has_operation(door_focus, "door.close"), "the selected open door offers its live close operation")
+assert(assert(t.door_at(13, 2)).open, "the joined guest has opened the linked leaf")
+
+t.run_seconds(1)
+local refreshed = ui_controls.record(assert(panel_data(ai).focus, "the selected door refreshes"))
+assert(refreshed.mac == door_mac and has_operation(refreshed, "door.close"), "the same door remains selected")
+assert(#t.script_errors() == 0, "door inspection and refresh read only declared properties")

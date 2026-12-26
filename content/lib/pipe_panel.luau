@@ -210,16 +210,23 @@ local function resolve_remote_write(
 end
 pipe_panel.resolve_remote_write = resolve_remote_write
 
--- Reads only the properties declared for linked pipe endpoints.
+-- Reads declared linked properties without assuming every endpoint has every key.
 function pipe_panel.remote_read(target: Handle): { [string]: RemoteRow }?
     if not target.alive then
         return nil
     end
-    local rows = sim.property.read(target, pipe_panel.LINKED_KEYS)
-    if rows == nil then
+    local declared = sim.property.read(target)
+    if declared == nil then
         return nil
     end
-    return rows :: { [string]: RemoteRow }
+    local rows: { [string]: RemoteRow } = {}
+    for _, key in pipe_panel.LINKED_KEYS do
+        local row = declared[key]
+        if row ~= nil then
+            rows[key] = row :: RemoteRow
+        end
+    end
+    return rows
 end
 
 -- Returns the existing remote write policy for a declared field.
@@ -251,8 +258,8 @@ function pipe_panel.write_remote(
     then
         return false, false
     end
-    local now = sim.property.read(target, { key })
-    if now == nil then
+    local now = pipe_panel.remote_read(target)
+    if now == nil or now[key] == nil then
         return false, false
     end
     local values, changes = resolve_remote_write(action, key, arg, now)
