@@ -17,6 +17,7 @@ panel.CHANNEL = "station_ai"
 type FaultSeen = {
     address: network.Address,
     first_tick: number,
+    previous: instruments.UiLabel,
 }
 
 export type Screen = {
@@ -30,7 +31,7 @@ export type Screen = {
     pages: number,
     visible: { [string]: network.Address },
     faults_seen: { [string]: FaultSeen },
-    cleared: network.Address?,
+    cleared: FaultSeen?,
     clear_until: number,
     selected: network.Address?,
     watching: network.Address?,
@@ -46,6 +47,7 @@ type Row = {
     y: number?,
     z: number?,
     status: instruments.UiLabel,
+    previous: instruments.UiLabel?,
     alert: boolean,
     details: { instruments.Reading }?,
     actions: { instruments.Operation }?,
@@ -105,19 +107,29 @@ local function recently_cleared(screen: Screen, directory: network.Directory): R
             seen = nil
         end
         if node.alert then
-            current[mac] = seen or { address = network.address(node), first_tick = now }
+            current[mac] = {
+                address = if seen then seen.address else network.address(node),
+                first_tick = if seen then seen.first_tick else now,
+                previous = node.status,
+            }
         elseif seen then
-            screen.cleared = seen.address
+            screen.cleared = seen
             screen.clear_until = now + sim.ticks(45)
         end
     end
     screen.faults_seen = current
-    local cleared = network.resolve(directory, screen.cleared)
+    local cleared_seen = screen.cleared
+    if cleared_seen == nil then
+        return nil
+    end
+    local cleared = network.resolve(directory, cleared_seen.address)
     if cleared == nil or cleared.alert or now >= screen.clear_until then
         screen.cleared = nil
         return nil
     end
-    return row(cleared)
+    local recovered = row(cleared)
+    recovered.previous = cleared_seen.previous
+    return recovered
 end
 
 local function reading(key: string, value: string): instruments.Reading

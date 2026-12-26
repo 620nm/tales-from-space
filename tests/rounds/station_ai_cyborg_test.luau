@@ -106,6 +106,10 @@ assert(
         and cleared_light.alert == false,
     "the cleared row reports the light's current working status"
 )
+assert(
+    ui_controls.label_reference(cleared_light.previous, "pack") == BROKEN_LIGHT,
+    "the cleared row preserves the light's most recent faulty status"
+)
 t.ui_press(ai, "ai/tab/network")
 t.run_ticks(2)
 local network_light = assert(light_row(ai), "the repaired light remains on the live network")
@@ -123,6 +127,20 @@ t.run_ticks(2)
 assert(t.remote(ai) == nil, "the AI recalls through the ordinary panel")
 local recalled = station_data(ai)
 assert(recalled.pilot == nil, "the panel clears its pilot after recall")
+local recalled_light = ui_controls.record(assert(recalled.cleared, "recall retains the repaired light's status row"))
+assert(
+    ui_controls.label_reference(recalled_light.previous, "pack") == BROKEN_LIGHT
+        and ui_controls.label_reference(recalled_light.status, "pack") == "lunatic/tfs:ui.station_ai.light.on"
+        and recalled_light.alert == false,
+    "recall keeps the same repaired light's prior fault and current healthy status"
+)
+assert(
+    ui_controls.text(recalled_light.mac) == ui_controls.text(cleared_light.mac)
+        and ui_controls.number(recalled_light.x) == ui_controls.number(cleared_light.x)
+        and ui_controls.number(recalled_light.y) == ui_controls.number(cleared_light.y)
+        and ui_controls.number(recalled_light.z) == ui_controls.number(cleared_light.z),
+    "recall preserves the cleared reading for the same network device"
+)
 assert(body_stays_at(3, 1, core_id), "recall keeps the AI core at the station uplink")
 assert(t.body_id(ai) == core_id, "recall preserves the AI body's identity")
 local available = ui_controls.rows(recalled.shells)

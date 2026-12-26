@@ -78,6 +78,7 @@
               "y": 14,
               "z": 1,
               "status": { "plain": "On" },
+              "previous": { "plain": "Tube missing" },
               "alert": false
             },
             "devices": [
@@ -151,6 +152,7 @@
     "omitted": ["ai/core", "hud-comms", "hand/0/pick", "ai/deploy/cyborg-01"],
     "nodes": {
       "ai/title": { "text": "Station AI" },
+      "ai/cleared": { "text": "Alert cleared · Light fixture · 8, 14, deck 1 · Tube missing → On" },
       "ai/recall": { "text": "Recall", "disabled": false },
       "ai/device/device-07": { "text": "Atmosphere controller" }
     },
@@ -258,6 +260,16 @@
                 "tab": "alerts",
                 "page": 1,
                 "pages": 1,
+                "cleared": {
+                  "mac": "radio-02",
+                  "name": "Radio transceiver",
+                  "x": 24,
+                  "y": 18,
+                  "z": 1,
+                  "status": { "plain": "Transceiver ready" },
+                  "previous": { "plain": "No active radio channel" },
+                  "alert": false
+                },
                 "devices": [{
                   "mac": "light-01",
                   "name": "Light fixture",
@@ -293,12 +305,14 @@
         "log": []
       },
       "expect": {
-        "visible": ["ai/deploy/cyborg-01", "ai/deploy/cyborg-02", "ai/shell/0/repair", "ai/shell/0/repair/location", "ai/core", "ai/shells/title"],
-        "omitted": ["ai/recall", "ai/remote-stage", "ai/cleared", "ai/shell/1/repair"],
+        "visible": ["ai/deploy/cyborg-01", "ai/deploy/cyborg-02", "ai/shell/0/repair", "ai/shell/0/repair/location", "ai/shell/1/idle", "ai/core", "ai/shells/title", "ai/cleared"],
+        "omitted": ["ai/recall", "ai/remote-stage", "ai/shell/1/repair"],
         "nodes": {
           "ai/deploy/cyborg-01": { "text": "Deploy", "disabled": false },
           "ai/shell/0/repair": { "text": "Nearest repair · Light fixture · 2 tiles away · Tube missing." },
-          "ai/shell/0/repair/location": { "text": "10, 14, deck 1" }
+          "ai/shell/1/idle": { "text": "No repair calls on this deck." },
+          "ai/shell/0/repair/location": { "text": "10, 14, deck 1" },
+          "ai/cleared": { "text": "Alert cleared · Radio transceiver · 24, 18, deck 1 · No active radio channel → Transceiver ready" }
         }
       }
     },

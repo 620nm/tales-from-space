@@ -3070,6 +3070,7 @@
   "lunatic/tfs:ui.ai.tab.cameras": "Cameras",
   "lunatic/tfs:ui.ai.tab.laws": "Laws",
   "lunatic/tfs:ui.ai.coordinates": "{x}, {y}, deck {z}",
+  "lunatic/tfs:ui.ai.shell_no_repair": "No repair calls on this deck.",
   "lunatic/tfs:ui.ai.shell_repair_singular": "Nearest repair · {name} · {distance} tile away · {status}.",
   "lunatic/tfs:ui.ai.shell_repair_plural": "Nearest repair · {name} · {distance} tiles away · {status}.",
   "lunatic/tfs:ui.ai.alert_badge": "ALERT",
@@ -3197,7 +3198,7 @@
   "lunatic/tfs:ui.station_ai.turbine.rated_speed": "Rated speed {value} {unit}",
   "lunatic/tfs:ui.station_ai.turbine.rated_temperature": "Rated temperature {value} {unit}",
   "lunatic/tfs:ui.ai.core": "Fixed core. Deploy a Cyborg for physical work.",
-  "lunatic/tfs:ui.ai.cleared": "Alert cleared · {name} · {location} · {status}",
+  "lunatic/tfs:ui.ai.cleared": "Alert cleared · {name} · {location} · {previous} → {status}",
   "lunatic/tfs:ui.ai.no_alerts": "No active alerts.",
   "lunatic/tfs:ui.ai.no_cameras": "No live cameras."
 }

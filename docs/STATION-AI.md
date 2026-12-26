@@ -41,8 +41,9 @@ A fax can run out of paper or toner. Select it to check its supplies.
 Use a loaded paper bin or a toner cartridge at the machine. If both are
 empty, replenish both. **Nearest repair** considers socket, radio and
 fax faults anywhere on the connected deck, including later alert pages.
-It updates when a device changes or a shell returns. Air and power
-warnings remain under **Alerts** for the operator to assess separately.
+It updates when a device changes or a shell returns. If the deck has no
+repair calls, the shell remains available for manual patrols. Check
+**Alerts** separately for air and power warnings.
 
 ## Console and authority
 
@@ -56,9 +57,10 @@ hardware or a replacement at the same address.
 * **Alerts** lists new failures and hazards first. Page through them
   when several occur at once. A dangerous air sample beside a door
   calls for checking both sides before opening it.
-  A cleared notice lasts up to 45 seconds. It requires a healthy reading
-  from the same device at the same address. Power loss can take a device
-  off the network altogether. A missing device needs a local check.
+  **Alert cleared** shows the last fault beside the current reading from
+  the same device at the same address. The notice survives recall and
+  lasts up to 45 seconds. Losing the connection removes the notice.
+  Power loss can take a device off the network. Check missing devices in person.
 * **Cameras** lists live advertised feeds. A watch is a separate picture
   with its own field of view. It carries no sound, chat, inspection or
   context-menu access. **Stop watching** releases the feed.

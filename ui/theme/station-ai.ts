@@ -45,6 +45,7 @@ export const stationAiStyle = {
     border: edge(amberLine), borderRadius: 2, color: bright,
   },
   cleared: {
+    minWidth: 0, whiteSpace: "normal", lineHeight: 1.25,
     marginTop: 5, marginBottom: 4, paddingTop: 5, paddingBottom: 5,
     paddingLeft: 8, paddingRight: 8, backgroundColor: alpha(teal, 0.1),
     border: edge(teal), borderRadius: 2, color: bright,

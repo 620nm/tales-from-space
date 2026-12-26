@@ -106,6 +106,18 @@ local function focus(player: number): ui_controls.Record
     return ui_controls.record(assert(panel_data(player).focus, "the selected device has current details"))
 end
 
+local function assert_cleared_reading(reading: unknown, expected_mac: string, stage: string): ui_controls.Record
+    local cleared = ui_controls.record(assert(reading, stage .. " exposes the cleared reading"))
+    assert(
+        ui_controls.label_reference(cleared.previous, "pack") == UNKEYED
+            and ui_controls.label_reference(cleared.status, "pack") == READY
+            and cleared.alert == false
+            and ui_controls.text(cleared.mac) == expected_mac,
+        stage .. " pairs the prior fault with the same healthy radio"
+    )
+    return cleared
+end
+
 local function key_socket_count(reading_rows: unknown): string?
     for _, reading in ui_controls.rows(reading_rows) do
         if ui_controls.label_reference(reading, "pack") == SOCKETS then
@@ -204,6 +216,12 @@ assert(t.remote(ai) ~= nil, "the physical repair leaves the shell under AI contr
 t.run_seconds(1)
 local repaired = assert(device_at(ai, 6, 1), "the refreshed network keeps the repaired tower")
 assert(repaired.alert == false and ui_controls.label_reference(repaired.status, "pack") == READY, "the Common key clears the former alert")
+local remaining_alert = assert(device_at(ai, 6, 3), "the second unkeyed tower remains on the network")
+assert(
+    remaining_alert.alert == true and ui_controls.label_reference(remaining_alert.status, "pack") == UNKEYED,
+    "repair leaves the second tower's alert live"
+)
+local cleared = assert_cleared_reading(panel_data(ai).cleared, ui_controls.text(repaired.mac), "repair")
 local repaired_focus = focus(ai)
 assert(ui_controls.text(repaired_focus.mac) == blank_mac, "refresh keeps the repaired tower selected")
 assert(repaired_focus.alert == false and ui_controls.label_reference(repaired_focus.status, "pack") == READY, "the selected readout refreshes to ready")
@@ -216,11 +234,29 @@ assert(t.remote_target_at(ai, 6, 3, "encryption key") == nil, "a blank key canno
 
 t.ui_press(ai, "ai/recall")
 t.run_ticks(2)
-local repaired_shells = ui_controls.rows(panel_data(ai).shells)
+local recalled = panel_data(ai)
+assert_cleared_reading(recalled.cleared, ui_controls.text(cleared.mac), "recall")
+local repaired_shells = ui_controls.rows(recalled.shells)
 assert(#repaired_shells == 1, "the serviced Cyborg is available after recall")
 local next_repair = ui_controls.record(assert(assert(repaired_shells[1]).repair, "the second radio is still silent"))
 assert(
     next_repair.x == 6 and next_repair.y == 3 and next_repair.distance == 1
         and ui_controls.label_reference(next_repair.status, "pack") == UNKEYED,
     "recall shows the remaining silent radio from the shell's new position"
+)
+
+t.run_seconds(45)
+t.ui_press(ai, "ai/refresh")
+t.run_ticks(2)
+local expired = panel_data(ai)
+assert(expired.cleared == nil, "the cleared reading expires after 45 seconds")
+local live_radio = assert(device_at(ai, 6, 1), "the repaired radio remains on the network after expiry")
+assert(
+    live_radio.alert == false and ui_controls.label_reference(live_radio.status, "pack") == READY,
+    "the repaired radio remains valid after its reading expires"
+)
+local live_alert = assert(device_at(ai, 6, 3), "the other radio remains on the network after expiry")
+assert(
+    live_alert.alert == true and ui_controls.label_reference(live_alert.status, "pack") == UNKEYED,
+    "the other radio's unkeyed alert survives expiry"
 )

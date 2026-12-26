@@ -33,6 +33,10 @@ export interface StationAiFocus extends StationAiDevice {
   actions: StationAiOperation[];
 }
 
+export interface StationAiCleared extends StationAiDevice {
+  previous: UiLabel;
+}
+
 export interface StationAiRepair {
   name: string;
   status: UiLabel;
@@ -68,7 +72,7 @@ export interface StationAiProjection {
   page: number;
   pages: number;
   devices: StationAiDevice[];
-  cleared?: StationAiDevice;
+  cleared?: StationAiCleared;
   focus?: StationAiFocus;
   shells: StationAiShell[];
   pilot?: StationAiPilot;
@@ -161,11 +165,12 @@ function stationAiData(value: Json | undefined): StationAiProjection | null {
   if (!deviceValues || !shellValues) return null;
   const devices = deviceValues.map(stationAiDevice);
   if (devices.some((device) => device === null)) return null;
-  let cleared: StationAiDevice | undefined;
+  let cleared: StationAiCleared | undefined;
   if (data.cleared !== undefined) {
     const candidate = stationAiDevice(data.cleared);
-    if (!candidate) return null;
-    cleared = candidate;
+    const clearedData = record(data.cleared);
+    if (!candidate || !clearedData || !uiLabel(clearedData.previous)) return null;
+    cleared = { ...candidate, previous: clearedData.previous };
   }
   const shells: StationAiShell[] = [];
   for (const candidate of shellValues) {
@@ -334,7 +339,7 @@ function shellRows(context: StationAiPanelContext): UiNode[] {
           y: shell.repair.y,
           z: shell.repair.z,
         }), undefined, stationAiStyle.location),
-      ] : []),
+      ] : [text(`ai/shell/${index}/idle`, tfs("ui.ai.shell_no_repair"), undefined, stationAiStyle.shellRepair)]),
     ], { style: stationAiStyle.shellSummary }),
     actionPress(`ai/deploy/${shell.id}`, tfs("ui.ai.deploy"), context, "deploy", shell.id, stationAiStyle.deploy, "primary"),
   ], { style: stationAiStyle.shellRow }));
@@ -385,6 +390,7 @@ function panelBody(context: StationAiPanelContext): UiNode[] {
       tfs("ui.ai.cleared", {
         name: cleared.name,
         location: clearedLocation,
+        previous: renderLabel(cleared.previous),
         status: renderLabel(cleared.status),
       }),
       undefined,
