@@ -271,7 +271,7 @@ export function isStationAiDocument(document: PanelDocument): boolean {
   return stationAiKind(document);
 }
 
-function stationAiDocument(view: GameplayView): StationAiPanelContext | null {
+export function stationAiDocumentFor(view: GameplayView): StationAiPanelContext | null {
   for (const document of Object.values(view.documents ?? {})) {
     if (!stationAiKind(document)) continue;
     const state = document.state as Partial<ScriptState>;
@@ -582,13 +582,9 @@ function panelBody(context: StationAiPanelContext, view: GameplayView): UiNode[]
   return body;
 }
 
-export function stationAiDocumentFor(view: GameplayView): StationAiPanelContext | null {
-  return stationAiDocument(view);
-}
-
 export function stationAiRemoteContext(
   view: GameplayView,
-  context: StationAiPanelContext | null = stationAiDocument(view),
+  context: StationAiPanelContext,
 ): StationAiRemoteContext | null {
   const pilot = context?.data?.pilot;
   const remote = view.state.remote;
@@ -640,8 +636,7 @@ export function stationAiViewport(
   return [panel("ai/remote-stage", children, { style: { ...stationAiStyle.remoteStage, ...stationAiStyle.remoteLayer } })];
 }
 
-export function stationAiPanel(view: GameplayView): UiNode | null {
-  const context = stationAiDocument(view);
+export function stationAiPanel(context: StationAiPanelContext | null): UiNode | null {
   if (!context) return null;
   const data = context.data;
   const toolbar = row("ai/header", some(
@@ -685,8 +680,7 @@ export function stationAiPanel(view: GameplayView): UiNode | null {
   });
 }
 
-export function stationAiWatchFeed(view: GameplayView): UiNode | null {
-  const context = stationAiDocument(view);
+export function stationAiWatchFeed(context: StationAiPanelContext | null): UiNode | null {
   const target = context?.data?.watching;
   if (!context?.active || !target) return null;
   return panel("ai/watch-pane", [

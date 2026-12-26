@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { testDesktopFiles } from "./node/desktop-files.mjs";
+import { testStationAi } from "./node/desktop-station-ai.mjs";
 import { test } from "node:test";
 import { resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -59,6 +60,7 @@ function walkNodes(node, out = []) {
 }
 
 testDesktopFiles({ programSlotRows, programResetDialog, filePanes, begin, event, walkNodes });
+testStationAi({ hud, walkNodes });
 
 test("readout text hides arbitrary JSON and resolves only explicit labels", () => {
   const cases = [

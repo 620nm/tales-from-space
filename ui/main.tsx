@@ -40,6 +40,7 @@ import {
   stationAiWatchFeed,
   stationAiViewport,
   STATION_AI_WATCH_CAMERA,
+  type StationAiPanelContext,
   type StationAiRemoteContext,
 } from "./documents/station-ai";
 
@@ -138,10 +139,13 @@ export function renderGameplayHud(view: GameplayView, scope: HudScope = MAIN_HUD
   ];
 }
 
-function liveRemoteContext(view: GameplayView): StationAiRemoteContext | null {
+function liveRemoteContext(
+  view: GameplayView,
+  stationAi?: StationAiPanelContext | null,
+): StationAiRemoteContext | null {
   if (view.state.round?.phase === "preparing" && !view.state.staff_view) return null;
-  const stationAi = stationAiDocumentFor(view);
-  if (stationAi?.data?.pilot) return stationAiRemoteContext(view, stationAi);
+  const resolvedStationAi = stationAi === undefined ? stationAiDocumentFor(view) : stationAi;
+  if (resolvedStationAi?.data?.pilot) return stationAiRemoteContext(view, resolvedStationAi);
   const camera = openRemoteDesktopCamera(view) ?? openRemoteCockpitCamera(view);
   const remote = view.state?.remote;
   if (!camera || !remote || remote.active !== true || remote.camera !== camera) return null;
@@ -208,7 +212,7 @@ const ui: GuestUi = {
     }
     const stationAi = stationAiDocumentFor(view);
     const stationAiPiloting = Boolean(stationAi?.data?.pilot);
-    const activeRemote = liveRemoteContext(view);
+    const activeRemote = liveRemoteContext(view, stationAi);
     sweepRemoteHud(activeRemote?.scope);
     renderedRemote = activeRemote?.scope.scopeKey;
     if (stationAiPiloting) {
@@ -219,20 +223,21 @@ const ui: GuestUi = {
       children.push(...documents(view, renderGameplayHud));
       if (activeRemote) children.push(...documents(activeRemote.remoteView, undefined, activeRemote.scope));
     }
-    const stationAiWatch = stationAiWatchFeed(view);
+    const stationAiWatch = stationAiWatchFeed(stationAi);
     const claimed = claimedCameraKeys(view);
     if (stationAi) claimed.add(STATION_AI_WATCH_CAMERA);
     children.push(...cameraViews(view, claimed));
     if (stationAiWatch) children.push(stationAiWatch);
-    const operatorPanel = stationAiPanel(view);
+    const operatorPanel = stationAiPanel(stationAi);
     if (operatorPanel) children.push(operatorPanel);
     return Pane("gameplay", children, { cls: ["hud", "centered"] });
   },
   onEvent(e, rawView) {
     const view = rawView as unknown as GameplayView;
-    const activeRemote = liveRemoteContext(view);
+    const stationAi = stationAiDocumentFor(view);
+    const activeRemote = liveRemoteContext(view, stationAi);
     const command = shortcut(e.id, activeRemote?.remoteView ?? view);
-    const stationAiPiloting = Boolean(stationAiDocumentFor(view)?.data?.pilot);
+    const stationAiPiloting = Boolean(stationAi?.data?.pilot);
     if (command && stationAiPiloting && !activeRemote) return { action: undefined };
     if (command && renderedRemote !== activeRemote?.scope.scopeKey) return { action: undefined };
     if (command) return { action: activeRemote ? activeRemote.scope.wrap(command) : command };
