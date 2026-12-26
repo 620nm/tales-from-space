@@ -59,19 +59,18 @@ local function armed_seat_holds(seat: ArmedSeat?, material: Handle): boolean
 end
 
 local function build_view(
-    material: Handle,
     material_id: string,
     recipes: { build_recipes.BuildRecipe },
-    armed: string
+    armed: string,
+    count: number
 ): { [string]: any }
-    local have = material.count or 1
     local rows = {}
     for _, row in recipes do
         rows[#rows + 1] = {
             item = material_id,
             recipe = row.recipe,
             sprite = row.sprite,
-            have = have,
+            have = count,
             cost = row.cost,
             secs = row.secs,
         }
@@ -89,18 +88,20 @@ local function sync_view(
     material_id: string,
     recipes: { build_recipes.BuildRecipe },
     armed: string,
-    armed_seat: ArmedSeat?
+    armed_seat: ArmedSeat?,
+    sampled_count: number?
 ): ()
+    local count = if sampled_count ~= nil then sampled_count else material.count or 1
     watched[tostring(material)] = {
         handle = material,
         material_id = material_id,
         recipes = recipes,
-        last_count = material.count or 1,
+        last_count = count,
         armed_seat = armed_seat,
     }
     ui.update_all({
         owner = material,
-        view = build_view(material, material_id, recipes, armed),
+        view = build_view(material_id, recipes, armed, count),
         actions = ACTIONS,
     })
 end
@@ -114,7 +115,7 @@ local function sync_watched_entry(key: string, entry: WatchedMaterial): ()
     local armed = armed_of(material)
     if armed ~= "" and not armed_seat_holds(entry.armed_seat, material) then
         sim.field.clear({ entity = material, key = ARMED_KEY })
-        sync_view(material, entry.material_id, entry.recipes, "", nil)
+        sync_view(material, entry.material_id, entry.recipes, "", nil, nil)
         if material.tile ~= nil then
             watched[key] = nil
         end
@@ -122,7 +123,7 @@ local function sync_watched_entry(key: string, entry: WatchedMaterial): ()
     end
     local count = material.count or 1
     if count ~= entry.last_count then
-        sync_view(material, entry.material_id, entry.recipes, armed, entry.armed_seat)
+        sync_view(material, entry.material_id, entry.recipes, armed, entry.armed_seat, count)
     end
     if material.tile ~= nil then
         watched[key] = nil
@@ -248,7 +249,7 @@ local function ensure_fields(): ()
         if armed_of(material) ~= "" then
             sim.field.clear({ entity = material, key = ARMED_KEY })
             if watched[key] ~= nil then
-                sync_view(material, proto, recipes, "", nil)
+                sync_view(material, proto, recipes, "", nil, nil)
             end
         end
         if material.tile ~= nil then
@@ -294,18 +295,19 @@ function material_build.attach(material_id: string, opts: AttachOpts?): ()
             armed = ""
             seat = nil
         end
+        local count = material.count or 1
         watched[key] = {
             handle = material,
             material_id = material_id,
             recipes = recipes,
-            last_count = material.count or 1,
+            last_count = count,
             armed_seat = seat,
         }
         ui.open({
             viewer = ev.actor,
             owner = material,
             possession = true,
-            view = build_view(material, material_id, recipes, armed),
+            view = build_view(material_id, recipes, armed, count),
             actions = ACTIONS,
         })
         return true
@@ -339,7 +341,7 @@ function material_build.attach(material_id: string, opts: AttachOpts?): ()
                 }
             end
         end
-        sync_view(material, material_id, recipes, next_armed, next_seat)
+        sync_view(material, material_id, recipes, next_armed, next_seat, nil)
         return true
     end)
 
@@ -370,7 +372,7 @@ function material_build.attach(material_id: string, opts: AttachOpts?): ()
             )
         then
             sim.field.clear({ entity = material, key = ARMED_KEY })
-            sync_view(material, material_id, recipes, "", nil)
+            sync_view(material, material_id, recipes, "", nil, nil)
             return { replaced = false }
         end
         local aim = aim_of(recipes, armed, ev.actor, ev.at)
@@ -416,7 +418,7 @@ function material_build.attach(material_id: string, opts: AttachOpts?): ()
             end
             local prior = watched[key]
             local seat = if prior ~= nil then prior.armed_seat else nil
-            sync_view(material, material_id, recipes, armed_of(material), seat)
+            sync_view(material, material_id, recipes, armed_of(material), seat, nil)
             if ev.result == "done" and pending.secs > 0 then
                 sim.timer.schedule({
                     id = REFRESH_TIMER,
