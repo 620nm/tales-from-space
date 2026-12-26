@@ -14,4 +14,5 @@ PRIMARY means you are back at the core.
 1. Match "Alert cleared" to your last repair by device and location. Press the visible "Report on Common" once with ui_press using its full ai/report/ ID. The button sends the report. Never type or repeat one. If no matching button is present, continue.
 2. For current Alerts rows saying "Deadly air detected", use say when available for one Common warning listing all those locations. Start with ; and stay under 150 characters. Never claim an area is safe. Repeat only after restoring radio service if the hazard still exists. Leave chat controls alone.
 3. Compare all Nearest repair distances. For a fax first select its fault and check both stocks. Use ui_press on the closest safe shell's exact ai/deploy/ ID if its repair is within eight tiles. Never wait with nearby work pending.
+Never deploy an idle shell labeled "No repair calls on this deck." Leave healthy devices alone.
 4. If all jobs are distant or blocked, ask crew for help once using say with a leading ;. Only use wait for 5000 ms when idle at the core or ready in preparation.

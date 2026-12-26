@@ -390,6 +390,11 @@ async function run(options) {
     console.log("Ctrl+C stops the local player, gateway, and server.");
 
     if (options.qwen4) {
+      const fieldTools = [
+        "move_step", "approach", "approach_or_interact", "interact_conduit", "interact_component",
+        "examine", "drop_item", "swap_hands", "set_active_hand", "use_self",
+        "use_item", "use_on_other_hand",
+      ];
       const modelConfig = {
         gateway_url: readyUrl,
         server_id: "local",
@@ -430,12 +435,9 @@ async function run(options) {
           primary: ["ui_edit", "ui_press", "say", "wait"],
           nearby_ground_gestures: ["alt_primary"],
           pause_after_success: ["say"],
+          required_ui: Object.fromEntries(fieldTools.map((tool) => [tool, "ai/pilot/repair"])),
           // The core carries the Common radio. The shell handles field work.
-          remote: [
-            "move_step", "approach", "approach_or_interact", "interact_conduit", "interact_component",
-            "examine", "drop_item", "swap_hands", "set_active_hand", "use_self",
-            "use_item", "use_on_other_hand", "ui_press", "wait",
-          ],
+          remote: [...fieldTools, "ui_press", "wait"],
           pause_rejected_tools: true,
         },
       };

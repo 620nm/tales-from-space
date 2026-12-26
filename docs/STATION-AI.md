@@ -164,6 +164,11 @@ job clears, press **Report on Common** for a matching repair and combine
 current **Deadly air detected** locations into a separate warning.
 The model can make mistakes. Check reports against live readings.
 
+The launcher offers movement and hand tools only when the full control
+tree shows one `ai/pilot/repair` notice. The harness checks again on use.
+After the notice clears, Opal can still recall. The model chooses its
+own target while a job is active. Check its work against live readings.
+
 Two identical button refusals pause button presses for one decision.
 After a successful `say`, the next decision in that view omits `say` so
 the model can check for work. Human controls are unchanged.
