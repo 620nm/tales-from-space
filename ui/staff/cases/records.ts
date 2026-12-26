@@ -416,9 +416,16 @@ function mergeRawCases(left: ObjectValue, right: ObjectValue): ObjectValue {
     const a = Array.isArray(left[key]) ? left[key] : [];
     const b = Array.isArray(right[key]) ? right[key] : [];
     if (a.length || b.length) {
-      merged[key] = [...a, ...b]
-        .filter((item, index, values) => values.findIndex((other) => JSON.stringify(other) === JSON.stringify(item)) === index)
-        .slice(0, MAX_CASE_NESTED_ROWS);
+      const seen = new Set<string | undefined>();
+      const rows: unknown[] = [];
+      for (const item of [...a, ...b]) {
+        const serialized = JSON.stringify(item);
+        if (seen.has(serialized)) continue;
+        seen.add(serialized);
+        rows.push(item);
+        if (rows.length === MAX_CASE_NESTED_ROWS) break;
+      }
+      merged[key] = rows.slice(0, MAX_CASE_NESTED_ROWS);
     }
   }
   return merged;
@@ -567,11 +574,8 @@ export function recordResponse(session: StaffSession): ObjectValue | null {
 export function responseCase(session: StaffSession, reference?: StaffRef | null): StaffCase | null {
   const result = objectValue(recordResponse(session)?.result);
   const value = result?.kind === "case" ? result.case : null;
-  const parsed = caseFromRaw(value, session.roundId);
-  if (parsed) {
-    const saved = caseEntry(session, value);
-    if (saved && (!reference || sameRef(parsed.reference, reference))) return saved.value;
-  }
+  const saved = caseEntry(session, value);
+  if (saved && (!reference || sameRef(saved.value.reference, reference))) return saved.value;
   if (reference) return lruGet(caseCache, refKey(reference))?.value ?? null;
   return null;
 }

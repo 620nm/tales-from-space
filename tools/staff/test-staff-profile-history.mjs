@@ -11,7 +11,7 @@ const output = await build({
   stdin: {
     contents: [
       "export { readStaff } from './staff/model';",
-      "export { eventFrom, readRef } from './staff/cases/records';",
+      "export { casePageFor, eventFrom, readRef, rememberRecordResponse, resetRecordCaches, responseCase } from './staff/cases/records';",
       "export { conversationFor, profileView } from './staff/profile/data';",
       "export { historicalEventTime } from './staff/shared/presentation';",
     ].join("\n"),
@@ -21,7 +21,7 @@ const output = await build({
   alias: { "@lunatic/ui": resolve(engine, "pack-ui/sdk/index.ts") },
   bundle: true, format: "esm", platform: "node", write: false,
 });
-const { readStaff, conversationFor, eventFrom, profileView, readRef, historicalEventTime } = await import(
+const { casePageFor, conversationFor, eventFrom, profileView, readRef, readStaff, rememberRecordResponse, resetRecordCaches, responseCase, historicalEventTime } = await import(
   `data:text/javascript;base64,${Buffer.from(output.outputFiles[0].text).toString("base64")}`,
 );
 globalThis.__lunaticLocale = {
@@ -172,4 +172,86 @@ test("profile queries retain the server role over ambient identity summaries", (
   const profile = profileView(session, accountId);
   assert(profile);
   assert.equal(profile.profile.role, "owner");
+});
+
+
+function caseSession() {
+  const session = readStaff(view);
+  assert(session);
+  return session;
+}
+
+function setCaseResponse(session, requestId, reference, notes, after) {
+  session.records ??= {};
+  session.records.response = {
+    request_id: requestId, query: { op: "case", case: reference, limit: 64, ...(after ? { after } : {}) },
+    refs: [reference], cursor: null,
+    result: { kind: "case", case: { reference, label: `Case ${reference.id}`, direct_anchor_history: [],
+      case_addressed_events: [], attachments: [], notes, statuses: [], outcomes: [] }, next: null }, error: null,
+  };
+}
+
+test("case response keeps raw row order and exact requested references", () => {
+  resetRecordCaches();
+  try {
+    const session = caseSession();
+    const reference = { round: "85", kind: "case", id: "1801" };
+    const first = { first: 1, second: 2 }, sparse = new Array(2);
+    sparse[1] = first;
+    setCaseResponse(session, "small-1", reference, sparse); rememberRecordResponse(session);
+    const duplicate = { first: 1, second: 2 }, reversed = { second: 2, first: 1 };
+    setCaseResponse(session, "small-2", reference, [duplicate, reversed, null, 7, ["arbitrary"]], "older"); rememberRecordResponse(session);
+    assert.deepEqual(responseCase(session, reference)?.notes, [duplicate, reversed]);
+    const raw = casePageFor(session, reference).items[0].notes;
+    assert.deepEqual(raw, [undefined, first, reversed, null, 7, ["arbitrary"]]);
+    assert.strictEqual(raw[1], first);
+    assert.equal(0 in raw, true);
+    const received = { round: "85", kind: "case", id: "1802" }, receivedNote = { marker: "received" };
+    setCaseResponse(session, "mismatched", received, [receivedNote]);
+    assert.deepEqual(responseCase(session)?.notes, [receivedNote]);
+    assert.equal(responseCase(session, reference)?.id, reference.id);
+    assert.equal(responseCase(session, received)?.id, received.id);
+  } finally { resetRecordCaches(); }
+});
+
+test("case response dedup is linear, capped after unique rows and reset by round", () => {
+  resetRecordCaches();
+  try {
+    const session = caseSession(), reference = { round: "85", kind: "case", id: "1803" };
+    const firstPage = Array.from({ length: 64 }, (_, index) => ({ marker: `linear-first-${index}` }));
+    const secondPage = Array.from({ length: 64 }, (_, index) => ({ marker: `linear-second-${index}` }));
+    setCaseResponse(session, "linear-1", reference, firstPage); rememberRecordResponse(session);
+    setCaseResponse(session, "linear-2", reference, secondPage, "older"); rememberRecordResponse(session);
+    const original = JSON.stringify;
+    let serializations = 0, parsed;
+    try {
+      JSON.stringify = function (value, replacer, space) {
+        if (value?.marker?.startsWith("linear-")) serializations += 1;
+        return original.call(JSON, value, replacer, space);
+      };
+      parsed = responseCase(session, reference);
+    } finally { JSON.stringify = original; }
+    const expected = [...firstPage, ...secondPage];
+    assert.ok(serializations <= 2 * (expected.length + secondPage.length), String(serializations));
+    assert.deepEqual(parsed?.notes, expected);
+    assert.deepEqual(casePageFor(session, reference).items[0].notes, expected);
+
+    const cappedRef = { round: "85", kind: "case", id: "1804" };
+    const notes = Array.from({ length: 960 }, (_, i) => ({ marker: 'cap-' + i }));
+    for (let offset = 0; offset < notes.length; offset += 64) {
+      setCaseResponse(session, "cap-" + offset, cappedRef, notes.slice(offset, offset + 64), offset ? String(offset) : null);
+      rememberRecordResponse(session);
+    }
+    const fresh = Array.from({ length: 48 }, (_, i) => ({ marker: 'new-' + i }));
+    setCaseResponse(session, "cap-last", cappedRef, [...notes.slice(-16), ...fresh], "960");
+    rememberRecordResponse(session);
+    const prefix = [...notes, ...fresh.slice(0, 40)];
+    assert.deepEqual(responseCase(session, cappedRef)?.notes, prefix);
+    assert.deepEqual(casePageFor(session, cappedRef).items[0].notes, prefix);
+    session.roundId = "86";
+    const nextRound = { round: "86", kind: "case", id: cappedRef.id };
+    setCaseResponse(session, "round-86", nextRound, [{ marker: "new-round" }]);
+    assert.deepEqual(responseCase(session, nextRound)?.notes, [{ marker: "new-round" }]);
+    assert.equal(responseCase(session, cappedRef), null);
+  } finally { resetRecordCaches(); }
 });
