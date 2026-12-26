@@ -21,13 +21,43 @@ async function loadMarkupWithTokenLimit(tokenLimit) {
   if (tokenLimit !== MAX_TOKENS) {
     assert.notEqual(configuredSource, markupSource, "the test transform raises the tokenizer limit");
   }
+  const tokenizerStart = "function tokenize(source: string): Token[] | undefined {";
+  assert.ok(configuredSource.includes(tokenizerStart), "the test transform finds the production tokenizer");
+  const instrumentedSource = configuredSource.replace(
+    tokenizerStart,
+    `let writingMarkupTokenizeCalls = 0;\n${tokenizerStart}\n  writingMarkupTokenizeCalls++;`,
+  );
+  assert.notEqual(instrumentedSource, configuredSource, "the test transform instruments the production tokenizer");
   const bundle = await build({
     stdin: {
-      contents: `${configuredSource}\nexport { tokenize };`,
+      contents: `${instrumentedSource}\nexport { tokenize };\nexport const tokenizeCalls = () => writingMarkupTokenizeCalls;\nexport const resetTokenizeCalls = () => { writingMarkupTokenizeCalls = 0; };`,
       loader: "ts",
       resolveDir: path.dirname(markupPath),
       sourcefile: path.basename(markupPath),
     },
+    bundle: true, platform: "node", format: "esm", write: false,
+  });
+  return import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString("base64")}`);
+}
+async function loadWritingText() {
+  const writingPath = path.join(pack, "ui/writing-text.ts");
+  const writingSource = await readFile(writingPath, "utf8");
+  const lengthStart = "export function utf8Length(value: string): number {";
+  const markdownStart = "function markdownText(id: string, fragments: WritingFragment[], classes: string[], nodeLimit = NODE_LIMIT): FlowingText {";
+  assert.ok(writingSource.includes(lengthStart), "the test transform finds production UTF-8 accounting");
+  assert.ok(writingSource.includes(markdownStart), "the test transform finds production Markdown projection");
+  const instrumentedSource = writingSource
+    .replace(lengthStart, `let writingUtf8LengthCalls = 0;\n${lengthStart}\n  writingUtf8LengthCalls++;`)
+    .replace(markdownStart, `let writingMarkdownTextCalls = 0;\n${markdownStart}\n  writingMarkdownTextCalls++;`);
+  assert.notEqual(instrumentedSource, writingSource, "the test transform instruments production preview work");
+  const bundle = await build({
+    stdin: {
+      contents: `${instrumentedSource}\nexport { fragmentList, markdownText as testMarkdownText, tableProjection as testTableProjection, Stack as testStack };\nexport const writingCounters = () => ({ utf8LengthCalls: writingUtf8LengthCalls, markdownTextCalls: writingMarkdownTextCalls });\nexport const resetWritingCounters = () => { writingUtf8LengthCalls = 0; writingMarkdownTextCalls = 0; };`,
+      loader: "ts",
+      resolveDir: path.dirname(writingPath),
+      sourcefile: path.basename(writingPath),
+    },
+    alias: { "@lunatic/ui": path.join(engine, "pack-ui/sdk/index.ts") },
     bundle: true, platform: "node", format: "esm", write: false,
   });
   return import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString("base64")}`);
@@ -38,7 +68,9 @@ const [markup, liftedMarkup] = await Promise.all([
 ]);
 const { parseWritingMarkup } = markup;
 
+markup.resetTokenizeCalls();
 const parsed = parseWritingMarkup(source);
+assert.equal(markup.tokenizeCalls(), 1, "a valid table uses one full production tokenization");
 assert.ok(parsed);
 assert.equal(parsed.heading, "Blood Type Compatibility");
 assert.equal(parsed.caption, "Donor");
@@ -65,7 +97,9 @@ const alternateSource = source
   .replaceAll("Donor", "Across")
   .replaceAll("Receiver", "Down")
   .replaceAll("A+", "North");
+markup.resetTokenizeCalls();
 const alternate = parseWritingMarkup(alternateSource);
+assert.equal(markup.tokenizeCalls(), 1, "a renamed valid table still uses one tokenization");
 assert.ok(alternate);
 assert.equal(alternate.heading, "Crew Schedule");
 assert.equal(alternate.caption, "Across");
@@ -123,6 +157,30 @@ for (const malformed of [
   assert.equal(parseWritingMarkup(malformed), undefined);
 }
 
+for (const prose of [
+  "# Ordinary Markdown\nNo HTML table here.",
+  "A note mentioning <table> after ordinary prose.",
+  "\\<h2>escaped markup is text</h2>",
+  "&lt;h2&gt;escaped markup is text&lt;/h2&gt;",
+]) {
+  markup.resetTokenizeCalls();
+  assert.equal(parseWritingMarkup(prose), undefined);
+  assert.equal(markup.tokenizeCalls(), 0, "ordinary or escaped prose skips production tokenization");
+}
+for (const malformedHeading of [
+  '<h2 class="unknown">Heading</h2>',
+  "  <h2>Incomplete heading",
+  "<h2x>Not a heading</h2x>",
+]) {
+  markup.resetTokenizeCalls();
+  assert.equal(parseWritingMarkup(malformedHeading), undefined);
+  assert.equal(
+    markup.tokenizeCalls(),
+    malformedHeading.startsWith("<h2x") ? 0 : 1,
+    "candidate heading prefixes keep full grammar validation",
+  );
+}
+
 const bloodTypeFixtures = [
   ["document-blood-types.json", ["view", "documents", "1", "state", "data", "committed", 0, "text"]],
   ["document-blood-types-narrow.json", ["view", "documents", "1", "state", "data", "committed", 0, "text"]],
@@ -143,5 +201,94 @@ for (const [name, parts] of bloodTypeFixtures) {
       at(fixture, ["view", "documents", "1", "state", "data", "committed", 1, "text"]),
       "\n\nSupplemental note: Keep the recipient card beside the transfusion record.",
     );
+  }
+}
+
+const writing = await loadWritingText();
+const paperFragmentsFixture = JSON.parse(await readFile(
+  path.join(pack, "ui/fixtures/document/document-paper-fragments.json"),
+  "utf8",
+));
+const ordinaryFragments = at(
+  paperFragmentsFixture,
+  ["view", "documents", "1", "state", "data", "committed"],
+);
+assert.equal(ordinaryFragments.length, 2, "the Markdown fixture has two independent fragments");
+const paperId = "test/paper";
+const paperClasses = ["paper-line", "paper-committed"];
+writing.resetWritingCounters();
+const ordinaryPreview = writing.writingPreview(paperId, ordinaryFragments);
+const ordinaryCounters = writing.writingCounters();
+const ordinaryExpected = writing.testMarkdownText(
+  paperId,
+  writing.fragmentList(ordinaryFragments),
+  paperClasses,
+).nodes;
+assert.deepEqual(ordinaryPreview, ordinaryExpected, "ordinary production preview keeps its complete Markdown tree");
+assert.equal(ordinaryCounters.markdownTextCalls, 1, "ordinary prose builds only its final Markdown projection");
+assert.equal(
+  ordinaryCounters.utf8LengthCalls,
+  ordinaryFragments.length,
+  "short fragments need only one UTF-8 sizing pass at admission",
+);
+
+const appendedFixture = JSON.parse(await readFile(
+  path.join(pack, "ui/fixtures/document/document-blood-types-appended.json"),
+  "utf8",
+));
+const mixedFragments = at(
+  appendedFixture,
+  ["view", "documents", "1", "state", "data", "committed"],
+);
+const mixedId = "test/mixed";
+const mixedClasses = ["paper-line", "paper-committed"];
+const mixedProjection = writing.testTableProjection(`${mixedId}/markup/0`, parsed);
+assert.ok(mixedProjection, "the accepted table produces its normal UI projection");
+const mixedExpected = [writing.testStack(
+  `${mixedId}/markup`,
+  [
+    ...mixedProjection,
+    ...writing.testMarkdownText(`${mixedId}/fragment/1`, [mixedFragments[1]], mixedClasses).nodes,
+  ],
+  { dir: "column", cls: ["writing-markup-flow"] },
+)];
+writing.resetWritingCounters();
+const mixedPreview = writing.writingPreview(mixedId, mixedFragments);
+const mixedCounters = writing.writingCounters();
+assert.deepEqual(mixedPreview, mixedExpected, "recognized markup and following prose keep their complete production tree");
+assert.equal(mixedCounters.markdownTextCalls, mixedFragments.length, "mixed content builds one fallback per fragment");
+
+assert.equal(
+  writing.writingMarkupNodes("test/spill", [mixedFragments[0]], mixedClasses, 1),
+  undefined,
+  "an over-budget table projection spills to the established Markdown path",
+);
+const invalidFragments = [null, [], {}, { text: 42 }, { text: "kept" }];
+assert.deepEqual(writing.fragmentList(invalidFragments), [{ text: "kept" }], "invalid fragments stay omitted");
+const invalidPreview = writing.writingPreview("test/invalid", invalidFragments);
+assert.equal(invalidPreview[0]?.id, "test/invalid/part/0");
+assert.equal(invalidPreview.length, 1, "preview only contains admitted fragments");
+assert.equal(writing.writingPreview("test/empty", [null, { text: "" }]), undefined);
+
+const unicodeFragments = [{ text: `${"x".repeat(8191)}🧪` }, { text: "outside-budget" }];
+assert.deepEqual(
+  writing.fragmentList(unicodeFragments),
+  [{ text: "x".repeat(8191) }],
+  "UTF-8 clipping keeps the exact complete-scalar prefix within the body budget",
+);
+const unicodePreview = writing.writingPreview("test/unicode", unicodeFragments);
+assert.equal(
+  unicodePreview.filter((node) => node.id.startsWith("test/unicode/part/")).map((node) => node.text).join(""),
+  "x".repeat(8191),
+);
+assert.equal(unicodePreview.length, 2, "the bounded fragment fits two nodes");
+for (const line of ["aé☂🧪end", "🧪".repeat(21), "A".repeat(200), ""]) {
+  for (const limit of [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 63, 64, 65]) {
+    let prefix = "";
+    for (const scalar of line) {
+      if (Buffer.byteLength(prefix + scalar) > limit) break;
+      prefix += scalar;
+    }
+    assert.equal(writing.sliceUtf8(line, limit), prefix);
   }
 }

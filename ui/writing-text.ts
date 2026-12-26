@@ -1,7 +1,6 @@
 import { Stack, Table, type UiNode, type UiInlineRun } from "@lunatic/ui";
 import type { WritingFragment } from "./document-model";
 import { text } from "./view";
-import * as S from "./strings";
 import { parseWritingMarkup } from "./writing-markup";
 
 /** Native append and UI text limits, measured as UTF-8 bytes. */
@@ -15,27 +14,27 @@ const WRITING_PREVIEW_LIMIT = 384;
 // the renderer's node list; reserve both before admitting a table projection.
 const MARKUP_CHILD_LIMIT = WRITING_PREVIEW_LIMIT - 2;
 
+function scalarBytes(code: number): number {
+  return code <= 0x7f ? 1 : code <= 0x7ff ? 2 : code <= 0xffff ? 3 : 4;
+}
+
 export function utf8Length(value: string): number {
   let bytes = 0;
-  for (const char of value) {
-    const code = char.codePointAt(0)!;
-    bytes += code <= 0x7f ? 1 : code <= 0x7ff ? 2 : code <= 0xffff ? 3 : 4;
-  }
+  for (const char of value) bytes += scalarBytes(char.codePointAt(0)!);
   return bytes;
 }
 
-/** Keep complete Unicode scalar values within a byte budget. */
+/** A UTF-16 unit contributes at most three UTF-8 bytes, even in a pair. */
 export function sliceUtf8(value: string, limit: number): string {
-  if (utf8Length(value) <= limit) return value;
-  let out = "";
+  if (value.length * 3 <= limit) return value;
   let bytes = 0;
-  for (const char of value) {
-    const size = utf8Length(char);
-    if (bytes + size > limit) break;
-    out += char;
-    bytes += size;
+  for (let index = 0; index < value.length;) {
+    const code = value.codePointAt(index)!;
+    bytes += scalarBytes(code);
+    if (bytes > limit) return value.slice(0, index);
+    index += code > 0xffff ? 2 : 1;
   }
-  return out;
+  return value;
 }
 
 /** Parse one Markdown fragment into inert runs. Each fragment is parsed once. */
@@ -107,11 +106,13 @@ function clipFragment(fragment: WritingFragment, limit: number): WritingFragment
 }
 
 /** Normalize committed fragments without discarding an over-budget prefix. */
-export function fragmentList(raw: unknown): WritingFragment[] {
+function fragmentList(raw: unknown): WritingFragment[] {
   if (!Array.isArray(raw)) return [];
   const out: WritingFragment[] = [];
   let bytes = 0;
-  for (const value of raw.slice(0, FRAGMENT_LIMIT)) {
+  const count = Math.min(raw.length, FRAGMENT_LIMIT);
+  for (let index = 0; index < count; index++) {
+    const value = raw[index];
     if (!value || typeof value !== "object" || Array.isArray(value)) continue;
     const fragment = value as WritingFragment;
     const length = utf8Length(fragmentText(fragment));
@@ -254,13 +255,16 @@ export function writingMarkupNodes(
   maxNodes = MARKUP_CHILD_LIMIT,
 ): UiNode[] | undefined {
   const boundedNodes = Math.max(1, Math.floor(maxNodes));
+  const projections = fragments.map((fragment, index) =>
+    tableProjection(`${id}/markup/${index}`, parseWritingMarkup(fragmentText(fragment))),
+  );
+  if (!projections.some((projection) => projection !== undefined)) return undefined;
+
   const fragmentsWithFallback = fragments.map((fragment, index) => {
-    const source = fragmentText(fragment);
-    const projection = tableProjection(`${id}/markup/${index}`, parseWritingMarkup(source));
+    const projection = projections[index];
     const fallback = markdownText(`${id}/fragment/${index}`, [fragment], classes, boundedNodes);
     return { projection, fallback: fallback.nodes, fallbackTruncated: fallback.truncated };
   });
-  if (!fragmentsWithFallback.some((fragment) => fragment.projection)) return undefined;
 
   // Start by reserving every fragment's complete inert rendering. Replacing
   // one with a table spends only its exact recursive node delta; later notes,
@@ -290,23 +294,10 @@ export function writingMarkupNodes(
   return [flow];
 }
 
-export function writingPreview(id: string, fragments: WritingFragment[], cls: string[] = []): UiNode[] {
-  const bounded = fragmentList(fragments);
-  if (!bounded.length) return [text(`${id}/empty`, S.tfs("ui.writing.empty"), ["hint", ...cls])];
-  const total = fragments.reduce((sum, fragment) => sum + utf8Length(fragmentText(fragment)), 0);
-  const truncated = bounded.length < fragments.length || total > BODY_LIMIT;
-  const markup = writingMarkupNodes(
-    id,
-    bounded,
-    ["paper-line", "paper-committed"],
-    MARKUP_CHILD_LIMIT,
-  );
-  if (markup) return [
-    ...markup,
-    ...(truncated ? [text(`${id}/truncated`, S.tfs("ui.writing.truncated"), ["hint"])] : []),
-  ];
-  return [
-    ...markdownText(id, bounded, ["paper-line", "paper-committed"]).nodes,
-    ...(truncated ? [text(`${id}/truncated`, S.tfs("ui.writing.truncated"), ["hint"])] : []),
-  ];
+/** Undefined leaves the empty sheet's controls and placeholder to its owner. */
+export function writingPreview(id: string, raw: unknown): UiNode[] | undefined {
+  const bounded = fragmentList(raw);
+  if (!bounded.length) return undefined;
+  const classes = ["paper-line", "paper-committed"];
+  return writingMarkupNodes(id, bounded, classes) ?? markdownText(id, bounded, classes).nodes;
 }

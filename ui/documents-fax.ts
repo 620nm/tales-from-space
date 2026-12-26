@@ -1,16 +1,14 @@
 import type { UiNode } from "@lunatic/ui";
 import { Dialog, Stack } from "@lunatic/ui";
-import type { DocumentIdentity, FaxDirectoryEntry, FaxState, WritingFragment } from "./document-model";
+import type { DocumentIdentity, FaxDirectoryEntry, FaxState } from "./document-model";
 import { scriptAction } from "./document-action";
-import { fragmentList, sliceUtf8, writingPreview } from "./writing-text";
+import { sliceUtf8, writingPreview } from "./writing-text";
 import { entry, press, row, text } from "./view";
 import * as S from "./strings";
 
 const PAGE_SIZE = 32;
 const directoryOf = (state: FaxState): FaxDirectoryEntry[] =>
   Array.isArray(state.directory) ? state.directory.slice(0, PAGE_SIZE) : [];
-const loadedOf = (state: FaxState): WritingFragment[] =>
-  fragmentList(state.loadedpaper);
 
 function status(id: string, state: FaxState): UiNode {
   return row(id, [
@@ -75,10 +73,9 @@ function directory(id: string, doc: DocumentIdentity, state: FaxState, active: b
 }
 
 export function faxBody(id: string, doc: DocumentIdentity, state: FaxState, active: boolean): UiNode[] {
-  const loaded = loadedOf(state);
-  const loadedPreview = loaded.length
-    ? writingPreview(`${id}/loaded`, loaded)
-    : [text(`${id}/loaded/empty`, S.tfs("ui.fax.empty"), ["hint"])];
+  const loaded = writingPreview(`${id}/loaded`, state.loadedpaper);
+  const loadedPreview = loaded
+    ?? [text(`${id}/loaded/empty`, S.tfs("ui.fax.empty"), ["hint"])];
   const hasMarkupFlow = loadedPreview.some((node) =>
     node.class?.includes("writing-markup-flow"));
   const loadedPaper = Stack(`${id}/loaded`, loadedPreview, {

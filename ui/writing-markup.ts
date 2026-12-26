@@ -384,6 +384,12 @@ function paragraphsAfterBreak(tokens: Token[], start: number): string[] | undefi
 }
 
 export function parseWritingMarkup(source: string): WritingMarkup | undefined {
+  if (source.length > MAX_INPUT_BYTES) return undefined;
+  const headingStart = skipSpaces(source, 0);
+  if (!source.startsWith("<h2", headingStart)) return undefined;
+  const headingDelimiter = source[headingStart + 3];
+  if (headingDelimiter !== ">" && (headingDelimiter === undefined || !isSpace(headingDelimiter))) return undefined;
+
   const tokens = tokenize(source);
   if (!tokens) return undefined;
 

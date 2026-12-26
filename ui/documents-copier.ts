@@ -1,19 +1,15 @@
 import type { UiNode } from "@lunatic/ui";
 import { Stack } from "@lunatic/ui";
-import type { CopierState, DocumentIdentity, WritingFragment } from "./document-model";
+import type { CopierState, DocumentIdentity } from "./document-model";
 import { scriptAction } from "./document-action";
-import { fragmentList, writingPreview } from "./writing-text";
+import { writingPreview } from "./writing-text";
 import { press, row, select, text } from "./view";
 import * as S from "./strings";
 
-const originalOf = (state: CopierState): WritingFragment[] =>
-  fragmentList(state.original);
-
 export function copierBody(id: string, doc: DocumentIdentity, state: CopierState, active: boolean): UiNode[] {
-  const original = originalOf(state);
-  const originalPreview = original.length
-    ? writingPreview(`${id}/original`, original)
-    : [text(`${id}/original/empty`, S.tfs("ui.copier.empty"), ["hint"])];
+  const original = writingPreview(`${id}/original`, state.original);
+  const originalPreview = original
+    ?? [text(`${id}/original/empty`, S.tfs("ui.copier.empty"), ["hint"])];
   const hasMarkupFlow = originalPreview.some((node) =>
     node.class?.includes("writing-markup-flow"));
   const count = Math.max(1, Math.min(10, Math.floor(state.count ?? 1)));
@@ -42,7 +38,7 @@ export function copierBody(id: string, doc: DocumentIdentity, state: CopierState
         { value: "color", text: S.tfs("ui.copier.color") },
       ], (value) => scriptAction(doc, modeAction, value === "color" ? "color" : "bw"), { label: S.tfs("ui.copier.mode_label"), disabled: !active || busy, cls: ["copier-mode"] }),
       press(`${id}/copy`, S.tfs("ui.copier.copy"), scriptAction(doc, copyAction), {
-        variant: "primary", disabled: !active || busy || !original.length || !supplied,
+        variant: "primary", disabled: !active || busy || !original || !supplied,
       }),
       press(`${id}/eject`, S.tfs("ui.copier.eject"), scriptAction(doc, ejectAction), {
         disabled: !active || busy,
