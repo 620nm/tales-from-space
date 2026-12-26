@@ -1,0 +1,87 @@
+{
+  "default_locale": "en",
+  "locales": ["en"],
+  "mode": "all",
+  "entries": [
+    {
+      "kind": "item",
+      "id": "circular_saw",
+      "page": "circular-saw",
+      "fields": ["label", "tool"],
+      "tags": [],
+      "groups": []
+    },
+    {
+      "kind": "item",
+      "id": "crowbar",
+      "page": "crowbar",
+      "fields": ["label", "tool"],
+      "tags": [],
+      "groups": ["engineering"]
+    },
+    {
+      "kind": "item",
+      "id": "multitool",
+      "page": "multitool",
+      "fields": ["label", "tool"],
+      "tags": [],
+      "groups": ["engineering"]
+    },
+    {
+      "kind": "item",
+      "id": "pipe",
+      "page": "pipe",
+      "fields": ["label"],
+      "tags": [],
+      "groups": ["engineering"]
+    },
+    {
+      "kind": "item",
+      "id": "screwdriver",
+      "page": "screwdriver",
+      "fields": ["label", "tool"],
+      "tags": [],
+      "groups": ["engineering"]
+    },
+    {
+      "kind": "item",
+      "id": "welder",
+      "page": "welder",
+      "fields": ["label", "tool", "fuel", "fuel_capacity"],
+      "tags": [],
+      "groups": ["engineering"]
+    },
+    {
+      "kind": "item",
+      "id": "wirecutters",
+      "page": "wirecutters",
+      "fields": ["label", "tool"],
+      "tags": [],
+      "groups": ["engineering"]
+    },
+    {
+      "kind": "item",
+      "id": "wrench",
+      "page": "wrench",
+      "fields": ["label", "tool"],
+      "tags": [],
+      "groups": ["engineering"]
+    },
+    {
+      "kind": "substance",
+      "id": "naphtha",
+      "page": "naphtha",
+      "fields": ["label", "molar_mass"],
+      "tags": [],
+      "groups": []
+    },
+    {
+      "kind": "substance",
+      "id": "water",
+      "page": "water",
+      "fields": ["label", "molar_mass", "melting_point", "boiling_point"],
+      "tags": [],
+      "groups": []
+    }
+  ]
+}

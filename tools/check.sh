@@ -958,11 +958,15 @@ build_check() {
   engine_cargo build -q --manifest-path "$ENGINE/Cargo.toml" $ENGINE_PACKAGES
 }
 
-# One roster run serves both readers. Only stdout is the document: the
-# subcommand writes an unbaked-atlas NOTE to stderr, which stays in this
-# lane's log rather than in the JSON.
+# Keep the editor roster separate from the explicitly public projection.
+# Run the same release command an author runs against this bake.
 roster_check() {
-  server roster "$PACK" --web "$PACK_WEB" > "$ROSTER"
+  server roster "$PACK" --web "$PACK_WEB" > "$ROSTER" || return 1
+  wiki_server=$(engine_bin lunatic-server) || return 1
+  wiki_output=$(cd "$GATE" && pwd)/wiki.json || return 1
+  xtask build-wiki --server "$wiki_server" --pack "$PACK" --web "$PACK_WEB" \
+    --out "$wiki_output" || return 1
+  node tools/check-wiki.mjs "$wiki_output"
 }
 
 # Is what this pack declares actually offered in the map editor? The

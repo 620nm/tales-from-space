@@ -14,6 +14,7 @@ This standalone repository is loaded by the lunatic engine through
 | ---------------- | -------- |
 | `content/`       | The mod itself: the three optional fixed-name entrypoints (`audiences.luau` for delivery rosters, `visual_effects.luau` for visual effects, then `main.luau` for other top-level declarations), `capabilities.luau`, `part_tree.luau`, `lib/` (shared tables the rosters read), pack rosters (`access/`, `blends/`, `bodies/`, `columns/`, `environments/`, `fixtures/`, `gamemodes/`, `items/`, `kits/`, `machines/`, `reactions/`, `rosters/`, `structures/`, `substances/`) whose `.luau` files return prototype data and register behavior through explicit `Definition:handle` calls, plus `editor.luau` editor declarations and `tuning.luau` feel knobs. |
 | `ui/`           | Restricted TypeScript/TSX gameplay presentation and semantic bindings, delivered separately from client wasm. |
+| `wiki/`         | Public player handbook pages and their explicit release allowlist. See [docs/WIKI.md](docs/WIKI.md) for authoring and preview steps. |
 | `designs/`       | Portable editor regions for embedding in a host map. |
 | `content/regions/` | [Pack-selected shuttles](docs/SHUTTLES.md), [their berths](docs/SHUTTLE-ROUTES.md), and [their designs and flight paths](docs/SHUTTLE-SHIPS.md). |
 | `maps/`          | Shipped RON maps include `cargo_box.ron`, `closet_cut_test.ron`, `ship_flight.ron` (what a shuttle flies on), `shuttle_yard.ron` and `terrain_sampler.ron`. Focused map fixtures live under `tests/maps/`. |
@@ -187,7 +188,7 @@ to `target/gate/log/`, which the next run replaces.
 | `content` | Every content file loads: the lint a spec run skips. |
 | `maps` | Every file in both `maps/` (shipped) and `tests/maps/` (focused fixtures) parses, preflights, writes and reads back unchanged; the lane reports separate counts, including zero. Every `tests/maps/` file is named by a spec or as a `host_map` in `ui/fixture-cases.json` (`tools/map-fixture-coverage.mjs`); `specs` and `ui-fixture-drift` prove those boots. This lane does not boot or step a world. |
 | `lint-assets` | Every sprite name content says is in the bake. |
-| `roster` | The roster a server would serve builds; `target/gate/roster.json` is what the next lanes read. |
+| `roster` | The editor roster builds in `target/gate/roster.json`. A separate public [handbook](docs/WIKI.md) builds in `target/gate/wiki.json` and passes `tools/check-wiki.mjs`. |
 | `placeable` | Everything declared is offered in the map editor, and its art is in this pack's bake (`LUNATIC_WEB_ROOT`). |
 | `pack-ui-build` | `ui/` compiles against that engine's SDK, and every font `ui/fonts.json` declares is published in this pack's bake (`--web`). |
 | `pack-node` | `tools/test.mjs`: the theme and message lints and every `tools/test-*.mjs`. |
