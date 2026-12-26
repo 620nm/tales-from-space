@@ -162,7 +162,7 @@ function power.detail(target: Handle, link: LinkState, uplink: Handle): ({ Readi
         return out, {}
     end
     if target.prototype == "steam_core" then
-        local status = telemetry.read(uplink, target)
+        local status = telemetry.read(uplink, target, true)
         local operations = if status ~= nil then power.turbine_operations(status) else {}
         return turbine_readings(uplink, target, status), operations
     elseif target.prototype ~= "apn" then

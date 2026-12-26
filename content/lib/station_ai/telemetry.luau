@@ -157,8 +157,12 @@ local function issue(current: Watch, op: string, order: Order?): ()
         correlation = nil,
         early_replies = {},
     }
-    current.status = nil
-    current.status_at = nil
+    -- A status poll can overlap a still-fresh sample. An order invalidates
+    -- that sample until the addressed reply confirms what actually happened.
+    if op ~= "status" then
+        current.status = nil
+        current.status_at = nil
+    end
     sim.link.send({
         subject = current.uplink,
         to = current.rotor_mac,
@@ -169,8 +173,9 @@ local function issue(current: Watch, op: string, order: Order?): ()
     })
 end
 
--- Return a fresh sample, or issue one bounded addressed status request.
-function telemetry.read(uplink: Handle, rotor: Handle): turbine_service.Status?
+-- Renew from the open panel before expiry. Command validation only reads
+-- an existing fresh sample and never starts a competing background poll.
+function telemetry.read(uplink: Handle, rotor: Handle, renew: boolean?): turbine_service.Status?
     if
         not uplink.alive
         or (uplink.base or uplink.prototype) ~= UPLINK
@@ -192,31 +197,25 @@ function telemetry.read(uplink: Handle, rotor: Handle): turbine_service.Status?
     local now = sim.tick()
     local status = current.status
     local status_at = current.status_at
-    if
-        status ~= nil
-        and status_at ~= nil
-        and now - status_at <= sim.ticks(STATUS_FRESH_SECONDS)
-    then
-        return copy_status(status)
+    local fresh = if status ~= nil and status_at ~= nil and now - status_at <= sim.ticks(STATUS_FRESH_SECONDS)
+        then copy_status(status) else nil
+    if not renew then
+        return fresh
     end
-
     local request = current.request
     if request ~= nil then
         if now - request.started_at < sim.ticks(REQUEST_TIMEOUT_SECONDS) then
-            return nil
+            return fresh
         end
         fail_request(current)
+        fresh = nil
     end
     local last_request_at = current.last_request_at
-    if
-        last_request_at ~= nil
-        and now - last_request_at < sim.ticks(REQUEST_INTERVAL_SECONDS)
-    then
-        return nil
+    if last_request_at ~= nil and now - last_request_at < sim.ticks(REQUEST_INTERVAL_SECONDS) then
+        return fresh
     end
-
     issue(current, "status", nil)
-    return nil
+    return fresh
 end
 
 function telemetry.refused(uplink: Handle, rotor: Handle): boolean
@@ -235,7 +234,12 @@ function telemetry.operate(
 ): boolean
     local status = telemetry.read(uplink, rotor)
     local current = watch
-    if status == nil or not status.connected or current == nil or current.request ~= nil then
+    if status == nil or not status.connected or current == nil then
+        return false
+    end
+    -- An order can supersede only a read. Send IDs and reply tokens keep
+    -- late samples from acknowledging an order or restoring stale controls.
+    if current.request ~= nil and current.request.op ~= "status" then
         return false
     end
     if op ~= "start" and op ~= "stop" and op ~= "set_intake" then

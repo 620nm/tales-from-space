@@ -230,6 +230,15 @@ assert(
     "the AI gets bounded intake controls without client administration"
 )
 assert(not has_history_or_client_details(focus), "the station AI view omits turbine history and client details")
+-- Pause on a selected, connected rotor through a full sample lifetime.
+for _ = 1, 4 do
+    t.run_seconds(1)
+    local refreshed = assert(selected_focus(), "the focus stays on the rotor while polling")
+    assert(
+        numeric_reading(refreshed, INTAKE_KEY) == intake_before and has_operation(refreshed, "turbine.decrease"),
+        "a responsive rotor keeps its controls during a background status refresh"
+    )
+end
 t.ui_press(ai, "ai/do/turbine.decrease")
 assert(
     eventually(function()
