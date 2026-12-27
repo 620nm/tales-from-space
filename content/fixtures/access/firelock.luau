@@ -17,6 +17,7 @@ local function controlled(leaf: Handle, motion: DoorMotion, id: string): DoorRef
 end
 
 local function completed(ev: DoorOperationDonePayload): ()
+    door_order.settled(ev.subject, ev.request_id, ev.success)
     alarm.completed(ev)
     pry.done(ev)
     if ev.request_id:sub(1, #CONTROL) == CONTROL then

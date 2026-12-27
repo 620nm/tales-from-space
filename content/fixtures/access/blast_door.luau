@@ -7,6 +7,7 @@ local door_pry = require("@lib/access/door_pry")
 local content = { id = "blast_door" }
 
 local function completed(ev: DoorOperationDonePayload): ()
+    door_order.settled(ev.subject, ev.request_id, ev.success)
     if ev.forced then
         door_pry.done(ev)
     elseif ev.actor == nil then
