@@ -73,6 +73,7 @@ if sim ~= nil then
                                         "emergency",
                                         "vent",
                                         "watch",
+                                        "belt",
                                     },
                                 },
                                 mac = { kind = "str", max_bytes = 32 },
@@ -80,6 +81,8 @@ if sim ~= nil then
                                 bolted = "bool?",
                                 emergency = "bool?",
                                 on = "bool?",
+                                running = "bool?",
+                                reversed = "bool?",
                                 target = "float?",
                                 direction = {
                                     kind = "enum",
