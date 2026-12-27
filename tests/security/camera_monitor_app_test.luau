@@ -9,6 +9,7 @@ local ui_files = require("@helpers/ui_files")
 --    no multi-pane layout presets).
 -- 3. Camera selection and switches toggle live on the single pane.
 -- 4. Disconnecting the laptop from the embedded console tears down the remote session.
+-- 5. A console names only the laptops on its own network.
 local CONSOLE_CHANNEL = "security_cameras"
 local REMOTE_CHANNEL = "app.camera_monitor"
 
@@ -164,3 +165,125 @@ t.ui_press(p, control(CONSOLE_CHANNEL, "/clients/" .. tostring(laptop_idx) .. "/
 t.run_ticks(2)
 assert(t.ui(p, REMOTE_CHANNEL) == nil, "disconnecting laptop closes camera_monitor.app")
 assert(#t.ledger_rows("script_error") == 0, "no script errors throughout camera_monitor.app flow")
+
+-- 5. Two access points on separate power boxes and no router between them. The
+-- console lists the laptop beside it on its own network, and no longer once the
+-- laptop has moved to the other one.
+t.world(
+    [==[(
+    name: "camera monitor two networks",
+    environment: (gravity_m_s2: Exact(9.80665)),
+    legend: {
+        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+        'G': (composition: (components: [(component: "station_base"), (component: "floor_tiles")]), fixture: Some(Generator)),
+        'o': (composition: (components: [(component: "station_base"), (component: "floor_tiles")]), fixture: Some(Outlet)),
+    },
+    levels: [
+        (
+            rows: [
+                "############",
+                "#G..o......#",
+                "#..........#",
+                "#..........#",
+                "############",
+            ],
+            conduits: [
+                (x: 1, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 2, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 3, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 4, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 5, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 6, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 7, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 8, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 9, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 2, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 3, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 4, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 8, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 9, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            ],
+            structures: [
+                (4, 2, "player_spawn", { "jobs": "assistant" }),
+                (2, 1, "apn", { "device_link_1": "network_card", "mount": "north" }),
+                (9, 1, "apn", { "device_link_1": "network_card", "mount": "north" }),
+                (3, 1, "access_point", { "device_link_1": "network_card", "mount": "north" }),
+                (8, 1, "access_point", { "device_link_1": "network_card", "mount": "north" }),
+            ],
+            machines: [
+                (4, 3, "security_camera_console"),
+            ],
+            labels: [
+                (3, 1, "West AP"),
+                (8, 1, "East AP"),
+            ],
+            items: [
+                (4, 2, "laptop"),
+            ],
+        ),
+    ],
+    roof: [
+        "............",
+        "............",
+        "............",
+        "............",
+        "............",
+    ],
+)]==],
+    0
+)
+
+p = t.join("assistant")
+t.run_seconds(3.0)
+
+local function app_parent(): unknown
+    return ui_controls.record(data_of(REMOTE_CHANNEL).network).parent_name
+end
+
+local function console_lists_laptop(): boolean
+    for _, row in ui_controls.rows(data_of(CONSOLE_CHANNEL).clients or {}) do
+        if row.kind == "laptop" then
+            return true
+        end
+    end
+    return false
+end
+
+laptop.ready(p, 4, 2)
+t.click(p, 4, 3, assert(t.target_at(p, 4, 3, "security_camera_console")))
+t.run_ticks(2)
+t.use_self(p)
+t.run_ticks(2)
+local second_app = assert(find_app_file(), "the second laptop downloads the app")
+ui_files.press(p, { store = "host", uid = ui_controls.number(second_app.uid) }, "open")
+t.run_ticks(2)
+t.ui_press(p, control(nil, "/editor/launch"))
+t.run_ticks(2)
+assert(eventually(function()
+    return app_parent() == "West AP"
+end, 6), "the laptop starts on the console's network")
+t.drop(p)
+t.run_ticks(2)
+t.click(p, 4, 3, assert(t.target_at(p, 4, 3, "security_camera_console")))
+t.run_ticks(2)
+assert(ui_controls.record(data_of(CONSOLE_CHANNEL).network).parent_name == "West AP", "the console is on the west network")
+assert(eventually(console_lists_laptop, 3), "the console lists a laptop on its own network")
+
+local east: number? = nil
+for index, hub in ui_controls.rows(ui_controls.record(data_of(REMOTE_CHANNEL).network).hubs or {}) do
+    if hub.name == "East AP" then
+        east = index - 1
+    end
+end
+t.ui_press(p, control(REMOTE_CHANNEL, "/tab/network"))
+t.run_ticks(1)
+t.ui_press(p, control(REMOTE_CHANNEL, "/network/hubs/" .. tostring(assert(east, "the east network is in range")) .. "/join"))
+assert(eventually(function()
+    return app_parent() == "East AP"
+end, 3), "the laptop moves to the other network")
+assert(eventually(function()
+    return not console_lists_laptop()
+end, 5), "the console does not name a laptop on another network")
+assert(t.ui(p, REMOTE_CHANNEL) ~= nil, "whose app is still open")
+assert(#t.ledger_rows("script_error") == 0, "no script errors across two networks")
