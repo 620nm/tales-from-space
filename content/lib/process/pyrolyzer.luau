@@ -214,34 +214,40 @@ local function solids_ml(read: MatterRead): number
     return total
 end
 
+local function status_of(machine: Handle): FurnaceStatus
+    local stored = sim.field.get(machine, STATUS_FIELD)
+    return if stored ~= nil then stored :: FurnaceStatus else "standby"
+end
+
 -- What the furnace may do now, `heating` standing for "it may fire".
 local function permitted(
     machine: Handle,
+    state: string?,
     chamber: MatterRead?,
     seen: FurnaceSighting
-): FurnaceStatus
-    local state = machine.state
+): (FurnaceStatus, FurnaceStatus?)
     if state == "destroyed" then
-        return "destroyed"
+        return "destroyed", nil
     elseif state == "open" then
-        return "panel_open"
+        return "panel_open", nil
     elseif not seen.powered then
-        return "off"
+        return "off", nil
     elseif seen.bay_open then
-        return "bay_open"
+        return "bay_open", nil
     elseif not seen.on or chamber == nil then
-        return "standby"
+        return "standby", nil
     end
-    local tripped = sim.field.get(machine, STATUS_FIELD) == "outlet_blocked"
+    local previous = status_of(machine)
+    local tripped = previous == "outlet_blocked"
     if chamber.pressure_kpa >= (if tripped then TRIP_KPA * TRIP_RESET_SHARE else TRIP_KPA) then
-        return "outlet_blocked"
+        return "outlet_blocked", previous
     elseif
         solids_ml(chamber) >= DRAWER_ML
         or amount_of(chamber, "carbon", "solid") >= CARBON_LIMIT_MOL - DREGS_MOL
     then
-        return "drawer_full"
+        return "drawer_full", previous
     end
-    return "heating"
+    return "heating", previous
 end
 
 -- The tint of the most plentiful thing in the docked vessel, nil if empty.
@@ -265,27 +271,28 @@ local function dress(
     machine: Handle,
     status: FurnaceStatus,
     seen: FurnaceSighting,
-    charge: pyrolyzer_feed.Charge
+    charge: pyrolyzer_feed.Charge,
+    state: string?
 ): pipe_sides.Side
-    local state = machine.state or "standby"
+    local current_state = state or "standby"
     if status ~= "panel_open" and status ~= "destroyed" then
         local wanted = if not seen.bay_open
             then STATE_BY_STATUS[status] or "standby"
             elseif seen.vessel ~= nil then "open_beaker"
             else "open_empty"
-        if wanted ~= state then
+        if wanted ~= current_state then
             sim.appearance.set_state({ entity = machine, state = wanted })
-            state = wanted
+            current_state = wanted
         end
     end
     local back = pipe_sides.back(machine)
     local west, east = pipe_sides.horizontal(back, seen.back_joined, seen.front_joined)
     pyrolyzer_look.wear(machine, {
-        state = state,
+        state = current_state,
         powered = seen.powered,
         west_joined = west,
         east_joined = east,
-        contents_color = if state == "open_beaker" and seen.vessel ~= nil
+        contents_color = if current_state == "open_beaker" and seen.vessel ~= nil
             then contents_color(charge.vessel_read)
             else nil,
     })
@@ -293,16 +300,16 @@ local function dress(
 end
 
 local function panel_view(
-    machine: Handle,
     status: FurnaceStatus,
     charge: pyrolyzer_feed.Charge,
-    back: pipe_sides.Side
+    back: pipe_sides.Side,
+    bay_open: boolean
 ): { [string]: any }
     return {
         kind = PROTOTYPE,
         status = status,
         back = back,
-        bay_open = sim.field.get(machine, BAY_FIELD) == true,
+        bay_open = bay_open,
         carbon_limit_mol = CARBON_LIMIT_MOL,
         hot_spot_k = charge.hot_spot_k,
         feed = charge.feed,
@@ -322,28 +329,27 @@ local function panel_view(
     }
 end
 
-local function status_of(machine: Handle): FurnaceStatus
-    local stored = sim.field.get(machine, STATUS_FIELD)
-    return if stored ~= nil then stored :: FurnaceStatus else "standby"
-end
-
 -- Records a status, shows it, and tells open panels when it or `always` says.
 local function settle(
     machine: Handle,
     status: FurnaceStatus,
     seen: FurnaceSighting,
     charge: pyrolyzer_feed.Charge,
-    always: boolean
+    always: boolean,
+    state: string?,
+    previous_status: FurnaceStatus?
 ): ()
-    local changed = status_of(machine) ~= status
+    local changed = if previous_status ~= nil
+        then previous_status ~= status
+        else status_of(machine) ~= status
     if changed then
         sim.field.set({ entity = machine, key = STATUS_FIELD, value = status })
     end
-    local back = dress(machine, status, seen, charge)
+    local back = dress(machine, status, seen, charge, state)
     if changed or always or charge.changed or status == "cracking" or status == "heating" then
         ui.update_all({
             owner = machine,
-            view = panel_view(machine, status, charge, back),
+            view = panel_view(status, charge, back, seen.bay_open),
             actions = PANEL_ACTIONS,
         })
     end
@@ -358,12 +364,13 @@ local function refresh(machine: Handle, just_set: JustSet?, raw: string?): ()
     local seen = look_over(machine, just_set)
     local chamber = sim.matter_read(machine)
     local charge = pyrolyzer_feed.select_charge(machine, chamber, seen.vessel, seen.reversed, raw)
-    local status = permitted(machine, chamber, seen)
+    local state = machine.state
+    local status, previous_status = permitted(machine, state, chamber, seen)
     if status == "heating" then
-        local last = status_of(machine)
+        local last = previous_status or "standby"
         status = if last == "heating" or last == "cracking" then last else "waiting"
     end
-    settle(machine, status, seen, charge, true)
+    settle(machine, status, seen, charge, true, state, previous_status)
     local at = machine.tile
     if raw ~= nil and charge.changed and at ~= nil then
         sim.sound.play({ sound = "click", at = at })
@@ -377,7 +384,8 @@ local function step(machine: Handle): boolean
     end
     local seen = look_over(machine)
     local chamber = sim.matter_read(machine)
-    local status = permitted(machine, chamber, seen)
+    local state = machine.state
+    local status, previous_status = permitted(machine, state, chamber, seen)
     local charge = pyrolyzer_feed.select_charge(machine, chamber, seen.vessel, seen.reversed)
     if status == "heating" and chamber ~= nil then
         status = pyrolyzer_feed.fire(machine, chamber, seen.vessel, charge)
@@ -393,7 +401,7 @@ local function step(machine: Handle): boolean
             ELBOW_K
         )
     end
-    settle(machine, status, seen, charge, false)
+    settle(machine, status, seen, charge, false, state, previous_status)
     return status ~= "destroyed"
 end
 
@@ -443,7 +451,7 @@ end
 local function open_panel(machine: Handle, viewer: Handle): ()
     local seen = look_over(machine)
     local charge = pyrolyzer_feed.select_charge(machine, sim.matter_read(machine), seen.vessel, seen.reversed)
-    local view = panel_view(machine, status_of(machine), charge, pipe_sides.back(machine))
+    local view = panel_view(status_of(machine), charge, pipe_sides.back(machine), seen.bay_open)
     -- Opening can be the first reading of a new feed between passes.
     -- Existing operators need the same dial and gas warning.
     if charge.changed then
@@ -657,9 +665,9 @@ function pyrolyzer.examine_lines(ev: ExamineLinesPayload): { lines: { ExamineLin
     end
     local seen = look_over(machine)
     local read = sim.matter_read(machine)
-    local status = permitted(machine, read, seen)
+    local status, previous = permitted(machine, machine.state, read, seen)
     if status == "heating" then
-        status = status_of(machine)
+        status = if previous ~= nil then previous else "standby"
     end
     add("status_" .. status)
     if status == "destroyed" then
