@@ -14,6 +14,18 @@ local conditions = { preserved, operated }
 table.freeze(conditions)
 preserved_organ.conditions = conditions
 
+function preserved_organ.same_ordered_handles(left: { Handle }, right: { Handle }): boolean
+    if #left ~= #right then
+        return false
+    end
+    for index, organ in left do
+        if organ ~= right[index] then
+            return false
+        end
+    end
+    return true
+end
+
 type OrganLease = {
     organ: Handle,
     holders: { [string]: boolean },
@@ -95,6 +107,9 @@ end
 
 -- Make `held`, the organs `owner_key` has a lease on, match `wanted`.
 function preserved_organ.hold_exactly(owner_key: string, held: { Handle }, wanted: { Handle }): ()
+    if preserved_organ.same_ordered_handles(held, wanted) then
+        return
+    end
     for index = #held, 1, -1 do
         local organ = held[index]
         if not contains(wanted, organ) then

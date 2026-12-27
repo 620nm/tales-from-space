@@ -240,8 +240,10 @@ assert(preserved(patient) and preserved(engineer) and preserved(security), "all 
 t.run_ticks(WATCH_TICKS)
 assert(preserved(patient) and preserved(engineer) and preserved(security), "the unchanged sequence stays held")
 
-t.set_health(patient, { brute = 0, burn = 0, oxy = 0, tox = 0 })
-t.set_organ_damage(patient, "heart", 0)
+assert(
+    t.staff_action(attendant, "lunatic/tfs:body_restore", { target = t.body_id(patient) }).ok,
+    "restore clears the first body's death latch inside the chamber"
+)
 t.run_seconds(3)
 assert(assert(t.body(patient)).animate, "the first corpse revives inside")
 assert(assert(t.structure_at(2, 1)).state == "closed", "the living body keeps the exact shut face")
