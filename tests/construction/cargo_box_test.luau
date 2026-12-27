@@ -1,4 +1,5 @@
 -- Exercise the shipped placement, including the host cable crossing at (8, 8).
+local belt_bench = require("@helpers/belt_bench")
 local clock = require("@helpers/clock")
 local composition = require("@helpers/composition")
 local power = require("@helpers/power")
@@ -44,14 +45,19 @@ end
 
 press(8)
 assert(assert(t.door_at(8, 5)).open and not assert(t.door_at(8, 9)).open, "upper switch")
-local function belt_has_power(y: number): boolean
-    return t.inspect(assert(t.target_at(player, 8, y, "conveyor_belt"), "a belt lies in the doorway"), "Corded") == true
+-- The belt under each open shutter runs off the ship's own outlet, and is a
+-- tile long: whoever stands in the doorway is set down beside it.
+local function rides_the_doorway(y: number, to_x: number, why: string): ()
+    belt_bench.put(player, 8, y)
+    t.run_seconds(0.6)
+    belt_bench.at(player, to_x, y, why)
+    belt_bench.put(player, 7, 8)
 end
-assert(belt_has_power(5), "the unloading belt runs off the ship's own outlet")
+rides_the_doorway(5, 9, "the upper belt carries out")
 press(-8)
 press(8)
 assert(not assert(t.door_at(8, 5)).open and assert(t.door_at(8, 9)).open, "lower switch")
-assert(belt_has_power(9), "so does the loading belt")
+rides_the_doorway(9, 7, "the lower belt carries in")
 press(-8)
 assert(not assert(t.door_at(8, 9)).open, "closed both loading doors")
 assert(assert(t.room_pressure(5, 7)) > 90, "the cabin holds air beside the engine bay")
