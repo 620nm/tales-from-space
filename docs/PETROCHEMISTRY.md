@@ -79,28 +79,24 @@ select acetone on their own.
 
 ## From the rig to the furnace
 
-Load **Tholin rig** in Free Build. The northeast inlet runs under the cabin.
-The yellow L3 line feeds the pyrolyzer from the Liquid Intake. Red marks
-toxic gas. To reach the shore, wear the EVA suit, open your oxygen tank
-and wait for each east airlock cycle to finish.
+Load **Tholin rig** in Free Build. Yellow marks the L3 feed to the
+pyrolyzer and red marks toxic gas. To reach shore, wear the EVA suit,
+open your oxygen tank and wait for the east airlock to cycle.
 
 Fit the spare wired frame with its board, a cable, glass and a screwdriver.
 Its L3 outlet faces south into the common feed line. Stow the head before
 opening the panel with a screwdriver and prying it down with a crowbar.
 
-Click the hatch empty-handed. Deploy into the void directly below it and
-use the hand winch to step or travel continuously. Stop finishes the
-current stroke. Bodies, objects, floors and map edges stop travel.
-Each 1.2 s stroke leaves or retrieves one length of impassable pole.
-The gauge follows the head in meters and map levels. In darkness under
-liquid or under opaque slurry, a sonar scan shows floor returns, walls
-and gaps around the head. Switch off the siphon before moving it.
+Click the hatch empty-handed. Deploy into the void below it and winch
+one level or continuously. Each 1.2 s stroke adds or retrieves a solid
+bar. Stop finishes the stroke. Bodies, objects, floors and map edges
+halt travel. Switch off the siphon before moving the head.
 
-The marks show the head tile, a cross of five or a square of nine.
-On the rig, choose **To bottom** to reach slurry at Z −3. Start the
-siphon briefly and switch it off. Check for **Tholin slurry** and a
-700 K setpoint on the furnace before starting the element. A short draw
-fills the feed line for a long run.
+The gauge shows depth in meters and levels. In dark or opaque liquid,
+sonar shows walls, floors and gaps. Marks outline the head tile, a cross
+of five or a square of nine. Choose **To bottom** for slurry at Z −3.
+Run the siphon briefly to fill the feed line. Check for **Tholin slurry**
+and a 700 K setpoint before starting the furnace.
 
 ## The pyrolyzer
 
@@ -114,9 +110,10 @@ missing. Otherwise an open outlet vents into the room.
   Their mass shares are 46.9%, 13.4%, 22.6%, 7.1% and 10.0%. Oxygenated
   slurry can ignite at 640 K. Keep oxygen out of the reactor.
 - **Raw gas** carries both poisons with the methane. Keep it in a hazard
-  tank. On the rig, select HCN and ammonia on the filter **before**
-  turning it on. The side tank takes both poisons and the south tank
-  gets methane. An open discharge can poison the crew.
+  tank. On the rig, select HCN and ammonia at least half a second apart.
+  Check that both are highlighted **before switching on the filter**.
+  The side tank takes both poisons and the south tank gets methane.
+  An open discharge can poison the crew.
 - **Naphtha** uses 1000–1150 K and starts at 1100 K. Flash heating avoids
   the 480–920 K ash window. By mass, 75% becomes resin, 14% methane and
   11% carbon. Iron powder in the docked vessel charges the bed for

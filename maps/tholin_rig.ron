@@ -152,7 +152,7 @@
                 (5, 1, "Shaft gas / HCN and methane / 200 K"),
                 (9, 3, "Toxic fuel gas / HCN, ammonia and methane / Keep sealed"),
                 (9, 4, "Raw gas receiver"),
-                (8, 6, "Select HCN and ammonia before starting"),
+                (8, 6, "HCN + ammonia / 0.5 s apart / Check both first"),
                 (6, 6, "Hazard / HCN and ammonia"),
                 (8, 8, "Fuel / Check purity before use"),
             ],

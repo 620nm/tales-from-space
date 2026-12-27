@@ -151,10 +151,11 @@ assert(tech_x == 7 and tech_y == 5, "at the service side of the separator")
 local separator = assert(t.target_at(tech, 8, 6), "the labeled separator is within reach")
 t.click(tech, 8, 6, separator)
 t.run_ticks(4)
+-- Live panels admit one selection per half second ($LUNATIC_ENGINE/docs/tgui/action-boundary.md).
 controls.toggle(tech, "filter", "hcn")
-t.run_seconds(0.6)
+t.run_seconds(0.5)
 controls.toggle(tech, "filter", "ammonia")
-t.run_seconds(0.6)
+t.run_seconds(0.5)
 local selected = controls.texts(controls.record(controls.live(controls.state(tech)).filter).value)
 assert(
     #selected == 2 and table.find(selected, "hcn") and table.find(selected, "ammonia"),

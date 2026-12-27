@@ -30,9 +30,7 @@
 -- It is NOT dense, and it hides in the deck with the rest of the
 -- plumbing.
 --
--- No power hookup yet, the same gap the pump has: tg's filter draws
--- idle power and stops when the area does. It lands with the rest of
--- the kit.
+-- The filter needs the area's environment supply and all three pipe runs.
 local native_panel = require("@lib/native_panel")
 
 local flipped_facing_sprites = {
