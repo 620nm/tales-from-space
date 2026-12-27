@@ -16,4 +16,5 @@ Lift the tile with a [crowbar](wiki:crowbar). Check the line with a [multitool](
 ## Other jobs
 
 - For construction, check the [welding tool](wiki:welder) for fuel and light it before use.
+- To move cargo, lay a [conveyor belt](wiki:conveyor-belt).
 - For surgery, see the [circular saw](wiki:circular-saw).

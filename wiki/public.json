@@ -32,6 +32,42 @@
   "entries": [
     {
       "kind": "item",
+      "id": "belt_button_fitting",
+      "page": "conveyor-button",
+      "fields": [
+        "label"
+      ],
+      "tags": [],
+      "groups": [
+        "engineering"
+      ]
+    },
+    {
+      "kind": "item",
+      "id": "belt_lever_fitting",
+      "page": "conveyor-lever",
+      "fields": [
+        "label"
+      ],
+      "tags": [],
+      "groups": [
+        "engineering"
+      ]
+    },
+    {
+      "kind": "item",
+      "id": "belt_stack",
+      "page": "conveyor-belt",
+      "fields": [
+        "label"
+      ],
+      "tags": [],
+      "groups": [
+        "engineering"
+      ]
+    },
+    {
+      "kind": "item",
       "id": "circular_saw",
       "page": "circular-saw",
       "fields": [
