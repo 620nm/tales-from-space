@@ -114,6 +114,9 @@ local function current_counts(
         end
         return counts
     end
+    if #mind_roles == 0 and #mind_pending == 0 then
+        return counts
+    end
     local minds = existing_minds or sim.query.minds({ current = true })
     if #mind_pending == 0 then
         for _, mind in minds do
@@ -311,6 +314,7 @@ local function on_round_start(): ()
     local minds = sim.query.minds({ current = true })
     local counts = current_counts(minds)
     if next(cohort_claims) ~= nil then
+        local append_distinct_cohort_roles = #mind_roles == 0 and #mind_pending == 0
         for _, mind in minds do
             local player = mind.player
             if player == nil then
@@ -318,7 +322,12 @@ local function on_round_start(): ()
             end
             local role_id = cohort_claims[player.key]
             if role_id ~= nil and mind_has_body(mind, player) then
-                set_mind_role(mind_roles, mind, role_id)
+                if append_distinct_cohort_roles then
+                    unassigned = nil
+                    mind_roles[#mind_roles + 1] = { mind = mind, role = role_id }
+                else
+                    set_mind_role(mind_roles, mind, role_id)
+                end
                 crew_record.record_role(mind, role_id)
                 sim.ledger.record({
                     kind = ROLE_CLAIMED_KIND,
