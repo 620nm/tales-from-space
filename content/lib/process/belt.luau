@@ -52,10 +52,11 @@ function belt.settings(tile: Handle): BeltSettings?
     if read == nil then
         return nil
     end
+    local running, reversed, pace = read[RUNNING], read[REVERSED], read[PACE]
     return {
-        running = read[RUNNING] == true,
-        reversed = read[REVERSED] == true,
-        seconds = tonumber(read[PACE]) or belt.STOCK_SECONDS,
+        running = running ~= nil and running.value == true,
+        reversed = reversed ~= nil and reversed.value == true,
+        seconds = if pace ~= nil and type(pace.value) == "number" then pace.value else belt.STOCK_SECONDS,
     }
 end
 

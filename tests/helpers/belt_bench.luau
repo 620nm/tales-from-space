@@ -10,6 +10,8 @@ belt_bench.EARTH = 9.80665
 belt_bench.END_X, belt_bench.END_Y = 9, 5
 -- Ten tiles at 0.2 s, and slack for the last to land.
 belt_bench.RIDE_SECONDS = 2.6
+-- How long a charged box takes to look at its cell and open its gates again.
+belt_bench.BOX_SETTLES = 6.0
 
 local GENERATOR = { 11, 5 }
 local BOX = { 12, 5 }
@@ -103,7 +105,10 @@ function belt_bench.restore_power(): ()
     t.staff_edit({
         Spawn = { kind = "structure", prototype = "generator", pos = { x = GENERATOR[1], y = GENERATOR[2], z = 0 } },
     })
+    -- The box gives equipment nothing while its own cell is low.
+    t.set_store_charge(BOX[1], BOX[2], 1.0)
     power.pass()
+    t.run_seconds(belt_bench.BOX_SETTLES)
 end
 
 -- Stands the player on a tile without walking them there.
