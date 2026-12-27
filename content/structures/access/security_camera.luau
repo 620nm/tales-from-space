@@ -1,5 +1,6 @@
--- Wall-mounted security camera: powers off a utility outlet port (20 W in
--- ../tgstation/code/game/machinery/camera/camera.dm:2,33) and auto-connects
+-- Wall-mounted security camera: powers off a utility outlet port at the
+-- appliance draw of any corded structure (docs/POWER.md; tg's camera takes
+-- 20 W, code/game/machinery/camera/camera.dm:2,33) and auto-connects
 -- wirelessly to the nearest online access point without APC hardwiring
 -- (`auto_join = "never"`). Maintenance follows camera.dm:220-230 and
 -- camera_construction.dm (screwdriver panel, wirecutters deactivate, multitool
