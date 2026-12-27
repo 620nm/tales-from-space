@@ -20,11 +20,13 @@ linked below rather than duplicated here.
 | Term | Meaning | Not |
 | --- | --- | --- |
 | **Mob** | The game's word for a steerable body, organic or not (the engine calls the same entity a *body*). | Only organic creatures. |
-| **NPC** | A mob steered by a behavior-tree program. | An LLM-run mob (never an NPC). |
+| **NPC** | A mob steered by a behavior-tree program (`content/programs/*.luau`). A mob marked `possessable` can be taken over by a player's Mind. | An LLM-run mob (never an NPC). |
 | **LLM** | A language model from any vendor, external or local. | "AI". |
 | **AI** | The [station AI job](STATION-AI.md). Its fixed core uses linked instruments and pilots Cyborg shells. | Controllers, behavior trees, or LLMs. |
 | **Silicon** | Player-facing word for the AI and cyborgs (android shells), whoever drives them. Does not imply laws. | A synonym for law-bound; the substance id `silicon` is a separate homonym. |
 | **Pilot** | A mob operating another body (seated in a vehicle or mech cockpit, or driving an android shell remotely). The pilot keeps its own Mind and body. | Possession (which moves the Mind). Shuttle helm steering uses "pilot" in a flight sense in `docs/SHUTTLES.md`. |
+| **Heatmap** | A named layered scalar field declared under `content/heatmaps/*.luau`, shared across NPCs. | An omniscient target list. |
+| **Grant** | A per-NPC capability override (`grants = { ... }`) such as `sight_through_walls`, denied by default and ledgered on use or denial. A possessing player never inherits it. | A staff grant word or a mod `[permissions]` key. |
 
 ## Homonyms
 

@@ -163,6 +163,7 @@ local ACCESS_GRANT_WORDS: { string } = {
     "station.captain",
     "tfs_staff.kill",
     "tfs_staff.gib",
+    "tfs_staff.possess",
 }
 local DIR_WORDS: { string } = { "", "north", "south", "east", "west" }
 local SIDES: { string } = { "north", "south", "east", "west" }
