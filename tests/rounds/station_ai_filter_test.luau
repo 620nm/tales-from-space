@@ -165,8 +165,9 @@ local selected = assert_summary(ai, "1", "carbon dioxide", "initial scrubber")
 assert(ui_controls.text(selected.mac) == scrubber_mac, "focus remains on the networked scrubber")
 assert(
     selected.alert == false
-        and ui_controls.label_reference(selected.status, "pack") == "lunatic/tfs:ui.station_ai.sensor.online",
-    "the scrubber reports its live sensor status"
+        and ui_controls.label_reference(selected.status, "pack") == "lunatic/tfs:ui.station_ai.atmos.stopped"
+        and operation(selected, "atmos.on") ~= nil,
+    "a scrubber standing off reports stopped, not merely a live sensor"
 )
 
 local initial_filter_ids = operation_order(selected, "5,9")

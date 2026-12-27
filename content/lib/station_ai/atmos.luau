@@ -129,16 +129,17 @@ function atmos.status(target: Handle, link: LinkState): (ui_label.PackLabel?, bo
         return label(if device_link.locked(target) then "alarm.locked" else "alarm.clear"), false
     end
     local sensed = sim.sense.read(target)
+    -- Vents and scrubbers sense their own tile too: their run state comes below.
+    local air = sim.atmos.read(target)
     if sensed ~= nil then
         local hazard = sensed_hazard(sensed)
         if hazard ~= "none" then
             return label("sensor." .. hazard), true
         end
-        if sim.door.state(target) == nil then
+        if air == nil and sim.door.state(target) == nil then
             return label("sensor.online"), false
         end
     end
-    local air = sim.atmos.read(target)
     if air ~= nil then
         if not air.powered then
             return label("atmos.unpowered"), true
