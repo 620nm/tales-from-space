@@ -30,5 +30,5 @@ is not implemented.
 
 The art is first-party. `tools/art/roof/import.lua` builds the files in
 `assets/originals/art/turf/` from its drawn sources, and
-`assets/sprites/97-roofing.ron` names them. `tests/maps/rooftop.ron` lays out
+`assets/sprites/95-originals.ron` names them. `tests/maps/rooftop.ron` lays out
 every piece; the spec is `tests/construction/roofing_test.luau`.

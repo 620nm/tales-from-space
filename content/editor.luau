@@ -607,7 +607,7 @@ add_proto({
     keywords = { "roof", "parapet", "railing", "wall", "edge", "low" },
     summary = { "name", "dir" },
     properties = directional_window_properties(),
-    previews = directional_window_previews("roof_parapet"),
+    previews = door_previews("roof_parapet", true, false),
 })
 add_group("structure", "build", "frames", {
     entry("berth_console", { "shuttle", "dock", "berth", "console" }, { "name", "state" }, nil),
