@@ -26,7 +26,6 @@ export async function prepareConsole(pack, dir) {
     }
     await writeFile(file, text);
   }
-  await patch("mod.toml", [["native_edges = [", 'native_edges = [\n    "camera.command",']]);
   await patch("content/gamemodes/free_build.luau", [
     ['bodies = "connection"', 'bodies = "persistent"'],
     ['local observe = require("@lib/observation/observe")\n', ""],
