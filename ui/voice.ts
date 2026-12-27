@@ -193,17 +193,46 @@ function speechBubble(speech: SpeechRow, stackId: string): UiNode {
   };
 }
 
+function watchPrefix(watch: string): string {
+  return `speech/watch/${watch.length}/${watch}/`;
+}
+
+/** Partition the visible pane keys once. Each use still builds its own nodes. */
+export function monitorSpeech(
+  rows: readonly SpeechRow[] | undefined,
+  panes: readonly { key: string }[],
+): (watch: string) => UiNode[] {
+  if (!rows?.length) return () => [];
+  if (panes.length === 1) return (watch) => speechOverlays(rows, { watch });
+
+  const buckets = new Map<string, SpeechRow[]>();
+  for (const pane of panes) buckets.set(pane.key, []);
+  rows.forEach((entry) => {
+    const watch = entry.camera;
+    if (watch !== undefined && (!watch || entry.id !== 0)) buckets.get(watch)?.push(entry);
+  });
+  return (watch) => speechStacks(buckets.get(watch), watch, watchPrefix(watch));
+}
+
 /** One entity-anchored vertical stack per speaker, newest line at the bottom. */
 export function speechOverlays(
   rows: readonly SpeechRow[] | undefined,
   scope: HudScope | { watch: string } = MAIN_HUD_SCOPE,
 ): UiNode[] {
   const { watch, camera, prefix } = "watch" in scope
-    ? { watch: scope.watch, camera: scope.watch, prefix: `speech/watch/${scope.watch.length}/${scope.watch}/` }
+    ? { watch: scope.watch, camera: scope.watch, prefix: watchPrefix(scope.watch) }
     : { watch: undefined, camera: scope.camera, prefix: `${scope.prefix}speech/` };
   // Isolate local IDs before deduplication. Undisclosed viewport speakers
   // have no anchor, even when their line appears in the log.
   const visible = rows?.filter((entry) => entry.camera === watch && (!camera || entry.id !== 0));
+  return speechStacks(visible, camera, prefix);
+}
+
+function speechStacks(
+  visible: readonly SpeechRow[] | undefined,
+  camera: string | undefined,
+  prefix: string,
+): UiNode[] {
   return stackSpeechRows(visible).map(({ speakerId, rows: speakerRows }) => {
     const stackId = `${prefix}${speakerId}`;
     return {

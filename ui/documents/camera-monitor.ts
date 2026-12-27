@@ -23,8 +23,8 @@ import {
   type EmbeddedSystemFields,
 } from "../documents-embedded";
 import { isStaleRemoteKey } from "../hud-scope";
-import { speechOverlays } from "../voice";
-import { column, press, row, select, some, text } from "../view";
+import { monitorSpeech } from "../voice";
+import { column, press, row, select, some, text, type Choice } from "../view";
 import * as S from "../strings";
 
 interface PaneCrop {
@@ -225,9 +225,9 @@ function framingBar(
 function renderPane(
   docKey: string,
   doc: DocumentIdentity,
-  state: CameraMonitorState,
   pane: CameraMonitorPane,
-  view: GameplayView,
+  choices: Choice[],
+  speech: (watch: string) => UiNode[],
   canRemove: boolean,
   active: boolean,
 ): UiNode {
@@ -241,11 +241,6 @@ function renderPane(
       : visible <= 0.875
         ? "cam-span-75"
         : null;
-  const options = Array.isArray(state.cameras) ? state.cameras : [];
-  const choices = [
-    { value: "", text: S.tfs("ui.camera.select_none") },
-    ...options.map((cam) => ({ value: cam.mac, text: cam.name })),
-  ];
   const label = pane.label || S.tfs("ui.camera.no_feed");
   return column(
     paneNodeId,
@@ -290,7 +285,7 @@ function renderPane(
             ...(crop.right > 0 ? { cropRight: crop.right } : {}),
             style: { width: "100%", height: "100%" },
           }),
-          ...speechOverlays(view.state.speech, { watch: pane.key }),
+          ...speech(pane.key),
         ],
         { cls: ["cam-viewport-frame", "grow"] },
       ),
@@ -319,6 +314,12 @@ function controlBody(
   if (panes.length === 0) {
     return [text(`${docKey}/empty`, S.tfs("ui.camera.no_feed"), ["hint"])];
   }
+  const options = Array.isArray(state.cameras) ? state.cameras : [];
+  const choices: Choice[] = [
+    { value: "", text: S.tfs("ui.camera.select_none") },
+    ...options.map((cam) => ({ value: cam.mac, text: cam.name })),
+  ];
+  const speech = monitorSpeech(view.state.speech, panes);
   const cols = isEmbedded ? columnsFor(panes.length) : 1;
   const rows: UiNode[] = [];
   for (let i = 0; i < panes.length; i += cols) {
@@ -330,9 +331,9 @@ function controlBody(
           renderPane(
             docKey,
             doc,
-            state,
             pane,
-            view,
+            choices,
+            speech,
             isEmbedded && panes.length > 1,
             active,
           ),

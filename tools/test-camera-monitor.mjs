@@ -14,6 +14,8 @@ const built = await build({
     contents: `export { documents } from './documents';
       export { cameraViews } from './cameras/watch';
       export { claimedCameraKeys } from './documents/camera-monitor';
+      export { speechOverlays } from './voice';
+      export * as voice from './voice';
       export { default as overlayUi } from './overlay/main';
       export { begin, event } from './view';`,
     resolveDir: fileURLToPath(new URL("../ui", import.meta.url)),
@@ -25,7 +27,7 @@ const built = await build({
   platform: "node",
   write: false,
 });
-const { documents, cameraViews, claimedCameraKeys, overlayUi, begin, event } = await import(
+const { documents, cameraViews, claimedCameraKeys, speechOverlays, voice, overlayUi, begin, event } = await import(
   `data:text/javascript;base64,${Buffer.from(built.outputFiles[0].text).toString("base64")}`,
 );
 
@@ -147,6 +149,131 @@ test("embedded console renders up to 9 panes, maximizable chrome without fullscr
   const sw = event({ id: "doc/7/1/pane/2/switch/visible_chat", type: "activate" });
   assert.equal(sw.action.act, "toggle_switch");
   assert.equal(sw.action.payload.value, "2:visible_chat");
+});
+
+test("embedded camera panes share camera and speech projections without sharing UI nodes", () => {
+  const paneKeys = [
+    "sc/30/1/1", "sc/30/1/2", "sc/30/1/3", "sc/30/1/4", "sc/30/1/5",
+    "sc/30/1/6", "sc/30/1/7", "sc/30/1/8", "sc/30/1/9",
+  ];
+  const selected = [
+    "camera-a", "camera-a", "camera-b", "missing-camera", "", "camera-a",
+    "camera-b", "camera-a", "camera-b",
+  ];
+  const panes = paneKeys.map((key, index) => makePane(index + 1, key, selected[index]));
+  const cameraRows = [
+    { mac: "camera-a", name: "Hallway Cam" },
+    { mac: "camera-b", name: "Airlock Cam" },
+  ];
+  let cameraRowReads = 0;
+  const cameras = new Proxy(cameraRows, {
+    get(target, property, receiver) {
+      if (property === "0" || property === "1") cameraRowReads += 1;
+      return Reflect.get(target, property, receiver);
+    },
+  });
+
+  let speechCameraReads = 0;
+  const countSpeechCamera = (speech) => new Proxy(speech, {
+    get(target, property, receiver) {
+      if (property === "camera") speechCameraReads += 1;
+      return Reflect.get(target, property, receiver);
+    },
+  });
+  const sourceSpeech = Array.from({ length: 60 }, (_, index) => ({
+    camera: paneKeys[index % paneKeys.length],
+    id: index % 9 === 0 ? 0 : index % 7 + 1,
+    sequence: index * 7 % 17,
+    channel: index % 3 === 0 ? "local" : undefined,
+    name: `Speaker ${index % 7 + 1}`,
+    text: `Line ${index}`,
+    whisper: index % 5 === 0,
+  }));
+  sourceSpeech[13].camera = undefined;
+  const speech = [
+    ...sourceSpeech.map(countSpeechCamera),
+    countSpeechCamera({ ...sourceSpeech[1] }),
+    countSpeechCamera({ ...sourceSpeech[3] }),
+    countSpeechCamera({ camera: "", id: 0, sequence: 900, text: "empty-key-zero" }),
+    countSpeechCamera({ camera: "other-view", id: 99, sequence: 901, text: "undisclosed-secret" }),
+  ];
+  const expectedOverlays = new Map(
+    panes.map((pane) => [pane.pane_id, speechOverlays(speech, { watch: pane.key })]),
+  );
+  speechCameraReads = 0;
+
+  const doc = makeDoc("embedded", 9, true, panes, { id: 30, cameras });
+  const view = {
+    body: true,
+    documents: { "30": doc },
+    state: { cameras: panes.map((pane) => ({ key: pane.key, label: pane.label })), speech },
+  };
+  begin();
+  const [win] = documents(view);
+
+  assert.equal(cameraRowReads, cameraRows.length, "camera choices read once for all nine panes");
+  assert.equal(speechCameraReads, speech.length, "the shared pass reads each speech camera once");
+  const paneNodeIds = new Set();
+  const overlayNodeRefs = new Set();
+  for (const pane of panes) {
+    const paneId = `doc/30/1/pane/${pane.pane_id}`;
+    const dropdown = find(win, `${paneId}/select`);
+    assert.equal(dropdown.value, pane.mac, `${paneId} keeps its current selection, including empty or unknown keys`);
+    assert.deepEqual(
+      dropdown.children.map(({ value, text }) => ({ value, text })),
+      [
+        { value: "", text: dropdown.children[0].text },
+        ...cameraRows.map(({ mac, name }) => ({ value: mac, text: name })),
+      ],
+      `${paneId} keeps the blank option and camera order`,
+    );
+    assert.deepEqual(event({ id: dropdown.id, type: "change", value: "camera-a" }).action, {
+      kind: "document",
+      document: 30,
+      generation: 1,
+      act: "select_camera",
+      payload: { value: `${pane.pane_id}:camera-a` },
+      attach: "value",
+    });
+
+    const viewport = find(win, `${paneId}/viewport-wrap`);
+    const overlays = viewport.children.slice(1);
+    assert.deepEqual(overlays, expectedOverlays.get(pane.pane_id), `${paneId} keeps its scoped speech output`);
+    assert.equal(paneNodeIds.has(overlays[0]?.id), false, `${paneId} has pane-local overlay ids`);
+    if (overlays[0]) paneNodeIds.add(overlays[0].id);
+    for (const overlay of overlays) {
+      for (const node of walk(overlay)) {
+        assert.equal(overlayNodeRefs.has(node), false, "speech UI nodes are not aliased across panes");
+        overlayNodeRefs.add(node);
+      }
+    }
+  }
+  assert.equal(
+    walk(find(win, "doc/30/1/pane/1/viewport-wrap")).some((node) => node.text === "Line 0"),
+    false,
+    "speaker id zero stays hidden for a scoped camera",
+  );
+  assert.equal(
+    walk(find(win, "doc/30/1/pane/9/viewport-wrap")).some((node) => node.text === "empty-key-zero"),
+    false,
+    "empty-key rows do not leak into the ninth watch",
+  );
+  assert.equal(
+    walk(win).some((node) => node.text === "undisclosed-secret"),
+    false,
+    "speech for an unselected camera does not leak into the monitor",
+  );
+});
+
+test("monitor speech preserves the empty scope without mounting a viewport", () => {
+  const speech = [
+    { camera: "", id: 0, sequence: 900, text: "empty-key-zero" },
+    { camera: "other", id: 7, sequence: 901, text: "other-key" },
+  ];
+  const scoped = voice.monitorSpeech(speech, [{ key: "" }, { key: "other" }]);
+  assert.deepEqual(scoped(""), speechOverlays(speech, { watch: "" }));
+  assert.equal(scoped("").length, 1);
+  assert.deepEqual(scoped("unknown"), []);
 });
 
 test("pane-count presets filter by max_panes, highlight panes.length, derive columns, and emit set_panes", () => {
