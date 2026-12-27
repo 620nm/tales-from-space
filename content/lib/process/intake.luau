@@ -11,8 +11,7 @@ local CLIP_SECONDS = 1.2
 
 type Direction = "idle" | "up" | "down"
 
-local function direction(body: Handle): Direction
-    local state = body.state or ""
+local function direction(state: string): Direction
     if string.sub(state, 1, 9) == "lowering_" then
         return "down"
     elseif string.sub(state, 1, 8) == "raising_" then
@@ -23,11 +22,6 @@ end
 
 local function rest(depth: number): string
     return if depth == 0 then "raised" else "lowered_" .. depth
-end
-
-function intake.head(body: Handle): TileAddress?
-    local cells = body.footprint
-    return if cells then cells[#cells] else nil
 end
 
 local function occupied(body: Handle, at: TileAddress, solid: TileSolidity): boolean
@@ -84,21 +78,22 @@ local function automatic(body: Handle): boolean
     return sim.field.get(body, intake.AUTOMATIC) == true
 end
 
-local function pumping(body: Handle): boolean
-    return string.sub(body.state or "", 1, 8) == "pumping_"
+local function pumping(state: string): boolean
+    return string.sub(state, 1, 8) == "pumping_"
 end
 
 -- Only an admitted transition changes the motor switch. Both the actual
 -- service cell and the panel follow this same committed pose.
 function intake.sync_switch(ev: StructureChangedPayload): ()
-    local wanted = pumping(ev.structure)
+    local state = ev.structure.state or ""
+    local wanted = pumping(state)
     local was = string.sub(ev.previous or "", 1, 8) == "pumping_"
     if was ~= wanted then
         sim.property.set({ subject = ev.structure, values = { on = wanted } })
     end
 end
 
-function intake.panel(body: Handle): { [string]: any }
+local function build_panel(body: Handle, state: string?): ({ [string]: any }, TileAddress)
     local cells = assert(body.footprint)
     local head = cells[#cells]
     local depth = #cells - 1
@@ -109,8 +104,9 @@ function intake.panel(body: Handle): { [string]: any }
         local row = read[key]
         return if row then row.value else nil
     end
-    local shut = body.state ~= "open"
-    local travel = direction(body)
+    local current_state = state or body.state or ""
+    local shut = current_state ~= "open"
+    local travel = direction(current_state)
     local stalled = travel ~= "idle" and sim.timer.remaining({ scope = body, id = intake.TIMER }) == nil
     return {
         kind = "intake",
@@ -126,12 +122,16 @@ function intake.panel(body: Handle): { [string]: any }
             elseif depth > 0 and not up then "occupied"
             else down,
         powered = value("powered") == true,
-        on = pumping(body),
+        on = pumping(current_state),
         blocked = value("blocked") == true,
         service = tonumber(value("service")) or 1,
         rate_lps = value("rate_lps") or 0,
         line_kpa = value("line_kpa"),
-    }
+    }, head
+end
+
+function intake.panel(body: Handle): ({ [string]: any }, TileAddress)
+    return build_panel(body, nil)
 end
 
 local function set_auto(body: Handle, enabled: boolean): ()
@@ -159,7 +159,8 @@ function intake.on_timer_fire(ev: TimerFirePayload): ()
     if not body or not body.alive then
         return
     end
-    local travel = direction(body)
+    local state = body.state or ""
+    local travel = direction(state)
     if travel == "idle" then
         set_auto(body, false)
         return
@@ -169,7 +170,7 @@ function intake.on_timer_fire(ev: TimerFirePayload): ()
     local depth = #cells - (if down then 1 else 2)
     -- A competing claim can refuse the step between inspection and apply.
     -- Finish the last admitted stroke without retrying a refused extension.
-    if automatic(body) and body.state == ev.payload.stroke then
+    if automatic(body) and state == ev.payload.stroke then
         local clear = if down then descent(body, cells[#cells], depth) == nil else can_raise(body, depth, cells)
         if clear and step(body, depth, down) then
             return
@@ -184,16 +185,19 @@ function intake.on_act(ev: InteractionActPayload): boolean | { replaced: boolean
     if ev.channel ~= "intake" or ev.canceled then
         return { replaced = false }
     end
-    if body.state == "open" then
+    local current_state = body.state or ""
+    if current_state == "open" then
         return true
     end
-    local data = intake.panel(body)
     if action == "service" then
         local reach = ev.value
         if reach == "1" or reach == "5" or reach == "9" then
             sim.property.set({ subject = body, values = { service = reach } })
         end
-    elseif action == "stop" then
+        return true
+    end
+    local data = build_panel(body, current_state)
+    if action == "stop" then
         set_auto(body, false)
         -- A reservation can prevent the resting state at the end of a
         -- stroke. Retry only the landing, never a new step or a live clip.

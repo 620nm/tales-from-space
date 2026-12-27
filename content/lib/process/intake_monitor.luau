@@ -108,8 +108,7 @@ end
 local function publish(watch: Watch, opening: Reader?, probe: boolean): ()
     local body = watch.body
     local owner = tostring(body)
-    local view = intake.panel(body)
-    local head = intake.head(body)
+    local view, head = intake.panel(body)
     local clear = sim.camera.clear(body)
     local optical = if clear then head else nil
     if optical then
