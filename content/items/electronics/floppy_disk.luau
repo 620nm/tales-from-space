@@ -104,6 +104,7 @@ local content = {
                 seed = {
                     { reference = "airlock_controller" },
                     { reference = "airlock_instructions" },
+                    { reference = "barrier_controller" },
                 },
             },
         },

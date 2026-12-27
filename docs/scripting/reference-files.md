@@ -66,6 +66,23 @@ guest source itself, with no enclosing string, escaping or generated copy.
 The catalog gives it the in-game `.disl` extension. Saving a player copy
 changes that copy; it does not rewrite the packaged reference.
 
+## Blast doors and shutters
+
+Install `barrier.disl` from the orange atmos stock disk in a powered access
+point's `controller` slot, or map it with `"file.barrier_controller": true`
+and `"program.controller": "barrier_controller"`. Join an `airlock_button`
+and up to six powered `blast_door` or `shutters` endpoints to the same host.
+The preset accepts any operator. Each press sends `toggle` to every linked
+barrier. Set `TARGET` in the installed copy to `"open"` or `"close"` to bring
+mixed starting states together. A seventh reachable barrier faults the
+request before any orders go out.
+
+A directly wired `loading_buttons` switch toggles the selected side and
+checks the operator's access against that leaf. Both door types hold
+position between orders and crush occupants when they finish closing.
+
+## Guest analysis
+
 `reference/scripts/.luaurc` declares `event`, `devices` and `mem` for Luau
 analysis using [Luau's configuration format](https://rfcs.luau.org/config-luaurc).
 It does not create runtime bindings. The host supplies those values as

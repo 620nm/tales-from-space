@@ -1,0 +1,102 @@
+(
+    name: "Powered barrier controls",
+    environment: (gravity_m_s2: Exact(9.80665)),
+    files: {
+        "barriers": (
+            name: "barriers",
+            ext: "disl",
+            body: r#"
+local presses = mem('presses') or 0
+local commands = {}
+-- The second press only works once all three toggle replies have arrived
+-- with the original request IDs and the verbs each leaf actually attempted.
+if event.kind == 'door' and event.id == 'barriers:1:' .. event.mac then
+  local key = if event.success then event.operation else 'refused_' .. event.operation
+  mem(key, (mem(key) or 0) + 1)
+end
+if event.kind == 'button' then
+  if presses == 1 and (mem('open') ~= 1 or mem('close') ~= 1 or mem('refused_open') ~= 1) then
+    return { commands = {}, status = 'fault' }
+  end
+  presses += 1
+  mem('presses', presses)
+  local operation = if presses == 1 then 'toggle'
+    elseif presses == 2 then 'open'
+    else 'close'
+  for _, device in devices do
+    if device.kind == 'door' and device.class == 'barrier' then
+      commands[#commands + 1] = {
+        mac = device.mac,
+        id = 'barriers:' .. tostring(presses) .. ':' .. device.mac,
+        op = operation,
+      }
+    end
+  end
+  return { commands = commands, accepted = true, status = 'working' }
+end
+return { commands = commands, status = 'idle' }
+"#,
+        ),
+    },
+    legend: {
+        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+        'G': (composition: (components: [(component: "station_base"), (component: "floor_tiles")]), fixture: Some(Generator)),
+        'A': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        'o': (composition: (components: [(component: "station_base"), (component: "floor_tiles")]), fixture: Some(Outlet)),
+    },
+    levels: [
+        (
+            rows: [
+                "##############",
+                "#............#",
+                "#GAo.........#",
+                "##############",
+            ],
+            structures: [
+                (6, 1, "player_spawn", { "jobs": "engineer" }),
+                (8, 1, "player_spawn", { "jobs": "assistant" }),
+                (10, 1, "player_spawn", { "jobs": "medic" }),
+                (4, 2, "access_point", { "device_link_1": "network_card", "file.barrier_controller": true, "program.controller": "barrier_controller", "mount": "south" }),
+                (5, 1, "airlock_button", { "mount": "north" }),
+                (8, 2, "access_point", { "device_link_1": "network_card", "file.barriers": true, "program.controller": "barriers", "mount": "south" }),
+                (6, 2, "airlock_button", { "mount": "south" }),
+                (1, 1, "airlock"),
+                (2, 1, "blast_door", { "open": true }),
+                (3, 1, "shutters"),
+                (9, 1, "blast_door", { "open": true }),
+                (11, 1, "shutters", { "dir": "east" }),
+                (12, 1, "blast_door"),
+                (2, 2, "apn"),
+            ],
+            links: [
+                (4, 2, 5, 1), (4, 2, 1, 1), (4, 2, 2, 1), (4, 2, 3, 1),
+                (8, 2, 6, 2), (8, 2, 9, 1), (8, 2, 11, 1), (8, 2, 12, 1),
+            ],
+            conduits: [
+                (x: 1, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 2, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 2, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 3, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 4, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 5, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 6, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 7, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 8, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 9, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 10, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 11, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 2, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 3, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 5, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 9, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            ],
+        ),
+    ],
+    roof: [
+        "..............",
+        "..............",
+        "..............",
+        "..............",
+    ],
+)

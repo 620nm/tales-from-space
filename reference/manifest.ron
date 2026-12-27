@@ -6,6 +6,12 @@
         path: "scripts/airlock.luau",
     ),
     (
+        id: "barrier_controller",
+        name: "barrier",
+        ext: "disl",
+        path: "scripts/barriers.luau",
+    ),
+    (
         id: "airlock_instructions",
         name: "readme",
         ext: "md",

@@ -30,7 +30,7 @@ type PropRow = {
 -- The rows of one per-side knob: a region turn or flip moves values along
 -- `dir` (engine docs/mapping/editor-declarations.md).
 type SideSet = { set: string, dir: string }
-type DoorWhen = { paint: string, open: boolean?, bolted: boolean? }
+type DoorWhen = { paint: string?, open: boolean?, bolted: boolean? }
 type PreviewRule = { when: DoorWhen?, layers: { string }, direction: string? }
 type PresetDecl = { id: string, label: string, properties: { [string]: PropValue } }
 type PrototypeDecl = {
@@ -122,19 +122,17 @@ local AIRLOCK_PAINTS: { string } = {
     "interior",
     "interior_glass",
     "titanium",
-    "loading",
 }
 local WIDE_AIRLOCK_PAINTS: { string } = { "interior" }
 -- A windoor's two paints are its two hands; its face takes one of four edges.
 local WINDOOR_HANDS: { string } = { "left", "right" }
-local WINDOOR_FACINGS: { string } = { "south", "west", "north", "east" }
-local WINDOOR_SUFFIX: { [string]: string } = { south = "s", west = "w", north = "n", east = "e" }
+local DOOR_FACINGS: { string } = { "south", "west", "north", "east" }
+local DOOR_SUFFIX: { [string]: string } = { south = "s", west = "w", north = "n", east = "e" }
 
 local DOOR_FAMILIES: { DoorFamily } = {
     { paint = "engineering", door = "door_eng", bolt = "door_bolt_lights" },
     { paint = "interior", door = "door_int", bolt = "door_int_bolt_lights" },
     { paint = "public", door = "door", bolt = "door_bolt_lights" },
-    { paint = "loading", door = "door_loading", bolt = "door_bolt_lights", solid_only = true },
     { paint = "titanium", door = "door_titanium", bolt = "door_titanium_bolt_lights", solid_only = true },
 }
 
@@ -283,7 +281,7 @@ local function windoor_properties(): { PropRow }
     local rows: { PropRow } = {
         flag_row("open", PROP_OPEN, GROUP_BEHAVIOR, false),
         hand,
-        choice_row("dir", PROP_DIR, GROUP_APPEARANCE, WINDOOR_FACINGS, nil),
+        choice_row("dir", PROP_DIR, GROUP_APPEARANCE, DOOR_FACINGS, nil),
         access_row(""),
     }
     for _, dir in { "north", "south", "east", "west" } do
@@ -374,8 +372,8 @@ end
 local function windoor_previews(prefix: string): { PreviewRule }
     local previews: { PreviewRule } = {}
     for _, hand in WINDOOR_HANDS do
-        for _, facing in WINDOOR_FACINGS do
-            local suffix = WINDOOR_SUFFIX[facing]
+        for _, facing in DOOR_FACINGS do
+            local suffix = DOOR_SUFFIX[facing]
             local leaf = prefix .. "_" .. hand
             local aim: string? = facing
             previews[#previews + 1] = { when = { paint = hand, open = true }, direction = aim, layers = { leaf .. "_open_" .. suffix } }
@@ -387,14 +385,14 @@ end
 
 local function directional_window_properties(): { PropRow }
     return {
-        choice_row("dir", PROP_DIR, GROUP_APPEARANCE, WINDOOR_FACINGS, nil),
+        choice_row("dir", PROP_DIR, GROUP_APPEARANCE, DOOR_FACINGS, nil),
     }
 end
 
 local function directional_window_previews(prefix: string): { PreviewRule }
     local previews: { PreviewRule } = {}
-    for _, facing in WINDOOR_FACINGS do
-        local suffix = WINDOOR_SUFFIX[facing]
+    for _, facing in DOOR_FACINGS do
+        local suffix = DOOR_SUFFIX[facing]
         local aim: string? = facing
         previews[#previews + 1] = { direction = aim, layers = { prefix .. "_" .. suffix } }
     end
@@ -439,7 +437,6 @@ end
 -- Build: doors, windows, structural frames, and multi-deck stairs.
 local AIRLOCK_SPECS: { AirlockSpec } = {
     { id = "airlock", paint = "public", access = "", keywords = { "door", "airlock", "hatch", "bulkhead", "access", "public", "bolted" } },
-    { id = "airlock.loading", paint = "loading", access = "station.supply", keywords = { "cargo", "loading", "shuttle", "blast", "door" } },
     { id = "airlock.titanium", paint = "titanium", access = "station.supply", keywords = { "door", "airlock", "titanium", "shuttle", "cargo" } },
     { id = "airlock.engineering", paint = "engineering", access = "station.engineering", keywords = { "door", "airlock", "engineering", "hatch", "access", "bolted" } },
     { id = "airlock.engineering_glass", paint = "engineering_glass", access = "station.engineering", keywords = { "door", "airlock", "engineering", "glass", "window", "access" } },
@@ -492,6 +489,41 @@ for _, spec in WINDOOR_SPECS do
         previews = row_previews,
     })
 end
+
+add_proto({
+    kind = "structure",
+    id = "blast_door",
+    section = "build",
+    category = "doors",
+    keywords = { "door", "blast", "loading", "cargo", "barrier", "switch" },
+    summary = { "name", "open", "access" },
+    properties = { flag_row("open", PROP_OPEN, GROUP_BEHAVIOR, false), access_row("") },
+    previews = {
+        { when = { open = true }, layers = { "door_loading_open" } },
+        { layers = { "door_loading" } },
+    },
+})
+
+local shutter_previews: { PreviewRule } = {}
+for _, facing in DOOR_FACINGS do
+    local suffix = DOOR_SUFFIX[facing]
+    shutter_previews[#shutter_previews + 1] = { when = { open = true }, direction = facing, layers = { "shutters_open_" .. suffix } }
+    shutter_previews[#shutter_previews + 1] = { direction = facing, layers = { "shutters_closed_" .. suffix } }
+end
+add_proto({
+    kind = "structure",
+    id = "shutters",
+    section = "build",
+    category = "doors",
+    keywords = { "door", "shutter", "shutters", "barrier", "switch" },
+    summary = { "name", "open", "access", "dir" },
+    properties = {
+        flag_row("open", PROP_OPEN, GROUP_BEHAVIOR, false),
+        access_row(""),
+        choice_row("dir", PROP_DIR, GROUP_APPEARANCE, DOOR_FACINGS, nil),
+    },
+    previews = shutter_previews,
+})
 
 add_group("structure", "build", "doors", {
     entry("shuttle_hatch", { "door", "hatch", "titanium", "shuttle", "public" }, { "name", "open", "access", "dir" }, {

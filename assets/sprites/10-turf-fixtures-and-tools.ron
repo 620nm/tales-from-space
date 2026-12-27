@@ -31,6 +31,7 @@
         ("airlock_titanium", "obj/doors/airlocks/shuttle/shuttle.dmi"),
         ("airlock_titanium_overlays", "obj/doors/airlocks/shuttle/overlays.dmi"),
         ("blastdoor", "obj/doors/blastdoor.dmi"),
+        ("shutters", "obj/doors/shutters.dmi"),
         ("shuttle", "turf/shuttle.dmi"),
         ("airlock_interior", "obj/doors/airlocks/public/glass.dmi"),
         ("airlock_interior_overlays", "obj/doors/airlocks/public/overlays.dmi"),
@@ -628,6 +629,21 @@
             Directions("shuttle_engine", "propulsion"),
             Directions("shuttle_burst_left", "burst_l"),
             Directions("shuttle_burst_right", "burst_r"),
+        ]),
+        // Standard pod-door shutters use all four DMI directions. Their
+        // open/closed poses are static; each 27-frame motion lasts 1.388 s
+        // (code/game/machinery/doors/shutters.dm:5,16-21).
+        (sheet: "shutters", sprites: [
+            Directions("shutters_closed", "closed"),
+            Directions("shutters_open", "open"),
+            AnimOnce("shutters_opening_s", "opening", s),
+            AnimOnce("shutters_opening_n", "opening", n),
+            AnimOnce("shutters_opening_e", "opening", e),
+            AnimOnce("shutters_opening_w", "opening", w),
+            AnimOnce("shutters_closing_s", "closing", s),
+            AnimOnce("shutters_closing_n", "closing", n),
+            AnimOnce("shutters_closing_e", "closing", e),
+            AnimOnce("shutters_closing_w", "closing", w),
         ]),
     ],
 )

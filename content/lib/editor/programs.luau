@@ -1,6 +1,6 @@
 -- Sample environments and documentation for the editor’s program slots.
 type SampleAirReading = { kpa: number, breathKpa: number, tempK: number, hazard: string }
-type SampleDoorFlags = { open: boolean, bolted: boolean, emergency: boolean, moving: boolean }
+type SampleDoorFlags = { open: boolean, powered: boolean, bolted: boolean, emergency: boolean, moving: boolean }
 type SampleDeviceRow = {
     mac: string,
     kind: string,
@@ -48,7 +48,7 @@ local SAMPLE_AIRLOCK_DEVICES: { SampleDeviceRow } = {
         mac = "02-00-00-00-00-01",
         kind = "door",
         class = "atmos",
-        door = { open = false, bolted = false, emergency = false, moving = false },
+        door = { open = false, powered = true, bolted = false, emergency = false, moving = false },
         air = {
             n = { kpa = 101.3, breathKpa = 21.3, tempK = 293.15, hazard = "none" },
             s = { kpa = 101.3, breathKpa = 21.3, tempK = 293.15, hazard = "none" },
@@ -58,7 +58,7 @@ local SAMPLE_AIRLOCK_DEVICES: { SampleDeviceRow } = {
         mac = "02-00-00-00-00-02",
         kind = "door",
         class = "atmos",
-        door = { open = false, bolted = false, emergency = false, moving = false },
+        door = { open = false, powered = true, bolted = false, emergency = false, moving = false },
         air = {
             n = { kpa = 101.3, breathKpa = 21.3, tempK = 293.15, hazard = "none" },
             s = { kpa = 0.0, breathKpa = 0.0, tempK = 2.7, hazard = "none" },
@@ -86,6 +86,24 @@ local controller_samples: { ControllerSample } = {
         env = {
             event = { kind = "button", mac = "02-00-00-00-00-04", sequence = 1, engineering = true },
             devices = SAMPLE_AIRLOCK_DEVICES,
+            directory = SAMPLE_DIRECTORY,
+        },
+    },
+    {
+        label = "lunatic/tfs:editor.program.sample.controller.barriers",
+        env = {
+            event = { kind = "button", mac = "02-00-00-00-00-04", sequence = 1, engineering = false },
+            devices = {
+                { mac = "02-00-00-00-00-04", kind = "button", class = "control_button" },
+                {
+                    mac = "02-00-00-00-00-01", kind = "door", class = "barrier",
+                    door = { open = false, powered = true, bolted = false, emergency = false, moving = false },
+                },
+                {
+                    mac = "02-00-00-00-00-02", kind = "door", class = "barrier",
+                    door = { open = true, powered = true, bolted = false, emergency = false, moving = false },
+                },
+            },
             directory = SAMPLE_DIRECTORY,
         },
     },

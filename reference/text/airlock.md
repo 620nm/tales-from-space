@@ -29,3 +29,13 @@ The program is written in Luau. Lines starting with -- are notes for you.
 Start with the permitted function near the top, then follow BUTTON PRESS
 and CYCLE STEPS. Each report runs the program again; mem keeps track of
 which step is waiting for a reply.
+
+# Blast doors and shutters
+
+Load barrier.disl into the controller slot of a separate powered access point.
+Join a wall button and up to six powered blast doors or shutters to that host.
+Each press reverses every stationary barrier. To make the button only open or
+only close them, edit TARGET in the host copy to "open" or "close".
+
+Keep clear of the opening. These doors stay where you leave them and crush
+anyone underneath when they finish closing.

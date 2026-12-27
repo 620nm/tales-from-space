@@ -1,8 +1,8 @@
 -- What a door does to somebody it closes on when nothing stops it: `crush()`,
 -- tgstation/code/game/machinery/doors/door.dm:660-679. It hurts and floors, and
--- by itself kills nobody. The caller shuts the door and moves the body.
+-- the caller decides whether to move the body clear.
 -- Not ported: xenos take half as much again (:669), and a mech is hit too
--- (:677-679); this pack has neither. A wound's bleeding is lib/bloodshed.luau's.
+-- (:677-679). A wound's bleeding is lib/bloodshed.luau's.
 local bloodshed = require("@lib/bloodshed")
 local knockdown = require("@lib/knockdown")
 

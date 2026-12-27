@@ -106,10 +106,12 @@ along. Spare belt, controls and tools lie in the west. How belts work is in
 Open [cargo_box.ron](maps/cargo_box.ron) in Free Build. Pick up the supply ID
 one tile east of the spawn, then walk west through the lower airlock. Switch
 to an empty hand and press the upper or lower button between the airlocks
-to operate the corresponding loading door. The doors use the station's motor
-timing and automatic close. The belt in each loading door runs while the
-ship is docked, off the outlet beside the buttons: the upper one carries
-cargo out, the lower one in. The engines are stationary.
+to toggle the corresponding blast door. These doors hold their position
+and crush anyone in the opening when they close. The belt in each doorway
+runs while the ship is docked, powered by the outlet beside the buttons.
+The upper belt carries cargo out and the lower one carries it in. The engines
+are stationary. For programmable buttons, see
+[blast doors and shutters](docs/scripting/reference-files.md#blast-doors-and-shutters).
 
 To reuse the shuttle, choose **Map → Embed design file** and select
 [cargo_box.region](designs/cargo_box.region). The design follows tgstation's

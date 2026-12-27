@@ -23,7 +23,7 @@ return {
         role = "hub",
         capacity = 2,
         radius = 2,
-        accepts = { "atmos" },
+        accepts = { "barrier" },
     },
     script = "loading_buttons",
     actions = {

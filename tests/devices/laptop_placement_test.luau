@@ -34,7 +34,7 @@ local p = t.join()
 t.run_seconds(1.0)
 
 local function file(ui: ui_controls.Record, side: string, name: string): ui_controls.Record?
-    for _, row in ipairs(ui_controls.rows(ui.files or {})) do
+    for _, row in ui_controls.rows(ui.files or {}) do
         if row.store == side and row.name == name then
             return row
         end
@@ -53,7 +53,7 @@ assert(
     "a laptop placed open and running shows its desktop on the first press"
 )
 assert(
-    file(desktop, "media", "airlock") and file(desktop, "media", "readme"),
+    file(desktop, "media", "airlock") and file(desktop, "media", "readme") and file(desktop, "media", "barrier"),
     "B: is the placed disk, holding its own files"
 )
 t.ui_close(p)

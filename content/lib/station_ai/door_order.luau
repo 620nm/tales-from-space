@@ -1,4 +1,4 @@
--- Authorizes one current AI door motor or latch order at the leaf.
+-- Authorizes one current remote door motor or latch order at the leaf.
 local door_order = {}
 
 export type MotorOperation = "open" | "close"
@@ -15,7 +15,7 @@ type DoorOrder = {
 
 local ORDER = "lunatic/tfs:station_ai_door_order"
 
--- The console has resolved the live operator and the addressed tree member.
+-- The console or switch has resolved the operator and the linked member.
 -- Only the attributed order between set and clear may use this permission.
 function door_order.register(): ()
     sim.define("entity_field", ORDER, {

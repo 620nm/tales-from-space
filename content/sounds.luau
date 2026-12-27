@@ -34,6 +34,8 @@ return {
     windoor_spark_2 = { asset = "windoor_spark_2", range = 8, volume = 0.75 },
     windoor_spark_3 = { asset = "windoor_spark_3", range = 8, volume = 0.75 },
     windoor_spark_4 = { asset = "windoor_spark_4", range = 8, volume = 0.75 },
+    blastdoor = { asset = "blastdoor" },
+    shutter = { asset = "shutter" },
     airlock_open = { asset = "airlock_open" },
     airlock_close = { asset = "airlock_close" },
     airlock_bolts_up = { asset = "airlock_bolts_up" },

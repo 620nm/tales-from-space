@@ -69,6 +69,7 @@ if sim ~= nil then
                                     values = {
                                         "open",
                                         "close",
+                                        "toggle",
                                         "bolt",
                                         "emergency",
                                         "vent",

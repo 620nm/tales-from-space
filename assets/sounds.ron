@@ -48,6 +48,9 @@
     ("seat_unbuckle", "machines/buckle/unbuckle1.ogg"),
     ("airlock_open", "machines/airlock/airlockopen.ogg"),
     ("airlock_close", "machines/airlock/airlockclose.ogg"),
+    // tg poddoor.dm:25 and shutters.dm:13 assign these motion sounds.
+    ("blastdoor", "machines/blastdoor.ogg"),
+    ("shutter", "machines/shutter.ogg"),
     // tg code/game/machinery/doors/windowdoor.dm:252,296.
     ("windoor_slide", "machines/windowdoor.ogg"),
     // tg windowdoor.dm:339,377 and sound_effects.dm:16-21,42-48.

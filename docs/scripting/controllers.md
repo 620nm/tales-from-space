@@ -20,6 +20,10 @@ service behind another member remains discoverable without becoming a guest
 handle. An address identifies a member; the host does not resolve arbitrary
 addresses into world capabilities.
 
+Blast doors and shutters report `kind = "door"` and `class = "barrier"`.
+The [barrier program](reference-files.md#blast-doors-and-shutters) uses both
+fields to leave other doors on the same host alone.
+
 Events are boot knocks, button requests, door completions, pressure completions,
 addressed service deliveries/replies, send outcomes and bounded timeouts.
 A fresh host knocks once with `kind = "boot"` and the engine's own `origin`
@@ -38,9 +42,12 @@ An installed program can open a leaf that the person pressing its button
 cannot open by hand. The panel lock and host access govern installation.
 The device checks the sender against its linked parent and validates the
 commands before dispatch. The door's `access.permission` event carries
-no host identity. The airlock and windoor handlers therefore grant
-actorless orders. Named actors normally need the leaf's access.
+no host identity. Airlocks, windoors and barriers accept actorless motor
+orders. Named actors normally need the leaf's access.
 
+* Blast doors and shutters ignore bumps and bare hands. A wired
+  `loading_buttons` press requires both the switch's one-order grant and
+  the operator's access to the selected leaf.
 * A manual windoor order can use a configured free side along the
   leaf's axis. A person on the anchor tile uses the reverse direction.
   A bump gets no side grant.
@@ -52,7 +59,7 @@ actorless orders. Named actors normally need the leaf's access.
 
 Damaged windoors deny every ordinary order.
 
-A windoor accepts open and close orders. A well-formed bolt or emergency
+Windoors and barriers accept open, close and toggle orders. A well-formed bolt or emergency
 order for a missing latch returns `success = false` and `reason = "unsupported"`
 from that device. Other orders in the cycle proceed. The controller receives
 its original request ID even though the receiver separates guest orders
@@ -76,7 +83,7 @@ names `mac`, a bounded correlation `id`, and an operation:
 
 | Operation | Fields |
 | --- | --- |
-| `open`, `close` | no extra fields |
+| `open`, `close`, `toggle` | no extra fields |
 | `bolt` | `bolted` boolean |
 | `emergency` | `emergency` boolean |
 | `vent` | `on`; while on, `direction = "fill" \| "drain"`, `target` kPa |
@@ -97,6 +104,11 @@ Authoritative press sequences are tracked per sender, so a newer packet
 from another button cannot erase an older admitted press. Denials do not
 advance the watermark. Cancelable task identities permit an edited guest
 to replace a deadline with an earlier one without polling.
+
+`toggle` reads the receiving door's state when it handles the order and issues
+an ordinary open or close operation. Its completion reports that resolved
+operation with the original request ID, so guest policy does not depend on a
+possibly stale `devices[].door` snapshot.
 
 ## The turbine service
 

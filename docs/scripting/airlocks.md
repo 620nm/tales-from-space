@@ -26,7 +26,7 @@ button joined to nothing says nobody answered. A host with an empty
 `controller` program slot has no fallback program and says no program is loaded.
 
 The atmos stock disk (`floppy_disk.atmos_stock`) contains fixed originals of
-`airlock.disl` and `readme.md`, loaded by reference ID from
+`airlock.disl`, `readme.md` and [`barrier.disl`](reference-files.md), loaded by reference ID from
 `reference/manifest.ron`. To reinstall, use
 [laptop contact programming](../LAPTOP.md#contact-programming): insert the
 orange disk into the laptop and copy `airlock.disl` from B: to the laptop's

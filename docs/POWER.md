@@ -33,7 +33,7 @@ machine default (`_machinery.dm:118`).
 |---|---|---|
 | `equipment` | AREA_USAGE_EQUIP | every corded structure and machine naming none: `content/machines/*.luau`, `access_point`, `cadaver_chamber`, `freezer`, `chem_heater`, `evaporator`, `electrolyzer`, `pyrolyzer`, `conveyor_belt` (100 W a tile, billed at the one outlet its run is plugged into) and `suit_storage_unit` (2.5 kW more while it charges what it holds) |
 | `lighting` | AREA_USAGE_LIGHT, `light.dm:12` | `light` |
-| `environment` | AREA_USAGE_ENVIRON, `door.dm:16`, `atmosmachinery.dm:18`, `_air_alarm.dm:10` | `airlock`, `airlock_wide`, `windoor`, `windoor_secure`; `vent`, `bidirectional_vent`, `air_scrubber`, `air_injector`, `pump`, `volume_pump`, `liquid_pump`, `sump_pump`, `temperature_gate`, `temperature_pump`, `filter`, `mixer`, `thermomachine`; `air_alarm` |
+| `environment` | AREA_USAGE_ENVIRON, `door.dm:16`, `atmosmachinery.dm:18`, `_air_alarm.dm:10` | `airlock`, `airlock_wide`, `blast_door`, `shutters`, `windoor`, `windoor_secure`; `vent`, `bidirectional_vent`, `air_scrubber`, `air_injector`, `pump`, `volume_pump`, `liquid_pump`, `sump_pump`, `temperature_gate`, `temperature_pump`, `filter`, `mixer`, `thermomachine`; `air_alarm` |
 
 ### Powered atmospheric fixture draws
 

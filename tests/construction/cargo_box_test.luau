@@ -40,13 +40,23 @@ t.run_ticks(2)
 
 local function press(offset: number): ()
     t.click(player, 7, 7, assert(t.target_at(player, 7, 7, "loading_buttons")), 25, offset)
-    t.run_ticks(clock.deadline_ticks(0.6) + 2)
+    t.run_ticks(clock.deadline_ticks(1.1) + 2)
 end
+
+t.swap_hands(player)
+t.drop(player)
+t.run_ticks(2)
+press(8)
+assert(not assert(t.door_at(8, 5)).open, "the loading button keeps station supply access")
+t.click(player, 7, 8, assert(t.target_at(player, 7, 8, "id_assistant")))
+t.run_ticks(2)
+t.swap_hands(player)
 
 press(8)
 assert(assert(t.door_at(8, 5)).open and not assert(t.door_at(8, 9)).open, "upper switch")
--- Belts lie under the shutters. Out here nothing has weight, so nobody rides
--- one.
+t.run_seconds(3.1)
+assert(assert(t.door_at(8, 5)).open, "the blast door holds open until switched")
+-- Belts lie under the doors. Out here nothing has weight, so nobody rides one.
 local function lies_under_the_door(y: number): ()
     assert(t.target_at(player, 8, y, "conveyor_belt"), "a belt lies under the open door")
     belt_bench.put(player, 8, y)

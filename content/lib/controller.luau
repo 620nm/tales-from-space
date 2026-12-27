@@ -21,7 +21,7 @@ export type Event = {
     request_id: string?,
     origin: string?,
 }
-type DoorCommand = { op: "open" | "close", mac: string, id: string }
+type DoorCommand = { op: "open" | "close" | "toggle", mac: string, id: string }
 type BoltCommand = { op: "bolt", mac: string, id: string, bolted: boolean }
 type EmergencyCommand = { op: "emergency", mac: string, id: string, emergency: boolean }
 type VentCommand = { op: "vent", mac: string, id: string } & (
@@ -260,6 +260,7 @@ table.freeze(TIMER_FIELDS)
 local COMMAND_FIELDS: { [string]: { [string]: boolean } } = {
     open = { mac = true, op = true, id = true },
     close = { mac = true, op = true, id = true },
+    toggle = { mac = true, op = true, id = true },
     bolt = { mac = true, op = true, id = true, bolted = true },
     emergency = { mac = true, op = true, id = true, emergency = true },
     vent = { mac = true, op = true, id = true, on = true, direction = true, target = true },
@@ -335,7 +336,7 @@ local function valid(candidate: unknown, handles: { [string]: Handle }): boolean
         if command.op ~= "service" and obj == nil then
             return false
         end
-        if command.op == "open" or command.op == "close" then
+        if command.op == "open" or command.op == "close" or command.op == "toggle" then
             if obj == nil or sim.door.state(obj) == nil then
                 return false
             end
@@ -639,9 +640,19 @@ function controller.device(ev: LinkMessageDonePayload, issue: OrderDoor?): ()
     local send = issue or order_door
     for _, command in commands :: { DeviceCommand } do
         local obj = handles[command.mac]
-        if command.op == "open" or command.op == "close" then
-            if send(obj, command.op, command.id) == nil then
-                device_queue.expect(obj, "door", command.op, command.id)
+        if command.op == "open" or command.op == "close" or command.op == "toggle" then
+            local operation: "open" | "close"
+            if command.op == "toggle" then
+                local leaf = sim.door.state(obj)
+                if leaf == nil then
+                    continue
+                end
+                operation = if leaf.open then "close" else "open"
+            else
+                operation = command.op
+            end
+            if send(obj, operation, command.id) == nil then
+                device_queue.expect(obj, "door", operation, command.id)
             end
         elseif command.op == "bolt" then
             order_latch(obj, command.id, "bolted", command.bolted)

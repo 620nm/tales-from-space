@@ -1,5 +1,6 @@
--- One press on the double switch. Only the two explicitly wired shutters
--- are candidates, even when another copy of the shuttle is next door.
+-- One press on the double switch. Only the explicitly wired blast doors or
+-- shutters are candidates, even when another copy of the shuttle is next door.
+local door_order = require("@lib/station_ai/door_order")
 local content = { id = "loading_buttons" }
 local REQUEST = "lunatic/tfs:loading_buttons/press"
 
@@ -17,7 +18,11 @@ local function press(ev: InteractionUsePayload): boolean
     end
     for _, endpoint in sim.link.recipients(ev.subject) do
         local at = endpoint.entity.tile
-        if at == nil or endpoint.entity.prototype ~= "airlock.loading" then
+        if at == nil then
+            continue
+        end
+        local prototype = endpoint.entity.prototype
+        if prototype ~= "blast_door" and prototype ~= "shutters" then
             continue
         end
         local dx, dy = at.x - ev.at.x, at.y - ev.at.y
@@ -31,9 +36,9 @@ local function press(ev: InteractionUsePayload): boolean
         local door = sim.door.state(endpoint.entity)
         if door and not door.moving then
             if door.open then
-                sim.door.close({ subject = endpoint.entity, request_id = REQUEST, actor = ev.actor })
+                door_order.motor(endpoint.entity, ev.actor, "close", REQUEST)
             else
-                sim.door.open({ subject = endpoint.entity, request_id = REQUEST, actor = ev.actor })
+                door_order.motor(endpoint.entity, ev.actor, "open", REQUEST)
             end
         end
         break
