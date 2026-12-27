@@ -146,13 +146,13 @@ required tool calls. See the engine's `docs/model-player.md` for SSH
 forwarding and profile admission. Use `--turns` to set the request budget.
 
 With `--qwen4`, try `--network-order "Check the light at (6,3). Switch it off, verify and restore it."`
-in the workshop. Supply one nonblank line of up to 512 UTF-8 bytes. This
-option enables all connected device commands available to the AI for the
-round. The order guides Opal. It cannot restrict access to a single device.
-The server rechecks each command. Chat cannot grant controls.
-To include the separate camera toolbar, this option sends the core's full
-visible UI text to the model, including other open panels. It sends no
-camera images. The pilot still gets the focused console view.
+in the workshop. Supply one nonblank line of up to 512 UTF-8 bytes.
+Until the first Cyborg deployment, Opal can use all connected device
+commands and sees the core's visible UI text, including other panels
+and the camera toolbar. It receives no camera images. The order cannot
+limit Opal to one device. The server rechecks each command.
+Deployment ends the order and restores the default repair instructions
+and controls. Recall cannot restart the order. Chat cannot grant access.
 
 The launcher renders `tools/station-ai.txt` at temperature 0.2. By default
 Opal sees the console, scene, hands and incoming speech, with device

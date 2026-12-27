@@ -20,8 +20,9 @@ function usage() {
     "--qwen4          Also run a signed Qwen4 player against a local OpenAI-compatible endpoint.",
     "--endpoint URL   Numeric loopback HTTP endpoint (default http://127.0.0.1:8084/v1).",
     "--turns COUNT    Finite Qwen4 request budget (default 200; maximum 1000).",
-    "--network-order TEXT  Give Qwen4 a host order and all connected device controls for the round.",
-    "                      Use one line up to 512 UTF-8 bytes. Orders guide the player.",
+    "--network-order TEXT  Give Qwen4 a one-line host order, up to 512 UTF-8 bytes.",
+    "                      Opal can control all connected devices until the first Cyborg deployment.",
+    "                      The order cannot limit Opal to one device.",
     "                      Includes visible text from all open panels at the core.",
     "Ctrl+C stops the owned player, gateway, and server.",
   ].join("\n");
@@ -400,7 +401,7 @@ async function run(options) {
 
     if (options.qwen4) {
       if (options.networkOrder !== undefined)
-        console.log("Qwen4 can use all connected device controls for this round.");
+        console.log("Opal can control all connected devices until the first Cyborg deployment.");
       const modelConfig = {
         gateway_url: readyUrl,
         server_id: "local",

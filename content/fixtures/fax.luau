@@ -574,12 +574,10 @@ if sim ~= nil then
         end
         if held ~= nil and held.prototype == "toner_cartridge" then
             sim.resources.transfer({ from = held, to = ev.subject, resource = printing.toner })
-            update(ev.subject, ev.actor)
             return true
         end
         if held ~= nil and (held.base or held.prototype) == "paper_bin" then
             sim.resources.transfer({ from = held, to = ev.subject, resource = printing.paper })
-            update(ev.subject, ev.actor)
             return true
         end
         -- An original into the drive, refused while a job holds it locked.

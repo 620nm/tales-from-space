@@ -34,6 +34,7 @@ function assertPilotAccess(profile) {
 
 test("default profile preserves the ordinary station AI controls", () => {
   const profile = stationProfile(template);
+  assert.equal(Object.hasOwn(profile, "initial_primary"), false);
   assert.equal(profile.host_instructions, template.replace(marker, "Leave doors, alarms, turbines and life support alone."));
   assert.match(profile.host_instructions, /Leave doors, alarms, turbines and life support alone\./);
   assert.deepEqual(profile.observation, {
@@ -46,26 +47,31 @@ test("default profile preserves the ordinary station AI controls", () => {
   assert.equal(JSON.stringify(profile).includes("ai/stop_watch"), false);
 });
 
-test("a network order adds only operator controls and keeps pilot interlocks", () => {
-  const order = "Inspect the auxiliary display; preserve $& $' $` $$ literally.";
+test("a network order and its extra controls end at the first Cyborg deployment", () => {
+  const order = "Inspect the auxiliary display. Preserve $& $' $` $$ literally.";
   const ordinary = stationProfile(template);
   const profile = stationProfile(template, order);
-  const added = profile.tool_access.primary_controls.filter((id) => !ordinary.tool_access.primary_controls.includes(id));
-  const removed = ordinary.tool_access.primary_controls.filter((id) => !profile.tool_access.primary_controls.includes(id));
-
-  assert.ok(profile.host_instructions.includes(order));
-  assert.deepEqual(added.sort(), ["ai/do", "ai/stop_watch"]);
-  assert.deepEqual(removed, []);
-  assert.equal(Object.hasOwn(profile.observation.primary, "ui_root"), false);
-  assert.equal(profile.observation.primary.omit_action_hints, true);
-  assert.equal(profile.observation.remote.ui_root, "ai/panel");
-  assertPilotAccess(profile);
+  const { initial_primary: initialPrimary, ...afterRetirement } = profile;
+  assert.deepEqual(afterRetirement, ordinary);
+  const { host_instructions: instructions, ...settings } = initialPrimary;
+  assert.deepEqual(settings, {
+    observation: { omit_action_hints: true },
+    extra_controls: ["ai/do", "ai/stop_watch"],
+  });
+  const [before, after] = template.split(marker);
+  assert.ok(instructions.startsWith(before) && instructions.endsWith(after));
+  assert.equal(instructions.split(order).length, 2);
+  assert.ok(instructions.includes("ai/focus/location"));
+  assert.ok(!instructions.includes(marker));
+  assertPilotAccess(afterRetirement);
 
   const exactByteLimit = "é".repeat(256);
   assert.equal(Buffer.byteLength(exactByteLimit, "utf8"), 512);
-  assert.ok(stationProfile(template, exactByteLimit).host_instructions.includes(exactByteLimit));
-  profile.tool_access.primary_controls.push("test mutation");
-  assert.deepEqual(stationProfile(template).tool_access.primary_controls, primaryControls);
+  const maxOrderProfile = stationProfile(template, exactByteLimit);
+  const { initial_primary: maxOrderInitial, ...maxOrderAfterRetirement } = maxOrderProfile;
+  assert.ok(maxOrderInitial.host_instructions.includes(exactByteLimit));
+  assert.ok(Buffer.byteLength(maxOrderInitial.host_instructions, "utf8") <= 4096);
+  assert.deepEqual(maxOrderAfterRetirement, ordinary);
 });
 
 test("invalid network orders are rejected", () => {
