@@ -15,6 +15,7 @@ local ui_controls = require("@helpers/ui_controls")
 -- 6. The same player launching `android.app` on a second laptop for the same
 --    shell clears the first laptop and keeps the second laptop active after
 --    the queued `"replaced"` `control.remote.ended` event fires.
+-- 7. Boarding a Ripley ends the android session and frees the laptop.
 
 local ACTIVE_APP_FIELD = "lunatic/tfs:laptop_active_app"
 local OWNER_FIELD = "lunatic/tfs:laptop_remote_owner"
@@ -45,6 +46,7 @@ t.world(
             ],
             mobs: [
                 (3, 2, "android_shell"),
+                (4, 2, "ripley_mki"),
             ],
             items: [
                 (3, 3, "laptop"),
@@ -298,5 +300,19 @@ assert(
     string.find(p_heard, "Remote link to ", 1, true) ~= nil,
     "laptop 2 disconnects the active session cleanly, got: " .. p_heard
 )
+
+-- 10. The operator boards a Ripley with the android still under control. The
+-- cockpit takes the link, so somebody else can use the laptop.
+t.ui_close(p)
+t.drop(p)
+t.run_ticks(2)
+t.use_item(p, laptop1_ground, "secondary")
+t.run_ticks(2)
+launch_android(p, app_uid, expected_camera_key, shell_id)
+t.click(p, 4, 2, (assert(t.target_at(p, 4, 2, 'name:APLU MK-I "Ripley"'), "the ripley is in reach")))
+t.run_seconds(2)
+assert(t.ui(p, "cockpit") ~= nil and t.remote(p) ~= nil, "the operator pilots the ripley")
+assert(t.field(laptop1_ground, OWNER_FIELD) == nil, "the laptop has no owner left")
+launch_android(q, app_uid, expected_camera_key, shell_id)
 
 assert(#t.ledger_rows("script_error") == 0, "no script errors during android remote control")

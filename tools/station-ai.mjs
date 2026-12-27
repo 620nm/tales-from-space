@@ -302,8 +302,11 @@ async function run(options) {
   };
   const onInterrupt = () => stop("interrupt");
   const onTerminate = () => stop("terminate");
-  process.once("SIGINT", onInterrupt);
-  process.once("SIGTERM", onTerminate);
+  // Children run in their own process groups, so a closed terminal or a
+  // second Ctrl+C must not end the launcher before they and the keys are gone.
+  process.on("SIGINT", onInterrupt);
+  process.on("SIGTERM", onTerminate);
+  process.on("SIGHUP", onTerminate);
 
   try {
     const gatewayUrl = `http://127.0.0.1:${options.port}`;
@@ -470,9 +473,10 @@ async function run(options) {
       throw Error(`${error.message} (private run records: ${runDirectory})`);
   } finally {
     await services.stop();
+    cleanEphemeral(runDirectory);
     process.removeListener("SIGINT", onInterrupt);
     process.removeListener("SIGTERM", onTerminate);
-    cleanEphemeral(runDirectory);
+    process.removeListener("SIGHUP", onTerminate);
   }
 }
 

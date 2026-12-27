@@ -155,7 +155,7 @@ Surgical implements: `scalpel`, `hemostat`, `retractor`, `cautery`, `saw`,
 | `close_incision_self` | 4.8 | `self_only`, `lying = false`, burn 5 (no burn with `suture`) |
 | `saw_bone` | 5.4 | brute 50 |
 | `drill_bone` | 3 | — |
-| `fix_bone` | 4 | heals brute 40, `heal_if = "bone_sawed"` |
+| `fix_bone` | 4 | heals brute 40 |
 | `incise_organs` | 2.4 | brute 10 |
 | `remove_organ` / `insert_organ` | 1 | — |
 | `repair_heart` | 9 | `to_fraction` 0.6, failure 0.2 |

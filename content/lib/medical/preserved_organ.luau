@@ -84,6 +84,55 @@ function preserved_organ.release(owner_key: string, organ: Handle): ()
     end
 end
 
+local function contains(list: { Handle }, wanted: Handle): boolean
+    for _, entry in list do
+        if entry == wanted then
+            return true
+        end
+    end
+    return false
+end
+
+-- Make `held`, the organs `owner_key` has a lease on, match `wanted`.
+function preserved_organ.hold_exactly(owner_key: string, held: { Handle }, wanted: { Handle }): ()
+    for index = #held, 1, -1 do
+        local organ = held[index]
+        if not contains(wanted, organ) then
+            preserved_organ.release(owner_key, organ)
+            table.remove(held, index)
+        end
+    end
+    for _, organ in wanted do
+        if not contains(held, organ) then
+            preserved_organ.acquire(owner_key, organ)
+            held[#held + 1] = organ
+        end
+    end
+end
+
+-- Append `body`'s seated organic organs to `out`, in socket-id order.
+function preserved_organ.collect_corpse_organs(body: Handle, out: { Handle }): ()
+    if body.alive ~= true then
+        return
+    end
+    local sockets = sim.sockets(body)
+    if sockets == nil then
+        return
+    end
+    local ids: { string } = {}
+    for id in sockets do
+        ids[#ids + 1] = id
+    end
+    table.sort(ids)
+    for _, id in ids do
+        local sock = sockets[id]
+        local seated = sock.seated
+        if seated ~= false and preserved_organ.can_preserve_tags(sock.tags) then
+            out[#out + 1] = seated
+        end
+    end
+end
+
 function preserved_organ.clear_all(organ: Handle): ()
     leases[tostring(organ)] = nil
     apply_preserved(organ, false)

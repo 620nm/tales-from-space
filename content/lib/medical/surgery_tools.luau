@@ -117,12 +117,12 @@ local THICK_CHEST_COVERS: { [string]: boolean } = {
 }
 table.freeze(THICK_CHEST_COVERS)
 
+-- tg _operation.dm:786-800: a rack is no table, so it counts as bare deck.
 local SURFACE_MODS: { [string]: number } = {
     optable = 1.0,
     table = 1.25,
     reinforced_table = 1.25,
     wood_table = 1.25,
-    rack = 1.25,
 }
 table.freeze(SURFACE_MODS)
 

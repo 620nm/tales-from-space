@@ -2,6 +2,7 @@
 -- Vehicles register their enclosure seat, delays, and optional cargo/state callbacks.
 
 local knockdown = require("@lib/knockdown")
+local landing = require("@lib/remote/landing")
 
 local piloting = {}
 
@@ -20,7 +21,7 @@ export type VehicleConfig = {
     on_before_board: ((vehicle: Handle, actor: Handle) -> ())?,
     can_board: ((vehicle: Handle) -> boolean)?,
     on_occupancy: ((vehicle: Handle, occupied: boolean, actor: Handle?) -> ())?,
-    on_ejected: ((vehicle: Handle, entity: Handle) -> ())?,
+    on_ejected: ((vehicle: Handle) -> ())?,
     build_cargo: ((vehicle: Handle) -> { CargoRow })?,
     on_unload: ((actor: Handle, vehicle: Handle, index: number) -> ())?,
 }
@@ -71,7 +72,7 @@ local MSG_SUSPENDED = "lunatic/tfs:lib.piloting.suspended"
 
 local COCKPIT_ACTIONS: { [string]: number } = { resume = 0, exit = 0, eject = 0, unload = 16 }
 local SUSPEND_REASONS: { [string]: boolean } = { operator_unavailable = true, disconnected = true, staff_active = true }
-local LANDING_OFFSETS: { { read x: number, read y: number } } = table.freeze({
+local LANDING_OFFSETS: { landing.Offset } = table.freeze({
     table.freeze({ x = 0, y = 0 }), table.freeze({ x = 0, y = -1 }), table.freeze({ x = 0, y = 1 }), table.freeze({ x = 1, y = 0 }), table.freeze({ x = -1, y = 0 }), table.freeze({ x = 1, y = -1 }), table.freeze({ x = -1, y = -1 }), table.freeze({ x = 1, y = 1 }), table.freeze({ x = -1, y = 1 }),
     table.freeze({ x = 0, y = -2 }), table.freeze({ x = 1, y = -2 }), table.freeze({ x = -1, y = -2 }), table.freeze({ x = 2, y = -2 }), table.freeze({ x = -2, y = -2 }), table.freeze({ x = 2, y = -1 }), table.freeze({ x = 2, y = 0 }), table.freeze({ x = 2, y = 1 }),
     table.freeze({ x = 2, y = 2 }), table.freeze({ x = 1, y = 2 }), table.freeze({ x = 0, y = 2 }), table.freeze({ x = -1, y = 2 }), table.freeze({ x = -2, y = 2 }), table.freeze({ x = -2, y = 1 }), table.freeze({ x = -2, y = 0 }), table.freeze({ x = -2, y = -1 }),
@@ -103,6 +104,8 @@ local entering_by_actor: { [string]: boolean } = {}
 local pending_enters: { [number]: PendingEnter } = {}
 local pending_exits: { [number]: PendingExit } = {}
 local dirty_cockpits: { [string]: EntityRef } = {}
+-- The integrity and cargo each open cockpit last showed, by vehicle key.
+local shown_readings: { [string]: string } = {}
 
 local function notify(
     recipient: Handle,
@@ -195,23 +198,6 @@ local function actor_can_enter(actor: Handle): boolean
     return true
 end
 
-local function tile_for_offset(origin: TileAddress, offset_index: number): TileAddress?
-    local off = LANDING_OFFSETS[offset_index]
-    if off == nil then
-        return nil
-    end
-    if offset_index == 1 then
-        return origin
-    end
-    return sim.map_tile(origin, origin.x + off.x, origin.y + off.y, origin.z)
-end
-
-local function tile_open(candidate: TileAddress): boolean
-    local solid = sim.solid_at(candidate, "walk")
-    if solid ~= nil and solid.blocking then return false end
-    return #sim.query.range(candidate, 0, { kind = "body" }) == 0 and #sim.query.range(candidate, 0, { kind = "structure" }) == 0
-end
-
 local function queue_transfer_out(
     entity: Handle,
     vehicle: Handle,
@@ -226,18 +212,7 @@ local function queue_transfer_out(
             first = 2
         end
     end
-    local picked_idx: number? = nil
-    local picked_tile: TileAddress? = nil
-    for idx = first, #LANDING_OFFSETS do
-        local c = tile_for_offset(origin, idx)
-        if c ~= nil and tile_open(c) then picked_idx, picked_tile = idx, c; break end
-    end
-    if picked_idx == nil then
-        for idx = first, #LANDING_OFFSETS do
-            local c = tile_for_offset(origin, idx)
-            if c ~= nil then picked_idx, picked_tile = idx, c; break end
-        end
-    end
+    local picked_idx, picked_tile = landing.pick(origin, LANDING_OFFSETS, first)
     if picked_idx == nil or picked_tile == nil then return false end
     local seq = next_transfer_seq
     next_transfer_seq += 1
@@ -281,6 +256,14 @@ local function build_view(vehicle: Handle, cfg: VehicleConfig): CockpitView
     }
 end
 
+local function readings_of(view: CockpitView): string
+    local parts = { tostring(view.integrity) }
+    for _, row in view.cargo do
+        parts[#parts + 1] = row.name
+    end
+    return table.concat(parts, "|")
+end
+
 local function open_or_update_cockpit(
     actor: Handle,
     vehicle: Handle,
@@ -289,12 +272,13 @@ local function open_or_update_cockpit(
     if not actor.alive or not vehicle.alive then
         return
     end
+    local view = build_view(vehicle, cfg)
     local refusal = ui.open({
         viewer = actor,
         owner = vehicle,
         channel = piloting.CHANNEL,
         presentation_key = "cockpit",
-        view = build_view(vehicle, cfg),
+        view = view,
         actions = COCKPIT_ACTIONS,
     })
     local key = tostring(vehicle)
@@ -302,6 +286,7 @@ local function open_or_update_cockpit(
         dirty_cockpits[key] = vehicle:ref()
     else
         dirty_cockpits[key] = nil
+        shown_readings[key] = readings_of(view)
     end
 end
 
@@ -454,6 +439,7 @@ local function ensure_global_handlers(): ()
         pending_enters = {}
         pending_exits = {}
         dirty_cockpits = {}
+        shown_readings = {}
     end)
     sim.handle("control.remote.ended", { kind = "react" }, on_remote_ended)
     sim.handle("player.rejoin.done", { kind = "react" }, on_player_rejoin)
@@ -524,8 +510,8 @@ local function ensure_global_handlers(): ()
                             set_occupied(cfg, vehicle, false)
                         end
                     end
-                    if cfg ~= nil and cfg.on_ejected ~= nil and entity ~= nil then
-                        cfg.on_ejected(vehicle, entity)
+                    if cfg ~= nil and cfg.on_ejected ~= nil then
+                        cfg.on_ejected(vehicle)
                     end
                 end
                 return
@@ -542,7 +528,7 @@ local function ensure_global_handlers(): ()
                     end
                 end
                 if cfg ~= nil and cfg.on_ejected ~= nil then
-                    cfg.on_ejected(vehicle, entity)
+                    cfg.on_ejected(vehicle)
                 end
                 notify(entity, MSG_NO_ROOM)
             elseif vehicle ~= nil and vehicle.alive then
@@ -550,8 +536,8 @@ local function ensure_global_handlers(): ()
                     sim.field.clear({ entity = vehicle, key = piloting.EXITING_FIELD })
                 end
                 local cfg = config_of(vehicle)
-                if cfg ~= nil and cfg.on_ejected ~= nil and entity ~= nil then
-                    cfg.on_ejected(vehicle, entity)
+                if cfg ~= nil and cfg.on_ejected ~= nil then
+                    cfg.on_ejected(vehicle)
                 end
             end
         end
@@ -582,12 +568,8 @@ end
 -- Clear cached camera and dirty-HUD tracking using captured keys after despawn.
 function piloting.cleanup_key(vehicle_key: string, camera_key: string?): ()
     dirty_cockpits[vehicle_key] = nil
+    shown_readings[vehicle_key] = nil
     if camera_key ~= nil and camera_key ~= "" then vehicle_by_camera[camera_key] = nil end
-end
-
--- Clear cached camera and dirty-HUD tracking for a live vehicle.
-function piloting.cleanup_vehicle(vehicle: Handle): ()
-    piloting.cleanup_key(tostring(vehicle), piloting.camera_key_of(vehicle))
 end
 
 -- Return the body currently seated in the vehicle's enclosure seat, if any.
@@ -652,12 +634,10 @@ function piloting.refresh(vehicle: Handle): ()
     open_or_update_cockpit(pilot, vehicle, cfg)
 end
 
--- Flush a cockpit update deferred while the seated pilot was disabled.
-function piloting.sync_dirty(vehicle: Handle): ()
+-- Send a cockpit update deferred while the seated pilot was disabled, or one for
+-- integrity or cargo that moved since the pilot was last shown them.
+function piloting.sync(vehicle: Handle): ()
     local key = tostring(vehicle)
-    if dirty_cockpits[key] == nil then
-        return
-    end
     local cfg = config_of(vehicle)
     if cfg == nil then
         dirty_cockpits[key] = nil
@@ -671,18 +651,9 @@ function piloting.sync_dirty(vehicle: Handle): ()
     if not actor_can_enter(pilot) then
         return
     end
-    dirty_cockpits[key] = nil
-    open_or_update_cockpit(pilot, vehicle, cfg)
-end
-
--- Open the cockpit document for a pilot already seated in `vehicle`.
-function piloting.open_cockpit(actor: Handle, vehicle: Handle): boolean
-    local cfg = config_of(vehicle)
-    if cfg == nil or piloting.pilot_of(vehicle) ~= actor then
-        return false
+    if dirty_cockpits[key] ~= nil or shown_readings[key] ~= readings_of(build_view(vehicle, cfg)) then
+        open_or_update_cockpit(pilot, vehicle, cfg)
     end
-    open_or_update_cockpit(actor, vehicle, cfg)
-    return true
 end
 
 -- Begin delayed boarding into `vehicle`'s enclosure seat and start remote control.
@@ -882,7 +853,7 @@ function piloting.eject(vehicle: Handle, knockdown_seconds: number?): Handle?
         open_or_update_cockpit(pilot, vehicle, cfg)
         notify(pilot, MSG_NO_ROOM)
         if cfg.on_ejected ~= nil then
-            cfg.on_ejected(vehicle, pilot)
+            cfg.on_ejected(vehicle)
         end
         return pilot
     end

@@ -40,6 +40,8 @@ type BusyFeed = {
     expires_tick: number,
 }
 
+local MOLAR_EPSILON = 1e-9
+
 local content = {
     id = "pill",
     category = "medical/supplies",
@@ -130,7 +132,7 @@ if sim ~= nil then
         at: TileAddress,
         animate: boolean
     ): boolean
-        if (condensed_moles(self) or 0) < 1e-9 then
+        if (condensed_moles(self) or 0) < MOLAR_EPSILON then
             sim.message.send({
                 recipient = user,
                 message = sim.msg("lunatic/tfs:items.pill.the_pill_is_a_blank", {}),
@@ -225,6 +227,16 @@ if sim ~= nil then
             return
         end
         blood_identity.settle_transfusion(ev.to, ev.moved, pending.transfusion)
+        -- What a full body had no room for went back into the pill.
+        if ev.refused > MOLAR_EPSILON then
+            sim.sound.play({ sound = "drink", at = pending.at })
+            local partly = sim.msg("lunatic/tfs:items.pill.partly_swallowed", {})
+            sim.message.send({ recipient = pending.user, message = partly })
+            if pending.target ~= pending.user and pending.target.alive and pending.animate then
+                sim.message.send({ recipient = pending.target, message = partly })
+            end
+            return
+        end
         local pill = sim.resolve(pending.pill_ref)
         if pill == nil or not pill.alive then
             return
@@ -273,7 +285,7 @@ if sim ~= nil then
         if target_body == nil or sim.matter_read(target) == nil then
             return { replaced = false }
         end
-        if (condensed_moles(self) or 0) < 1e-9 then
+        if (condensed_moles(self) or 0) < MOLAR_EPSILON then
             sim.message.send({
                 recipient = user,
                 message = sim.msg("lunatic/tfs:items.pill.the_pill_is_a_blank", {}),

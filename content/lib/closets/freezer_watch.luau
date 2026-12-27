@@ -32,37 +32,6 @@ local function has_watches(): boolean
     return false
 end
 
-local function contains_handle(list: { Handle }, wanted: Handle): boolean
-    for _, entry in list do
-        if entry == wanted then
-            return true
-        end
-    end
-    return false
-end
-
-local function collect_corpse_organs(body: Handle, out: { Handle }): ()
-    if body.alive ~= true then
-        return
-    end
-    local sockets = sim.sockets(body)
-    if sockets == nil then
-        return
-    end
-    local ids: { string } = {}
-    for id in sockets do
-        ids[#ids + 1] = id
-    end
-    table.sort(ids)
-    for _, id in ids do
-        local sock = sockets[id]
-        local seated = sock.seated
-        if seated ~= false and preserved_organ.can_preserve_tags(sock.tags) then
-            out[#out + 1] = seated
-        end
-    end
-end
-
 local function read_contents(freezer: Handle): FreezerContents
     local reading: FreezerContents = { organs = {}, has_living = false }
     for _, item in freezer.contents or {} do
@@ -77,32 +46,12 @@ local function read_contents(freezer: Handle): FreezerContents
                 if body.animate == true then
                     reading.has_living = true
                 else
-                    collect_corpse_organs(item, reading.organs)
+                    preserved_organ.collect_corpse_organs(item, reading.organs)
                 end
             end
         end
     end
     return reading
-end
-
-local function hold_organs(watch: FreezerWatch, wanted: { Handle }): ()
-    for index = #watch.held, 1, -1 do
-        local organ = watch.held[index]
-        if not contains_handle(wanted, organ) then
-            preserved_organ.release(watch.key, organ)
-            table.remove(watch.held, index)
-        end
-    end
-    for _, organ in wanted do
-        if not contains_handle(watch.held, organ) then
-            preserved_organ.acquire(watch.key, organ)
-            watch.held[#watch.held + 1] = organ
-        end
-    end
-end
-
-local function release_all(watch: FreezerWatch): ()
-    hold_organs(watch, {})
 end
 
 local function forget(watch: FreezerWatch): ()
@@ -114,15 +63,15 @@ end
 local function pass(watch: FreezerWatch): boolean
     local freezer = watch.freezer
     if freezer.alive ~= true or freezer.state == data.open_state then
-        release_all(watch)
+        preserved_organ.hold_exactly(watch.key, watch.held, {})
         forget(watch)
         return false
     end
     local reading = read_contents(freezer)
     if sim.is_powered(freezer) then
-        hold_organs(watch, reading.organs)
+        preserved_organ.hold_exactly(watch.key, watch.held, reading.organs)
     else
-        release_all(watch)
+        preserved_organ.hold_exactly(watch.key, watch.held, {})
     end
     local keep = #reading.organs > 0 or reading.has_living
     if not keep then
@@ -170,7 +119,7 @@ local function prune_dead(): ()
     for _, key in dead do
         local watch = watches[key]
         if watch ~= nil then
-            release_all(watch)
+            preserved_organ.hold_exactly(watch.key, watch.held, {})
             forget(watch)
         end
     end
@@ -211,7 +160,7 @@ function freezer_watch.on_open_done(ev: ContainerOpenDonePayload): ()
     end
     local watch = watches[tostring(freezer)]
     if watch ~= nil then
-        release_all(watch)
+        preserved_organ.hold_exactly(watch.key, watch.held, {})
         forget(watch)
     end
     sim.timer.cancel({ scope = freezer, id = freezer_watch.WATCH_TIMER })

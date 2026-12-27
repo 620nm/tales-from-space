@@ -8,13 +8,14 @@
 -- heart, which `defib` refuses (`DEFIB_FAIL_FAILING_HEART`).
 
 local clock = require("@helpers/clock")
+local ui_controls = require("@helpers/ui_controls")
 local ARENA = [==[(
     name: "theater",
     legend: { ' ': (composition: (substrate: Named("space"))), '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])), '#': (composition: (components: [(component: "station_base"), (component: "wall")])) },
     levels: [
         (
             rows: [ "######", "#....#", "#....#", "######" ],
-            items: [ (1, 1, "hemostat"), (1, 1, "defib"), (2, 1, "eva_suit") ],
+            items: [ (1, 1, "hemostat"), (1, 1, "defib"), (1, 1, "toolbox"), (2, 1, "eva_suit") ],
             structures: [
                 (1, 1, "player_spawn", { "jobs": "medic" }),
                 (2, 1, "player_spawn", { "jobs": "assistant" }),
@@ -219,5 +220,52 @@ assert(#t.bodies_at(2, 1) == 0, "and the patient is nowhere")
 t.run_seconds(7.0)
 assert(not said(medic, "heart restarts"), "a stowed patient is not shocked")
 assert(assert(t.body(patient)).animate == false, "still dead in the chamber")
+
+-- =====================================================================
+-- Limbs count at 0.75, so 200 points of damage are not past reviving when
+-- enough of them lie on the limbs (docs/BIOLOGY.md).
+-- =====================================================================
+t.world(ARENA, 0)
+medic = t.join("medic")
+patient = t.join("assistant")
+t.run_ticks(3)
+
+local function on_limbs(): number
+    local parts = assert(t.parts(patient))
+    local sum = 0
+    for _, zone in { "l_arm", "r_arm", "l_leg", "r_leg" } do
+        sum += ui_controls.number(parts[zone].brute)
+    end
+    return sum
+end
+
+t.click(medic, 1, 1, assert(t.target_at(medic, 1, 1, "toolbox")))
+t.run_ticks(2)
+for swing = 1, 9 do
+    if on_limbs() >= 30 then
+        break
+    end
+    assert(t.set_zone(medic, if swing % 2 == 0 then "l_leg" else "r_leg"), "aiming at a leg")
+    t.click(medic, 2, 1, t.body_target(medic, patient))
+    t.run_ticks(10)
+end
+assert(on_limbs() >= 30, "three blows landed on the limbs: " .. on_limbs())
+t.drop(medic)
+t.run_ticks(2)
+t.set_health(patient, { oxy = 200 })
+t.run_ticks(2)
+assert(assert(t.body(patient)).animate == false, "they suffocated")
+t.set_health(patient, { brute = 100.5, burn = 100.5, oxy = 0, tox = 0 })
+t.run_ticks(2)
+assert(on_limbs() >= 30, "the limbs keep their wounds")
+assert(assert(t.body(patient)).animate == false, "still dead")
+t.click(medic, 1, 1, assert(t.target_at(medic, 1, 1, "defib")))
+t.run_ticks(2)
+t.messages(medic)
+t.click(medic, 2, 1, t.body_target(medic, patient))
+t.run_ticks(clock.deadline_ticks(5.0) + 5)
+local shocked = table.concat(t.messages(medic), " || ")
+assert(shocked:find("heart restarts", 1, true) ~= nil, "limb wounds leave room for the shock: " .. shocked)
+assert(assert(t.body(patient)).animate == true, "and the patient lives")
 
 print("heart life: dying stops the heart, healing does not restart it, a defibrillator does")

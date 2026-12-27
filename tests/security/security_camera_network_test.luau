@@ -10,6 +10,7 @@ local ui_controls = require("@helpers/ui_controls")
 -- 3. When a farther AP becomes rooted under a router at runtime, cameras and
 --    closed consoles automatically re-home from the closer unrooted AP without
 --    oscillating.
+-- 4. A camera without power still opens for maintenance.
 local CONSOLE_CHANNEL = "security_cameras"
 
 local function eventually(holds: () -> boolean, seconds: number): boolean
@@ -494,3 +495,51 @@ assert(
     "re-homed devices remain stable on Department AP without oscillating"
 )
 assert(#t.ledger_rows("script_error") == 0, "no script errors in dynamic re-home bench")
+
+-- ---------------------------------------------------------------
+-- 4. Without power the panel opens and stays open.
+-- ---------------------------------------------------------------
+t.world(
+    [==[(
+    name: "unpowered security camera bench",
+    environment: (gravity_m_s2: Exact(9.80665)),
+    legend: {
+        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+    },
+    levels: [
+        (
+            rows: [
+                "#####",
+                "#...#",
+                "#...#",
+                "#####",
+            ],
+            structures: [
+                (2, 2, "player_spawn", { "jobs": "assistant" }),
+                (2, 1, "security_camera", { "mount": "north" }),
+            ],
+            items: [
+                (2, 2, "screwdriver"),
+            ],
+        ),
+    ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
+        ".....",
+    ],
+)]==],
+    0
+)
+
+local p4 = t.join("assistant")
+t.run_seconds(2.5)
+assert(assert(t.structure_at(2, 1)).state == "unpowered", "a camera without power is dark")
+t.click(p4, 2, 2, assert(t.target_at(p4, 2, 2, "screwdriver")))
+t.run_ticks(2)
+t.click(p4, 2, 1, assert(t.target_at(p4, 2, 1, "security_camera")))
+t.run_seconds(4.0)
+assert(assert(t.structure_at(2, 1)).state == "panel_open", "the panel of a dark camera stays open")
+assert(#t.ledger_rows("script_error") == 0, "no script errors in unpowered bench")

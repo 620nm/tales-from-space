@@ -47,6 +47,7 @@ local function controlled(leaf: Handle, operation: "open" | "close", id: string)
 end
 
 local function done(ev: DoorOperationDonePayload): ()
+    door_order.settled(ev.subject, ev.request_id, ev.success)
     if ev.success and ev.operation == "open" and ev.subject.alive then
         hold.opened(ev.subject)
     end

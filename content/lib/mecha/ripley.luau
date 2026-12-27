@@ -4,6 +4,7 @@
 --   code/modules/vehicles/mecha/mecha_mob_interaction.dm:37-40,219-227
 --   code/modules/vehicles/mecha/mecha_defense.dm:571-580
 --   code/modules/vehicles/mecha/_mecha.dm:154.
+local landing = require("@lib/remote/landing")
 local piloting = require("@lib/remote/piloting")
 
 local ripley = {}
@@ -22,9 +23,10 @@ local CLAMP_TOKEN_PREFIX = "ripley_clamp:"
 local CLAMP_SPAWNED_FIELD = "lunatic/tfs:ripley_clamp_spawned"
 local CANOPY_INIT_FIELD = "lunatic/tfs:ripley_canopy_init"
 local DESTROYED_FIELD = "lunatic/tfs:ripley_destroyed"
+local MSG_UNLOAD_BLOCKED = "lunatic/tfs:lib.ripley.unload_blocked"
 local RIPLEY_TAG = "lunatic/tfs:ripley_exosuit"
 
-local CARGO_DROP_OFFSETS: { { read x: number, read y: number } } = table.freeze({
+local CARGO_DROP_OFFSETS: { landing.Offset } = table.freeze({
     table.freeze({ x = 0, y = 0 }),
     table.freeze({ x = 1, y = 0 }),
     table.freeze({ x = -1, y = 0 }),
@@ -100,26 +102,6 @@ local function set_canopy(vehicle: Handle, occupied: boolean): ()
     end
 end
 
-local function tile_for_cargo_offset(origin: TileAddress, offset_index: number): TileAddress?
-    local off = CARGO_DROP_OFFSETS[offset_index]
-    if off == nil then
-        return nil
-    end
-    if offset_index == 1 then
-        return origin
-    end
-    return sim.map_tile(origin, origin.x + off.x, origin.y + off.y, origin.z)
-end
-
-local function tile_has_blocker(candidate: TileAddress): boolean
-    local solid = sim.solid_at(candidate, "walk")
-    if solid ~= nil and solid.blocking then
-        return true
-    end
-    return #sim.query.range(candidate, 0, { kind = "structure" }) > 0
-        or #sim.query.range(candidate, 0, { kind = "body" }) > 0
-end
-
 local function queue_cargo_drop(
     item: Handle,
     vehicle: Handle,
@@ -135,30 +117,7 @@ local function queue_cargo_drop(
             first = 2
         end
     end
-    local picked_idx: number? = nil
-    local picked_tile: TileAddress? = nil
-    for idx = first, #CARGO_DROP_OFFSETS do
-        if reserved == nil or not reserved[idx] then
-            local candidate = tile_for_cargo_offset(origin, idx)
-            if candidate ~= nil and not tile_has_blocker(candidate) then
-                picked_idx = idx
-                picked_tile = candidate
-                break
-            end
-        end
-    end
-    if picked_idx == nil or picked_tile == nil then
-        for idx = first, #CARGO_DROP_OFFSETS do
-            if reserved == nil or not reserved[idx] then
-                local candidate = tile_for_cargo_offset(origin, idx)
-                if candidate ~= nil then
-                    picked_idx = idx
-                    picked_tile = candidate
-                    break
-                end
-            end
-        end
-    end
+    local picked_idx, picked_tile = landing.pick(origin, CARGO_DROP_OFFSETS, first, reserved)
     if picked_idx == nil or picked_tile == nil then
         return false
     end
@@ -277,7 +236,7 @@ local function drop_cargo(vehicle: Handle, origin: TileAddress): ()
     end
 end
 
-local function on_unload(_actor: Handle, vehicle: Handle, index: number): ()
+local function on_unload(actor: Handle, vehicle: Handle, index: number): ()
     if piloting.is_exiting(vehicle) or is_destroyed(vehicle) then
         return
     end
@@ -297,6 +256,8 @@ local function on_unload(_actor: Handle, vehicle: Handle, index: number): ()
     if queue_cargo_drop(item, vehicle, origin, 1, true) then
         unloading_items[ik] = true
         inc_drop_count(tostring(vehicle))
+    else
+        sim.message.send({ recipient = actor, message = sim.msg(MSG_UNLOAD_BLOCKED, {}) })
     end
 end
 
@@ -330,6 +291,10 @@ local function on_transfer_done(ev: EntityTransferDonePayload): ()
     if item ~= nil and item.alive and vehicle ~= nil and vehicle.alive then
         if queue_cargo_drop(item, vehicle, entry.origin, entry.next_offset, entry.refresh) then
             return
+        end
+        local pilot = piloting.pilot_of(vehicle)
+        if entry.refresh and pilot ~= nil then
+            sim.message.send({ recipient = pilot, message = sim.msg(MSG_UNLOAD_BLOCKED, {}) })
         end
     end
     unloading_items[entry.item_key] = nil
@@ -495,7 +460,7 @@ function ripley.install(proto_id: string, body_plan: string): ()
             return not is_destroyed(vehicle)
         end,
         on_occupancy = set_canopy,
-        on_ejected = function(vehicle: Handle, _entity: Handle)
+        on_ejected = function(vehicle: Handle)
             local pending = pending_despawns[tostring(vehicle)]
             if pending ~= nil then
                 pending.waiting_pilot = false
@@ -505,6 +470,7 @@ function ripley.install(proto_id: string, body_plan: string): ()
         on_unload = on_unload,
     })
     sim.define("tag", RIPLEY_TAG, {})
+    sim.define("message", MSG_UNLOAD_BLOCKED, { placeholders = {} })
     sim.define("entity_field", CLAMP_SPAWNED_FIELD, {
         schema = "bool",
         replicate = "server",
@@ -533,7 +499,7 @@ function ripley.install(proto_id: string, body_plan: string): ()
         behavior:handle("entity.initialize.done", { kind = "react" }, on_initialize)
         behavior:handle("mob.life", { kind = "react", route = "lifecycle" }, function(ev: MobLifePayload)
             ensure_canopy(ev.entity)
-            piloting.sync_dirty(ev.entity)
+            piloting.sync(ev.entity)
         end)
         behavior:handle("attack.swing", { kind = "replace", route = "attack" }, on_attack_swing)
         behavior:handle("interaction.act", { kind = "replace", route = "act" }, piloting.on_act)

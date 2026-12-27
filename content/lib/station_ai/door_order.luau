@@ -14,6 +14,14 @@ type DoorOrder = {
 }
 
 local ORDER = "lunatic/tfs:station_ai_door_order"
+door_order.OPEN = "lunatic/tfs:station_ai:door_open"
+door_order.CLOSE = "lunatic/tfs:station_ai:door_close"
+door_order.LATCH = "lunatic/tfs:station_ai:door_latch"
+
+local on_refused: ((leaf: Handle) -> ())? = nil
+-- The request each leaf took from the console and has not answered yet. A guest
+-- program may send a door order under the same words, so words prove nothing.
+local awaiting: { [string]: string } = {}
 
 -- The console or switch has resolved the operator and the linked member.
 -- Only the attributed order between set and clear may use this permission.
@@ -32,6 +40,23 @@ function door_order.register(): ()
         },
         replicate = "server",
     })
+end
+
+-- Names the one listener for an order the leaf took and then refused.
+function door_order.listen(listener: (leaf: Handle) -> ()): ()
+    on_refused = listener
+end
+
+-- A leaf judges power, latches, damage and bodies in the way only when it
+-- applies an order, so each door fixture hands its completions here.
+function door_order.settled(leaf: Handle?, request_id: string?, success: boolean): ()
+    if leaf == nil or request_id == nil or awaiting[tostring(leaf)] ~= request_id then
+        return
+    end
+    awaiting[tostring(leaf)] = nil
+    if not success and on_refused ~= nil then
+        on_refused(leaf)
+    end
 end
 
 function door_order.authorizes(ev: AccessPermissionPayload): boolean
@@ -79,6 +104,9 @@ function door_order.motor(
         then sim.door.close({ subject = subject, actor = actor, request_id = request_id })
         else sim.door.open({ subject = subject, actor = actor, request_id = request_id })
     sim.field.clear({ entity = subject, key = ORDER })
+    if refused == nil then
+        awaiting[tostring(subject)] = request_id
+    end
     return refused == nil
 end
 
@@ -108,6 +136,9 @@ function door_order.latch(
         actor = actor,
     })
     sim.field.clear({ entity = subject, key = ORDER })
+    if refused == nil then
+        awaiting[tostring(subject)] = request_id
+    end
     return refused == nil
 end
 

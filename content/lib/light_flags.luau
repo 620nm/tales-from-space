@@ -337,7 +337,8 @@ end
 -- did.
 function light_flags.refeed(light: Handle, source: string, previous: string): ()
     if (source == "none") ~= (previous == "none") and light_flags.socket_of(light) == "ok" then
-        light_flags.sync_picture(light, "ok", source ~= "none")
+        local emission = sim.light.read(light)
+        light_flags.sync_picture(light, "ok", source ~= "none" and emission ~= nil and emission.enabled)
     end
     if source ~= "none" then
         settle(light)
@@ -537,6 +538,17 @@ function light_flags.fit_tube(light: Handle, color: string): ()
     sim.light.set({ entity = light, enabled = true })
     light_flags.sync_picture(light, "ok", emission ~= nil and emission.lit)
     settle(light)
+end
+
+-- Switches a light with a good tube. False when it has none.
+function light_flags.switch(light: Handle, on: boolean): boolean
+    local emission = sim.light.read(light)
+    if emission == nil or light_flags.socket_of(light) ~= "ok" then
+        return false
+    end
+    sim.light.set({ entity = light, enabled = on })
+    light_flags.sync_picture(light, "ok", on and emission.lit)
+    return true
 end
 
 local function disable_socket(light: Handle, socket: LightSocketState, lit: boolean): ()

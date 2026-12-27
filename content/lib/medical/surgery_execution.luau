@@ -13,7 +13,6 @@ local FAILURE_PER_SECOND = 10
 local MAX_EFFECT_CHUNK = 40.0
 local MAX_REVIVE_BRUTE = 180
 local MAX_REVIVE_BURN = 180
-local MAX_REVIVE_NON_OXY = 200
 local REVIVE_BLOOD_FLOOR = 2.8
 local REVIVE_OXY_HEAL = 50
 local REVIVE_BRAIN_OK_DAMAGE = 15
@@ -206,12 +205,7 @@ local function check_revival_viable(
     end
     local brute = body.pools.brute or 0
     local burn = body.pools.burn or 0
-    local tox = body.pools.tox or 0
-    if
-        brute >= MAX_REVIVE_BRUTE
-        or burn >= MAX_REVIVE_BURN
-        or (brute + burn + tox) >= MAX_REVIVE_NON_OXY
-    then
+    if brute >= MAX_REVIVE_BRUTE or burn >= MAX_REVIVE_BURN then
         return false
     end
     if body.fluid ~= nil and body.fluid <= REVIVE_BLOOD_FLOOR then
@@ -322,7 +316,8 @@ local function apply_success(
     local p_name = patient.name or ""
     play_sound(op.success_sound, patient.tile)
     if op.tend ~= nil then
-        local covered = tools.is_covered(patient, zone)
+        -- tg asks about the chest whatever zone is aimed at (`operation_healing.dm:192`).
+        local covered = tools.is_covered(patient, "chest")
         local dead_mult = if not body.animate then 0.2 else 1.0
         local cover_mult = if covered then 0.55 else 1.0
         local loss = body.pools[op.tend] or 0
@@ -614,7 +609,11 @@ function execution.start(
             end
             if failure_pct > 0 and (sim.random("surgery") * 100) // 1 < failure_pct then
                 handle_failure(surgeon, patient, zone, part.label, op, body, candidate.socket, sock)
-                break
+                -- A slip does not end a looping operation (`_operation.dm` `try_perform`).
+                if not op.looping or revalidate(surgeon, patient, zone, implement, candidate) == nil then
+                    break
+                end
+                continue
             end
             local keep_going = apply_success(
                 surgeon,

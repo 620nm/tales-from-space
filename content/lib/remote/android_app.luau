@@ -50,6 +50,8 @@ local active_player_by_laptop: { [string]: Player } = {}
 local active_view_by_laptop: { [string]: ActiveAppView } = {}
 local active_owner_by_laptop: { [string]: string } = {}
 local cleared_by_laptop: { [string]: boolean } = {}
+-- Players whose own new launch ends the android session they had.
+local relaunched: { [string]: boolean } = {}
 
 local function notify(actor: Handle, key: string, args: { [string]: boolean | number | string | Quantity }?): ()
     if actor.alive then
@@ -245,6 +247,7 @@ local function open_app(laptop: Handle, actor: Handle, manifest: laptop_apps.App
         return
     end
     if prev_ref ~= nil then
+        relaunched[participant.key] = true
         local prev = sim.resolve(prev_ref)
         if prev ~= nil and prev.alive then
             local prev_key = tostring(prev)
@@ -264,13 +267,17 @@ local function open_app(laptop: Handle, actor: Handle, manifest: laptop_apps.App
 end
 
 local function on_remote_ended(ev: ControlRemoteEndedPayload): ()
-    if ev.reason == "replaced" then
-        return
-    end
     if string.sub(ev.key, 1, #CAMERA_KEY_PREFIX) ~= CAMERA_KEY_PREFIX then
         return
     end
     local player_key = ev.participant.key
+    local by_launch = relaunched[player_key]
+    relaunched[player_key] = nil
+    -- `open_app` has moved the tracking already. Any other session that takes
+    -- over, such as a cockpit, leaves the laptop to be released here.
+    if by_launch and ev.reason == "replaced" then
+        return
+    end
     local ref = active_laptop_by_player[player_key]
     if ref == nil then
         return
