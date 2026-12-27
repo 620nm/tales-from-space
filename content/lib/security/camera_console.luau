@@ -6,6 +6,7 @@
 local actor_context = require("@lib/closets/actor_context")
 local camera_console_view = require("@lib/security/camera_console_view")
 local camera_network = require("@lib/security/camera_network")
+local camera_panes = require("@lib/security/camera_panes")
 local connected_clients = require("@lib/connected_clients")
 local device_networking = require("@lib/device_networking")
 local embedded_system = require("@lib/embedded_system")
@@ -22,7 +23,6 @@ local CHANNEL = "security_cameras"
 local REMOTE_CHANNEL = "app.camera_monitor"
 local PRESENTATION = "security/cameras"
 local UI_UPDATE_TOKEN = "camera_console_ui"
-local FEED_TOKEN = "camera_console_feed"
 local EMBEDDED_MAX_PANES = 9
 local REMOTE_MAX_PANES = 1
 local REFRESH_SECONDS = 2
@@ -192,25 +192,9 @@ local function has_readers(watch: Watch): boolean
     return false
 end
 
-local function close_pane_feed(session: ReaderSession, pane: PaneState): ()
-    if pane.camera ~= nil then
-        local old_camera = pane.camera
-        pane.camera = nil
-        camera_network.remove_watcher(old_camera)
-    end
-    pane.mac = nil
-    pane.label = nil
-    if session.participant ~= nil then
-        sim.camera.close({
-            participant = session.participant,
-            key = pane.key,
-        })
-    end
-end
-
 local function close_session_feeds(session: ReaderSession): ()
     for _, pane in session.panes do
-        close_pane_feed(session, pane)
+        camera_panes.close_feed(session, pane)
     end
 end
 
@@ -299,16 +283,6 @@ local function ensure_session(console: Handle, reader: Handle): (Watch, ReaderSe
     return watch, session, reader_key
 end
 
-local function find_pane(session: ReaderSession, pane_id: number): (PaneState?, number?)
-    for i = 1, #session.panes do
-        local pane = session.panes[i]
-        if pane.pane_id == pane_id then
-            return pane, i
-        end
-    end
-    return nil, nil
-end
-
 local function prune_stale_panes(
     watch: Watch,
     session: ReaderSession,
@@ -322,7 +296,7 @@ local function prune_stale_panes(
         if pane.mac ~= nil then
             local entry = by_mac[pane.mac]
             if entry == nil or not camera_network.is_feed_live(entry.entity) then
-                close_pane_feed(session, pane)
+                camera_panes.close_feed(session, pane)
             else
                 pane.label = entry.name
             end
@@ -427,155 +401,6 @@ local function push_refresh(console: Handle): ()
     drop_watch_if_empty(console, key)
 end
 
-local function feed_token(
-    watch: Watch,
-    session: ReaderSession,
-    pane: PaneState,
-    reopened: boolean
-): { [string]: unknown }
-    return {
-        kind = FEED_TOKEN,
-        console = tostring(watch.console),
-        reader = tostring(session.viewer),
-        gen = session.gen,
-        pane = pane.pane_id,
-        reopened = reopened,
-    }
-end
-
--- Put `pane`'s switches on the feed it already has. A feed the engine closed
--- by itself answers `unknown_camera` to `on_feed_done`.
-local function apply_pane_switches(
-    watch: Watch,
-    session: ReaderSession,
-    pane: PaneState,
-    reopened: boolean
-): CameraRefusal?
-    if pane.camera == nil or session.participant == nil then
-        return nil
-    end
-    return sim.camera.move({
-        participant = session.participant,
-        key = pane.key,
-        target = pane.camera,
-        label = pane.label,
-        color = pane.color,
-        sound = pane.sound,
-        visible_chat = pane.visible_chat,
-        inspect = pane.inspect,
-        context_menu = pane.context_menu,
-        token = feed_token(watch, session, pane, reopened),
-    })
-end
-
-local function open_or_move_pane(
-    watch: Watch,
-    session: ReaderSession,
-    pane: PaneState,
-    entry: camera_network.CameraEntry
-): boolean
-    local participant = session.participant
-    if participant == nil then
-        return false
-    end
-    local prev_camera = pane.camera
-    if prev_camera == nil then
-        local refusal = sim.camera.open({
-            participant = participant,
-            key = pane.key,
-            target = entry.entity,
-            label = entry.name,
-            custody_anchor = watch.console,
-            custody_channel = watch.channel,
-            color = pane.color,
-            sound = pane.sound,
-            visible_chat = pane.visible_chat,
-            inspect = pane.inspect,
-            context_menu = pane.context_menu,
-            token = feed_token(watch, session, pane, false),
-        })
-        if refusal ~= nil then
-            return false
-        end
-        pane.mac = entry.mac
-        pane.label = entry.name
-        pane.camera = entry.entity
-        camera_network.add_watcher(entry.entity)
-        return true
-    end
-    local refusal = sim.camera.move({
-        participant = participant,
-        key = pane.key,
-        target = entry.entity,
-        label = entry.name,
-        color = pane.color,
-        sound = pane.sound,
-        visible_chat = pane.visible_chat,
-        inspect = pane.inspect,
-        context_menu = pane.context_menu,
-        token = feed_token(watch, session, pane, false),
-    })
-    if refusal ~= nil then
-        close_pane_feed(session, pane)
-        return false
-    end
-    if prev_camera ~= entry.entity then
-        camera_network.remove_watcher(prev_camera)
-        camera_network.add_watcher(entry.entity)
-    end
-    pane.mac = entry.mac
-    pane.label = entry.name
-    pane.camera = entry.entity
-    return true
-end
-
-local function set_pane_switch(pane: PaneState, name: string, value: boolean): boolean
-    if name == "color" then
-        pane.color = value
-    elseif name == "sound" then
-        pane.sound = value
-    elseif name == "visible_chat" then
-        pane.visible_chat = value
-    elseif name == "inspect" then
-        pane.inspect = value
-    elseif name == "context_menu" then
-        pane.context_menu = value
-    else
-        return false
-    end
-    return true
-end
-
-local function get_pane_switch(pane: PaneState, name: string): boolean?
-    if name == "color" then
-        return pane.color
-    elseif name == "sound" then
-        return pane.sound
-    elseif name == "visible_chat" then
-        return pane.visible_chat
-    elseif name == "inspect" then
-        return pane.inspect
-    elseif name == "context_menu" then
-        return pane.context_menu
-    end
-    return nil
-end
-
-local function split_pair(raw: string?): (number?, string?)
-    if type(raw) ~= "string" then
-        return nil, nil
-    end
-    local sep = string.find(raw, ":", 1, true)
-    if sep == nil then
-        return nil, nil
-    end
-    local pane_id = tonumber(string.sub(raw, 1, sep - 1))
-    if pane_id == nil or pane_id < 1 or math.floor(pane_id) ~= pane_id then
-        return nil, nil
-    end
-    return pane_id, string.sub(raw, sep + 1)
-end
-
 local function open_window(console: Handle, reader: Handle): ()
     local watch, session = ensure_session(console, reader)
     device_networking.auto_connect(console, reader, true)
@@ -593,8 +418,8 @@ local function open_window(console: Handle, reader: Handle): ()
     -- The engine closes the feeds with the window, and this session outlives it
     -- until the next sweep.
     for _, pane in session.panes do
-        if apply_pane_switches(watch, session, pane, true) ~= nil then
-            close_pane_feed(session, pane)
+        if camera_panes.apply_switches(watch, session, pane, true) ~= nil then
+            camera_panes.close_feed(session, pane)
         end
     end
 end
@@ -663,7 +488,7 @@ function camera_console.on_camera_unavailable(mac: string): ()
             end
             for _, pane in session.panes do
                 if pane.mac == mac then
-                    close_pane_feed(session, pane)
+                    camera_panes.close_feed(session, pane)
                     dirty = true
                 end
             end
@@ -716,7 +541,7 @@ function camera_console.on_feed_done(ev: CameraOpenDonePayload | CameraMoveDoneP
     local rec = ev.token :: { [string]: unknown }
     local console_key, reader_key, pane_id = rec.console, rec.reader, rec.pane
     if
-        rec.kind ~= FEED_TOKEN
+        rec.kind ~= camera_panes.FEED_TOKEN
         or type(console_key) ~= "string"
         or type(reader_key) ~= "string"
         or type(pane_id) ~= "number"
@@ -728,11 +553,11 @@ function camera_console.on_feed_done(ev: CameraOpenDonePayload | CameraMoveDoneP
     if watch == nil or session == nil or session.gen ~= rec.gen then
         return
     end
-    local pane = find_pane(session, pane_id)
+    local pane = camera_panes.find(session, pane_id)
     if pane == nil or pane.camera == nil then
         return
     end
-    close_pane_feed(session, pane)
+    camera_panes.close_feed(session, pane)
     if rec.reopened ~= true then
         notify(session.viewer, MSG_UNAVAILABLE)
     end
@@ -923,9 +748,9 @@ function camera_console.act(ev: InteractionActPayload): boolean | { replaced: bo
             push_refresh(console)
             return true
         end
-        local pane, idx = find_pane(session, pane_id)
+        local pane, idx = camera_panes.find(session, pane_id)
         if pane ~= nil and idx ~= nil then
-            close_pane_feed(session, pane)
+            camera_panes.close_feed(session, pane)
             table.remove(session.panes, idx)
             append_history(watch, actor, "remove_pane", tostring(pane_id))
         end
@@ -949,25 +774,25 @@ function camera_console.act(ev: InteractionActPayload): boolean | { replaced: bo
             local removed = session.panes[idx]
             session.panes[idx] = nil
             if removed ~= nil then
-                close_pane_feed(session, removed)
+                camera_panes.close_feed(session, removed)
             end
         end
         append_history(watch, actor, "set_panes", tostring(target_count))
         push_refresh(console)
         return true
     elseif ev.action == "select_camera" then
-        local pane_id, mac = split_pair(ev.value)
+        local pane_id, mac = camera_panes.split_pair(ev.value)
         if pane_id == nil or mac == nil then
             push_refresh(console)
             return true
         end
-        local pane = find_pane(session, pane_id)
+        local pane = camera_panes.find(session, pane_id)
         if pane == nil then
             push_refresh(console)
             return true
         end
         if mac == "" then
-            close_pane_feed(session, pane)
+            camera_panes.close_feed(session, pane)
             push_refresh(console)
             return true
         end
@@ -979,7 +804,7 @@ function camera_console.act(ev: InteractionActPayload): boolean | { replaced: bo
                 break
             end
         end
-        if chosen == nil or not open_or_move_pane(watch, session, pane, chosen) then
+        if chosen == nil or not camera_panes.show(watch, session, pane, chosen) then
             notify(actor, MSG_UNAVAILABLE)
         else
             append_history(watch, actor, "select_camera", chosen.name)
@@ -987,21 +812,21 @@ function camera_console.act(ev: InteractionActPayload): boolean | { replaced: bo
         push_refresh(console)
         return true
     elseif ev.action == "toggle_switch" then
-        local pane_id, switch_name = split_pair(ev.value)
+        local pane_id, switch_name = camera_panes.split_pair(ev.value)
         if pane_id == nil or switch_name == nil then
             push_refresh(console)
             return true
         end
-        local pane = find_pane(session, pane_id)
-        local current_value = if pane ~= nil then get_pane_switch(pane, switch_name) else nil
+        local pane = camera_panes.find(session, pane_id)
+        local current_value = if pane ~= nil then camera_panes.get_switch(pane, switch_name) else nil
         if pane == nil or current_value == nil then
             push_refresh(console)
             return true
         end
         local next_value = not current_value
-        set_pane_switch(pane, switch_name, next_value)
-        if apply_pane_switches(watch, session, pane, false) ~= nil then
-            close_pane_feed(session, pane)
+        camera_panes.set_switch(pane, switch_name, next_value)
+        if camera_panes.apply_switches(watch, session, pane, false) ~= nil then
+            camera_panes.close_feed(session, pane)
             notify(actor, MSG_UNAVAILABLE)
         end
         append_history(
