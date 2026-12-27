@@ -149,6 +149,8 @@ t.run_ticks(2)
 t.remote_click(captive, 1, 3, (assert(t.remote_target_at(captive, 1, 3, "crate"), "crate across the corner")))
 t.run_seconds(1.7)
 assert(t.remote_target_at(captive, 1, 3, "crate") == nil, "the crate is in the hold")
+t.staff_edit({ Spawn = { kind = "structure", prototype = "locker", pos = { x = 1, y = 3, z = 0 } } })
+t.run_ticks(2)
 t.click(wrecker, 3, 3, (assert(t.target_at(wrecker, 3, 3, 'name:APLU MK-I "Ripley"'), "second ripley in reach")))
 t.run_seconds(1.2)
 assert(t.remote(wrecker) ~= nil, "engineer in the second cockpit")
@@ -164,8 +166,12 @@ t.run_seconds(3)
 assert(t.remote(captive) == nil, "destruction ends control")
 assert(t.remote_target_at(wrecker, 2, 2, "APLU") == nil, "the hull is gone")
 local captive_x, captive_y = t.pos(captive)
-assert(captive_x == 2 and captive_y == 2, "the pilot is set down where the hull stood")
+assert(
+    captive_x == 2 and captive_y == 2,
+    `the pilot is set down where the hull stood, got {captive_x}, {captive_y}`
+)
 assert(assert(t.structure_at(2, 2), "something stands there").id == "crate", "and so is the cargo")
+assert(t.remote_target_at(wrecker, 2, 2, "ripley wreckage") ~= nil, "and the wreckage lies there")
 assert(#t.script_errors() == 0, "no script errors around the boxed ripley")
 
 -- The same cell with its corner free: who climbed in across it climbs out.

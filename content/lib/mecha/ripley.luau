@@ -202,7 +202,11 @@ local function on_despawn_done(ev: EntityDespawnDonePayload): ()
         piloting.cleanup_key(key, pending.camera_key)
         local at = ev.at or pending.origin
         if at ~= nil then
-            sim.entity.spawn({ definition = WRECKAGE_PROTOTYPE, at = at })
+            -- Pilot and cargo may each have tried several tiles first, which
+            -- can leave this chain too deep to initialize anything.
+            sim.spawn_task("round", function()
+                sim.entity.spawn({ definition = WRECKAGE_PROTOTYPE, at = at })
+            end)
         end
         return
     end
