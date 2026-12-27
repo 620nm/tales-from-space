@@ -12,7 +12,7 @@ local PUMP_RATE_LPS = TILE_LITERS * 0.8
 return {
     id = "bidirectional_vent",
     entity_class = "installed",
-    visual_layer = "fixture",
+    visual_layer = "floor_fixture",
     energy_network = "power",
     -- tg's AREA_USAGE_ENVIRON, atmosmachinery.dm:18 (docs/POWER.md).
     load_class = "environment",

@@ -61,6 +61,29 @@ export function order(name: string): number {
  *  key, `other` the use-on-other-hand key. */
 const KEY_BINDINGS: Record<string, string> = { self: "use_self", other: "use_other" };
 
+/** The click that pulls. No pack may declare it, so a row on it with an
+ *  implement acts on the thing in tow (the engine's docs/netcode/drag.md). */
+export const PULL = "ctrl_primary";
+
+/** Four arrowheads on a cross, by one-pixel rows and columns of an
+ *  eighteen-pixel face. */
+const DRAG_ARROWS = [
+  { left: 8, top: 3, width: 2, height: 12 }, { left: 3, top: 8, width: 12, height: 2 },
+  { left: 7, top: 4, width: 4, height: 1 }, { left: 6, top: 5, width: 6, height: 1 },
+  { left: 7, top: 13, width: 4, height: 1 }, { left: 6, top: 12, width: 6, height: 1 },
+  { left: 4, top: 7, width: 1, height: 4 }, { left: 5, top: 6, width: 1, height: 6 },
+  { left: 13, top: 7, width: 1, height: 4 }, { left: 12, top: 6, width: 1, height: 6 },
+];
+
+/** The mark after a thing in tow, in the mouse glyph's own frame and light. */
+export function dragMark(id: string): UiNode[] {
+  return [
+    text(`${id}/label`, S.tfs("ui.key.drag"), ["hover-accessible"]),
+    panel(id, DRAG_ARROWS.map((style, index) =>
+      panel(`${id}/${index}`, [], { cls: ["drag-arrow"], style })), { cls: ["drag-glyph"] }),
+  ];
+}
+
 /** How many keys a row's rail must fit. The card sizes one rail off the
  *  widest row and gives it to every row, so the left edges stay one edge. */
 export function modifierCount(name: string): number {

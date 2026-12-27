@@ -26,7 +26,7 @@
 return {
     id = "manual_valve",
     entity_class = "installed",
-    visual_layer = "fixture",
+    visual_layer = "floor_fixture",
     script = "manual_valve",
     hint_tags = { "inline_pipe" },
     actions = {

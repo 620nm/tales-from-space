@@ -30,6 +30,8 @@
 -- faces and this table wears one state. Also absent: the tank and mask
 -- fittings (:913-918), and construction -- an operating table is placed
 -- by the mapper rather than raised out of silver.
+local drag_rows = require("@lib/drag_rows")
+
 return {
     id = "optable",
     entity_class = "installed",
@@ -39,6 +41,7 @@ return {
     sprite = "optable",
     occupancy = {},
     surface = true,
+    actions = { drag_rows.body("lay", "lunatic/tfs:ui.affordance.lay_out") },
     examine = {
         flavor = "A padded slab with a drain channel around its rim. "
             .. "Somebody laid out on it is exactly where a surgeon "

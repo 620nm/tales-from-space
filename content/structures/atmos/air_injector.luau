@@ -33,7 +33,7 @@ local native_panel = require("@lib/native_panel")
 return {
     id = "air_injector",
     entity_class = "installed",
-    visual_layer = "fixture",
+    visual_layer = "floor_fixture",
     energy_network = "power",
     -- tg's AREA_USAGE_ENVIRON, atmosmachinery.dm:18 (docs/POWER.md).
     load_class = "environment",

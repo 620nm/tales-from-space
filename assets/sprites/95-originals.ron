@@ -17,7 +17,6 @@
         ("berth_arrivals", Ase("art/shuttles/berth_arrivals.aseprite", "idle")),
         ("berth_departures", Ase("art/shuttles/berth_departures.aseprite", "idle")),
         ("berth_transfer", Ase("art/shuttles/berth_transfer.aseprite", "idle")),
-        ("shuttle_seat", Ase("art/shuttles/shuttle_seat.aseprite", "idle")),
         ("shuttle_tank", Ase("art/shuttles/shuttle_tank.aseprite", "idle")),
         ("shuttle_manifold_empty", Ase("art/shuttles/shuttle_manifold.aseprite", "empty")),
         ("shuttle_manifold_quarter", Ase("art/shuttles/shuttle_manifold.aseprite", "quarter")),

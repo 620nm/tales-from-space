@@ -26,7 +26,7 @@
 return {
     id = "passive_vent",
     entity_class = "installed",
-    visual_layer = "fixture",
+    visual_layer = "floor_fixture",
     name_label = "lunatic/tfs:entity.passive_vent.name",
     name = "passive vent",
     sprite = "vent_passive",
