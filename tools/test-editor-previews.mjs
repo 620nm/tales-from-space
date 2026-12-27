@@ -27,10 +27,35 @@ function preview(schema, values) {
 // With no roster one skipped test records why, instead of zero tests.
 if (skip) test("editor previews", { skip }, () => {});
 test("the editor declaration serves its revision and no level bands", { skip }, () => {
-  assert.equal(manifest.revision, "18", "the served declaration revision");
+  assert.equal(manifest.revision, "19", "the served declaration revision");
   assert.equal(manifest.levels, undefined, "a new level is blank; the environment's ground fills it");
 });
 if (manifest) {
+  test("each deck fitting serves one brush for every pipe and power layer", () => {
+    const categories = manifest.palette_layout.sections.flatMap((section) => section.categories ?? []);
+    const networks = served.roster.compositions.conduits.filter((row) => ["pipe", "power"].includes(row.id));
+    assert.equal(networks.length, 2);
+    for (const network of networks) {
+      const vertical = network.kinds.filter((kind) => kind.cross_level_adapter);
+      assert.deepEqual(vertical.map((kind) => kind.id).sort(), ["hatch", "spine"]);
+      for (const kind of vertical) {
+        assert.deepEqual(kind.allowed_channels, network.channels);
+        assert.equal(kind.endpoint.group, "deck");
+        assert.equal(kind.endpoint.side, kind.id === "spine" ? "above" : "below");
+        const owners = categories.filter((key) => key === `${network.id}/${kind.id}`);
+        if (network.id === "pipe") {
+          assert.equal(owners.length, 1);
+          assert.equal(kind.endpoint.housing.preview, `deck_${kind.id}`);
+          assert.equal(kind.endpoint.housing.material_component, "station_base");
+        } else {
+          assert.equal(owners.length, 0);
+          assert.equal(kind.endpoint.housing, undefined);
+        }
+      }
+    }
+    assert.ok(!categories.includes("pipe/adapter") && !categories.includes("power/hub"));
+  });
+
   test("wall box part choices cover all four fitted configurations", () => {
     const family = manifest.part_families.find((row) => row.members.includes("apc"));
     const slots = Object.keys(family.slots).sort();
