@@ -90,6 +90,16 @@ bench.at(p, 5, 2, "a buckled person does not ride")
 bench.click(p, 5, 2, "shuttle_seat")
 t.run_seconds(bench.RIDE_SECONDS)
 bench.at(p, END_X, END_Y, "freed, they ride like anybody")
+
+-- Nor does a seat that is torn out from under them hold them for good.
+bench.put(p, 5, 1)
+seat = assert(t.target_at(p, 5, 2, "shuttle_seat"), "the seat is in view")
+t.drag(p, 5, 1, t.body_target(p, p), 5, 2, seat)
+t.run_seconds(1)
+bench.at(p, 5, 2, "buckled in again")
+assert(t.destroy(seat) == nil, "the seat is torn out")
+t.run_seconds(1.5 + bench.RIDE_SECONDS)
+bench.at(p, END_X, END_Y, "with no seat left, they ride again")
 assert(#t.script_errors() == 0, "seats tell the belt without script errors")
 
 -- ---------------------------------------------------------------

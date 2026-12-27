@@ -10,7 +10,8 @@ local seats = {}
 -- On the body, the seat it is buckled into; on the seat, whom it holds.
 seats.FIELD = "lunatic/tfs:buckled_into"
 seats.SITTER_FIELD = "lunatic/tfs:seat_sitter"
--- An occupied seat looks this often whether its sitter is still there.
+-- An occupied seat looks this often whether its sitter is still there, and a
+-- sitter whether their seat is: neither hears of the other's end.
 seats.CHECK_TIMER = "lunatic/tfs:seat_check"
 local CHECK_SECONDS = 1.0
 seats.EMPTY = "empty"
@@ -110,15 +111,28 @@ local function release(seat: Handle): ()
     sim.appearance.set_state({ entity = seat, state = seats.EMPTY })
 end
 
-local function check_later(seat: Handle): ()
-    sim.timer.schedule({ id = seats.CHECK_TIMER, scope = seat, delay_seconds = CHECK_SECONDS })
+local function check_later(entity: Handle): ()
+    sim.timer.schedule({ id = seats.CHECK_TIMER, scope = entity, delay_seconds = CHECK_SECONDS })
 end
 
--- `timer.fire` on an occupied seat: a sitter who was carried off, or is no
--- more, leaves it free.
+-- `timer.fire` on an occupied seat or its sitter. A sitter who was carried
+-- off, or is no more, leaves the seat free; one whose seat is no more is free.
 function seats.on_check(ev: TimerFirePayload): ()
     local seat = ev.scope_entity
-    if seat == nil or not seat.alive or seat.state ~= seats.OCCUPIED then
+    if seat == nil or not seat.alive then
+        return
+    end
+    if sim.field.get(seat, seats.FIELD) ~= nil then
+        local body = seat
+        if seats.holding(body) == nil then
+            sim.field.clear({ entity = body, key = seats.FIELD })
+            set_conveyable(body, true)
+        else
+            check_later(body)
+        end
+        return
+    end
+    if seat.state ~= seats.OCCUPIED then
         return
     end
     if seats.occupant(seat) == nil then
@@ -143,6 +157,7 @@ function seats.buckle(actor: Handle, body: Handle, seat: Handle): ()
     sim.field.set({ entity = body, key = seats.FIELD, value = seat })
     sim.field.set({ entity = seat, key = seats.SITTER_FIELD, value = body })
     check_later(seat)
+    check_later(body)
     local facts: BodyFacts = { resting = false }
     local facing = seat.facing
     if facing ~= nil then
