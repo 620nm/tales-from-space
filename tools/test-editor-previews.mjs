@@ -27,10 +27,26 @@ function preview(schema, values) {
 // With no roster one skipped test records why, instead of zero tests.
 if (skip) test("editor previews", { skip }, () => {});
 test("the editor declaration serves its revision and no level bands", { skip }, () => {
-  assert.equal(manifest.revision, "17", "the served declaration revision");
+  assert.equal(manifest.revision, "18", "the served declaration revision");
   assert.equal(manifest.levels, undefined, "a new level is blank; the environment's ground fills it");
 });
 if (manifest) {
+  test("wall box part choices cover all four fitted configurations", () => {
+    const family = manifest.part_families.find((row) => row.members.includes("apc"));
+    const slots = Object.keys(family.slots).sort();
+    assert.deepEqual(slots, ["device_link_1", "power_cell_1"]);
+    assert.deepEqual(family.aliases, { lock_access: "access" });
+    const fitted = Object.fromEntries(family.members.map((id) => {
+      const entry = served.roster.structures.find((row) => row.id === id);
+      return [id, slots.filter((key) => entry.props.some((row) => row.key === key && row.item_options))];
+    }));
+    assert.deepEqual(fitted, {
+      apc_no_cell: [], apc: ["power_cell_1"], access_point: ["device_link_1"], apn: slots,
+    });
+    const names = family.members.map((id) => served.roster.structures.find((row) => row.id === id).name);
+    assert.equal(new Set(names).size, 4, "the palette distinguishes the two APC configurations");
+  });
+
   test("pipe presets serve reciprocal mirrors, ordered ports and real defaults", () => {
     const pairs = [
       { id: "filter", mirror: "filter.flipped", defaults: { on: false, filter: "" } },

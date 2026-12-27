@@ -14,7 +14,7 @@ citation of "docs/POWER.md, Outlets and cords" or "Layers and ports"
 names that engine doc. This file owns only what THIS pack chose.
 
 Sources: `content/compositions.luau`, `content/lib/load_classes.luau`,
-`content/structures/power/{apc,apn,area_box,smes,grav_smes,light,life_support_power_unit}.luau`,
+`content/structures/power/{apc,apc_no_cell,apn,area_box,smes,grav_smes,light,life_support_power_unit}.luau`,
 `content/fixtures/{apc,light,life_support_power_unit}.luau`,
 `content/fixtures/power/{apn,area_box}.luau`,
 `content/lib/power/{area_box,area_power,area_power_panel,area_power_program}.luau`,
@@ -75,6 +75,7 @@ Utility outlet ports are flush floor plates with a hinged lid (starting closed; 
 | prototype | declares | tg |
 |---|---|---|
 | `apc` / `apn` | `store.socket` on the fitted cell, `report`; `bridge.gates`. A mapped box holds a `battery` | `apc_main.dm:41-43` |
+| `apc_no_cell` | Gated pass-through on grid power only, no storage | [Area boxes](power/area-boxes.md) |
 | `battery` | 1 MJ, charging at 10 kW | STANDARD_BATTERY_CHARGE (`power.dm:32`, `battery.dm:17`); 1%/s (`apc_main.dm:9`, `:708`) |
 | `smes` / `grav_smes` | `store` 5 MJ, 200 kW in/out; `bridge.throttles` (`grav_smes` adds 3 kW `self_draw_w` for its 30-tile gravity field and four 3-layer edge ports) | five plain batteries (`machine_circuitboards.dm:374`, `battery.dm:17`); `smes.dm:26`, `:37` |
 | `light` | `load_class = "lighting"`; `store` 1.2 kJ, charged and drained at 2 W | cell/emergency_light (`cell.dm:237`); LIGHT_EMERGENCY_POWER_USE (`lights.dm:2`, `power.dm:27`) |

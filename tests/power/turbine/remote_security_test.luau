@@ -54,7 +54,13 @@ assert(parse_uid("bad") == nil, "non-numeric string is refused")
 assert(parse_uid(nil) == nil, "nil is refused")
 
 local service_mod = t.content_module("power/turbine_service")
-local admit_uplink_status = service_mod.admit_uplink_status :: (unknown, UplinkStatusContext) -> boolean
+local hosts_mod = t.content_module("station_ai/hosts")
+local is_network_box = hosts_mod.is_network_box :: (string?) -> boolean
+local admit_uplink_status = service_mod.admit_uplink_status :: (
+    unknown,
+    UplinkStatusContext,
+    boolean
+) -> boolean
 local admit_uplink_order = service_mod.admit_uplink_order :: (unknown, UplinkStatusContext) -> boolean
 local valid_uplink_order = service_mod.valid_uplink_order :: (unknown) -> boolean
 local resolve_laptop_session = service_mod.resolve_laptop_session :: (
@@ -63,6 +69,10 @@ local resolve_laptop_session = service_mod.resolve_laptop_session :: (
     boolean
 ) -> LaptopSessionDecision
 local sanitize_reply = service_mod.sanitize_reply :: (unknown) -> SanitizedReply?
+
+assert(is_network_box("access_point"), "access point can host station AI")
+assert(is_network_box("apn"), "area power network box can host station AI")
+assert(not is_network_box("laptop"), "a laptop is not a network box")
 
 local function uplink_context(
     source_prototype: string?,
@@ -82,43 +92,57 @@ local function uplink_context(
     }
 end
 
-local live_uplink = uplink_context("station_ai_uplink", true, false, true, false, true)
-assert(admit_uplink_status({ op = "status" }, live_uplink), "live same-tree AI uplink may read status")
+local live_uplink = uplink_context("access_point", true, false, true, false, true)
 assert(
-    not admit_uplink_status({ op = "status", actor_kind = "silicon" }, live_uplink),
+    admit_uplink_status({ op = "status" }, live_uplink, true),
+    "live same-tree access point may deliver its correlated AI telemetry poll"
+)
+assert(
+    not admit_uplink_status({ op = "status" }, live_uplink, false),
+    "a status-shaped request without the active AI telemetry correlation is not an AI poll"
+)
+assert(
+    admit_uplink_status({ op = "status" }, uplink_context("apn", true, false, true, false, true), true),
+    "live same-tree area power network box may deliver AI telemetry"
+)
+assert(
+    not admit_uplink_status({ op = "status", actor_kind = "silicon" }, live_uplink, true),
     "claimed silicon metadata cannot authorize the uplink request"
 )
-assert(not admit_uplink_status({ op = "start" }, live_uplink), "AI uplink cannot issue turbine operations")
 assert(
-    not admit_uplink_status({ op = "status" }, uplink_context("laptop", true, false, true, false, true)),
-    "only the live station AI uplink prototype is admitted"
+    not admit_uplink_status({ op = "start" }, live_uplink, true),
+    "AI telemetry admission refuses turbine operations"
 )
 assert(
-    not admit_uplink_status({ op = "status" }, uplink_context("station_ai_uplink", false, false, true, false, true)),
+    not admit_uplink_status({ op = "status" }, uplink_context("laptop", true, false, true, false, true), true),
+    "a laptop cannot take the network-box telemetry route"
+)
+assert(
+    not admit_uplink_status({ op = "status" }, uplink_context("access_point", false, false, true, false, true), true),
     "offline or non-hub source is refused"
 )
 assert(
-    not admit_uplink_status({ op = "status" }, uplink_context("station_ai_uplink", true, true, true, false, true)),
+    not admit_uplink_status({ op = "status" }, uplink_context("access_point", true, true, true, false, true), true),
     "suspended source is refused"
 )
 assert(
-    not admit_uplink_status({ op = "status" }, uplink_context("station_ai_uplink", true, false, false, false, true)),
+    not admit_uplink_status({ op = "status" }, uplink_context("access_point", true, false, false, false, true), true),
     "offline recipient is refused"
 )
 assert(
-    not admit_uplink_status({ op = "status" }, uplink_context("station_ai_uplink", true, false, true, true, true)),
+    not admit_uplink_status({ op = "status" }, uplink_context("access_point", true, false, true, true, true), true),
     "suspended recipient is refused"
 )
 assert(
-    not admit_uplink_status({ op = "status" }, uplink_context("station_ai_uplink", true, false, true, false, false)),
+    not admit_uplink_status({ op = "status" }, uplink_context("access_point", true, false, true, false, false), true),
     "source outside the recipient link tree is refused"
 )
-assert(admit_uplink_order({ op = "start" }, live_uplink), "live AI uplink admits a bare start order")
-assert(admit_uplink_order({ op = "stop" }, live_uplink), "live AI uplink admits a bare stop order")
+assert(admit_uplink_order({ op = "start" }, live_uplink), "live network box admits a bare AI start order")
+assert(admit_uplink_order({ op = "stop" }, live_uplink), "live network box admits a bare AI stop order")
 assert(
     admit_uplink_order({ op = "set_intake", intake = 0.01 }, live_uplink)
         and admit_uplink_order({ op = "set_intake", intake = 1 }, live_uplink),
-    "live AI uplink admits intake at both limits"
+    "live network box admits intake at both limits"
 )
 local denied_uplink_orders: { unknown } = {
     { op = "status" },
@@ -136,22 +160,22 @@ local denied_uplink_orders: { unknown } = {
     { op = "start", silicon = true, status = true, history = true, client_mac = "spoof" },
 }
 for _, payload in denied_uplink_orders do
-    assert(not valid_uplink_order(payload), "AI uplink rejects malformed, credential-bearing, or privileged orders")
+    assert(not valid_uplink_order(payload), "AI order admission rejects malformed, credential-bearing, or privileged orders")
 end
 assert(
     not admit_uplink_order({ op = "start" }, uplink_context("laptop", true, false, true, false, true)),
-    "a non-AI sender cannot use AI order admission"
+    "a non-network-box sender cannot use AI order admission"
 )
 assert(
-    not admit_uplink_order({ op = "start" }, uplink_context("station_ai_uplink", true, true, true, false, true)),
+    not admit_uplink_order({ op = "start" }, uplink_context("access_point", true, true, true, false, true)),
     "a suspended AI hub cannot issue orders"
 )
 assert(
-    not admit_uplink_order({ op = "start" }, uplink_context("station_ai_uplink", true, false, false, false, true)),
+    not admit_uplink_order({ op = "start" }, uplink_context("access_point", true, false, false, false, true)),
     "an offline rotor cannot receive AI orders"
 )
 assert(
-    not admit_uplink_order({ op = "start" }, uplink_context("station_ai_uplink", true, false, true, false, false)),
+    not admit_uplink_order({ op = "start" }, uplink_context("access_point", true, false, true, false, false)),
     "an AI order outside the same link tree is refused"
 )
 local user_ok = resolve_laptop_session("user", true, false)

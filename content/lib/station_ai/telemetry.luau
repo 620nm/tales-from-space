@@ -2,10 +2,10 @@
 local turbine = require("@lib/power/turbine")
 local turbine_run = require("@lib/power/turbine_run")
 local turbine_service = require("@lib/power/turbine_service")
+local station_ai_hosts = require("@lib/station_ai/hosts")
 
 local telemetry = {}
 
-local UPLINK = "station_ai_uplink"
 local STATUS_FRESH_SECONDS = 3
 local REQUEST_INTERVAL_SECONDS = 2
 local REQUEST_TIMEOUT_SECONDS = 4
@@ -178,7 +178,7 @@ end
 function telemetry.read(uplink: Handle, rotor: Handle, renew: boolean?): turbine_service.Status?
     if
         not uplink.alive
-        or (uplink.base or uplink.prototype) ~= UPLINK
+        or not station_ai_hosts.is_network_box(uplink.base or uplink.prototype)
         or not rotor.alive
         or not turbine.is_core(rotor)
     then
@@ -248,6 +248,27 @@ function telemetry.operate(
     current.refused_until = nil
     issue(current, op, { authorize = authorize, intake = intake, previous = status.intake })
     return true
+end
+
+-- Admit only the poll issued by this watch, matched by its opaque reply token.
+function telemetry.is_status_request(sender: Handle, ev: LinkServiceDeliveryPayload): boolean
+    local current = watch
+    if
+        current == nil
+        or current.uplink ~= sender
+        or current.rotor ~= ev.self
+        or ev.service ~= turbine_service.SERVICE
+        or ev.from ~= current.uplink_mac
+        or ev.result ~= "done"
+    then
+        return false
+    end
+    local request = current.request
+    return request ~= nil
+        and request.op == "status"
+        and request.order == nil
+        and request.correlation ~= nil
+        and request.correlation == ev.reply
 end
 
 -- A matching delivery spends this order even if custody or the valve changed.
@@ -333,5 +354,7 @@ function telemetry.reset(): ()
     watch = nil
     next_request_id += 1
 end
+
+turbine_service.on_uplink_status(telemetry.is_status_request)
 
 return telemetry

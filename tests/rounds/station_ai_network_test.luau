@@ -61,7 +61,8 @@ local MAP = [==[(
             ],
             structures: [
                 (2, 1, "apn"),
-                (7, 1, "station_ai_uplink"),
+                (7, 1, "access_point", { "device_link_1": "network_card" }),
+                (7, 1, "player_spawn", { "jobs": "ai" }),
                 (11, 2, "player_spawn"),
                 (5, 1, "access_point", { "device_link_1": "network_card", "mount": "north" }),
                 (11, 1, "access_point", { "device_link_1": "network_card", "mount": "north" }),
@@ -180,7 +181,7 @@ local second = panel_data(ai)
 assert(second.page == 2 and device_at(ai, 6, 2) ~= nil, "the last device is the linked windoor")
 assert(
     #ui_controls.rows(network_data.devices) + #ui_controls.rows(second.devices) == network_data.count,
-    "the network tab lists every device in the AI uplink's own tree"
+    "the network tab lists every device in the AI access point's own tree"
 )
 assert(device_named(ai, FOREIGN_CAMERA) == nil and device_at(ai, 21, 1) == nil, "the second page excludes the foreign tree")
 t.ui_press(ai, "ai/prev")

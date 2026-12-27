@@ -63,6 +63,13 @@ function storeSection(id: string, live: Live): UiNode[] {
   const cap = asNumber(reading(live, "store.capacity_j"));
   const charge = asNumber(reading(live, "store.charge_j"));
   if (cap === undefined || charge === undefined) return [];
+  if (cap === 0) {
+    return [
+      LabeledList(`${id}/store/list`, [
+        { label: S.tfs("ui.power.store"), value: S.tfs("ui.power.no_backup") },
+      ]),
+    ];
+  }
   const unlimited = reading(live, "store.unlimited") === true;
   const level = asNumber(reading(live, "store.level")) ?? (cap > 0 ? charge / cap : 0);
   const share = unlimited ? 1 : Math.max(0, Math.min(1, level));

@@ -677,6 +677,9 @@ add_group("structure", "power", "distribution", {
     entry("apc", { "apc", "power", "breaker", "panel", "battery", "distribution" }, { "name", "mount", "lock_access", "l1" }, area_power_properties(
         choice_row("lock_access", PROP_ACCESS, GROUP_ACCESS, ACCESS_REQUIREMENT_WORDS, "")
     )),
+    entry("apc_no_cell", { "apc", "power", "breaker", "panel", "distribution" }, { "name", "mount", "lock_access", "l1" }, area_power_properties(
+        choice_row("lock_access", PROP_ACCESS, GROUP_ACCESS, ACCESS_REQUIREMENT_WORDS, "")
+    ), nil, "apc"),
     entry("apn", { "apn", "power", "breaker", "panel", "battery", "distribution", "network", "hub", "link" }, { "name", "mount", "access", "l1" }, area_power_properties(
         access_row("")
     )),
@@ -725,9 +728,7 @@ add_group("structure", "power", "generation", {
 })
 
 add_group("structure", "power", "links", {
-    entry("access_point", { "access", "point", "ap", "network", "hub", "controller", "disl", "link" }, { "name", "mount", "access" }, { access_row("") }),
-    entry("station_ai_uplink", { "ai", "core", "silicon", "uplink", "network" }, { "name" }, nil),
-    entry("cyborg_relay", { "cyborg", "robot", "shell", "relay", "network", "link" }, { "name" }, nil),
+    entry("access_point", { "access", "point", "ap", "network", "hub", "controller", "disl", "link", "ai", "uplink", "cyborg", "relay" }, { "name", "mount", "access" }, { access_row("") }),
     entry("security_camera", { "camera", "security", "cctv", "monitor", "network", "link" }, { "name", "mount" }, nil),
 })
 
@@ -1203,7 +1204,18 @@ local programs = {
 return {
     version = 1,
     pack = "lunatic/tfs",
-    revision = "17",
+    revision = "18",
+    part_families = {
+        {
+            kind = "structure",
+            members = { "apc_no_cell", "apc", "access_point", "apn" },
+            slots = {
+                power_cell_1 = "lunatic/tfs:editor.prop.power_storage",
+                device_link_1 = "lunatic/tfs:editor.prop.network_interface",
+            },
+            aliases = { lock_access = "access" },
+        },
+    },
     tools = { "select", "paint", "fill", "erase", "clone", "link", "area" },
     lenses = { "surface", "subfloor", "ceiling", "blend", "device_links" },
     palette_layout = palette_layout,

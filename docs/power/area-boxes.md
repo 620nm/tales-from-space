@@ -19,12 +19,18 @@ its cover with a crowbar decides which box it is by what is fitted then
 | yes | no | `access_point` |
 | no | yes | `apc`, area power control |
 | yes | yes | `apn`, area power and network |
-| no | no | does not close |
+| no | no | `apc_no_cell`, area power control without backup |
+
+The map editor offers **Power storage** and **Network interface** under
+**Parts** on every closed box. Selecting or clearing a part changes the
+box according to the same table. Removing the card disconnects the box.
+Undo restores its connections. A mains-only APC passes power while fed
+and has no reserve when the feed stops.
 
 A crowbar opens an unlocked box again with its parts still in it, and it
 remembers its name, lock key, cable lines, files and `power` program. Closed on a
 card alone it keeps that program idle until a battery is back; a `controller`
-program does not outlast a box with a battery, though its file does. A
+program does not outlast a power box, though its file does. A
 screwdriver on the open box takes the board out, and its files and programs are
 gone: a box built from that board starts on stock.
 
@@ -58,7 +64,7 @@ The stock program is tg's autoset (`apc_main.dm:637-664`, thresholds `:11`,
 `:13`), one rung per class of `lib/load_classes.luau`. An empty slot, a fault and an
 incomplete answer fall back to the same ladder in
 `lib/power/area_power_program.luau`, which refuses to load when a class has no
-rung or a rung names no class. An empty cell shuts every gate and it or a
+rung or a rung names no class. A fitted but drained cell shuts every gate and it or a
 tripped breaker raises the alarm, whatever a program says:
 
 | cell | `equipment` | `lighting` | `environment` |
