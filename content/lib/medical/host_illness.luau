@@ -24,6 +24,8 @@ local RESISTANCE_KEY = "lunatic/tfs:illness_resistance"
 local AIRBORNE_ELAPSED_SECONDS_KEY = "lunatic/tfs:biology.airborne_elapsed_seconds"
 host_illness.AIRBORNE_ELAPSED_SECONDS_KEY = AIRBORNE_ELAPSED_SECONDS_KEY
 local HOST_FIELDS = { INFECTIONS_KEY, RESISTANCE_KEY, AIRBORNE_ELAPSED_SECONDS_KEY }
+local EMPTY_INDICES: { number } = {}
+table.freeze(EMPTY_INDICES)
 
 local function by_index(left: InfectionRecord, right: InfectionRecord): boolean
     return left.index < right.index
@@ -70,10 +72,10 @@ local function write_resistance(body: Handle, resistance: ResistanceMap): ()
 end
 
 local function active_indices(records: { InfectionRecord }, state: any): { number }
-    local indices: { number } = {}
-    if state == nil or not valid_number(state.fluid) or state.fluid <= 0 then
-        return indices
+    if #records == 0 or state == nil or not valid_number(state.fluid) or state.fluid <= 0 then
+        return EMPTY_INDICES
     end
+    local indices: { number } = {}
     for _, infection in records do
         indices[#indices + 1] = infection.index
     end
@@ -193,7 +195,7 @@ function host_illness.expose(body: Handle, indices: { number }, route: ExposureR
         can_accept = false
     end
 
-    if can_accept then
+    if can_accept and next(indices) ~= nil then
         local resistance = copy_resistance(body)
         local active: { [number]: boolean } = {}
         local prior_count = #records
@@ -285,11 +287,13 @@ function host_illness.on_life(
         return fields, state, nil, false
     end
     local resistance = parse_resistance(fields[RESISTANCE_KEY])
-    local next_records: { InfectionRecord } = {}
     local resistance_changed = false
     local sockets = sockets_for(body)
+    local record_count = #records
+    local next_record_count = 0
 
-    for _, infection in records do
+    for index = 1, record_count do
+        local infection = records[index]
         local definition = illnesses.get(infection.index)
         if definition ~= nil and has_required_organs(sockets, definition) then
             local result = illness_course.tick(body, definition, infection, state, elapsed_seconds)
@@ -299,17 +303,22 @@ function host_illness.on_life(
                     resistance_changed = true
                 end
             else
-                next_records[#next_records + 1] = infection
+                next_record_count += 1
+                records[next_record_count] = infection
             end
         end
     end
 
-    local infection_write_queued = write_infections(body, next_records)
+    for index = record_count, next_record_count + 1, -1 do
+        records[index] = nil
+    end
+
+    local infection_write_queued = write_infections(body, records)
     if resistance_changed then
         write_resistance(body, resistance)
     end
-    synchronize_blood(body, next_records, state)
-    fields[INFECTIONS_KEY] = if infection_write_queued then next_records else nil
+    synchronize_blood(body, records, state)
+    fields[INFECTIONS_KEY] = if infection_write_queued then records else nil
     return fields, state, sockets, true
 end
 

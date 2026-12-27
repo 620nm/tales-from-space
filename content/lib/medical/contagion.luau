@@ -108,12 +108,12 @@ end
 contagion.indices = read_indices
 
 local function replace_indices(owner: Handle, indices: { number }): ()
-    local desired = canonical_indices(indices)
+    local desired = if next(indices) == nil then indices else canonical_indices(indices)
     if not owner.alive then
         return
     end
 
-    local rows = rider_rows(owner)
+    local rows = sim.riders(owner)
     if #desired == 0 then
         if has_rider(rows) then
             sim.rider.clear({ owner = owner, rider = contagion.KIND })
