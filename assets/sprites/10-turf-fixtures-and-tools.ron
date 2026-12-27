@@ -31,7 +31,6 @@
         ("airlock_titanium", "obj/doors/airlocks/shuttle/shuttle.dmi"),
         ("airlock_titanium_overlays", "obj/doors/airlocks/shuttle/overlays.dmi"),
         ("blastdoor", "obj/doors/blastdoor.dmi"),
-        ("belts", "obj/machines/recycling.dmi"),
         ("shuttle", "turf/shuttle.dmi"),
         ("airlock_interior", "obj/doors/airlocks/public/glass.dmi"),
         ("airlock_interior_overlays", "obj/doors/airlocks/public/overlays.dmi"),
@@ -624,8 +623,6 @@
     // south/down, north, east, west
     // (code/game/shuttle_engines.dm:7-18,167-199).
     groups: [
-        // Idle belts, tg code/modules/recycling/conveyor.dm:233-234.
-        (sheet: "belts", sprites: [Directions("loading_conveyor", "conveyor0")]),
         (sheet: "shuttle", sprites: [
             Directions("shuttle_heater", "heater"),
             Directions("shuttle_engine", "propulsion"),

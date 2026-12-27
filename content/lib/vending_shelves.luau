@@ -645,6 +645,15 @@ local SHELVES: { [string]: ShelfConfig } = {
                 category = "Parts",
                 amount = 6,
             },
+            -- tg sells belts by the crate of thirty and prints them on a
+            -- lathe; this station has neither shop.
+            {
+                item = "belt_stack",
+                name = "Conveyor Belt Assembly",
+                sprite = "belt_stack",
+                category = "Parts",
+                amount = 3,
+            },
             {
                 item = "machine_board.area_control",
                 name = "Machine Board (Area Control)",

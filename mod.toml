@@ -101,6 +101,7 @@ native_edges = [
     "construction.command",
     "camera.command",
     "rig.play",
+    "conveyance.run",
 ]
 
 [paths]

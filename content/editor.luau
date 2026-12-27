@@ -618,7 +618,6 @@ add_group("structure", "build", "frames", {
     entry("shuttle_engine", { "shuttle", "cargo", "propulsion", "engine" }, { "name", "dir" }, { dir_row(DIR_WORDS, GROUP_APPEARANCE) }),
     entry("shuttle_burst_left", { "shuttle", "cargo", "left", "burst", "engine" }, { "name", "dir" }, { dir_row(DIR_WORDS, GROUP_APPEARANCE) }),
     entry("shuttle_burst_right", { "shuttle", "cargo", "right", "burst", "engine" }, { "name", "dir" }, { dir_row(DIR_WORDS, GROUP_APPEARANCE) }),
-    entry("loading_conveyor", { "shuttle", "cargo", "conveyor", "belt" }, { "name", "dir" }, { dir_row(DIR_WORDS, GROUP_APPEARANCE) }),
     entry("girder", { "girder", "frame", "wall", "construction", "steel" }, { "name", "state" }, nil),
     entry("reinforced_girder", { "girder", "reinforced", "frame", "wall", "plasteel" }, { "name", "state" }, nil),
     entry("wall_frame", { "frame", "wall", "mount", "bracket", "construction" }, { "name", "mount", "state" }, nil),
@@ -858,6 +857,12 @@ add_group("structure", "machines", "medical", {
 
 add_group("structure", "machines", "process", {
     entry("chem_heater", { "heater", "chemistry", "beaker", "thermal", "medical" }, { "name" }, nil),
+    entry("conveyor_belt", { "conveyor", "belt", "cargo", "transport", "line" }, { "name", "dir", "conveyance_running" }, {
+        dir_row(DIR_WORDS, GROUP_APPEARANCE),
+        flag_row("conveyance_running", "lunatic/tfs:editor.prop.on", GROUP_BEHAVIOR, true),
+        flag_row("conveyance_reversed", "lunatic/tfs:editor.belt.reversed", GROUP_BEHAVIOR, false),
+        number_row("conveyance_seconds_per_tile", "lunatic/tfs:editor.belt.pace", GROUP_BEHAVIOR, 0.2, 0.2, 20, 0.1),
+    }),
     entry("crusher", { "crusher", "press", "hydraulic", "piston", "process" }, { "name" }, nil),
     entry("electrolyzer", { "electrolyzer", "electrolysis", "water", "hydrogen", "oxygen", "process", "atmos" }, { "name", "on", "inverted", "state" }, {
         choice_row("dir", PROP_DIR, GROUP_PLUMBING, SIDES, "east"),

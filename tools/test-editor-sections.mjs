@@ -88,7 +88,7 @@ const STRUCTURE_SECTIONS = {
     "steam_core",
     "access_point",
   ],
-  machines: ["cadaver_chamber", "optable", "iv_drip"],
+  machines: ["cadaver_chamber", "optable", "iv_drip", "conveyor_belt"],
   furniture: [
     "table",
     "wood_table",

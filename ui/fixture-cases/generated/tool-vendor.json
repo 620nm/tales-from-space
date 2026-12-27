@@ -460,6 +460,13 @@
               },
               {
                 "category": "Parts",
+                "item": "belt_stack",
+                "label": "Conveyor Belt Assembly",
+                "sprite": "belt_stack",
+                "stock": 3
+              },
+              {
+                "category": "Parts",
                 "item": "machine_board.area_control",
                 "label": "Machine Board (Area Control)",
                 "sprite": "board",

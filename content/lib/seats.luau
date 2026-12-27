@@ -1,7 +1,8 @@
 -- Seats that hold whoever is buckled into them: who sits where, what the seat
--- draws for it, and what the hold refuses. A buckled body takes no step and
--- cannot be towed off; whatever moves it anyway (a throw, a blast, staff) ends
--- the hold, which counts only while both records agree and both share a tile.
+-- draws for it, and what the hold refuses. A buckled body takes no step, rides
+-- no belt and cannot be towed off; whatever moves it anyway (a throw, a blast,
+-- staff) ends the hold, which counts only while both records agree and both
+-- share a tile.
 -- tg code/game/objects/structures/beds_chairs/chair.dm:228-284 and
 -- code/game/objects/buckling.dm.
 local seats = {}
@@ -93,8 +94,18 @@ function seats.occupant(seat: Handle): Handle?
     return body
 end
 
--- Raise the restraint and forget whoever it held.
+-- Whether a conveyor belt under `body` may move it: nobody buckled in rides.
+local function set_conveyable(body: Handle, conveyable: boolean): ()
+    sim.body.set_facts({ entity = body, facts = { conveyable = conveyable } })
+end
+
+-- Raise the restraint and forget whoever it held, unless another seat has
+-- them by now.
 local function release(seat: Handle): ()
+    local body = recorded(seat, seats.SITTER_FIELD)
+    if body ~= nil and body.alive and recorded(body, seats.FIELD) == seat then
+        set_conveyable(body, true)
+    end
     sim.field.clear({ entity = seat, key = seats.SITTER_FIELD })
     sim.appearance.set_state({ entity = seat, state = seats.EMPTY })
 end
@@ -138,6 +149,7 @@ function seats.buckle(actor: Handle, body: Handle, seat: Handle): ()
         facts.facing = facing
     end
     sim.body.set_facts({ entity = body, facts = facts })
+    set_conveyable(body, false)
     if body.pulled_by ~= nil then
         sim.pull.release({ target = body })
     end
