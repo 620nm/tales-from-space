@@ -17,7 +17,7 @@ This standalone repository is loaded by the lunatic engine through
 | `wiki/`         | Public player handbook pages and their explicit release allowlist. See [docs/WIKI.md](docs/WIKI.md) for authoring and preview steps. |
 | `designs/`       | Portable editor regions for embedding in a host map. |
 | `content/regions/` | [Pack-selected shuttles](docs/SHUTTLES.md), [their berths](docs/SHUTTLE-ROUTES.md), and [their designs and flight paths](docs/SHUTTLE-SHIPS.md). |
-| `maps/`          | Shipped RON maps include `cargo_box.ron`, `closet_cut_test.ron`, `ship_flight.ron` (what a shuttle flies on), `shuttle_yard.ron` and `terrain_sampler.ron`. Focused map fixtures live under `tests/maps/`. |
+| `maps/`          | Shipped RON maps include `belt_yard.ron`, `cargo_box.ron`, `closet_cut_test.ron`, `ship_flight.ron` (what a shuttle flies on), `shuttle_yard.ron` and `terrain_sampler.ron`. Focused map fixtures live under `tests/maps/`. |
 | `reference/`     | ID catalog and raw preset file bodies; guest programs in `scripts/` are standalone Luau sources, separate from trusted content. |
 | `assets/`        | Sprite, sound and whole-picture source manifests plus the tracked `tg-revision` (verified by `cargo run -p xtask -- bake-atlas`) and `lunatic-revision` (verified by `engine-revision`). |
 | `tests/`         | Luau specs (`tests/**/*_test.luau`) run by the engine's spec runner, with focused RON fixtures in `tests/maps/` or embedded inline where needed. |
@@ -90,6 +90,16 @@ Watch A for the inbound courier, board B for a flight to the upper
 terminal, and send the oil tanker of service C round from the end of the pier. [Shuttles](docs/SHUTTLES.md) is for whoever rides, steers or stands
 under one. [Shuttle
 routes](docs/SHUTTLE-ROUTES.md) is for whoever gives a map its berths.
+
+### Belt yard
+
+Open [belt_yard.ron](maps/belt_yard.ron) in Free Build to ride and rebuild
+conveyor belts. The loop in front of the spawn is already turning; its lever
+and its wall button both stop it. The storeroom's button sends crates under an
+open door and into the side of the loop, and the lever by the drop runs the
+chute above it. The walkway along the south wall is slow enough to walk back
+along. Spare belt, controls and tools lie in the west. How belts work is in
+[The station's power](docs/POWER.md#conveyor-belts).
 
 ### BoxStation cargo shuttle
 

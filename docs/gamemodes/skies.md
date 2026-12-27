@@ -28,7 +28,7 @@ on ground, and one pinning `surface_temperature_k: Exact(293.15)`,
 world. The station's tiny weight for the last keeps it to maps that ask. If no candidate survives, the map is
 rejected before the round starts.
 
-`maps/` holds `cargo_box.ron`, `closet_cut_test.ron`, `shuttle_yard.ron` and `terrain_sampler.ron`; focused fixtures under `tests/maps/` author their own physical preferences. A new map omits `environment` by
+`maps/` holds `belt_yard.ron`, `cargo_box.ron`, `closet_cut_test.ron`, `shuttle_yard.ron` and `terrain_sampler.ron`; focused fixtures under `tests/maps/` author their own physical preferences. A new map omits `environment` by
 default, leaving them unconstrained so the mode may choose microgravity.
 
 An optional `atmosphere_blend: Some("map_air")` instead fixes the ambient recipe.
