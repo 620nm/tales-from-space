@@ -1,4 +1,7 @@
 -- Sample environments and documentation for the editor’s program slots.
+local limits = require("@lib/atmos/air_alarm_limits")
+local readings = require("@lib/atmos/air_alarm_readings")
+
 type SampleAirReading = { kpa: number, breathKpa: number, tempK: number, hazard: string }
 type SampleDoorFlags = { open: boolean, powered: boolean, bolted: boolean, emergency: boolean, moving: boolean }
 type SampleDeviceRow = {
@@ -167,8 +170,42 @@ local carry_env_docs: { ProgramEnvDoc } = {
     { name = "mem", doc = "lunatic/tfs:editor.program.env.carry.mem" },
 }
 
+-- Use the same limits as a fresh wall unit. The hazard case includes a
+-- healthy local reading and a dangerous reading from a linked sensor.
+local function alarm_sample(label: string, level: limits.AlertLevel, pressure: number)
+    local rows: { readings.Reading } = {}
+    rows[1] = {
+        mac = "02-00-00-00-00-02", class = "sensor", level = level,
+        cause = if level == "none" then nil else "pressure", kPa = pressure, K = 293.15,
+    }
+    rows[#rows + 1] = {
+        mac = "02-00-00-00-00-01", class = "atmos_alarm", level = "none",
+        kPa = 101.325, K = 293.15,
+    }
+    return {
+        label = label,
+        env = {
+            event = { kind = "reading", manual = false },
+            readings = rows,
+            limits = readings.guest_limits(limits.set_of({}, "standard")),
+        },
+    }
+end
+
 local programs = {
     slots = {
+        alarm = {
+            samples = {
+                alarm_sample("lunatic/tfs:editor.program.sample.alarm.hazard", "hazard", 10),
+                alarm_sample("lunatic/tfs:editor.program.sample.alarm.warning", "warning", 40),
+                alarm_sample("lunatic/tfs:editor.program.sample.alarm.clear", "none", 101.325),
+            },
+            env = {
+                { name = "event", doc = "lunatic/tfs:editor.program.env.alarm.event" },
+                { name = "readings", doc = "lunatic/tfs:editor.program.env.alarm.readings" },
+                { name = "limits", doc = "lunatic/tfs:editor.program.env.alarm.limits" },
+            },
+        },
         controller = { samples = controller_samples, env = controller_env_docs },
         carry = { samples = carry_samples, env = carry_env_docs },
     },

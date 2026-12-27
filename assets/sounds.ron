@@ -48,6 +48,11 @@
     ("seat_unbuckle", "machines/buckle/unbuckle1.ogg"),
     ("airlock_open", "machines/airlock/airlockopen.ogg"),
     ("airlock_close", "machines/airlock/airlockclose.ogg"),
+    // tg's fire-alarm loop variants (datums/looping_sounds/machinery_sounds.dm:167-176).
+    ("fire_alarm_1", "machines/fire_alarm/fire_alarm1.ogg"),
+    ("fire_alarm_2", "machines/fire_alarm/fire_alarm2.ogg"),
+    ("fire_alarm_3", "machines/fire_alarm/fire_alarm3.ogg"),
+    ("fire_alarm_4", "machines/fire_alarm/fire_alarm4.ogg"),
     // tg poddoor.dm:25 and shutters.dm:13 assign these motion sounds.
     ("blastdoor", "machines/blastdoor.ogg"),
     ("shutter", "machines/shutter.ogg"),

@@ -274,6 +274,33 @@ test("windoor_side_lights_keep_each_oriented_alpha_ramp", { skip }, () => {
   }
 });
 
+// tg firedoor.dm:652-665,750-761. The generic warning light alternates a
+// white alpha ramp with the same ramp plus a second, amber lamp.
+const FIRELOCK_LIGHTS = new Map([
+  ["firelock_alarm", [0, 0]], ["firelock_heavy_alarm", [0, 0]],
+  ["firelock_edge_alarm_s", [0, 2]], ["firelock_edge_alarm_n", [0, -2]],
+  ["firelock_edge_alarm_e", [2, 0]], ["firelock_edge_alarm_w", [-2, 0]],
+]);
+test("firelock_lights_keep_tgs_two_flashes_and_edge_offsets", { skip }, () => {
+  const { atlas } = bake();
+  const white = new Map([[0xffffff40, 20], [0xffffff80, 16], [0xffffffff, 6]]);
+  const both = new Map([...white, [0xffd80040, 20], [0xffd80080, 16], [0xffd800ff, 6]]);
+  for (const [name, [x, y]] of FIRELOCK_LIGHTS) {
+    assert.deepEqual(atlas.offset(name), { x: x / 32, y: y / 32 }, name);
+    assert.deepEqual(atlas.anim.get(name), { frames: [x || y ? 1000 : 900, 100, 100, 100], once: false }, name);
+    for (let frame = 0; frame < 4; frame++) {
+      const pixels = cell(name, frame);
+      const counts = new Map();
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (!pixels[i + 3]) continue;
+        const color = pixels.readUInt32BE(i);
+        counts.set(color, (counts.get(color) ?? 0) + 1);
+      }
+      assert.deepEqual(counts, frame % 2 ? both : white, `${name} frame ${frame}`);
+    }
+  }
+});
+
 // Half of tg's art is a grayscale config: a flat silhouette whose only job
 // is to take a color, plus sibling layers carrying the actual shape. A
 // real sprite has tonal variation; a mask does not. The rule fires only
@@ -296,6 +323,8 @@ test("no_sprite_is_a_bare_color_mask", { skip }, () => {
     if (FLAT_BY_DESIGN.includes(name) || FLAT_FAMILIES.some((p) => name.startsWith(p))) continue;
     // Every frame: an animated strip can fall flat on any one of them.
     for (let frame = 0; frame < atlas.frameCount(name); frame++) {
+      // Only the two all-white phases of the verified two-lamp overlay.
+      if (FIRELOCK_LIGHTS.has(name) && (frame === 0 || frame === 2)) continue;
       const pixels = cell(name, frame);
       const histogram = new Map();
       let area = 0;

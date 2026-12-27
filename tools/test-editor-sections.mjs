@@ -53,6 +53,11 @@ const STRUCTURE_SECTIONS = {
     "airlock.interior_glass",
     "airlock_wide",
     "airlock_button",
+    "blast_door",
+    "shutters",
+    "firelock",
+    "firelock.heavy",
+    "firelock_edge",
   ],
   natural: ["outcrop", "outcrop.cluster"],
   piping: [
@@ -155,6 +160,7 @@ const EXPECTED_VIEWS = [
 ];
 
 const EXPECTED_PROGRAM_ENVS = {
+  alarm: ["event", "readings", "limits"],
   controller: ["event", "devices", "directory", "mem"],
   carry: ["content", "channel", "source", "pass", "mem"],
 };
@@ -228,7 +234,7 @@ test("editor views declare piping, power, links, and atmosphere", { skip }, () =
   assert.deepEqual(manifest.views, EXPECTED_VIEWS, "four canonical editor view presets");
 });
 
-test("editor programs declare controller and carry slots with samples and env docs", { skip }, () => {
+test("editor programs declare alarm, controller and carry slots with samples and env docs", { skip }, () => {
   const slots = manifest.programs?.slots;
   assert(slots && typeof slots === "object", "editor manifest declares programs.slots");
   assert.deepEqual(Object.keys(slots).sort(), Object.keys(EXPECTED_PROGRAM_ENVS).sort());

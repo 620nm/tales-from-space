@@ -8,14 +8,14 @@
             body: r#"
 local presses = mem('presses') or 0
 local commands = {}
--- The second press only works once all three toggle replies have arrived
+-- The second press only works once all four toggle replies have arrived
 -- with the original request IDs and the verbs each leaf actually attempted.
 if event.kind == 'door' and event.id == 'barriers:1:' .. event.mac then
   local key = if event.success then event.operation else 'refused_' .. event.operation
   mem(key, (mem(key) or 0) + 1)
 end
 if event.kind == 'button' then
-  if presses == 1 and (mem('open') ~= 1 or mem('close') ~= 1 or mem('refused_open') ~= 1) then
+  if presses == 1 and (mem('open') ~= 1 or mem('close') ~= 2 or mem('refused_open') ~= 1) then
     return { commands = {}, status = 'fault' }
   end
   presses += 1
@@ -24,7 +24,7 @@ if event.kind == 'button' then
     elseif presses == 2 then 'open'
     else 'close'
   for _, device in devices do
-    if device.kind == 'door' and device.class == 'barrier' then
+    if device.kind == 'door' and (device.class == 'barrier' or device.class == 'firelock') then
       commands[#commands + 1] = {
         mac = device.mac,
         id = 'barriers:' .. tostring(presses) .. ':' .. device.mac,
@@ -64,6 +64,7 @@ return { commands = commands, status = 'idle' }
                 (1, 1, "airlock"),
                 (2, 1, "blast_door", { "open": true }),
                 (3, 1, "shutters"),
+                (7, 1, "firelock"),
                 (9, 1, "blast_door", { "open": true }),
                 (11, 1, "shutters", { "dir": "east" }),
                 (12, 1, "blast_door"),
@@ -71,7 +72,7 @@ return { commands = commands, status = 'idle' }
             ],
             links: [
                 (4, 2, 5, 1), (4, 2, 1, 1), (4, 2, 2, 1), (4, 2, 3, 1),
-                (8, 2, 6, 2), (8, 2, 9, 1), (8, 2, 11, 1), (8, 2, 12, 1),
+                (8, 2, 6, 2), (8, 2, 7, 1), (8, 2, 9, 1), (8, 2, 11, 1), (8, 2, 12, 1),
             ],
             conduits: [
                 (x: 1, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),

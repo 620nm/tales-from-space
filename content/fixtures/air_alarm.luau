@@ -4,8 +4,8 @@ local network = require("@lib/atmos/air_alarm_network")
 
 -- The air alarm: it reads the air under every fixture beside it on its hub and
 -- drives the room's vents and scrubbers (`lib/atmos/air_alarm_control.luau`).
--- What it tells the network is the program's in its `alarm` slot, stocked with
--- `reference/scripts/air_alarm.luau`.
+-- Slot `alarm` ships with `reference/scripts/air_alarm.luau` and controls
+-- both network warnings and the firelocks on this hub.
 --
 -- It is deliberately NOT a radio relay: speech lines stop here.
 local content = {

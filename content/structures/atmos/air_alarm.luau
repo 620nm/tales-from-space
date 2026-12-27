@@ -16,8 +16,8 @@
 -- one, joined to that hub on the map or by hand: the fixtures under it are not
 -- this room's.
 --
--- WHAT IT DRIVES is the vents and scrubbers of the same set. Two alarms on one
--- hub share them, and the last press wins.
+-- A mode drives the vents and scrubbers on this hub. The last press wins.
+-- Its program also orders the hub's firelocks. Any close takes precedence.
 --
 -- WHAT IT SAYS to its network is its program's (reference/scripts/air_alarm.luau).
 -- Its lamp and its voice are its own.

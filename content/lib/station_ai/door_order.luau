@@ -58,6 +58,12 @@ function door_order.authorizes(ev: AccessPermissionPayload): boolean
         and order.request_id == ev.request_id
 end
 
+-- The linked controller orders without a holder. A wired switch names
+-- its operator and checks the leaf's access. A bump has no switch grant.
+function door_order.remote_permission(ev: AccessPermissionPayload): { allowed: boolean }
+    return { allowed = ev.actor == nil or (ev.allowed and door_order.authorizes(ev)) }
+end
+
 function door_order.motor(
     subject: Handle,
     actor: Handle,

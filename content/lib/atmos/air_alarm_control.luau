@@ -5,6 +5,7 @@
 -- (lib/atmos/air_alarm_network.luau).
 local area_box = require("@lib/power/area_box")
 local device_link = require("@lib/device_link")
+local firelocks = require("@lib/access/firelock_alarm")
 local limits = require("@lib/atmos/air_alarm_limits")
 local media_drive = require("@lib/media_drive")
 local modes = require("@lib/atmos/air_alarm_modes")
@@ -35,7 +36,7 @@ type Survey = {
     worst: readings.Judgment,
 }
 -- The last thing this alarm's program was asked about, and when to ask again.
-type Heard = { program: DislProgram?, signature: string, due: number, standing: boolean }
+type Heard = { program: DislProgram?, parent: string?, signature: string, due: number, standing: boolean }
 
 type AlarmFace = "off" | "normal" | "warning" | "hazard"
 type AlarmGlow = { read color: string, read range: number, read power: number }
@@ -278,18 +279,20 @@ local function tell(
         network.forget(alarm)
         return
     end
+    -- Recheck even on a quiet sweep, e.g. a firelock has just regained power.
+    firelocks.queue(now.link, now.reach)
     local manual = status.manual_alarm == true
     local program = sim.disl.slot_program(alarm, network.PROGRAM_SLOT)
     local signature = readings.signature(now.samples, manual)
     local last, tick = heard[key], sim.tick()
-    local kind: network.AskReason = if last == nil or last.program ~= program
+    local kind: network.AskReason = if last == nil or last.program ~= program or last.parent ~= now.link.parent
         then "boot"
         elseif last.signature ~= signature then "reading"
         else "repeat"
     if kind == "repeat" and last ~= nil and not (last.standing and tick >= last.due) then
         return
     end
-    local asked, said = network.tell(alarm, {
+    local asked, said = network.tell(alarm, now.link, {
         kind = kind,
         manual = manual,
         samples = now.samples,
@@ -298,6 +301,7 @@ local function tell(
     if asked then
         heard[key] = {
             program = program,
+            parent = now.link.parent,
             signature = signature,
             due = tick + sim.ticks(netmsg.WARNING_REPEAT_SECONDS - REPEAT_SLACK_SECONDS),
             standing = said or next(now.worst.causes) ~= nil,

@@ -7,6 +7,7 @@
 -- `sim.query.link_reach`, which also names the segment above, cut down to the
 -- nodes with this alarm's parent. A reach can be shared inside one synchronous
 -- handler phase; no handle here outlives its handler.
+local firelocks = require("@lib/access/firelock_alarm")
 local modes = require("@lib/atmos/air_alarm_modes")
 local netmsg = require("@lib/netmsg")
 local program_slot = require("@lib/program_slot")
@@ -148,7 +149,7 @@ function air_alarm_network.peers(alarm: Handle, link: LinkState, reach: Reach?):
 end
 
 local function read_said(alarm: Handle): readings.Causes
-    return readings.read_answer(sim.field.get(alarm, air_alarm_network.SAID_FIELD)) or {}
+    return sim.field.get(alarm, air_alarm_network.SAID_FIELD) or {}
 end
 
 local function write_said(alarm: Handle, said: readings.Causes): ()
@@ -175,13 +176,13 @@ end
 
 -- What to say, or nil to ask again later: a throttled run is no answer. An
 -- empty slot keeps quiet, since somebody took the program out. A broken one
--- must not hide bad air, so `truth`, the alarm's own reading, goes out: that
--- is the stock answer, and nothing else here works it out.
+-- must not hide bad air, so the alarm's own reading goes out without a
+-- motor order.
 local function ask(
     alarm: Handle,
     report: AlarmReport,
     truth: readings.Causes
-): readings.Causes?
+): readings.Answer?
     local run = program_slot.run(alarm, air_alarm_network.PROGRAM_SLOT, {
         event = { kind = report.kind, manual = report.manual },
         readings = readings.rows(report.samples),
@@ -191,11 +192,11 @@ local function ask(
         return nil
     elseif run.outcome == "empty" then
         write_fault(alarm, false)
-        return {}
+        return { causes = {} }
     end
     local answer = if run.outcome == "ran" then readings.read_answer(run.value) else nil
     write_fault(alarm, answer == nil)
-    return answer or truth
+    return answer or { causes = truth }
 end
 
 -- What a `clear` carries home in its completion: the warning it ends.
@@ -207,6 +208,7 @@ type EndedWarning = { cause: netmsg.AirCause, level: readings.StandingLevel? }
 -- was heard, and whether anything stands.
 function air_alarm_network.tell(
     alarm: Handle,
+    link: LinkState,
     report: AlarmReport,
     truth: readings.Causes
 ): (boolean, boolean)
@@ -214,10 +216,11 @@ function air_alarm_network.tell(
     if answer == nil then
         return false, false
     end
+    firelocks.record(alarm, link.parent, answer.firelocks)
     local said = read_said(alarm)
     local changed = false
     for _, cause in readings.CAUSES do
-        local level = answer[cause]
+        local level = answer.causes[cause]
         changed = changed or level ~= said[cause]
         if level ~= nil or said[cause] ~= nil then
             local ended: EndedWarning? = if level == nil
@@ -231,9 +234,9 @@ function air_alarm_network.tell(
         end
     end
     if changed then
-        write_said(alarm, answer)
+        write_said(alarm, answer.causes)
     end
-    return true, next(answer) ~= nil
+    return true, next(answer.causes) ~= nil
 end
 
 -- Takes back a message that reached nobody, by the token it was sent with. The
@@ -250,9 +253,10 @@ function air_alarm_network.unsent(alarm: Handle, token: EndedWarning?): ()
     end
 end
 
--- Forgets what was said when the alarm loses its network or its power. Nobody
--- is told: whoever holds a warning drops it when the repeats stop.
+-- Warnings expire when repeats stop. Keep the room's last closure on
+-- suspension so another alarm cannot mistake an outage for recovery.
 function air_alarm_network.forget(alarm: Handle): ()
+    firelocks.suspended(alarm)
     if sim.field.has(alarm, air_alarm_network.SAID_FIELD) then
         write_said(alarm, {})
     end
