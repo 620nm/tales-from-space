@@ -19,15 +19,17 @@ local ARENA = [==[(
     legend: { ' ': (composition: (substrate: Named("space"))), '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])), '#': (composition: (components: [(component: "station_base"), (component: "wall")])) },
     levels: [
         (
-            rows: [ "######", "#....#", "######" ],
+            rows: [ "######", "#....#", "#....#", "######" ],
             structures: [
                 (1, 1, "player_spawn", { "jobs": "engineer" }),
                 (2, 1, "player_spawn", { "jobs": "assistant" }),
+                (1, 2, "player_spawn", { "jobs": "medic" }),
             ],
-            items: [ (1, 1, "scalpel"), (2, 1, "eva_suit") ],
+            items: [ (1, 1, "scalpel"), (2, 1, "eva_suit"), (2, 1, "hea_helmet") ],
         ),
     ],
     roof: [
+        "......",
         "......",
         "......",
         "......",
@@ -37,10 +39,12 @@ local ARENA = [==[(
 t.world(ARENA, 0)
 local crewman = t.join("engineer")
 local cadaver = t.join("assistant")
+local medic = t.join("medic")
 t.run_ticks(3)
 
 local AX, AY = 1, 1 -- the crewman
 local CX, CY = 2, 1 -- the body being worked on
+local MX, MY = 1, 2 -- a second wearer
 
 local function said(who: number, needle: string): boolean
     return (" " .. table.concat(t.messages(who), " || ") .. " "):find(needle, 1, true) ~= nil
@@ -109,6 +113,62 @@ assert(
     "EVA suit conceals uniform without leaking item name or occupancy"
 )
 assert(ui_controls.find(crewman, "/strip/uniform") == nil, "covered slot renders no strip button")
+local bare_head = row(covered_panel, "Head")
+assert(bare_head ~= nil and bare_head.state == "empty", "first wearer has no headwear")
+
+-- One viewer can keep a strip document open for each wearer. A later
+-- equipment transfer refreshes both with that viewer's newly active hand.
+local first_document = assert(t.ui_document(crewman, "strip"), "first wearer document is open")
+t.drag(
+    crewman,
+    MX,
+    MY,
+    t.body_target(crewman, medic),
+    AX,
+    AY,
+    t.body_target(crewman, crewman)
+)
+t.run_ticks(2)
+local second_document = assert(t.ui_document(crewman, "strip"), "second wearer document is open")
+assert(first_document.document ~= second_document.document, "each wearer has a distinct strip document")
+local medic_panel = ui_controls.record(assert(t.ui(crewman, "strip"), "medic strip panel opened"))
+local medic_uniform = row(medic_panel, "Uniform")
+assert(medic_uniform ~= nil and medic_uniform.state == "worn", "medic uniform remains independently worn")
+
+t.swap_hands(crewman)
+t.click(crewman, CX, CY, assert(t.target_at(crewman, CX, CY, "hea_helmet")))
+t.run_ticks(2)
+assert(t.hands(crewman).held == "hea_helmet", "the hand switch selects the picked-up helmet")
+t.equip(crewman)
+t.run_ticks(2)
+assert(t.worn(crewman).headwear == "hea_helmet", "the helmet goes onto the viewer")
+local empty_hand_panel = ui_controls.record(assert(t.ui(crewman, "strip"), "both documents remain open"))
+local empty_head = row(empty_hand_panel, "Head")
+assert(empty_head ~= nil and empty_head.state == "empty", "empty hand offers no dress action")
+t.unequip(crewman, "headwear")
+t.run_ticks(2)
+assert(t.hands(crewman).held == "hea_helmet", "the helmet returns to the hand")
+medic_panel = ui_controls.record(assert(t.ui(crewman, "strip"), "medic strip panel refreshed"))
+local medic_head = row(medic_panel, "Head")
+assert(medic_head ~= nil and medic_head.state == "dress", "medic sees a dress affordance from the active hand")
+
+t.ui_close(crewman, "strip")
+local cadaver_panel = ui_controls.record(assert(t.ui(crewman, "strip"), "first strip document remains open"))
+local retained_uniform = row(cadaver_panel, "Uniform")
+local retained_suit = row(cadaver_panel, "Suit")
+local retained_head = row(cadaver_panel, "Head")
+assert(retained_head ~= nil and retained_head.state == "dress", "both open documents use the active hand")
+assert(retained_uniform ~= nil and retained_uniform.state == "covered", "first wearer still conceals uniform")
+assert(retained_suit ~= nil and retained_suit.state == "worn", "first wearer keeps its own worn suit")
+t.drop(crewman)
+t.run_ticks(2)
+cadaver_panel = ui_controls.record(assert(t.ui(crewman, "strip"), "first strip document remains selected"))
+local dropped_uniform = row(cadaver_panel, "Uniform")
+local dropped_head = row(cadaver_panel, "Head")
+assert(dropped_head ~= nil and dropped_head.state == "empty", "the remaining document follows the empty hand")
+assert(dropped_uniform ~= nil and dropped_uniform.state == "covered", "dropping the held helmet preserves concealment")
+t.swap_hands(crewman)
+t.run_ticks(2)
 
 -- Strip the EVA suit (8.0 s pack delay) to uncover uniform again.
 ui_controls.press(crewman, "/strip/suit")

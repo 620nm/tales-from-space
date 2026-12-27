@@ -163,15 +163,22 @@ local function live_attempt(actor: Handle): ActiveAttempt?
     return entry
 end
 
-local function build_view(wearer: Handle, viewer: Handle): JsonObjectInput?
+local function build_view(
+    wearer: Handle,
+    viewer: Handle,
+    held: Handle? | false
+): (JsonObjectInput?, Handle? | false)
     local rows = sim.body.worn_view(wearer, viewer)
     if rows == nil then
-        return nil
+        return nil, held
     end
     local attempt = live_attempt(viewer)
     local busy = attempt ~= nil
-    local held = active_hand_item(viewer)
-    local held_proto = if held ~= nil then held.prototype else nil
+    -- Nil means unread. False means the viewer already showed an empty hand.
+    local resolved_held: Handle? = if held == nil then active_hand_item(viewer)
+        elseif held == false then nil
+        else held
+    local held_proto = if resolved_held ~= nil then resolved_held.prototype else nil
     local held_slot = if type(held_proto) == "string" then WEARABLE_SLOTS[held_proto] else nil
     local slots: { { [string]: any } } = {}
     for _, row in rows do
@@ -199,12 +206,12 @@ local function build_view(wearer: Handle, viewer: Handle): JsonObjectInput?
                 item = row.item.name or "",
                 enabled = not busy,
             }
-        elseif held ~= nil and held_slot == row.slot then
+        elseif resolved_held ~= nil and held_slot == row.slot then
             entry = {
                 slot = row.slot,
                 label = label,
                 state = "dress",
-                item = held.name or "",
+                item = resolved_held.name or "",
                 enabled = not busy,
             }
         else
@@ -221,7 +228,7 @@ local function build_view(wearer: Handle, viewer: Handle): JsonObjectInput?
         wearer = wearer.name or "",
         busy = busy,
         slots = slots,
-    }
+    }, resolved_held or false
 end
 
 local function drop_viewer(wearer_key: string, viewer_key: string): ()
@@ -237,7 +244,11 @@ end
 
 -- Per-viewer refresh using `sim.body.worn_view(wearer, viewer)` — never
 -- `ui.update_all`, because viewers may have distinct lenses and held items.
-local function refresh_viewer(viewer: Handle, wearer: Handle): ()
+local function refresh_viewer(
+    viewer: Handle,
+    wearer: Handle,
+    held: Handle? | false
+): Handle? | false
     local wearer_key = tostring(wearer)
     local viewer_key = tostring(viewer)
     if
@@ -246,15 +257,17 @@ local function refresh_viewer(viewer: Handle, wearer: Handle): ()
         or not sim.entity.in_reach(viewer, wearer, viewer)
     then
         drop_viewer(wearer_key, viewer_key)
-        return
+        return held
     end
-    if not actor_ready(viewer) then
-        return
+    -- A resolved hand also proves readiness earlier in this synchronous refresh.
+    if held == nil and not actor_ready(viewer) then
+        return held
     end
-    local view = build_view(wearer, viewer)
+    local view: JsonObjectInput?
+    view, held = build_view(wearer, viewer, held)
     if view == nil then
         drop_viewer(wearer_key, viewer_key)
-        return
+        return held
     end
     local refused = ui.update({
         viewer = viewer,
@@ -266,6 +279,7 @@ local function refresh_viewer(viewer: Handle, wearer: Handle): ()
     if refused ~= nil then
         drop_viewer(wearer_key, viewer_key)
     end
+    return held
 end
 
 local function refresh_wearer_viewers(wearer: Handle): ()
@@ -284,15 +298,29 @@ end
 
 local function refresh_for_viewer(viewer: Handle): ()
     local viewer_key = tostring(viewer)
-    local snapshot: { ViewerEntry } = {}
+    -- A refresh may remove entries. Only multiple matches need a snapshot.
+    local first: ViewerEntry? = nil
+    local rest: { ViewerEntry }? = nil
     for _, bucket in open_viewers do
         local entry = bucket[viewer_key]
         if entry ~= nil then
-            snapshot[#snapshot + 1] = entry
+            if first == nil then
+                first = entry
+            elseif rest == nil then
+                rest = { entry }
+            else
+                rest[#rest + 1] = entry
+            end
         end
     end
-    for _, entry in snapshot do
-        refresh_viewer(entry.viewer, entry.wearer)
+    if first == nil then
+        return
+    end
+    local held = refresh_viewer(first.viewer, first.wearer)
+    if rest ~= nil then
+        for _, entry in rest do
+            held = refresh_viewer(entry.viewer, entry.wearer, held)
+        end
     end
 end
 
