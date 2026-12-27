@@ -322,7 +322,8 @@ local function apply_success(
     local p_name = patient.name or ""
     play_sound(op.success_sound, patient.tile)
     if op.tend ~= nil then
-        local covered = tools.is_covered(patient, zone)
+        -- tg asks about the chest whatever zone is aimed at (`operation_healing.dm:192`).
+        local covered = tools.is_covered(patient, "chest")
         local dead_mult = if not body.animate then 0.2 else 1.0
         local cover_mult = if covered then 0.55 else 1.0
         local loss = body.pools[op.tend] or 0
