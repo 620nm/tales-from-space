@@ -131,7 +131,8 @@ if sim ~= nil then
         local self, user, at = ev.subject, ev.actor, ev.at
         local clicked = ev.claim
         local user_at = user.tile
-        if assert(sim.mode.read(self)).index == SAFE
+        local mode = assert(sim.mode.read(self)).index
+        if mode == SAFE
             and math.max(math.abs(at.x - user_at.x), math.abs(at.y - user_at.y)) <= 1
             and clicked ~= nil
             and clicked.entity ~= nil
@@ -160,7 +161,7 @@ if sim ~= nil then
                 return true
             end
         end
-        if assert(sim.mode.read(self)).index == SAFE then
+        if mode == SAFE then
             sim.message.send({
                 recipient = user,
                 message = sim.msg("lunatic/tfs:items.fire_extinguisher.safety", {}),
