@@ -365,13 +365,23 @@ local function prune(watch: Watch, close_unauthorized: boolean): boolean
     return any
 end
 
-local function remote_client_rows(): { connected_clients.ClientRecord }
+-- The laptop sessions a console answers for: those standing in its own device tree.
+local function remote_watches(console: Handle): { Watch }
+    local found: { Watch } = {}
+    for _, member in sim.query.link_tree(console) do
+        local watch = watches[tostring(member)]
+        if watch ~= nil and watch.source_mode == "remote_app" then
+            found[#found + 1] = watch
+        end
+    end
+    return found
+end
+
+local function remote_client_rows(console: Handle): { connected_clients.ClientRecord }
     local rows: { connected_clients.ClientRecord } = {}
-    for _, watch in watches do
-        if watch.source_mode == "remote_app" then
-            for _, client in watch.clients do
-                rows[#rows + 1] = client
-            end
+    for _, watch in remote_watches(console) do
+        for _, client in watch.clients do
+            rows[#rows + 1] = client
         end
     end
     return rows
@@ -385,7 +395,7 @@ local function push_refresh(console: Handle): ()
     end
     prune(watch, true)
     local available = camera_network.discover_cameras(console)
-    local remote_rows = if watch.source_mode == "embedded" then remote_client_rows() else nil
+    local remote_rows = if watch.source_mode == "embedded" then remote_client_rows(console) else nil
     for _, reader_key in sorted_reader_keys(watch) do
         local session = watch.readers[reader_key]
         if session == nil then
@@ -523,7 +533,7 @@ local function open_window(console: Handle, reader: Handle): ()
     device_networking.auto_connect(console, reader, true)
     local available = camera_network.discover_cameras(console)
     prune_stale_panes(watch, session, available)
-    local remote_rows = if watch.source_mode == "embedded" then remote_client_rows() else nil
+    local remote_rows = if watch.source_mode == "embedded" then remote_client_rows(console) else nil
     ui.open({
         viewer = reader,
         owner = console,
@@ -763,12 +773,8 @@ function camera_console.on_despawn(ev: EntityDespawnDonePayload): ()
     prune_dead_consoles()
 end
 
-local function disconnect_remote_by_mac(target_mac: string, actor: Handle): ()
-    for _, key in sorted_watch_keys() do
-        local watch = watches[key]
-        if watch == nil or watch.source_mode ~= "remote_app" then
-            continue
-        end
+local function disconnect_remote_by_mac(console: Handle, target_mac: string): ()
+    for _, watch in remote_watches(console) do
         local link = sim.link_state(watch.console)
         if link ~= nil and link.mac == target_mac then
             for _, reader_key in sorted_reader_keys(watch) do
@@ -783,8 +789,7 @@ local function disconnect_remote_by_mac(target_mac: string, actor: Handle): ()
                     drop_reader(watch, reader_key)
                 end
             end
-            append_history(watch, actor, "disconnect_client", target_mac)
-            drop_watch_if_empty(watch.console, key)
+            drop_watch_if_empty(watch.console, tostring(watch.console))
         end
     end
 end
@@ -937,7 +942,7 @@ function camera_console.act(ev: InteractionActPayload): boolean | { replaced: bo
     elseif ev.action == "disconnect_client" then
         local target_mac = ev.value
         if watch.source_mode == "embedded" and type(target_mac) == "string" and target_mac ~= "" then
-            disconnect_remote_by_mac(target_mac, actor)
+            disconnect_remote_by_mac(console, target_mac)
             append_history(watch, actor, "disconnect_client", target_mac)
             push_refresh(console)
         end
