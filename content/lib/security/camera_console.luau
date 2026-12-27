@@ -107,6 +107,8 @@ local function notify(actor: Handle?, key: string): ()
     end
 end
 
+-- The console itself signs nobody in, so its rows and its client name no one
+-- (connected_clients.luau does the same for every other device).
 local function append_history(
     watch: Watch,
     actor: Handle?,
@@ -120,7 +122,7 @@ local function append_history(
     local entry: connected_clients.HistoryEntry = {
         tick = sim.tick(),
         actor_kind = actor_kind,
-        actor_name = if actor ~= nil
+        actor_name = if actor_kind ~= "root"
             then connected_clients.resolve_actor_name(actor, watch.console)
             else nil,
         action = action,
@@ -260,7 +262,9 @@ local function record_client_session(watch: Watch, reader_key: string, reader: H
         mac = mac,
         name = watch.console.name or watch.source_mode,
         kind = kind,
-        user_name = connected_clients.resolve_actor_name(reader, watch.console),
+        user_name = if kind ~= "embedded"
+            then connected_clients.resolve_actor_name(reader, watch.console)
+            else nil,
         connected_tick = sim.tick(),
     }
 end
