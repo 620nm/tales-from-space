@@ -92,21 +92,6 @@ local function step_height_m(at: TileAddress): number
     return block.height_m or tile_geometry.height_m
 end
 
--- Whether `mover` stands on a climbable structure on tile `at`: a body on a
--- crate or rack is up already and steps across onto a ledge beside it.
-local function on_support(mover: Handle, at: TileAddress): boolean
-    for _, candidate in sim.query.range(at, 0, {}) do
-        if
-            candidate.alive
-            and candidate.climbable ~= nil
-            and sim.is_supported_by(mover, candidate)
-        then
-            return true
-        end
-    end
-    return false
-end
-
 -- Whether a step from `from` to `to` walks up onto a ledge. Only a crossing
 -- on one level rises onto one: a stair or a level move between levels owns
 -- its own rise, so it lands on a step freely.
@@ -114,7 +99,7 @@ local function rises_onto_ledge(mover: Handle, from: TileAddress, to: TileAddres
     if from.z ~= to.z or step_height_m(to) <= step_height_m(from) then
         return false
     end
-    return not on_support(mover, from)
+    return wading.support_at(mover, from) == nil
 end
 
 -- Whether `actor`'s issued climb lands on tile `at`: its ground step, or

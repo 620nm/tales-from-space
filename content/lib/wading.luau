@@ -115,21 +115,15 @@ local function held_above_liquid(at: TileAddress): boolean
     return false
 end
 
--- Height in meters of the tallest climbable structure currently supporting
--- `body` on `at`, or 0 when standing directly on the tile.
-local function support_elevation_m(body: Handle, at: TileAddress): number
-    local tallest = 0
+-- The live tile query and the support read are synchronous. Keep the
+-- unfiltered page so a crowded tile has the same cut as other crossings.
+function wading.support_at(body: Handle, at: TileAddress): Handle?
     for _, candidate in sim.query.range(at, 0, {}) do
-        if candidate.alive and candidate.climbable ~= nil then
-            if sim.is_supported_by(body, candidate) then
-                local h = sim.entity.height_m(candidate) or 1.0
-                if h > tallest then
-                    tallest = h
-                end
-            end
+        if candidate.climbable ~= nil and sim.is_supported_by(body, candidate) then
+            return candidate
         end
     end
-    return tallest
+    return nil
 end
 
 local function band_for_depth(depth: number): WadingBand?
@@ -145,7 +139,12 @@ local function effective_depth_m(body: Handle, at: TileAddress, raw_depth: numbe
     if raw_depth <= 0 or held_above_liquid(at) then
         return 0
     end
-    local diff = raw_depth - support_elevation_m(body, at)
+    local support = wading.support_at(body, at)
+    if support == nil then
+        return raw_depth
+    end
+    local height = sim.entity.height_m(support) or 1.0
+    local diff = if height > 0 then raw_depth - height else raw_depth
     return if diff > 0 then diff else 0
 end
 
