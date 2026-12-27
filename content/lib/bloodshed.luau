@@ -355,13 +355,14 @@ function bloodshed.spill(target: Handle, at: TileAddress, moles: number): ()
     })
     local victim = victim_name(target)
     local assigned = blood_identity.assigned_for(target)
-    local dna = blood_identity.dna_of(target)
-    if dna == nil and assigned ~= nil then
-        dna = assigned.dna
-    end
-    local blood_type = blood_identity.type_of(target)
-    if blood_type == nil and assigned ~= nil then
-        blood_type = assigned.blood_type
+    local blood_type, dna = blood_identity.settled_fields(target)
+    if assigned ~= nil then
+        if blood_type == nil then
+            blood_type = assigned.blood_type
+        end
+        if dna == nil then
+            dna = assigned.dna
+        end
     end
     local facing = spray_facing(at)
     local existing = blood_decal_at(at)

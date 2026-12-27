@@ -227,6 +227,8 @@ local function resolve_identity(body: Handle): DonorIdentity
     return created
 end
 
+blood_identity.settled_fields = settled_fields
+
 -- Clear round-local identity tables at round bootstrap.
 function blood_identity.reset(): ()
     table.clear(claimed_keys)
