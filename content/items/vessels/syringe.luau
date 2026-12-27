@@ -276,7 +276,8 @@ if sim ~= nil then
             end
             return true
         end
-        if sim.matter_read(clicked.entity) == nil then
+        local clicked_read = sim.matter_read(clicked.entity)
+        if clicked_read == nil then
             return { replaced = false } -- not something that holds anything
         end
         local dial = sim.mode.read(self)
