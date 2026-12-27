@@ -22,6 +22,10 @@ type OrganLease = {
 
 local leases: { [string]: OrganLease } = {}
 
+-- `collect_corpse_organs` owns this one recent key list; it replaces it when
+-- a socket map differs, and `reset` clears it. It stores names only.
+local recent_socket_keys: { string } = {}
+
 function preserved_organ.can_preserve_tags(tags: { string }): boolean
     for _, tag in tags do
         if tag == "robotic" then
@@ -33,6 +37,43 @@ end
 
 function preserved_organ.can_preserve(organ: OrganRead): boolean
     return preserved_organ.can_preserve_tags(organ.tags)
+end
+
+function preserved_organ.collect_corpse_organs(body: Handle, out: { Handle }): ()
+    if body.alive ~= true then
+        return
+    end
+    local sockets = sim.sockets(body)
+    if sockets == nil then
+        return
+    end
+    local key_count = 0
+    for _ in sockets do
+        key_count += 1
+    end
+    local same_keys = key_count == #recent_socket_keys
+    if same_keys then
+        for _, id in recent_socket_keys do
+            if sockets[id] == nil then
+                same_keys = false
+                break
+            end
+        end
+    end
+    if not same_keys then
+        table.clear(recent_socket_keys)
+        for id in sockets do
+            recent_socket_keys[#recent_socket_keys + 1] = id
+        end
+        table.sort(recent_socket_keys)
+    end
+    for _, id in recent_socket_keys do
+        local socket = sockets[id]
+        local seated = socket.seated
+        if seated ~= false and preserved_organ.can_preserve_tags(socket.tags) then
+            out[#out + 1] = seated
+        end
+    end
 end
 
 local function apply_preserved(organ: Handle, held: boolean): ()
@@ -148,29 +189,6 @@ function preserved_organ.reconcile(owner_key: string, held: { Handle }, wanted: 
     end
 end
 
--- Append `body`'s seated organic organs to `out`, in socket-id order.
-function preserved_organ.collect_corpse_organs(body: Handle, out: { Handle }): ()
-    if body.alive ~= true then
-        return
-    end
-    local sockets = sim.sockets(body)
-    if sockets == nil then
-        return
-    end
-    local ids: { string } = {}
-    for id in sockets do
-        ids[#ids + 1] = id
-    end
-    table.sort(ids)
-    for _, id in ids do
-        local sock = sockets[id]
-        local seated = sock.seated
-        if seated ~= false and preserved_organ.can_preserve_tags(sock.tags) then
-            out[#out + 1] = seated
-        end
-    end
-end
-
 function preserved_organ.clear_all(organ: Handle): ()
     leases[tostring(organ)] = nil
     apply_preserved(organ, false)
@@ -178,6 +196,7 @@ end
 
 function preserved_organ.reset(): ()
     table.clear(leases)
+    table.clear(recent_socket_keys)
 end
 
 return preserved_organ
