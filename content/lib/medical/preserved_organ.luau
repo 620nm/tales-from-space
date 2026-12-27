@@ -14,18 +14,6 @@ local conditions = { preserved, operated }
 table.freeze(conditions)
 preserved_organ.conditions = conditions
 
-function preserved_organ.same_ordered_handles(left: { Handle }, right: { Handle }): boolean
-    if #left ~= #right then
-        return false
-    end
-    for index, organ in left do
-        if organ ~= right[index] then
-            return false
-        end
-    end
-    return true
-end
-
 type OrganLease = {
     organ: Handle,
     holders: { [string]: boolean },
@@ -96,29 +84,64 @@ function preserved_organ.release(owner_key: string, organ: Handle): ()
     end
 end
 
-local function contains(list: { Handle }, wanted: Handle): boolean
-    for _, entry in list do
-        if entry == wanted then
+-- Held handles are distinct. Only a first-position mismatch can be a rotation.
+local function same_handles(held: { Handle }, wanted: { Handle }): boolean
+    local count = #held
+    if count ~= #wanted then
+        return false
+    end
+    for index, organ in held do
+        if organ ~= wanted[index] then
+            if index ~= 1 then
+                return false
+            end
+            local first = wanted[1]
+            local cursor = 2
+            while cursor <= count and held[cursor] ~= first do
+                cursor += 1
+            end
+            if cursor > count then
+                return false
+            end
+            for i = 2, count do
+                cursor = if cursor == count then 1 else cursor + 1
+                if held[cursor] ~= wanted[i] then
+                    return false
+                end
+            end
+            return true
+        end
+    end
+    return true
+end
+
+local function contains_handle(organs: { Handle }, wanted: Handle): boolean
+    for _, organ in organs do
+        if organ == wanted then
             return true
         end
     end
     return false
 end
 
--- Make `held`, the organs `owner_key` has a lease on, match `wanted`.
-function preserved_organ.hold_exactly(owner_key: string, held: { Handle }, wanted: { Handle }): ()
-    if preserved_organ.same_ordered_handles(held, wanted) then
+-- Keep the original acquisition order on an unchanged set. Additions
+-- append only missing handles and releases run in reverse order.
+function preserved_organ.reconcile(owner_key: string, held: { Handle }, wanted: { Handle }): ()
+    if same_handles(held, wanted) then
         return
     end
     for index = #held, 1, -1 do
         local organ = held[index]
-        if not contains(wanted, organ) then
+        if not contains_handle(wanted, organ) then
             preserved_organ.release(owner_key, organ)
             table.remove(held, index)
         end
     end
+    if #held == #wanted then
+        return
+    end
     for _, organ in wanted do
-        if not contains(held, organ) then
+        if not contains_handle(held, organ) then
             preserved_organ.acquire(owner_key, organ)
             held[#held + 1] = organ
         end

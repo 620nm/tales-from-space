@@ -54,6 +54,10 @@ local function read_contents(freezer: Handle): FreezerContents
     return reading
 end
 
+local function release_all(watch: FreezerWatch): ()
+    preserved_organ.reconcile(watch.key, watch.held, {})
+end
+
 local function forget(watch: FreezerWatch): ()
     if watches[watch.key] == watch then
         watches[watch.key] = nil
@@ -63,15 +67,15 @@ end
 local function pass(watch: FreezerWatch): boolean
     local freezer = watch.freezer
     if freezer.alive ~= true or freezer.state == data.open_state then
-        preserved_organ.hold_exactly(watch.key, watch.held, {})
+        release_all(watch)
         forget(watch)
         return false
     end
     local reading = read_contents(freezer)
     if sim.is_powered(freezer) then
-        preserved_organ.hold_exactly(watch.key, watch.held, reading.organs)
+        preserved_organ.reconcile(watch.key, watch.held, reading.organs)
     else
-        preserved_organ.hold_exactly(watch.key, watch.held, {})
+        release_all(watch)
     end
     local keep = #reading.organs > 0 or reading.has_living
     if not keep then
@@ -119,7 +123,7 @@ local function prune_dead(): ()
     for _, key in dead do
         local watch = watches[key]
         if watch ~= nil then
-            preserved_organ.hold_exactly(watch.key, watch.held, {})
+            release_all(watch)
             forget(watch)
         end
     end
@@ -160,7 +164,7 @@ function freezer_watch.on_open_done(ev: ContainerOpenDonePayload): ()
     end
     local watch = watches[tostring(freezer)]
     if watch ~= nil then
-        preserved_organ.hold_exactly(watch.key, watch.held, {})
+        release_all(watch)
         forget(watch)
     end
     sim.timer.cancel({ scope = freezer, id = freezer_watch.WATCH_TIMER })

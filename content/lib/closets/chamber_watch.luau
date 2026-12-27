@@ -135,18 +135,18 @@ end
 local function pass(watch: ChamberWatch): boolean
 	local chamber = watch.chamber
 	if chamber.alive ~= true then
-		preserved_organ.hold_exactly(watch.key, watch.held, {})
+		preserved_organ.reconcile(watch.key, watch.held, {})
 		forget(watch)
 		return false
 	end
 	if chamber.state == data.open_state then
-		preserved_organ.hold_exactly(watch.key, watch.held, {})
+		preserved_organ.reconcile(watch.key, watch.held, {})
 		return false
 	end
 	local reading = read_contents(chamber)
 	local powered = sim.is_powered(chamber)
 	local wanted: { Handle } = if powered then reading.organs else {}
-	preserved_organ.hold_exactly(watch.key, watch.held, wanted)
+	preserved_organ.reconcile(watch.key, watch.held, wanted)
 	local lamp, alert = data.closed_state, false
 	if powered then
 		local answer = answer_for(watch, reading)
@@ -222,7 +222,7 @@ local function prune_dead(): ()
 	for _, key in dead do
 		local watch = watches[key]
 		if watch ~= nil then
-			preserved_organ.hold_exactly(watch.key, watch.held, {})
+			preserved_organ.reconcile(watch.key, watch.held, {})
 			forget(watch)
 		end
 	end
@@ -244,7 +244,7 @@ function chamber_watch.on_open_done(ev: ContainerOpenDonePayload): ()
 	end
 	local watch = watches[tostring(chamber)]
 	if watch ~= nil then
-		preserved_organ.hold_exactly(watch.key, watch.held, {})
+		preserved_organ.reconcile(watch.key, watch.held, {})
 	end
 	sim.timer.cancel({ scope = chamber, id = chamber_watch.WATCH_TIMER })
 end
