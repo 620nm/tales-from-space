@@ -114,8 +114,19 @@ local function current_counts(
         end
         return counts
     end
-    local counted: { [string]: boolean } = {}
     local minds = existing_minds or sim.query.minds({ current = true })
+    if #mind_pending == 0 then
+        for _, mind in minds do
+            if mind_has_body(mind, nil) then
+                local id = find_mind_role(mind_roles, mind)
+                if id ~= nil and counts[id] ~= nil then
+                    counts[id] += 1
+                end
+            end
+        end
+        return counts
+    end
+    local counted: { [string]: boolean } = {}
     local players: { [number]: Player? } = {}
     for idx, mind in minds do
         local player = mind.player
