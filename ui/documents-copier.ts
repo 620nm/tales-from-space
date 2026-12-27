@@ -2,12 +2,12 @@ import type { UiNode } from "@lunatic/ui";
 import { Stack } from "@lunatic/ui";
 import type { CopierState, DocumentIdentity } from "./document-model";
 import { scriptAction } from "./document-action";
-import { writingPreview } from "./writing-text";
+import { cachedWritingPreview } from "./writing-text";
 import { press, row, select, text } from "./view";
 import * as S from "./strings";
 
-export function copierBody(id: string, doc: DocumentIdentity, state: CopierState, active: boolean): UiNode[] {
-  const original = writingPreview(`${id}/original`, state.original);
+export function copierBody(id: string, doc: DocumentIdentity, state: CopierState, active: boolean, scopeKey: string): UiNode[] {
+  const original = cachedWritingPreview(scopeKey, `${id}/original`, state.original);
   const originalPreview = original
     ?? [text(`${id}/original/empty`, S.tfs("ui.copier.empty"), ["hint"])];
   const hasMarkupFlow = originalPreview.some((node) =>

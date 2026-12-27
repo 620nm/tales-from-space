@@ -55,14 +55,19 @@ async function loadWritingText() {
   assert.notEqual(instrumentedSource, writingSource, "the test transform instruments production preview work");
   const bundle = await build({
     stdin: {
-      contents: `${instrumentedSource}\nexport { sweepHudCaches } from "./hud-scope";\nexport { tokenizeCalls, resetTokenizeCalls } from "./writing-markup";\nexport { fragmentList, markdownText as testMarkdownText, tableProjection as testTableProjection, Stack as testStack };\nexport const writingCounters = () => ({ utf8LengthCalls: writingUtf8LengthCalls, markdownTextCalls: writingMarkdownTextCalls });\nexport const resetWritingCounters = () => { writingUtf8LengthCalls = 0; writingMarkdownTextCalls = 0; };`,
+      contents: `export * from "./writing-text";\nexport { faxBody } from "./documents-fax";\nexport { copierBody } from "./documents-copier";`,
       loader: "ts",
       resolveDir: path.dirname(writingPath),
-      sourcefile: path.basename(writingPath),
+      sourcefile: "writing-preview-test.ts",
     },
     plugins: [{
-      name: "writing-tokenizer",
+      name: "writing-preview-instrumentation",
       setup(plugin) {
+        plugin.onLoad({ filter: /[/\\]writing-text\.ts$/ }, () => ({
+          contents: `${instrumentedSource}\nexport { sweepHudCaches } from "./hud-scope";\nexport { tokenizeCalls, resetTokenizeCalls } from "./writing-markup";\nexport { fragmentList, markdownText as testMarkdownText, tableProjection as testTableProjection, Stack as testStack };\nexport const writingCounters = () => ({ utf8LengthCalls: writingUtf8LengthCalls, markdownTextCalls: writingMarkdownTextCalls });\nexport const resetWritingCounters = () => { writingUtf8LengthCalls = 0; writingMarkdownTextCalls = 0; };`,
+          loader: "ts",
+          resolveDir: path.dirname(writingPath),
+        }));
         plugin.onLoad({ filter: /[/\\]writing-markup\.ts$/ }, () => ({
           contents: instrumentTokens(markupSource),
           loader: "ts",
@@ -249,11 +254,12 @@ assert.equal(
 // reuse an existing ID. Only the inert committed part may be reused.
 const sheet = JSON.parse(JSON.stringify(ordinaryFragments));
 function projectSheet(scopeKey, expectedCalls, source = sheet, tokens = 0) {
-  const id = "test/cached-paper/4";
-  const expected = writing.writingPreview(`${id}/paper/committed`, source);
+  const key = "test/cached-paper/4";
+  const previewId = `${key}/paper/committed`;
+  const expected = writing.writingPreview(previewId, source);
   writing.resetWritingCounters();
   writing.resetTokenizeCalls();
-  const preview = writing.committedPaper(scopeKey, id, JSON.parse(JSON.stringify(source)));
+  const preview = writing.cachedWritingPreview(scopeKey, previewId, JSON.parse(JSON.stringify(source)));
   assert.deepEqual(preview, expected, "cached paper must match a fresh projection");
   assert.equal(writing.tokenizeCalls(), tokens);
   assert.equal(writing.writingCounters().markdownTextCalls, expectedCalls);
@@ -262,6 +268,60 @@ function projectSheet(scopeKey, expectedCalls, source = sheet, tokens = 0) {
 projectSheet("main", 1);
 writing.finishPaperPreviews();
 projectSheet("main", 0);
+
+const faxFixture = JSON.parse(await readFile(
+  path.join(pack, "ui/fixtures/document/document-blood-types-fax.json"),
+  "utf8",
+));
+const faxState = at(faxFixture, ["view", "documents", "2", "state", "data"]);
+const copierFixture = JSON.parse(await readFile(
+  path.join(pack, "ui/fixtures/document/document-blood-types-copier.json"),
+  "utf8",
+));
+const copierState = at(copierFixture, ["view", "documents", "3", "state", "data"]);
+const routedDocumentId = "doc/2/1";
+const routedDocument = { id: 2, generation: 1, title: "Document" };
+const findNode = (nodes, id) => {
+  for (const node of nodes) {
+    if (node.id === id) return node;
+    const nested = findNode(node.children ?? [], id);
+    if (nested) return nested;
+  }
+  return undefined;
+};
+function checkRoute(body, state, suffix, source, calls, scope = "route:main") {
+  const id = `${routedDocumentId}/${suffix}`;
+  const expected = writing.writingPreview(id, state[source]);
+  writing.resetWritingCounters();
+  writing.resetTokenizeCalls();
+  const result = body(routedDocumentId, routedDocument, structuredClone(state), true, scope);
+  assert.deepEqual(findNode(result, id)?.children, expected, `${scope} keeps the full ${suffix} preview`);
+  assert.equal(writing.tokenizeCalls(), calls, `${scope} tokenizes ${suffix} ${calls} times`);
+  assert.equal(writing.writingCounters().markdownTextCalls, calls);
+  if (!calls) assert.equal(writing.writingCounters().utf8LengthCalls, 0);
+}
+
+const checkFax = (calls, scope) => checkRoute(writing.faxBody, faxState, "loaded", "loadedpaper", calls, scope);
+checkFax(1);
+writing.finishPaperPreviews();
+checkFax(0);
+checkRoute(writing.copierBody, copierState, "original", "original", 1);
+writing.finishPaperPreviews();
+checkFax(0);
+checkFax(1, "route:remote:1");
+checkFax(0);
+writing.finishPaperPreviews();
+writing.finishPaperPreviews();
+checkFax(1);
+faxState.loadedpaper[0].text += " Updated without a revision bump.";
+checkFax(1);
+
+const documentsSource = await readFile(path.join(pack, "ui/documents.ts"), "utf8");
+assert.match(documentsSource, /faxBody\(id, doc, selected\.value, active, scope\.scopeKey\)/,
+  "the production fax route passes its HUD scope into the preview cache");
+assert.match(documentsSource, /copierBody\(id, doc, selected\.value, active, scope\.scopeKey\)/,
+  "the production copier route passes its HUD scope into the preview cache");
+
 sheet[0].text += " Changed without a revision bump.";
 projectSheet("main", 1);
 sheet[0].style = { color: "#713b94", weight: 500 };

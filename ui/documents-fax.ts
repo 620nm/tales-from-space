@@ -2,7 +2,7 @@ import type { UiNode } from "@lunatic/ui";
 import { Dialog, Stack } from "@lunatic/ui";
 import type { DocumentIdentity, FaxDirectoryEntry, FaxState } from "./document-model";
 import { scriptAction } from "./document-action";
-import { sliceUtf8, writingPreview } from "./writing-text";
+import { cachedWritingPreview, sliceUtf8 } from "./writing-text";
 import { entry, press, row, text } from "./view";
 import * as S from "./strings";
 
@@ -72,8 +72,8 @@ function directory(id: string, doc: DocumentIdentity, state: FaxState, active: b
   ], { dir: "column", cls: ["fax-directory"] });
 }
 
-export function faxBody(id: string, doc: DocumentIdentity, state: FaxState, active: boolean): UiNode[] {
-  const loaded = writingPreview(`${id}/loaded`, state.loadedpaper);
+export function faxBody(id: string, doc: DocumentIdentity, state: FaxState, active: boolean, scopeKey: string): UiNode[] {
+  const loaded = cachedWritingPreview(scopeKey, `${id}/loaded`, state.loadedpaper);
   const loadedPreview = loaded
     ?? [text(`${id}/loaded/empty`, S.tfs("ui.fax.empty"), ["hint"])];
   const hasMarkupFlow = loadedPreview.some((node) =>

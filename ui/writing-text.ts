@@ -306,17 +306,17 @@ function previewNodes(id: string, bounded: WritingFragment[]): UiNode[] | undefi
   return writingMarkupNodes(id, bounded, classes) ?? markdownText(id, bounded, classes).nodes;
 }
 
-interface CommittedPreview {
+interface WritingPreviewEntry {
   source: WritingFragment[];
   nodes: UiNode[] | undefined;
   shown: boolean;
 }
 
-let previews: Map<string, Map<string, CommittedPreview>> | undefined;
+let previews: Map<string, Map<string, WritingPreviewEntry>> | undefined;
 
 // Retain only bounded scalars. Malformed or overlong input always takes
 // the ordinary clipping path without keeping the provider's objects.
-function paperSource(raw: unknown, bounded: WritingFragment[]): WritingFragment[] | undefined {
+function previewSource(raw: unknown, bounded: WritingFragment[]): WritingFragment[] | undefined {
   if (!Array.isArray(raw) || raw.length !== bounded.length) return undefined;
   let remaining = BODY_LIMIT;
   const source: WritingFragment[] = [];
@@ -342,7 +342,7 @@ function paperSource(raw: unknown, bounded: WritingFragment[]): WritingFragment[
   return source;
 }
 
-function unchangedPaper(raw: unknown, source: WritingFragment[]): boolean {
+function unchangedPreview(raw: unknown, source: WritingFragment[]): boolean {
   if (!Array.isArray(raw) || raw.length !== source.length) return false;
   for (let i = 0; i < source.length; i++) {
     const saved = source[i];
@@ -355,26 +355,30 @@ function unchangedPaper(raw: unknown, source: WritingFragment[]): boolean {
   return true;
 }
 
-/** Share inert committed nodes across guest renders of the same paper. */
-export function committedPaper(scopeKey: string, id: string, raw: unknown): UiNode[] | undefined {
+/** Share inert writing nodes across renders while the bounded source is unchanged. */
+export function cachedWritingPreview(
+  scopeKey: string,
+  previewId: string,
+  raw: unknown,
+): UiNode[] | undefined {
   let entries = previews?.get(scopeKey);
-  const previous = entries?.get(id);
-  if (previous && unchangedPaper(raw, previous.source)) {
+  const previous = entries?.get(previewId);
+  if (previous && unchangedPreview(raw, previous.source)) {
     previous.shown = true;
     return previous.nodes;
   }
   const bounded = fragmentList(raw);
-  const nodes = previewNodes(`${id}/paper/committed`, bounded);
-  const source = nodes && paperSource(raw, bounded);
+  const nodes = previewNodes(previewId, bounded);
+  const source = nodes && previewSource(raw, bounded);
   if (source) {
     if (!entries) {
-      previews ??= hudCache<Map<string, CommittedPreview>>();
+      previews ??= hudCache<Map<string, WritingPreviewEntry>>();
       entries = new Map();
       previews.set(scopeKey, entries);
     }
-    entries.set(id, { source, nodes, shown: true });
+    entries.set(previewId, { source, nodes, shown: true });
   } else {
-    entries?.delete(id);
+    entries?.delete(previewId);
   }
   return nodes;
 }

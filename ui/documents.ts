@@ -430,10 +430,10 @@ export function documents(
         body = paperBody(id, doc, selected.value, active, scope.scopeKey);
       } else if (selected.kind === "writing" && selected.value.document === "fax") {
         width = WIDTH.fax;
-        body = faxBody(id, doc, selected.value, active);
+        body = faxBody(id, doc, selected.value, active, scope.scopeKey);
       } else if (selected.kind === "writing" && selected.value.document === "copier") {
         width = WIDTH.copier;
-        body = copierBody(id, doc, selected.value, active);
+        body = copierBody(id, doc, selected.value, active, scope.scopeKey);
       } else if (selected.kind === "desktop") return desktopPane(id, doc, state, active, undefined, view, nestedRemoteHud);
       else if (selected.kind === "cockpit") return cockpitPane(id, doc, state, active, view, nestedRemoteHud);
       else body = scriptRows(id, doc, state, active);
