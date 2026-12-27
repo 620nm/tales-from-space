@@ -26,7 +26,8 @@ belt.REVERSE = "reverse"
 -- One repaint owed to an entity, a control or a belt tile, once the engine has
 -- settled whose controls are whose.
 belt.REFRESH_TIMER = "lunatic/tfs:belt_refresh"
-local REFRESH_SECONDS = 0.1
+-- Past the next device pass (0.2 s), which is when a new address first answers.
+local REFRESH_SECONDS = 0.3
 
 local RUNNING = "conveyance.running"
 local REVERSED = "conveyance.reversed"
