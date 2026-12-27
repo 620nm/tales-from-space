@@ -1,6 +1,8 @@
 -- A pilot put out of a Ripley never lands beyond a wall: with the one free tile
 -- beside it taken, they come out past the person standing there, not in the
--- closed room two tiles the other way. A pane on an edge stops them too.
+-- closed room two tiles the other way. A pane facing the way out stops them
+-- too, and one facing another way does not. With no way out, an unload says so
+-- and the hull's destruction still sets the pilot down.
 t.world(
     [==[(
     name: "ripley landing",
@@ -19,6 +21,7 @@ t.world(
             structures: [
                 (2, 1, "player_spawn", { "jobs": "assistant" }),
                 (1, 1, "player_spawn", { "jobs": "engineer" }),
+                (2, 1, "window", { "dir": "north" }),
             ],
             mobs: [(3, 1, "ripley_mki")],
         ),
@@ -96,3 +99,79 @@ assert(t.remote(boarder) == nil, "eject ends control")
 local boarder_x = t.pos(boarder)
 assert(boarder_x == 1, "boarder lands on their own side of the pane")
 assert(#t.script_errors() == 0, "no script errors beside the pane")
+
+-- A Ripley shut in on all four sides, open only across its corners.
+t.world(
+    [==[(
+    name: "ripley boxed in",
+    environment: (gravity_m_s2: Exact(9.80665)),
+    legend: {
+        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+        '|': (composition: (components: [(component: "station_base"), (component: "grille"), (component: "reinforced_window_pane")])),
+    },
+    levels: [
+        (
+            rows: [
+                "#######",
+                "##|####",
+                "#|.|###",
+                "#.|...#",
+                "#######",
+            ],
+            structures: [
+                (1, 3, "player_spawn", { "jobs": "assistant" }),
+                (4, 3, "player_spawn", { "jobs": "engineer" }),
+            ],
+            mobs: [(2, 2, "ripley_mki"), (3, 3, "ripley_mki")],
+        ),
+    ],
+    roof: [
+        ".......",
+        ".......",
+        ".......",
+        ".......",
+        ".......",
+    ],
+)]==],
+    0
+)
+
+local captive = t.join("assistant")
+local wrecker = t.join("engineer")
+t.run_seconds(0.5)
+t.click(captive, 2, 2, assert(t.target_at(captive, 2, 2, 'name:APLU MK-I "Ripley"'), "boxed ripley in reach"))
+t.run_seconds(1.2)
+assert(t.remote(captive) ~= nil, "captive in the cockpit")
+
+t.staff_edit({ Spawn = { kind = "structure", prototype = "crate", pos = { x = 1, y = 3, z = 0 } } })
+t.run_ticks(2)
+t.remote_click(captive, 1, 3, assert(t.remote_target_at(captive, 1, 3, "crate"), "crate across the corner"))
+t.run_seconds(1.7)
+assert(t.remote_target_at(captive, 1, 3, "crate") == nil, "the crate is in the hold")
+t.messages(captive)
+local hold = assert(t.ui_document(captive, "cockpit"), "cockpit open")
+t.ui_press(captive, "doc/" .. hold.document .. "/" .. hold.generation .. "/cargo/1/unload")
+t.run_seconds(3)
+local heard = table.concat(t.messages(captive), " | ")
+assert(string.find(heard, "There is no clear space to unload.", 1, true) ~= nil, "the pilot is told, got: " .. heard)
+assert(t.remote_target_at(captive, 1, 3, "crate") == nil, "and the crate stays aboard")
+
+t.click(wrecker, 3, 3, assert(t.target_at(wrecker, 3, 3, 'name:APLU MK-I "Ripley"'), "second ripley in reach"))
+t.run_seconds(1.2)
+assert(t.remote(wrecker) ~= nil, "engineer in the second cockpit")
+for _ = 1, 20 do
+    local hull = t.remote_target_at(wrecker, 2, 2, "APLU")
+    if hull == nil or t.remote(captive) == nil then
+        break
+    end
+    t.remote_click(wrecker, 2, 2, hull)
+    t.run_seconds(1.6)
+end
+t.run_seconds(3)
+assert(t.remote(captive) == nil, "destruction ends control")
+assert(t.remote_target_at(wrecker, 2, 2, "APLU") == nil, "the hull is gone")
+local captive_x, captive_y = t.pos(captive)
+assert(captive_x == 2 and captive_y == 2, "the pilot is set down where the hull stood")
+assert(assert(t.structure_at(2, 2), "something stands there").id == "crate", "and so is the cargo")
+assert(#t.script_errors() == 0, "no script errors around the boxed ripley")

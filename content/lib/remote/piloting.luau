@@ -2,6 +2,7 @@
 -- Vehicles register their enclosure seat, delays, and optional cargo/state callbacks.
 
 local knockdown = require("@lib/knockdown")
+local landing = require("@lib/remote/landing")
 
 local piloting = {}
 
@@ -71,7 +72,7 @@ local MSG_SUSPENDED = "lunatic/tfs:lib.piloting.suspended"
 
 local COCKPIT_ACTIONS: { [string]: number } = { resume = 0, exit = 0, eject = 0, unload = 16 }
 local SUSPEND_REASONS: { [string]: boolean } = { operator_unavailable = true, disconnected = true, staff_active = true }
-local LANDING_OFFSETS: { { read x: number, read y: number } } = table.freeze({
+local LANDING_OFFSETS: { landing.Offset } = table.freeze({
     table.freeze({ x = 0, y = 0 }), table.freeze({ x = 0, y = -1 }), table.freeze({ x = 0, y = 1 }), table.freeze({ x = 1, y = 0 }), table.freeze({ x = -1, y = 0 }), table.freeze({ x = 1, y = -1 }), table.freeze({ x = -1, y = -1 }), table.freeze({ x = 1, y = 1 }), table.freeze({ x = -1, y = 1 }),
     table.freeze({ x = 0, y = -2 }), table.freeze({ x = 1, y = -2 }), table.freeze({ x = -1, y = -2 }), table.freeze({ x = 2, y = -2 }), table.freeze({ x = -2, y = -2 }), table.freeze({ x = 2, y = -1 }), table.freeze({ x = 2, y = 0 }), table.freeze({ x = 2, y = 1 }),
     table.freeze({ x = 2, y = 2 }), table.freeze({ x = 1, y = 2 }), table.freeze({ x = 0, y = 2 }), table.freeze({ x = -1, y = 2 }), table.freeze({ x = -2, y = 2 }), table.freeze({ x = -2, y = 1 }), table.freeze({ x = -2, y = 0 }), table.freeze({ x = -2, y = -1 }),
@@ -197,66 +198,6 @@ local function actor_can_enter(actor: Handle): boolean
     return true
 end
 
--- Whether something put out of a vehicle can cross this tile on its way to one
--- further off. Loose things and bodies let it by; walls and fittings do not.
-local function lets_past(origin: TileAddress, dx: number, dy: number): boolean
-    local tile = sim.map_tile(origin, origin.x + dx, origin.y + dy, origin.z)
-    if tile == nil then
-        return false
-    end
-    local solid = sim.solid_at(tile, "walk")
-    if solid == nil then
-        return true
-    elseif solid.blocking then
-        return false
-    end
-    for _, thing in solid.dense do
-        if thing.anchored then
-            return false
-        end
-    end
-    return true
-end
-
--- One step between touching tiles, past the panes and windoors on their edges.
-local function edge_open(from: TileAddress, to: TileAddress?): boolean
-    return to ~= nil and sim.query.crossing(from, to, "walk")
-end
-
--- The tile `dx`, `dy` (at most two away) from a vehicle, or nil when only a way
--- through a wall, pane or shut door leads there: `sim.entity.transfer` never asks.
-function piloting.landing_tile(origin: TileAddress, dx: number, dy: number): TileAddress?
-    local near_x, near_y = math.clamp(dx, -1, 1), math.clamp(dy, -1, 1)
-    if near_x ~= 0 and near_y ~= 0 and not (lets_past(origin, near_x, 0) or lets_past(origin, 0, near_y)) then
-        return nil
-    end
-    local near = sim.map_tile(origin, origin.x + near_x, origin.y + near_y, origin.z)
-    if near == nil or not edge_open(origin, near) then
-        return nil
-    elseif near_x == dx and near_y == dy then
-        return near
-    elseif not lets_past(origin, near_x, near_y) then
-        return nil
-    end
-    local corner = near_x ~= dx and near_y ~= dy
-    if corner and not (lets_past(origin, dx, near_y) or lets_past(origin, near_x, dy)) then
-        return nil
-    end
-    local far = sim.map_tile(origin, origin.x + dx, origin.y + dy, origin.z)
-    return if edge_open(near, far) then far else nil
-end
-
-local function tile_for_offset(origin: TileAddress, offset_index: number): TileAddress?
-    local off = LANDING_OFFSETS[offset_index]
-    return if off ~= nil then piloting.landing_tile(origin, off.x, off.y) else nil
-end
-
-local function tile_open(candidate: TileAddress): boolean
-    local solid = sim.solid_at(candidate, "walk")
-    if solid ~= nil and solid.blocking then return false end
-    return #sim.query.range(candidate, 0, { kind = "body" }) == 0 and #sim.query.range(candidate, 0, { kind = "structure" }) == 0
-end
-
 local function queue_transfer_out(
     entity: Handle,
     vehicle: Handle,
@@ -271,18 +212,7 @@ local function queue_transfer_out(
             first = 2
         end
     end
-    local picked_idx: number? = nil
-    local picked_tile: TileAddress? = nil
-    for idx = first, #LANDING_OFFSETS do
-        local c = tile_for_offset(origin, idx)
-        if c ~= nil and tile_open(c) then picked_idx, picked_tile = idx, c; break end
-    end
-    if picked_idx == nil then
-        for idx = first, #LANDING_OFFSETS do
-            local c = tile_for_offset(origin, idx)
-            if c ~= nil then picked_idx, picked_tile = idx, c; break end
-        end
-    end
+    local picked_idx, picked_tile = landing.pick(origin, LANDING_OFFSETS, first)
     if picked_idx == nil or picked_tile == nil then return false end
     local seq = next_transfer_seq
     next_transfer_seq += 1
