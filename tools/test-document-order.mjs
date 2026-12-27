@@ -10,14 +10,14 @@ if (!engine) throw Error("Pass the engine checkout path.");
 const { build } = await import(pathToFileURL(resolve(engine, "pack-ui/node_modules/esbuild/lib/main.js")));
 const built = await build({
   stdin: {
-    contents: `export { moduleBody } from "./documents-modules"; export { begin, event } from "./view";`,
+    contents: `export { moduleBody } from "./documents-modules"; export { orderedCards } from "./documents/member-order"; export { begin, event } from "./view";`,
     resolveDir: fileURLToPath(new URL("../ui", import.meta.url)),
     loader: "ts",
   },
   alias: { "@lunatic/ui": resolve(engine, "pack-ui/sdk/index.ts") },
   bundle: true, format: "esm", platform: "node", write: false,
 });
-const { moduleBody, begin, event } = await import(
+const { moduleBody, orderedCards, begin, event } = await import(
   `data:text/javascript;base64,${Buffer.from(built.outputFiles[0].text).toString("base64")}`,
 );
 
@@ -171,6 +171,8 @@ test("sections keep first appearance, structured identity, and nullish grouping 
   const parts = Array.from({ length: 8 }, (_, index) => drawn.get(`sections/part/${index}`));
   assert.deepEqual(parts.map((part) => part?.children?.find((child) => child.id.endsWith("/title"))?.text ?? null),
     ["Alpha", "Beta", null, "Gamma", "Epsilon", "Delta", "Zeta", "Eta"]);
+  assert.ok(drawn.has("sections/part/0/stats"));
+  assert.ok(!drawn.has("sections/part/1/stats"));
   assert.ok(parts[2].class.includes("stack"));
   assert.equal(readoutSectionReads.value, readouts.length);
   assert.equal(toggleSectionReads.value, toggles.length);
@@ -230,6 +232,92 @@ test("toggle lookup keeps unique, duplicate, unsafe, long, and repeated-referenc
       payload: option === undefined ? { field } : { field, option },
     }]));
   assert.equal(indexReads, 2 * toggles.length);
+});
+
+test("module member lookup and ordered rendering visit offer items linearly", () => {
+  const size = 32;
+  const section = { plain: "Members" };
+  const document = { id: 11, generation: 2, title: "Module" };
+  let itemReads = 0;
+  const observedItems = (items) => new Proxy(items, {
+    get(target, property, receiver) {
+      if (typeof property === "string" && /^(0|[1-9][0-9]*)$/.test(property)) itemReads++;
+      return Reflect.get(target, property, receiver);
+    },
+  });
+  const offers = Array.from({ length: size }, (_, offer) => ({
+    field: `unused_${offer}`,
+    items: observedItems(Array.from({ length: size }, (_, item) => `unused_${offer}_${item}`)),
+  }));
+  const addresses = Array.from({ length: size }, (_, index) =>
+    index === 0 ? "__proto__/node:0" : `node-${index}`);
+  offers.push({
+    field: "member_order",
+    items: observedItems(addresses),
+  });
+  offers.push({ field: "later_order", items: observedItems([...addresses].reverse()) });
+  const toggles = Array.from({ length: size }, (_, index) => ({
+    label: { plain: `Member ${index}` },
+    on: false,
+    on_text: { plain: "On" },
+    off_text: { plain: "Off" },
+    field: `member_${index}`,
+    section,
+    subject: { name: `Member ${index}`, address: addresses[index], online: true },
+  }));
+  const drawn = renderedNodes(document, { document: "modules", toggles, orders: offers }, "members");
+  const part = "members/part/0";
+  assert.deepEqual(drawn.get(`${part}/order`).children.map((line) => line.id),
+    Array.from({ length: size }, (_, index) => `${part}/toggle/member_${index}/switch/line`));
+  assert.ok(itemReads <= size * size + size * 7, `visited ${itemReads} order items`);
+});
+
+test("ordered card indexing preserves repeated items, repeated cards, and first positions", () => {
+  begin();
+  const document = { id: 12, generation: 3, title: "Module" };
+  const drawn = orderedCards("duplicates", document, {
+    field: "rank",
+    items: ["__proto__", "opaque/id", "__proto__"],
+  }, [
+    { item: "__proto__", name: "A one", press: "a-one", card: { id: "a-one", type: "button" } },
+    { item: "__proto__", name: "A two", press: "a-two", card: { id: "a-two", type: "button" } },
+    { item: "opaque/id", name: "B", press: "b", card: { id: "b", type: "button" } },
+  ], true);
+  assert.deepEqual(drawn.children.map((line) => line.id), [
+    "a-one/line", "a-two/line", "b/line", "a-one/line", "a-two/line",
+  ]);
+  assert.deepEqual(drawn.children.map((line) => Boolean(line.children[1].disabled)), [true, true, false, true, true]);
+});
+
+test("ordered card item and position indexes keep render-time visits linear", () => {
+  const size = 32;
+  const reads = { cards: 0, items: 0 };
+  const items = new Proxy(Array.from({ length: size }, (_, index) => `item-${index}`), {
+    get(target, property, receiver) {
+      if (typeof property === "string" && /^(0|[1-9][0-9]*)$/.test(property)) reads.items++;
+      return Reflect.get(target, property, receiver);
+    },
+  });
+  const cards = new Proxy(Array.from({ length: size }, (_, index) => ({
+    item: `item-${index}`,
+    name: `Item ${index}`,
+    press: `press-${index}`,
+    card: { id: `press-${index}`, type: "button" },
+  })), {
+    get(target, property, receiver) {
+      if (typeof property === "string" && /^(0|[1-9][0-9]*)$/.test(property)) reads.cards++;
+      return Reflect.get(target, property, receiver);
+    },
+  });
+  begin();
+  const drawn = orderedCards("indexed", { id: 13, generation: 4, title: "Module" }, {
+    field: "rank",
+    items,
+  }, cards, true);
+  assert.deepEqual(drawn.children.map((line) => line.id),
+    Array.from({ length: size }, (_, index) => `press-${index}/line`));
+  assert.ok(reads.cards <= size, `visited ${reads.cards} cards`);
+  assert.ok(reads.items <= size * 5, `visited ${reads.items} order positions`);
 });
 
 test("interface-backed join choices prompt by host and keep slot details", () => {

@@ -8,7 +8,6 @@ import type {
   ModuleState,
   Readout,
   Subject,
-  Toggle,
 } from "./document-model";
 import { readoutText, renderLabel } from "./labels";
 import {
@@ -43,6 +42,8 @@ export function moduleSections(
   const readoutsBySection = new Map<string, Readout[]>();
   const togglesBySection = new Map<string, typeof toggles>();
   const subjectHeadings: [string, UiLabel | null | undefined][] = [];
+  const offers = state.orders;
+  let hasSubjects = false;
   const sectionIdentity = (section: UiLabel | null | undefined): string =>
     section == null ? "" : JSON.stringify(section);
   const see = (identity: string, section: UiLabel | null | undefined): void => {
@@ -56,8 +57,10 @@ export function moduleSections(
     const here = readoutsBySection.get(identity);
     if (here) here.push(reading);
     else readoutsBySection.set(identity, [reading]);
-    if (reading.subject) subjectHeadings.push([identity, section]);
-    else see(identity, section);
+    if (reading.subject) {
+      subjectHeadings.push([identity, section]);
+      hasSubjects = true;
+    } else see(identity, section);
   }
   const toggleKeys = toggleKeyLookup(toggles);
   for (const toggle of toggles) {
@@ -66,10 +69,25 @@ export function moduleSections(
     const here = togglesBySection.get(identity);
     if (here) here.push(toggle);
     else togglesBySection.set(identity, [toggle]);
+    if (toggle.subject) hasSubjects = true;
     see(identity, section);
   }
   // Subject readings join their section's cards after the switches place it.
   for (const [identity, section] of subjectHeadings) see(identity, section);
+
+  // An address belongs to the earliest offer that names it. Each section
+  // chooses the earliest such offer among its subjects, matching `find`.
+  let firstOfferByAddress: Map<string, number> | undefined;
+  if (offers && offers.length > 0 && hasSubjects) {
+    for (let index = 0; index < offers.length; index++) {
+      const items = offers[index].items;
+      if (items.length === 0) continue;
+      if (!firstOfferByAddress) firstOfferByAddress = new Map();
+      for (const address of items) {
+        if (!firstOfferByAddress.has(address)) firstOfferByAddress.set(address, index);
+      }
+    }
+  }
 
   const out: UiNode[] = [];
   for (const [place, identity] of order.entries()) {
@@ -79,11 +97,24 @@ export function moduleSections(
     const togglesHere = togglesBySection.get(identity) ?? [];
     // Members the server lets the reader rearrange leave the grid for a
     // list of their own, whichever kind of row each came as.
-    const order = state.orders?.find((offer) =>
-      togglesHere.some((toggle) => toggle.subject && offer.items.includes(toggle.subject.address))
-      || here.some((reading) => reading.subject && offer.items.includes(reading.subject.address)));
+    let orderIndex: number | undefined;
+    if (firstOfferByAddress) {
+      for (const reading of here) {
+        const address = reading.subject?.address;
+        const candidate = address === undefined ? undefined : firstOfferByAddress.get(address);
+        if (candidate !== undefined && (orderIndex === undefined || candidate < orderIndex))
+          orderIndex = candidate;
+      }
+      for (const toggle of togglesHere) {
+        const address = toggle.subject?.address;
+        const candidate = address === undefined ? undefined : firstOfferByAddress.get(address);
+        if (candidate !== undefined && (orderIndex === undefined || candidate < orderIndex))
+          orderIndex = candidate;
+      }
+    }
+    const offer = orderIndex === undefined || offers === undefined ? undefined : offers[orderIndex];
     const ordered = (address: string | undefined): boolean =>
-      address !== undefined && order !== undefined && order.items.includes(address);
+      address !== undefined && orderIndex !== undefined && firstOfferByAddress?.get(address) === orderIndex;
     // A reading about another node is a card beside its section's
     // device choices, pressable by nobody (engine `subject`); a member
     // the wire joined says so beside its state.
@@ -104,10 +135,10 @@ export function moduleSections(
       });
     const children: UiNode[] = [];
     // The first section's leading readings form the document headline.
-    const stats = place === 1 ? rows.splice(0, 4) : [];
+    const stats = place === 0 ? rows.splice(0, 4) : [];
     if (stats.length) children.push(statBlocks(`${key}/stats`, stats));
     if (rows.length) children.push(LabeledList(`${key}/readouts`, rows));
-    if (order) {
+    if (offer) {
       const members: OrderedCard[] = [
         ...here.flatMap((reading) => {
           const subject = reading.subject;
@@ -124,7 +155,7 @@ export function moduleSections(
             action: toggleAction(doc, toggle) }];
         }),
       ];
-      children.push(orderedCards(`${key}/order`, doc, order, members, active));
+      children.push(orderedCards(`${key}/order`, doc, offer, members, active));
     }
     children.push(
       ...toggleRows(

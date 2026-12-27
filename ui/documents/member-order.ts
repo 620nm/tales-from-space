@@ -43,14 +43,33 @@ export function orderedCards(
   cards: OrderedCard[],
   active: boolean,
 ): UiNode {
-  const lines = order.items.flatMap((item) => cards.filter((card) => card.item === item));
+  const lines: OrderedCard[] = [];
+  let firstPositionByItem: Map<string, number> | undefined;
+  if (order.items.length > 0 && cards.length > 0) {
+    const cardsByItem = new Map<string, OrderedCard[]>();
+    for (const card of cards) {
+      let matching = cardsByItem.get(card.item);
+      if (!matching) {
+        matching = [];
+        cardsByItem.set(card.item, matching);
+      }
+      matching.push(card);
+    }
+    firstPositionByItem = new Map();
+    for (let index = 0; index < order.items.length; index++) {
+      const item = order.items[index];
+      if (!firstPositionByItem.has(item)) firstPositionByItem.set(item, index);
+      const matching = cardsByItem.get(item);
+      if (matching) for (const card of matching) lines.push(card);
+    }
+  }
   const endpoint = {
     group: `${doc.id}:${order.field}`,
     binding: { document: doc.id, generation: doc.generation },
     insert: true,
   };
   return Stack(id, lines.map((line) => {
-    const at = order.items.indexOf(line.item);
+    const at = firstPositionByItem?.get(line.item) ?? 0;
     const step = (word: "up" | "down", glyph: string, to: number): UiNode => {
       const key = `${line.press}/${word}`;
       const before = order.items[word === "up" ? to : to + 1];
