@@ -29,9 +29,11 @@ export function spawnDrawer(session: StaffSession, target: StaffEntity | null): 
   seedAmbientCatalog(session, state);
   syncCatalog(session, state);
   const kind = spawnKind(state);
-  const prototypes = catalogRowsFor(state, kind).map(optionFrom);
-  const option = prototypes.find((item) => item.id === state.spawnPrototype)
-    ?? (state.catalog.pending ? undefined : prototypes[0]);
+  const rows = catalogRowsFor(state, kind);
+  const choices = rows.map((row) => ({ value: row.prototype, text: row.name }));
+  const selectedRow = rows.find((row) => row.prototype === state.spawnPrototype)
+    ?? (state.catalog.pending ? undefined : rows[0]);
+  const option = selectedRow ? optionFrom(selectedRow) : undefined;
   if (option && state.spawnPrototype !== option.id) {
     state.spawnPrototype = option.id;
     state.spawnProperties = state.spawnPropertyDrafts[catalogEntryKey(option.row)] ?? seedProperties(option.properties);
@@ -72,21 +74,22 @@ export function spawnDrawer(session: StaffSession, target: StaffEntity | null): 
         press("staff/live/spawn/search/submit", S.SEARCH, (event) => { retainActiveDraft(state); return catalogRequest(session, state, kind, event.value ?? state.catalog.draftSearch, null); }, { submit: "staff/live/spawn/search", variant: "primary" }),
       ], { cls: ["staff-catalog-search-row"], gap: 5, align: "center" }),
     ], { cls: ["staff-catalog-controls"], gap: 5 }),
-    Field("staff/live/spawn/prototype/field", S.PROTOTYPE, select("staff/live/spawn/prototype", option?.id ?? "", prototypes.map((item) => ({ value: item.id, text: item.label })), (value) => {
+    Field("staff/live/spawn/prototype/field", S.PROTOTYPE, select("staff/live/spawn/prototype", option?.id ?? "", choices, (value) => {
       retainActiveDraft(state);
       state.spawnPrototype = value;
-      const next = prototypes.find((item) => item.id === value);
-      if (next) {
+      const nextRow = rows.find((row) => row.prototype === value);
+      if (nextRow) {
+        const next = optionFrom(nextRow);
         state.spawnProperties = state.spawnPropertyDrafts[catalogEntryKey(next.row)] ?? seedProperties(next.properties);
         rememberSpawnPropertyDraft(state, catalogEntryKey(next.row), state.spawnProperties, catalogEntryKey(next.row));
       }
       return undefined;
-    }, { label: S.PROTOTYPE, cls: ["staff-property-control"], disabled: !prototypes.length })),
+    }, { label: S.PROTOTYPE, cls: ["staff-property-control"], disabled: !rows.length })),
     state.catalog.pending
       ? textNode("staff/live/spawn/catalog/loading", S.CATALOG_LOADING, "staff-muted")
       : state.catalog.error
         ? textNode("staff/live/spawn/catalog/error", S.CATALOG_ERROR(state.catalog.error), "staff-warning")
-        : !prototypes.length
+        : !rows.length
           ? textNode("staff/live/spawn/catalog/empty", S.CATALOG_EMPTY, "staff-muted")
       : properties.length
       ? Stack("staff/live/spawn/properties", properties.map((property, index) => spawnProperty(`staff/live/spawn/property/${index}`, property, state, option)), { cls: ["staff-spawn-properties"], gap: 8, wrap: true })
@@ -276,7 +279,8 @@ function isPrimitive(value: unknown): value is null | string | number | boolean 
 
 function currentSpawnOption(state: ReturnType<typeof liveState>): SpawnOption | undefined {
   if (!isSpawnKind(state.spawnKind) || !state.spawnPrototype) return undefined;
-  return catalogRowsFor(state, state.spawnKind).map(optionFrom).find((item) => item.id === state.spawnPrototype);
+  const row = catalogRowsFor(state, state.spawnKind).find((item) => item.prototype === state.spawnPrototype);
+  return row ? optionFrom(row) : undefined;
 }
 
 function retainActiveDraft(state: ReturnType<typeof liveState>): void {

@@ -12,6 +12,8 @@ const output = await build({
   stdin: {
     contents: [
       "export { readStaff } from './staff/model';",
+      "export { begin, event } from './view';",
+      "export { spawnDrawer } from './staff/live/spawn';",
       "export { catalogRequest, MAX_CATALOG_ROWS, syncCatalog } from './staff/live/catalog';",
       "export { liveState, MAX_SPAWN_PROPERTY_DRAFTS, rememberSpawnPropertyDraft } from './staff/live/state';",
       "export { nullablePropertyOptions, propertyDraftValue, propertyOptionChoices, propertyOptionDraft, propertyOptionToken } from './staff/shared/property-values';",
@@ -27,6 +29,9 @@ const output = await build({
 });
 const {
   readStaff,
+  begin,
+  event,
+  spawnDrawer,
   catalogRequest,
   MAX_CATALOG_ROWS,
   syncCatalog,
@@ -116,6 +121,33 @@ test("spawn property drafts use bounded LRU and catalog paging caps aggregate ro
   }
   assert.equal(state.catalog.items.length, MAX_CATALOG_ROWS);
   assert.equal(state.catalog.next, null, "catalog paging stops at the aggregate row bound");
+
+  const projected = [];
+  for (const row of state.catalog.items) {
+    const properties = row.properties;
+    Object.defineProperty(row, "properties", {
+      enumerable: true,
+      get() { projected.push(row.prototype); return properties; },
+    });
+  }
+  state.spawnKind = "item";
+  state.spawnPrototype = "";
+  const first = state.catalog.items[0].prototype;
+  const last = state.catalog.items.at(-1).prototype;
+  begin();
+  spawnDrawer(session, null);
+  assert.equal(state.spawnPrototype, first);
+  assert.equal(projected.length, 1, "only the active catalog row needs properties");
+  event({ id: "staff/live/spawn/prototype", value: last });
+  assert.equal(state.spawnPrototype, last);
+  assert.deepEqual(projected, [first, last]);
+  begin();
+  spawnDrawer(session, null);
+  const placed = event({ id: "staff/live/spawn/place" });
+  const spawn = placed.action.request.action.Edit.edit.Spawn;
+  assert.equal(spawn.prototype, last);
+  assert.deepEqual(JSON.parse(spawn.properties), { name: last });
+  assert.deepEqual(projected, [first, last, last, last], "redraw and Place recheck the active row");
 });
 
-console.log("staff catalog: pure staff-option codec, bounded draft LRU, and catalog aggregate row cap");
+console.log("staff catalog: option codec, bounded drafts, row projection, and catalog paging");
