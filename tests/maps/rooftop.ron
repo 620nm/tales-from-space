@@ -29,6 +29,7 @@
             ],
             structures: [
                 (8, 10, "player_spawn", { "fallback": true }),
+                (7, 9, "girder", "displaced"),
                 (1, 1, "roof_parapet", { "dir": "north" }),
                 (1, 1, "roof_parapet", { "dir": "west" }),
                 (2, 1, "roof_parapet", { "dir": "north" }),
@@ -76,7 +77,7 @@
                 (14, 11, "roof_parapet", { "dir": "south" }),
                 (14, 11, "roof_parapet", { "dir": "east" }),
             ],
-            items: [(8, 10, "cable_coil"), (9, 10, "metal"), (9, 10, "floor_tile")],
+            items: [(8, 10, "cable_coil"), (9, 10, "metal"), (9, 10, "floor_tile"), (8, 9, "wrench"), (9, 10, "decal_eraser")],
             decals: [
                 (x: 3, y: 1, decal: "roof_flashing", facing: Some(1)),
                 (x: 5, y: 4, decal: "roof_flashing", facing: Some(4)),

@@ -1041,6 +1041,7 @@
   "lunatic/tfs:lib.analyzer_pathogens.none": "No pathogens detected.",
   "lunatic/tfs:lib.analyzer_pathogens.rhinovirus_body": "Warning: Virus detected. Name: {name}. Type: Airborne. Stage: {stage}/{max_stages}. Cure: Rest.",
   "lunatic/tfs:lib.analyzer_pathogens.rhinovirus_vessel": "Warning: Virus detected. Name: {name}. Type: Airborne. Stage: Carried in fluid. Host cure: Rest.",
+  "lunatic/tfs:lib.anchorable.bare_roofing": "Roofing holds no bolts. Lay plating over it first.",
   "lunatic/tfs:lib.android_app.disconnected": "Remote link to {target} closed.",
   "lunatic/tfs:lib.android_app.link_refused": "Could not establish remote link.",
   "lunatic/tfs:lib.android_app.shell_offline": "The paired android shell is unavailable.",

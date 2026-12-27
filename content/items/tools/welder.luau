@@ -70,12 +70,10 @@ local UNLIT: action_rules.Selector = { ["not"] = LIT }
 -- A lit torch held to a deck or natural ground lights what burns there.
 -- Construction targets answer a welder first, so welding on plating is
 -- unchanged.
+local ignite, ignite_roofing = action_rules.ignite()
 content.actions = {
-    action_rules.primary(
-        "ignite",
-        { any = { action_rules.any_deck(), action_rules.ground() } },
-        action_rules.fact("held.state", "lit")
-    ),
+    ignite,
+    ignite_roofing,
     -- The self key and the right button say what the next press does.
     action_rules.gesture_use("self_ignite", "self", IGNITE, UNLIT),
     action_rules.gesture_use("self_extinguish", "self", EXTINGUISH, LIT),

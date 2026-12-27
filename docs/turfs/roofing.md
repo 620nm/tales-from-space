@@ -6,7 +6,8 @@ room is `docs/turfs/levels.md`.
 `roof_membrane` is a deck of its own beside `station_base`. It bears a walker,
 receives the station field, seals the room below and sheds snow, which would
 hide it. Conduits run on it. Nothing else is fastened to it: a fixture's build
-rule asks for `station_base` by name, so a station base is laid over the roofing
+rule asks for `station_base` by name, and a loose one is not bolted down
+(`content/lib/anchorable.luau`), so a station base is laid over the roofing
 first (one floor tile, 1.5 s). The roofing stays underneath, and taking the base
 up again opens no hole. The presets follow the same rule. A floor or a wall goes
 on top of roofing. A hole, a grating, a pane and natural ground replace it. The
@@ -21,7 +22,8 @@ occupancy, `low_rail`, stops a walker; air, sight, shots, throws, sprays and
 blasts pass over. Neighboring edges join into one wall with corners, and a run
 ends in an orange cap at an opening (the engine's `docs/construction/faces.md`
 §Joined edges). Two decals finish a roof and go on roofing alone:
-`roof_flashing` along an open edge, aimed at it, and `roof_patch`.
+`roof_flashing` along an open edge, aimed at it, and `roof_patch`. A station
+base laid over a roof covers both.
 
 Roofing and the parapet come from the map or the editor. Building either in play
 is not implemented.

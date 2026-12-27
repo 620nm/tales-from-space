@@ -3,7 +3,7 @@
 return {
     id = "roof_membrane",
     entity_class = "installed",
-    visual_layer = "support",
+    visual_layer = "roofing",
     name_label = "lunatic/tfs:entity.roof_membrane.name",
     name = "roofing",
     sprite = "roof_membrane_0_0",

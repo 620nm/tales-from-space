@@ -31,7 +31,8 @@ function rules.kind(kind: string): Selector
 end
 
 local supports = { "station_base", "lattice", "catwalk" }
-local deck_ids = { "floor_tiles", "reinforcement", "grid_cover", table.unpack(supports) }
+local plated_ids = { "floor_tiles", "reinforcement", "grid_cover", table.unpack(supports) }
+local deck_ids = { "roof_membrane", table.unpack(plated_ids) }
 
 local function deck_matches(fact: string, ids: { string }): Selector
     local matches: { Selector } = {}
@@ -87,6 +88,23 @@ function rules.any_deck(): Selector
     return deck(deck_ids)
 end
 
+-- `any_deck` but bare roofing, for a selector with no room for one more
+-- clause (a condition allows 32); roofing gets a row of its own there.
+function rules.plated_deck(): Selector
+    return deck(plated_ids)
+end
+
+-- Plating or roofing, bare or under a tile or a grid. A cover hides the base
+-- under it from these facts, so each is named.
+function rules.sealed_deck(): Selector
+    local ids = { "station_base", "roof_membrane", "floor_tiles", "grid_cover" }
+    local clicked: { Selector } = { rules.kind("turf") }
+    for _, id in ids do
+        clicked[#clicked + 1] = rules.fact("target.component", id)
+    end
+    return without_walls({ deck_matches("target.has_component", ids), { any = clicked } })
+end
+
 -- Tools that accept turf already accept substrate hits. The standard
 -- group includes every support below the extra covers.
 function rules.deck_components(first: string, ...: string): Selector
@@ -138,6 +156,15 @@ function rules.primary(id: string, target: Selector, held: Selector?): Action
         target = target,
         held = held,
     }
+end
+
+-- A lit flame held to a deck or natural ground, then to bare roofing.
+function rules.ignite(): (Action, Action)
+    local lit = rules.fact("held.state", "lit")
+    local surface = rules.primary("ignite", { any = { rules.plated_deck(), rules.ground() } }, lit)
+    local roofing = rules.primary("ignite_roofing", rules.deck("roof_membrane"), lit)
+    roofing.label = surface.label
+    return surface, roofing
 end
 
 -- The click on the item in the active hand, for the card that names it.

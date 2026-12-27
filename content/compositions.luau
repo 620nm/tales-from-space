@@ -236,7 +236,7 @@ end
 
 -- Fitted to the roof rather than painted on it, so opaque.
 local function roof_decal(id: string, sprite: string?, facing: CardinalArt?)
-    return { id = id, layer = "decal", form = "mark", opacity = 255, on = roofing,
+    return { id = id, layer = "roof_finish", form = "mark", opacity = 255, on = roofing,
         sprite = sprite, facing = facing }
 end
 
@@ -392,6 +392,10 @@ local composition_declaration: { [string]: any } = {
         -- substrate it stands on and under cover, decals, residue and matter.
         { id = "ground_face", parent = "world" },
         { id = "support", parent = "cover" },
+        -- Roofing and what finishes it. Children of `support`, so a station
+        -- base laid over a roof covers both (a `decal` would show through).
+        { id = "roofing", parent = "support" },
+        { id = "roof_finish", parent = "support" },
         { id = "cover", parent = "glazing" },
         { id = "exposed_cover", parent = "cover" },
         { id = "infrastructure", parent = "cover" },
@@ -512,7 +516,7 @@ local composition_declaration: { [string]: any } = {
         -- The outside of a ceiling (docs/turfs/roofing.md). It carries what `station_base` does, but
         -- nothing fastens to it: fixtures ask for `station_base` by name. Its picture is one 2x6-tile
         -- panel whose columns step by half a panel, each panel a shade of its own.
-        { id = "roof_membrane", occludes_substrate = true, label = "roofing", layer = "support", sprite = "roof_membrane_0_0",
+        { id = "roof_membrane", occludes_substrate = true, label = "roofing", layer = "roofing", sprite = "roof_membrane_0_0",
             pattern = { sprite = "roof_membrane", columns = 2, rows = 6, stagger = 3,
                 tints = { "#FFFFFF", "#F2F2F2", "#E6E6E6" } },
             floor_occupancy = { "wall" },

@@ -70,3 +70,25 @@ take(8, 10, "metal")
 ui_controls.build(p, "metal", "girder", 9, 11)
 t.run_seconds(5)
 assert(t.ledger_has("StructureStep", "girder", "built"), "the station base takes a girder")
+
+-- ---- a loose girder is not bolted to bare roofing either ----
+t.drop(p)
+t.run_ticks(2)
+take(8, 9, "wrench")
+t.messages(p)
+t.click(p, 7, 9, assert(t.target_at(p, 7, 9, "girder")))
+t.run_seconds(5)
+assert(
+    table.find(t.messages(p), "Roofing holds no bolts. Lay plating over it first."),
+    "the wrench says what the girder lacks"
+)
+assert(assert(t.structure_at(7, 9)).state == "displaced", "the girder stays loose")
+
+-- ---- a deck tool answers on bare roofing: the eraser lifts a patch ----
+t.drop(p)
+t.run_ticks(2)
+take(9, 10, "decal_eraser")
+assert(#t.decals_at(9, 9) == 1, "a patch to scrub off")
+t.click_component(p, 9, 9, assert(t.component_instance(9, 9, "roof_membrane")))
+t.run_seconds(2)
+assert(#t.decals_at(9, 9) == 0, "the patch is gone")
