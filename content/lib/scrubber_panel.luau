@@ -94,8 +94,12 @@ local function finite_number(text: string): number?
 end
 
 local function act(ev: any): any
-    local now = sim.property.read(ev.subject)
-    if now == nil or ACTIONS[ev.action] == nil then
+    local action = ev.action :: string
+    if ACTIONS[action] == nil then
+        return true
+    end
+    local now = sim.property.read(ev.subject, { "controller", action })
+    if now == nil then
         return true
     end
     local controller = now.controller :: Row?
@@ -103,7 +107,6 @@ local function act(ev: any): any
         return { refused = CONTROLLED }
     end
     local values: { [string]: any } = {}
-    local action = ev.action :: string
     local row = now[action] :: Row?
     if row == nil then
         return true

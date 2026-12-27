@@ -162,10 +162,6 @@ function pipe_controls.operate(target: Handle, op: string): boolean
     if not target.alive then
         return false
     end
-    local rows = pipe_panel.remote_read(target)
-    if rows == nil then
-        return false
-    end
     local toggle_field = string.match(op, "^pipe%.toggle%.([a-z_]+)$")
     if toggle_field ~= nil then
         if pipe_panel.remote_kind(toggle_field) ~= "toggle" then
@@ -174,48 +170,22 @@ function pipe_controls.operate(target: Handle, op: string): boolean
         if toggle_field == "on" and sim.atmos.read(target) ~= nil then
             return false
         end
-        local row = rows[toggle_field]
-        if row == nil or type(row.value) ~= "boolean" then
-            return false
-        end
         local wrote = pipe_panel.write_remote(target, "remote_toggle", toggle_field, nil)
         return wrote
     end
 
     local direction, field = string.match(op, "^pipe%.([a-z]+)%.([a-z_]+)$")
     if (direction ~= "up" and direction ~= "down") or field == nil then
-        return pipe_choices.operate(target, rows, op)
+        return pipe_choices.operate(target, op)
     end
     if pipe_panel.remote_kind(field) ~= "number" then
         return false
     end
-    local row = rows[field]
     local metric = METRICS[field]
-    if row == nil or metric == nil or metric.step == nil then
+    if metric == nil or metric.step == nil then
         return false
     end
-    local current = row.value
-    local minimum = row.min
-    local maximum = row.max
-    if
-        type(current) ~= "number"
-        or not finite_number(current)
-        or minimum == nil
-        or maximum == nil
-        or not finite_number(minimum)
-        or not finite_number(maximum)
-    then
-        return false
-    end
-    local next_value = current
-    if direction == "up" then
-        if current >= maximum then return false end
-        next_value = if current + metric.step > maximum then maximum else current + metric.step
-    else
-        if current <= minimum then return false end
-        next_value = if current - metric.step < minimum then minimum else current - metric.step
-    end
-    local wrote = pipe_panel.write_remote(target, "remote_set", field, tostring(next_value))
+    local wrote = pipe_panel.write_remote_step(target, field, direction, metric.step)
     return wrote
 end
 

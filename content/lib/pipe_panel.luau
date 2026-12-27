@@ -114,9 +114,13 @@ local function clamp_to_row(number: number, row: Row): number
     return out
 end
 
+local function finite(value: number): boolean
+    return value == value and value ~= math.huge and value ~= -math.huge
+end
+
 local function finite_number(text: string): number?
     local number = tonumber(text)
-    if number == nil or number ~= number or number == math.huge or number == -math.huge then
+    if number == nil or not finite(number) then
         return nil
     end
     return number
@@ -247,7 +251,24 @@ function pipe_panel.remote_kind(key: string): RemoteKind?
     return nil
 end
 
--- Re-reads, validates, and writes one allowlisted remote property.
+-- Resolves and applies a remote write from a fresh snapshot local to this module.
+local function write_remote_from_read(
+    target: Handle,
+    action: string,
+    key: string,
+    arg: string?,
+    now: { [string]: RemoteRow }?
+): (boolean, boolean)
+    if now == nil then
+        return false, false
+    end
+    local values, changes = resolve_remote_write(action, key, arg, now)
+    if values == nil then
+        return false, false
+    end
+    return sim.property.set({ subject = target, values = values, remote = true }) == nil, changes
+end
+
 function pipe_panel.write_remote(
     target: Handle,
     action: string,
@@ -264,15 +285,62 @@ function pipe_panel.write_remote(
     then
         return false, false
     end
+    return write_remote_from_read(target, action, key, arg, pipe_panel.remote_read(target))
+end
+
+-- A repeated add or remove must not toggle the option back.
+function pipe_panel.set_remote_filter(target: Handle, key: string, selected: boolean): (boolean, boolean)
     local now = pipe_panel.remote_read(target)
-    if now == nil or now[key] == nil then
+    local row = if now ~= nil then now.filter else nil
+    if row == nil or type(row.value) ~= "table" or (table.find(row.value, key) ~= nil) == selected then
         return false, false
     end
-    local values, changes = resolve_remote_write(action, key, arg, now)
-    if values == nil then
+    return write_remote_from_read(target, "remote_choice", "filter", key, now)
+end
+
+-- Step a bounded numeric control from one fresh declaration-safe snapshot.
+function pipe_panel.write_remote_step(
+    target: Handle,
+    key: string,
+    direction: string,
+    step: number
+): (boolean, boolean)
+    if not REMOTE_NUMBERS[key] or (direction ~= "up" and direction ~= "down") or step <= 0 or not finite(step) then
         return false, false
     end
-    return sim.property.set({ subject = target, values = values, remote = true }) == nil, changes
+    local now = pipe_panel.remote_read(target)
+    local row = if now ~= nil then now[key] else nil
+    if row == nil then
+        return false, false
+    end
+    local current = row.value
+    local minimum = row.min
+    local maximum = row.max
+    if
+        type(current) ~= "number"
+        or not finite(current)
+        or minimum == nil
+        or maximum == nil
+        or type(minimum) ~= "number"
+        or type(maximum) ~= "number"
+        or not finite(minimum)
+        or not finite(maximum)
+    then
+        return false, false
+    end
+    local next_value = current
+    if direction == "up" then
+        if current >= maximum then
+            return false, false
+        end
+        next_value = if current + step > maximum then maximum else current + step
+    else
+        if current <= minimum then
+            return false, false
+        end
+        next_value = if current - step < minimum then minimum else current - step
+    end
+    return write_remote_from_read(target, "remote_set", key, tostring(next_value), now)
 end
 
 -- Return a `interaction.use` opener callback suitable for `pipe_alternate.attach`'s `on_other`.

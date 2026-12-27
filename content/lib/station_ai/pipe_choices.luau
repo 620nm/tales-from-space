@@ -89,19 +89,19 @@ function pipe_choices.inspect(readings: { atmos.Reading }, operations: { atmos.O
     end
 end
 
-function pipe_choices.operate(target: Handle, rows: Rows, op: string): boolean
-    for _, field in FIELDS do
-        local row = rows[field]
-        if row ~= nil and row.options ~= nil then
-            for _, key in row.options do
-                if offered(field, row, key) == op then
-                    local wrote, changed = pipe_panel.write_remote(target, "remote_choice", field, key)
-                    return wrote and changed
-                end
-            end
-        end
+function pipe_choices.operate(target: Handle, op: string): boolean
+    local service_key = string.match(op, "^pipe%.service%.([a-z0-9_%-]+)$")
+    if service_key ~= nil then
+        local wrote, changed = pipe_panel.write_remote(target, "remote_choice", "service", service_key)
+        return wrote and changed
     end
-    return false
+
+    local filter_action, filter_key = string.match(op, "^pipe%.filter%.([a-z]+)%.([a-z0-9_%-]+)$")
+    if (filter_action ~= "add" and filter_action ~= "remove") or filter_key == nil then
+        return false
+    end
+    local wrote, changed = pipe_panel.set_remote_filter(target, filter_key, filter_action == "add")
+    return wrote and changed
 end
 
 return pipe_choices
