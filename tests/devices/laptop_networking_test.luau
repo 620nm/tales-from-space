@@ -505,4 +505,25 @@ assert(
     ).disabled == true,
     "bystander sees disabled Engineering AP join button"
 )
+-- Only the holder's access changes between regular network sweeps.
+t.drop(p)
+assert(
+    eventually(function()
+        return require_hub(p, "Engineering AP").refusal == "access_denied"
+    end, 3),
+    "dropping the ID revokes the holder's access on a routine poll"
+)
+t.click(p, 5, 2, assert(t.target_at(p, 5, 2, "id_engineering")))
+assert(
+    eventually(function()
+        return require_hub(p, "Engineering AP").available == true
+    end, 3),
+    "recovering the ID restores the holder's access on the next poll"
+)
+assert(
+    require_hub(bystander, "Engineering AP").refusal == "access_denied"
+        and net_of(p).parent_mac == ap1_mac
+        and net_of(bystander).parent_mac == ap1_mac,
+    "the other reader stays denied and both keep the public connection"
+)
 assert(#t.ledger_rows("script_error") == 0, "no script errors throughout laptop networking flow")

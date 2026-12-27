@@ -401,6 +401,7 @@ if sim ~= nil then
         powered: boolean,
         viewer: Handle?,
         precomputed_network: device_networking.NetworkSnapshot?,
+        precomputed_sig: string?,
         refresh_cache: device_networking.NetworkSnapshotCache?
     ): ({ [string]: unknown }, { [string]: number }, string?)
         local card = sim.seat.contents(self, "card")[1] ~= nil
@@ -409,15 +410,11 @@ if sim ~= nil then
             then laptop_apps.list_installed(self, embedded_system.meta_of)
             else {}
         local active_app = if powered then android_app.active_view(self) else nil
-        local network: device_networking.NetworkSnapshot? = nil
-        local history: { connected_clients.HistoryEntry }? = nil
-        local net_sig: string? = nil
-        if powered then
-            local snap = precomputed_network or device_networking.snapshot(self, viewer, true, refresh_cache)
-            network = snap
-            history = connected_clients.list_history(self)
-            net_sig = device_networking.signature(snap)
-        end
+        local network = if powered
+            then precomputed_network or device_networking.snapshot(self, viewer, true, refresh_cache)
+            else nil
+        local history = if powered then connected_clients.list_history(self) else nil
+        local net_sig = if network ~= nil then precomputed_sig or device_networking.signature(network) else nil
         local view: { [string]: unknown } = {
             kind = "desktop",
             wallpaper = sim.field.get(self, WALLPAPER_FIELD),
@@ -460,38 +457,32 @@ if sim ~= nil then
         local refresh_cache: device_networking.NetworkSnapshotCache? =
             if powered and #reader_keys > 1 then { network_link = nil, network_auto_discover = nil } else nil
         local gens = reader_gen[key]
-        local shared_view: { [string]: unknown }? = nil
-        local shared_actions: { [string]: number }? = nil
+        local shared_view: { [string]: unknown }?, shared_actions: { [string]: number }? = nil, nil
         for i = 1, #reader_keys do
             local reader_key = reader_keys[i]
             local reader = map[reader_key]
             if reader == nil then
                 continue
             end
-            local snap: device_networking.NetworkSnapshot? = nil
-            if only_if_changed then
-                local current = device_networking.snapshot(self, reader, true, refresh_cache)
+            local snap = if only_if_changed then device_networking.snapshot(self, reader, true, refresh_cache) else nil
+            local net_sig = if snap ~= nil then device_networking.signature(snap) else nil
+            if net_sig ~= nil then
                 local sigs = last_net_sig[key]
                 local prev_sig = if sigs ~= nil then sigs[reader_key] else nil
-                if prev_sig == device_networking.signature(current) then
-                    continue
-                end
-                snap = current
+                if prev_sig == net_sig then continue end
             end
-            local view: { [string]: unknown }
-            local actions: { [string]: number }
-            local net_sig: string? = nil
+            local view: { [string]: unknown }, actions: { [string]: number }
             if shared_view == nil or shared_actions == nil then
-                view, actions, net_sig = document(self, powered, reader, snap, refresh_cache)
-                shared_view = view
-                shared_actions = actions
+                view, actions, net_sig = document(self, powered, reader, snap, net_sig, refresh_cache)
+                shared_view, shared_actions = view, actions
             else
-                view = shared_view
-                actions = shared_actions
+                view, actions = shared_view, shared_actions
                 if powered then
                     local current = snap or device_networking.snapshot(self, reader, true, refresh_cache)
                     view.network = current
-                    net_sig = device_networking.signature(current)
+                    net_sig = net_sig or device_networking.signature(current)
+                else
+                    net_sig = nil
                 end
             end
             set_reader_sig(key, reader_key, net_sig)
@@ -577,7 +568,7 @@ if sim ~= nil then
         if powered then
             device_networking.auto_connect(self, user, true)
         end
-        local view, actions, net_sig = document(self, powered, user, nil, nil)
+        local view, actions, net_sig = document(self, powered, user, nil, nil, nil)
         set_reader_sig(key, reader_key, net_sig)
         local refused = ui.open({
             viewer = user,
