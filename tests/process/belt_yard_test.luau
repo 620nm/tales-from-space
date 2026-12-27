@@ -34,25 +34,25 @@ end
 assert(tiles == LOOP_TILES and home, `one lap passes every tile: {tiles}`)
 
 -- ---- the lever -------------------------------------------------------
-local function throw(stand_x: number, stand_y: number, x: number, y: number): ()
+local function throw(stand_x: number, stand_y: number, x: number, y: number, name: string): ()
     bench.put(p, stand_x, stand_y)
-    bench.click(p, x, y, "belt_lever")
+    bench.click(p, x, y, name)
 end
 local function state(x: number, y: number): string?
     return assert(t.structure_at(x, y), "the control stands").state
 end
 assert(state(10, 9) == "forward" and state(10, 1) == "forward", "both controls show it turning")
-throw(10, 10, 10, 9)
+throw(10, 10, 10, 9, "loop lever")
 assert(state(10, 9) == "stopped" and state(10, 1) == "stopped", "both show it stopped")
 bench.put(p, 10, 3)
 t.run_seconds(1)
 bench.at(p, 10, 3, "a stopped loop")
-throw(10, 10, 10, 9)
+throw(10, 10, 10, 9, "loop lever")
 
 -- ---- the storeroom line, under the door and into the loop's side -----
 assert(t.item_at(23, 4, "bucket") ~= nil, "the storeroom's load waits for its button")
 bench.put(p, 21, 2)
-bench.click(p, 22, 1, "belt_button")
+bench.click(p, 22, 1, "storeroom button")
 t.run_seconds(5)
 local arrived = false
 for x = 7, 14 do
@@ -66,7 +66,7 @@ assert(arrived, "the bucket rode out under the door and onto the loop")
 
 -- ---- the chute -------------------------------------------------------
 assert(t.item_at(22, 11, "screwdriver") ~= nil, "the chute waits for its lever")
-throw(21, 10, 20, 10)
+throw(21, 10, 20, 10, "chute lever")
 t.run_seconds(3)
 assert(t.item_at(22, 11, "screwdriver") == nil, "the chute carries its load off")
 assert(#t.ledger_rows("level_changed") >= 3, "two crates and a screwdriver went over the edge")

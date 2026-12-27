@@ -45,19 +45,20 @@ end
 
 press(8)
 assert(assert(t.door_at(8, 5)).open and not assert(t.door_at(8, 9)).open, "upper switch")
--- The belt under each open shutter runs off the ship's own outlet, and is a
--- tile long: whoever stands in the doorway is set down beside it.
-local function rides_the_doorway(y: number, to_x: number, why: string): ()
+-- Belts lie under the shutters. Out here nothing has weight, so nobody rides
+-- one.
+local function lies_under_the_door(y: number): ()
+    assert(t.target_at(player, 8, y, "conveyor_belt"), "a belt lies under the open door")
     belt_bench.put(player, 8, y)
     t.run_seconds(0.6)
-    belt_bench.at(player, to_x, y, why)
+    belt_bench.at(player, 8, y, "a belt without gravity carries nobody")
     belt_bench.put(player, 7, 8)
 end
-rides_the_doorway(5, 9, "the upper belt carries out")
+lies_under_the_door(5)
 press(-8)
 press(8)
 assert(not assert(t.door_at(8, 5)).open and assert(t.door_at(8, 9)).open, "lower switch")
-rides_the_doorway(9, 7, "the lower belt carries in")
+lies_under_the_door(9)
 press(-8)
 assert(not assert(t.door_at(8, 9)).open, "closed both loading doors")
 assert(assert(t.room_pressure(5, 7)) > 90, "the cabin holds air beside the engine bay")

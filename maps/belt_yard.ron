@@ -9,7 +9,7 @@
 // but the storeroom line. Spare belt, controls and tools lie in the west.
 (
     name: "belt yard",
-    environment: (kind: Exact(space), gravity_m_s2: Exact(9.80665)),
+    environment: (kind: Exact(terrestrial), gravity_m_s2: Exact(9.80665)),
     legend: {
         ' ': (composition: (substrate: Named("space"))),
         'o': (composition: (substrate: Open)),
