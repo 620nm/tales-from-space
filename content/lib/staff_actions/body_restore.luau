@@ -55,13 +55,22 @@ local function despawn_queued(queued: { QueuedOrgan }): ()
     end
 end
 
+type MissingPart = { zone: string, proto: string }
+type MissingOrgan = { id: string, proto: string }
+
+type RestoreSnapshot = {
+    body: BodyRead,
+    parts: { [string]: PartRead }?,
+    sockets: { [string]: SocketRead }?,
+}
+
 local function repair_seated(
     body: Handle,
     blood_type: number?,
     blood_dna: number?,
-    snapshot: BodyRead?
+    snapshot: RestoreSnapshot?
 ): ()
-    local parts = sim.parts(body)
+    local parts = if snapshot ~= nil then snapshot.parts else sim.parts(body)
     if parts ~= nil then
         for _, zone in sorted_keys(parts) do
             local part = parts[zone]
@@ -86,7 +95,7 @@ local function repair_seated(
     host_illness.clear(body)
     breathing.clear_waste_clock(body)
 
-    local sockets = sim.sockets(body)
+    local sockets = if snapshot ~= nil then snapshot.sockets else sim.sockets(body)
     if sockets ~= nil then
         for _, id in sorted_keys(sockets) do
             local sock = sockets[id]
@@ -104,7 +113,7 @@ local function repair_seated(
         end
     end
 
-    local current = snapshot or sim.body.read(body)
+    local current = if snapshot ~= nil then snapshot.body else sim.body.read(body)
     if current ~= nil and current.properties.core_temperature_k ~= nil then
         sim.body.set_temperature({ body = body })
     end
@@ -316,22 +325,20 @@ local function restore(ev: StaffActionPayload): boolean | { refused: string }
         })
     end
 
-    local missing_parts: { { zone: string, proto: string } } = {}
+    local missing_parts: { MissingPart } = {}
     local parts = sim.parts(body)
     if parts ~= nil then
-        for _, zone in sorted_keys(parts) do
-            local part = parts[zone]
+        for zone, part in parts do
             if not part.present and part.default ~= nil then
                 missing_parts[#missing_parts + 1] = { zone = zone, proto = part.default }
             end
         end
     end
 
-    local missing_organs: { { id: string, proto: string } } = {}
+    local missing_organs: { MissingOrgan } = {}
     local sockets = sim.sockets(body)
     if sockets ~= nil then
-        for _, id in sorted_keys(sockets) do
-            local sock = sockets[id]
+        for id, sock in sockets do
             if sock.seated == false and sock.default ~= nil then
                 missing_organs[#missing_organs + 1] = { id = id, proto = sock.default }
             end
@@ -340,6 +347,17 @@ local function restore(ev: StaffActionPayload): boolean | { refused: string }
 
     local site = body.site or body.tile
     if (#missing_parts > 0 or #missing_organs > 0) and site ~= nil then
+        -- Only missing defaults need spawn order.
+        if #missing_parts > 1 then
+            table.sort(missing_parts, function(a: MissingPart, b: MissingPart): boolean
+                return a.zone < b.zone
+            end)
+        end
+        if #missing_organs > 1 then
+            table.sort(missing_organs, function(a: MissingOrgan, b: MissingOrgan): boolean
+                return a.id < b.id
+            end)
+        end
         next_restore_id += 1
         local rid = next_restore_id
         local admitted_part_spawns: { [number]: boolean } = {}
@@ -385,7 +403,8 @@ local function restore(ev: StaffActionPayload): boolean | { refused: string }
         end
     end
 
-    repair_seated(body, blood_type, blood_dna, snap)
+    -- No admitted replacement work. The same occurrence still owns both reads.
+    repair_seated(body, blood_type, blood_dna, { body = snap, parts = parts, sockets = sockets })
     return true
 end
 
