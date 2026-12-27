@@ -18,8 +18,13 @@ local pipe_paints = require("@lib/pipe_paints")
 -- TfS white paint cannot leave one of those three selectors behind.
 local COLORS = pipe_paints.colors
 
--- Radiator pipe has its own color; the vertical fitting carries no paint.
-local FIXED_COLOR = { radiator_pipe = true, spine = true, hatch = true }
+-- tg fixes radiator pipe at #404040 (heat_exchange/he_pipes.dm:15).
+-- A deck fitting keeps the colors of its individual runs.
+local PAINT_REFUSAL: { [string]: string } = {
+    radiator_pipe = "lunatic/tfs:items.pipe_painter.that_pipe_has_a_color",
+    spine = "lunatic/tfs:items.pipe_painter.no_paint",
+    hatch = "lunatic/tfs:items.pipe_painter.no_paint",
+}
 
 local content = {
     id = "pipe_painter",
@@ -77,10 +82,11 @@ if sim ~= nil then
         if conduit == nil or conduit.conduit ~= "pipe" or not sim.conduit_accessible(x, y, target.instance) then
             return { replaced = false }
         end
-        if FIXED_COLOR[conduit.kind] then
+        local refusal = PAINT_REFUSAL[conduit.kind]
+        if refusal ~= nil then
             sim.message.send({
                 recipient = user,
-                message = sim.msg("lunatic/tfs:items.pipe_painter.no_paint", {}),
+                message = sim.msg(refusal, {}),
             })
             return true
         end

@@ -955,6 +955,7 @@
   "lunatic/tfs:items.pipe_painter.no_paint": "That fitting takes no paint.",
   "lunatic/tfs:items.pipe_painter.painted": "You paint the pipe {color}.",
   "lunatic/tfs:items.pipe_painter.set": "Pipe painter set to {color}.",
+  "lunatic/tfs:items.pipe_painter.that_pipe_has_a_color": "That pipe has a color of its own.",
   "lunatic/tfs:items.radiator_pipe.you_start_fitting_a_length": "You start fitting a length of radiator pipe...",
   "lunatic/tfs:items.retractor.there_is_nothing_to_retract": "There is nothing to retract there.",
   "lunatic/tfs:items.rpd.broke_down": "You break down the {thing}.",

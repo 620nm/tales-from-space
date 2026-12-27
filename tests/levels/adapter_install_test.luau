@@ -29,7 +29,7 @@ t.world(
         (
             rows: ["######", "#....#", "#....#", "#....#", "######"],
             structures: [(2, 3, "player_spawn")],
-            items: [(2, 3, "deck_hatch")],
+            items: [(2, 3, "deck_hatch"), (2, 3, "pipe_painter")],
             conduits: [
                 (x: 2, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
                 (x: 2, y: 3, conduit: "power", channel: "l1", kind: "cable", facing: 4),
@@ -102,6 +102,13 @@ assert(seen[9] == "deck_hatch_hinges", "the hardware sits above its runs")
 for part = 1, 7 do
     assert(seen[part] == nil, "disconnected branches are absent")
 end
+
+t.click(builder, 2, 3, assert(t.target_at(builder, 2, 3, "pipe_painter")))
+t.run_ticks(2)
+t.click_conduit(builder, 3, 3, primary)
+t.run_ticks(2)
+assert(table.find(t.messages(builder), "That fitting takes no paint."), "the painter identifies the fitting")
+assert(not t.ledger_has("ConduitPainted"), "the shared target cannot repaint a single channel")
 
 -- One RPD click installs a shared vertical fitting. The selected layer and
 -- paint do not split or tint its five pipe and three power lanes; Auto faces
