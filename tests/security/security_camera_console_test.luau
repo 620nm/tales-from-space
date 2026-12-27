@@ -221,4 +221,28 @@ t.ui_press(p, control("/pane/" .. tostring(pane1_id) .. "/select"), "change")
 t.run_ticks(3)
 assert(assert(t.structure_at(4, 1)).state == "online", "unwatched west camera returns to online")
 assert(assert(t.structure_at(7, 1)).state == "online", "unwatched east camera returns to online")
+
+-- The engine closes a feed with its window. Reopened before the console's next
+-- sweep, the pane must not claim that dead feed, and must open a new one.
+t.ui_edit(p, control("/pane/" .. tostring(pane1_id) .. "/select"), cam1_mac)
+t.ui_press(p, control("/pane/" .. tostring(pane1_id) .. "/select"), "change")
+t.run_ticks(3)
+assert(in_use_count() == 1, "camera 1 streams again")
+t.ui_close(p, CONSOLE_CHANNEL)
+t.run_ticks(3)
+t.click(p, 5, 3, assert(t.target_at(p, 5, 3, "security_camera_console")))
+t.run_ticks(3)
+local reopened = ui_controls.rows(data().panes or {})[1]
+assert(reopened.mac == nil and reopened.online == false, "a reopened pane drops its closed feed")
+assert(in_use_count() == 0, "the closed feed releases its camera")
+local reopened_id = ui_controls.number(reopened.pane_id)
+t.ui_edit(p, control("/pane/" .. tostring(reopened_id) .. "/select"), cam2_mac)
+t.ui_press(p, control("/pane/" .. tostring(reopened_id) .. "/select"), "change")
+t.run_ticks(3)
+local restarted = ui_controls.rows(data().panes or {})[1]
+assert(restarted.mac == cam2_mac and restarted.online == true, "the pane opens a new feed")
+assert(in_use_count() == 1, "the new feed watches its camera")
+for _, row in ui_controls.rows(data().clients or {}) do
+    assert(row.user_name == nil, "the console names nobody at its own keyboard")
+end
 assert(#t.ledger_rows("script_error") == 0, "no script errors throughout console spec")

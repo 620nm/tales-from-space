@@ -96,6 +96,8 @@ if sim ~= nil then
     )
 
     sim.handle("ui.update.done", { kind = "react" }, camera_console.on_ui_update_done)
+    sim.handle("camera.open.done", { kind = "react" }, camera_console.on_feed_done)
+    sim.handle("camera.move.done", { kind = "react" }, camera_console.on_feed_done)
     sim.handle("link.directory.changed", { kind = "react" }, function()
         camera_network.on_directory_changed()
         camera_console.on_directory_changed()
