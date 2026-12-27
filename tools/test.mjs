@@ -26,6 +26,7 @@ const plainNodeTests = new Set([
   "test-engine-revision",
   "test-map-fixtures",
   "test-pack-lanes",
+  "test-profile",
   "test-residue-tiers",
   "test-roster-facts",
   "test-subfloor-layers",
@@ -33,7 +34,7 @@ const plainNodeTests = new Set([
   "test-weapons-dirt-art",
 ]);
 
-const testFiles = [TOOLS, join(TOOLS, "staff")]
+const testFiles = [TOOLS, join(TOOLS, "staff"), join(TOOLS, "station-ai")]
   .flatMap((dir) => readdirSync(dir)
     .filter((name) => /^test-.*\.mjs$/.test(name))
     .map((name) => [name.replace(/\.mjs$/, ""), join(dir, name)]))
