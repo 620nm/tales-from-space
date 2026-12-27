@@ -236,10 +236,19 @@ function afterlife.on_observer(ev: EntitySpawnDonePayload): ()
 end
 
 local function on_join(ev: ParticipantJoinDonePayload): ()
-    local mind = ev.participant.mind
+    local player = ev.participant
+    local mind = player.mind
     local life = if mind then life_of(mind) else nil
     if life and life.phase ~= "alive" then
-        show(ev.participant, life, true)
+        local body = player.body
+        if life.phase ~= "leaving" and body then
+            local read = sim.body.read(body)
+            if read and read.animate and read.plan ~= observe.PLAN then
+                live_again(player, life)
+                return
+            end
+        end
+        show(player, life, true)
     end
 end
 
