@@ -54,7 +54,8 @@ local function click()
 end
 
 assert(loose() == "", "nothing lies on the deck: " .. loose())
-click()
+t.use_item(p, assert(t.target_at(p, x + 1, y, "suit_storage_unit.hea")), "secondary")
+t.run_ticks(3)
 assert(loose() == "", "opening spills nothing: " .. loose())
 click()
 assert(t.hands(p).held == "hea_helmet", "the helmet comes to hand")

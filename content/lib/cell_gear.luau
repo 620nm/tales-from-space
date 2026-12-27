@@ -105,6 +105,35 @@ function cell_gear.draw(item: Handle, joules: number): (number, boolean)
     return drawn, drawn < left
 end
 
+-- Puts up to `joules` into the cell of `item`, over what it has drawn; answers
+-- how much went in.
+function cell_gear.charge(item: Handle, joules: number): number
+    local cell = cell_gear.cell(item)
+    local store = if cell ~= nil then sim.flow.store(cell) else nil
+    if cell == nil or store == nil then
+        return 0
+    end
+    local left = available(item, store.charge_j)
+    local added = math.min(joules, store.capacity_j - left)
+    if added <= 0 then
+        return 0
+    end
+    sim.property.set({ subject = cell, values = { ["cell.charge_j"] = left + added } })
+    sim.field.set({ entity = item, key = OWED_FIELD, value = 0 })
+    return added
+end
+
+-- The joules the cell of `item` has room for; nil without one.
+function cell_gear.room(item: Handle): number?
+    local cell = cell_gear.cell(item)
+    local store = if cell ~= nil then sim.flow.store(cell) else nil
+    if store == nil then
+        return nil
+    end
+    local left = available(item, store.charge_j)
+    return store.capacity_j - left
+end
+
 -- The tile `item` is on, through whoever or whatever holds it.
 function cell_gear.site_of(item: Handle): TileAddress?
     local at: Handle? = item

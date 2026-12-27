@@ -1,12 +1,18 @@
+local cell_gear = require("@lib/cell_gear")
 local media_drive = require("@lib/media_drive")
 
--- What a suit storage unit does when it is clicked: open, take the next thing
--- out, put one back, close (tg suit_storage_unit.dm:350-425; tg asks which
--- with a radial menu, this hands them over in `TAKE_ORDER`).
+-- What a suit storage unit does: right-click swings its door, and while that
+-- is open a click takes the next thing out or puts one back (tg
+-- suit_storage_unit.dm:350-425; tg asks which with a radial menu, this hands
+-- them over in `TAKE_ORDER`). Fed, it charges the cells of what it holds.
 local content = { id = "suit_storage_unit" }
 
 local TAKE_ORDER = { "helmet", "suit", "mask", "storage" }
 local CLOSED = "closed"
+-- One electrical pass (the engine's docs/power/pass.md), so what is billed
+-- and what is given keep step.
+local CHARGE_SECONDS = 2
+local CHARGE_TIMER = "lunatic/tfs:suit_storage_charge"
 
 -- Prototype -> its own picture in the open unit; anything else wears tg's.
 local suit_pictures: { [string]: string } = { hea_suit = "suit_storage_unit_suit_hea" }
@@ -70,23 +76,76 @@ if sim ~= nil then
         return { replaced = false }
     end
 
+    local function charge_later(unit: Handle): ()
+        sim.timer.schedule({ id = CHARGE_TIMER, scope = unit, delay_seconds = CHARGE_SECONDS })
+    end
+
+    -- Starts the charger's round while the unit holds anything with a cell.
+    local function watch_cells(unit: Handle): ()
+        if sim.timer.remaining({ id = CHARGE_TIMER, scope = unit }) ~= nil then
+            return
+        end
+        for _, item in sim.seat.contents(unit) do
+            if cell_gear.cell(item) ~= nil then
+                charge_later(unit)
+                return
+            end
+        end
+    end
+
+    -- One round: the rate is shared between the cells with room
+    -- (suit_storage_unit.dm:551-566). A full one is still watched, because
+    -- gear put away switched on goes on drawing.
+    local timer = sim.define("timer", CHARGE_TIMER, { scope = "entity" })
+    timer:handle("timer.fire", { kind = "react" }, function(ev: TimerFirePayload)
+        local unit = ev.scope_entity
+        if unit == nil or not unit.alive then
+            return
+        end
+        local wanting: { Handle } = {}
+        local celled = false
+        for _, item in sim.seat.contents(unit) do
+            local room = cell_gear.room(item)
+            celled = celled or room ~= nil
+            if room ~= nil and room > 0 then
+                wanting[#wanting + 1] = item
+            end
+        end
+        local load = sim.light.read(unit)
+        if load ~= nil then
+            if load.lit and #wanting > 0 then
+                local share = (load.watts or 0) * CHARGE_SECONDS / #wanting
+                for _, item in wanting do
+                    cell_gear.charge(item, share)
+                end
+            end
+            if load.enabled ~= (#wanting > 0) then
+                sim.light.set({ entity = unit, enabled = #wanting > 0 })
+            end
+        end
+        if celled then
+            charge_later(unit)
+        end
+    end)
+
     local behavior = sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
     behavior:handle("entity.initialize.done", { kind = "react" }, function(ev: EntityInitializeDonePayload)
         local unit = ev.entity
         if unit.state ~= CLOSED then
             sync(unit, true)
         end
+        watch_cells(unit)
     end)
     behavior:handle("interaction.use", { kind = "replace", route = "interact" }, function(ev)
         local unit, held = ev.subject, ev.implement
-        if unit.state == CLOSED then
-            if ev.gesture ~= "primary" then
-                return { replaced = false }
-            end
-            return swing(unit, true, ev.at)
+        if ev.gesture == "secondary" then
+            return swing(unit, unit.state == CLOSED, ev.at)
         end
-        if ev.gesture == "alt_primary" then
-            return swing(unit, false, ev.at)
+        if ev.gesture ~= "primary" then
+            return { replaced = false }
+        end
+        if unit.state == CLOSED then
+            return { refused = "lunatic/tfs:fixtures.suit_storage_unit.shut" }
         end
         if held ~= nil then
             return store(unit, held)
@@ -96,23 +155,23 @@ if sim ~= nil then
                 return true
             end
         end
-        return swing(unit, false, ev.at)
+        return { refused = "lunatic/tfs:fixtures.suit_storage_unit.empty" }
     end)
 
-    local function repaint(holder: Handle?): ()
-        if holder ~= nil
-            and holder.alive
-            and (holder.base or holder.prototype) == content.id
-            and holder.state ~= CLOSED
-        then
+    local function restock(holder: Handle?): ()
+        if holder == nil or not holder.alive or (holder.base or holder.prototype) ~= content.id then
+            return
+        end
+        watch_cells(holder)
+        if holder.state ~= CLOSED then
             sync(holder, true)
         end
     end
     sim.handle("entity.transfer.done", { kind = "react" }, function(ev: EntityTransferDonePayload)
         if ev.result == "done" then
-            repaint(ev.holder)
+            restock(ev.holder)
             if ev.from_holder ~= ev.holder then
-                repaint(ev.from_holder)
+                restock(ev.from_holder)
             end
         end
     end)

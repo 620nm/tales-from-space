@@ -1,12 +1,19 @@
 local action_rules = require("@lib/action_rules")
+local ui_label = require("@lib/ui_label")
+
 -- tg's suit storage unit (code/game/machinery/suit_storage_unit.dm:3-61): a
 -- cabinet with one place each for a suit, a helmet, a mask and a spare item,
 -- all four on show while it stands open. Unlike a closet it never spills:
 -- opening it leaves everything in its place, and
--- fixtures/suit_storage_unit.luau moves one thing at a time.
+-- fixtures/suit_storage_unit.luau moves one thing at a time. Its door is a
+-- picture and a lid on what is inside: it changes nothing else, where tg's
+-- open unit can be walked through (:9).
 --
--- NOT PORTED: the UV cycle, the lock, its power draw and cell charging, the
--- card reader and climbing in (suit_storage_unit.dm:37-61,362-420).
+-- Corded, it charges the cells of what it holds, door open or shut
+-- (:551-566).
+--
+-- NOT PORTED: the UV cycle, the lock, the card reader and climbing in
+-- (suit_storage_unit.dm:37-61,362-420).
 local CLOSED = "closed"
 local OPEN = "open"
 local OPEN_EMPTY = "open_empty"
@@ -37,9 +44,12 @@ return {
     name = "suit storage unit",
     sprite = "suit_storage_unit",
     occupancy = { "structure" },
-    -- Open it stands clear, as tg's drops its density
-    -- (suit_storage_unit.dm:9).
-    state_occupancy = { [OPEN] = {}, [OPEN_EMPTY] = {} },
+    energy_network = "power",
+    corded = true,
+    -- The charger's load, on while it works; it throws no light. tg's
+    -- `final_charge_rate`: a quarter of STANDARD_CELL_RATE
+    -- (suit_storage_unit.dm:60-62, code/__DEFINES/power.dm:27).
+    light = { range = 1, power = 0, watts = 2500, enabled = false },
     states = { CLOSED, OPEN, OPEN_EMPTY },
     state_sprites = {
         [OPEN] = "suit_storage_unit_open",
@@ -62,15 +72,29 @@ return {
         storage = { accepts = { tags = { "gas_tank" } } },
     },
     slots = slots(nil, nil),
-    gestures = { "alt_primary" },
-    interaction_labels = { alt_primary = { label = "lunatic/tfs:action.close" } },
+    gestures = { "secondary" },
+    interaction_labels = {
+        secondary = {
+            label = "lunatic/tfs:action.open",
+            states = {
+                [OPEN] = "lunatic/tfs:action.close",
+                [OPEN_EMPTY] = "lunatic/tfs:action.close",
+            },
+        },
+    },
     actions = {
         {
-            id = "open",
+            id = "shut",
             gesture = "primary",
             route = "receiver",
-            label = "lunatic/tfs:action.open",
+            label = "lunatic/tfs:action.suit_storage_unit.take",
             target = action_rules.fact("target.state", CLOSED),
+            refuse = {
+                {
+                    when = action_rules.fact("target.state", CLOSED),
+                    label = ui_label.pack("lunatic/tfs:fixtures.suit_storage_unit.shut"),
+                },
+            },
         },
         {
             id = "store",
@@ -94,14 +118,6 @@ return {
             route = "receiver",
             label = "lunatic/tfs:action.suit_storage_unit.take",
             target = action_rules.fact("target.state", OPEN),
-            held = action_rules.fact("held.present", false),
-        },
-        {
-            id = "close_empty",
-            gesture = "primary",
-            route = "receiver",
-            label = "lunatic/tfs:action.close",
-            target = action_rules.fact("target.state", OPEN_EMPTY),
             held = action_rules.fact("held.present", false),
         },
     },
