@@ -151,9 +151,9 @@ local function said(spoken: Line): Message
     return sim.msg(spoken.key, spoken.args)
 end
 
--- Plating, the deck's own word for a tile a vessel works on.
+-- Plating or roofing, the deck a vessel works on.
 local function plated(at: TileAddress): boolean
-    return sim.has_component(at, "station_base")
+    return sim.has_component(at, "station_base") or sim.has_component(at, "roof_membrane")
 end
 
 -- Natural ground: a tile with a ground material and no plating over it,
@@ -634,7 +634,7 @@ function vessel.actions(spec: Spec): { action_rules.Action }
                 then action_rules.underfoot_tile()
                 else {
                     any = {
-                        action_rules.deck("floor_tiles", "grid_cover", "station_base"),
+                        action_rules.sealed_deck(),
                         action_rules.ground(),
                     },
                 }

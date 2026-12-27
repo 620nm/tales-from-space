@@ -9,8 +9,21 @@ export type Spec = {
     unanchor: Words,
 }
 
+local action_rules = require("@lib/action_rules")
 local ui_label = require("@lib/ui_label")
 local anchorable = {}
+
+-- Roofing takes no fastening until a station base is laid over it
+-- (docs/turfs/roofing.md).
+local BARE_ROOFING: action_rules.Refusal = {
+    when = {
+        all = {
+            action_rules.fact("target.has_component", "roof_membrane"),
+            { ["not"] = action_rules.fact("target.has_component", "station_base") },
+        },
+    },
+    label = ui_label.pack("lunatic/tfs:lib.anchorable.bare_roofing"),
+}
 
 -- Loose to fastened; `over` names the tile feature it must sit on.
 function anchorable.anchor(spec: Spec): { [string]: any }
@@ -21,6 +34,7 @@ function anchorable.anchor(spec: Spec): { [string]: any }
         tool = "wrench",
         hint = { id = "anchor", label = ui_label.pack("lunatic/tfs:ui.affordance.anchor") },
         over = spec.over,
+        refuse = { BARE_ROOFING },
         secs = spec.secs,
         to = "anchored",
         start = anchor.start,

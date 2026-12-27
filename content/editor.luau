@@ -599,6 +599,16 @@ for _, spec in DIRECTIONAL_WINDOW_SPECS do
         previews = row_previews,
     })
 end
+add_proto({
+    kind = "structure",
+    id = "roof_parapet",
+    section = "build",
+    category = "frames",
+    keywords = { "roof", "parapet", "railing", "wall", "edge", "low" },
+    summary = { "name", "dir" },
+    properties = directional_window_properties(),
+    previews = door_previews("roof_parapet", true, false),
+})
 add_group("structure", "build", "frames", {
     entry("berth_console", { "shuttle", "dock", "berth", "console" }, { "name", "state" }, nil),
     entry("flight_panel", { "shuttle", "flight", "panel" }, { "name" }, nil),
