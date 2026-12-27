@@ -109,20 +109,9 @@ local function lay_blocked(dest: TileAddress, body: Handle): boolean
     if state == nil or not state.walkable or state.body_occupied then
         return true
     end
-    local dest_inst, dest_x, dest_y, dest_z = dest.instance, dest.x, dest.y, dest.z
     for _, other in sim.query.range(dest, 0, {}) do
-        if other ~= body then
-            local tile = other.tile
-            if
-                tile ~= nil
-                and tile.instance == dest_inst
-                and tile.x == dest_x
-                and tile.y == dest_y
-                and tile.z == dest_z
-                and is_colliding_body(other)
-            then
-                return true
-            end
+        if other ~= body and is_colliding_body(other) then
+            return true
         end
     end
     return false

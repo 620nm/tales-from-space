@@ -121,10 +121,7 @@ local function support_elevation_m(body: Handle, at: TileAddress): number
     local tallest = 0
     for _, candidate in sim.query.range(at, 0, {}) do
         if candidate.alive and candidate.climbable ~= nil then
-            if
-                candidate.tile == at
-                and sim.is_supported_by(body, candidate)
-            then
+            if sim.is_supported_by(body, candidate) then
                 local h = sim.entity.height_m(candidate) or 1.0
                 if h > tallest then
                     tallest = h

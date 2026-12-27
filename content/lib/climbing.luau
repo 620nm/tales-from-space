@@ -99,7 +99,6 @@ local function on_support(mover: Handle, at: TileAddress): boolean
         if
             candidate.alive
             and candidate.climbable ~= nil
-            and candidate.tile == at
             and sim.is_supported_by(mover, candidate)
         then
             return true
