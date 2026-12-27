@@ -100,7 +100,8 @@ local boarder_x = t.pos(boarder)
 assert(boarder_x == 1, "boarder lands on their own side of the pane")
 assert(#t.script_errors() == 0, "no script errors beside the pane")
 
--- A Ripley shut in on all four sides, open only across its corners.
+-- A Ripley shut in on all four sides. Its open corners let a pilot in, and out
+-- again until something stands on them.
 t.world(
     [==[(
     name: "ripley boxed in",
@@ -149,6 +150,8 @@ t.run_ticks(2)
 t.remote_click(captive, 1, 3, assert(t.remote_target_at(captive, 1, 3, "crate"), "crate across the corner"))
 t.run_seconds(1.7)
 assert(t.remote_target_at(captive, 1, 3, "crate") == nil, "the crate is in the hold")
+t.staff_edit({ Spawn = { kind = "structure", prototype = "locker", pos = { x = 1, y = 3, z = 0 } } })
+t.run_ticks(2)
 t.messages(captive)
 local hold = assert(t.ui_document(captive, "cockpit"), "cockpit open")
 t.ui_press(captive, "doc/" .. hold.document .. "/" .. hold.generation .. "/cargo/1/unload")
@@ -175,3 +178,34 @@ local captive_x, captive_y = t.pos(captive)
 assert(captive_x == 2 and captive_y == 2, "the pilot is set down where the hull stood")
 assert(assert(t.structure_at(2, 2), "something stands there").id == "crate", "and so is the cargo")
 assert(#t.script_errors() == 0, "no script errors around the boxed ripley")
+
+-- The same cell with its corner free: who climbed in across it climbs out.
+t.world(
+    [==[(
+    name: "ripley open corner",
+    environment: (gravity_m_s2: Exact(9.80665)),
+    legend: {
+        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+    },
+    levels: [
+        (
+            rows: ["#####", "#####", "##.##", "#.###", "#####"],
+            structures: [(1, 3, "player_spawn", { "jobs": "assistant" })],
+            mobs: [(2, 2, "ripley_mki")],
+        ),
+    ],
+    roof: [".....", ".....", ".....", ".....", "....."],
+)]==],
+    0
+)
+local visitor = t.join("assistant")
+t.run_seconds(0.5)
+t.click(visitor, 2, 2, assert(t.target_at(visitor, 2, 2, 'name:APLU MK-I "Ripley"'), "ripley across the corner"))
+t.run_seconds(1.2)
+local visitor_panel = assert(t.ui_document(visitor, "cockpit"), "visitor's cockpit open")
+t.ui_press(visitor, "doc/" .. visitor_panel.document .. "/" .. visitor_panel.generation .. "/eject")
+t.run_seconds(2)
+assert(t.remote(visitor) == nil, "visitor out of the cockpit")
+local visitor_x, visitor_y = t.pos(visitor)
+assert(visitor_x == 1 and visitor_y == 3, "visitor leaves by the open corner")

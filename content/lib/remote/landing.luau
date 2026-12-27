@@ -46,15 +46,14 @@ end
 -- through a wall, pane or shut door leads there.
 function landing.tile(origin: TileAddress, dx: number, dy: number): TileAddress?
     local near_x, near_y = math.clamp(dx, -1, 1), math.clamp(dy, -1, 1)
-    if near_x ~= 0 and near_y ~= 0 and not (lets_past(origin, near_x, 0) or lets_past(origin, 0, near_y)) then
-        return nil
-    end
     local near = sim.map_tile(origin, origin.x + near_x, origin.y + near_y, origin.z)
     if near == nil or not edge_open(origin, near) then
         return nil
     elseif near_x == dx and near_y == dy then
-        return near
+        return near -- a body walks past a closed corner, so it leaves by one too
     elseif not lets_past(origin, near_x, near_y) then
+        return nil
+    elseif near_x ~= 0 and near_y ~= 0 and not (lets_past(origin, near_x, 0) or lets_past(origin, 0, near_y)) then
         return nil
     end
     local corner = near_x ~= dx and near_y ~= dy
