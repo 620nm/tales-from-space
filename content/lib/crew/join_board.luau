@@ -24,6 +24,7 @@ local PLACE_REFUSALS: { [string]: boolean } = {
 }
 
 type MindRoleEntry = { mind: Mind, role: string }
+type CrewRoleRow = { id: string, label: ui_label.PackLabel, taken: number, cap: number? }
 
 local active = false
 local round_playing = false
@@ -163,8 +164,8 @@ local function counts_are_zero(counts: { [string]: number }?): boolean
     return true
 end
 
-local function build_view(player: Player, counts: { [string]: number }): JsonObjectInput
-    local role_rows = {}
+local function build_role_rows(counts: { [string]: number }): { CrewRoleRow }
+    local role_rows: { CrewRoleRow } = {}
     for index, spec in roles.list do
         role_rows[index] = {
             id = spec.id,
@@ -173,6 +174,15 @@ local function build_view(player: Player, counts: { [string]: number }): JsonObj
             cap = spec.cap,
         }
     end
+    return role_rows
+end
+
+local function build_view(
+    player: Player,
+    counts: { [string]: number },
+    shared_role_rows: { CrewRoleRow }?
+): JsonObjectInput
+    local role_rows = shared_role_rows or build_role_rows(counts)
     local note = notes[player.key]
     return {
         kind = "crew",
@@ -187,21 +197,26 @@ local function build_view(player: Player, counts: { [string]: number }): JsonObj
     }
 end
 
-local function send_screen(player: Player, counts: { [string]: number }, opening: boolean): ()
+local function send_screen(
+    player: Player,
+    counts: { [string]: number },
+    opening: boolean,
+    shared_role_rows: { CrewRoleRow }?
+): ()
     -- Declared in every state so a press is never undeclared (R9).
     if opening then
         ui.open_participant({
             participant = player,
             channel = join_board.CHANNEL,
             title = sim.msg("lunatic/tfs:ui.crew.title", {}),
-            view = build_view(player, counts),
+            view = build_view(player, counts, shared_role_rows),
             actions = { [join_board.ACTION] = JOIN_INPUT_MAX },
         })
     else
         ui.update_participant({
             participant = player,
             channel = join_board.CHANNEL,
-            view = build_view(player, counts),
+            view = build_view(player, counts, shared_role_rows),
             actions = { [join_board.ACTION] = JOIN_INPUT_MAX },
         })
     end
@@ -210,10 +225,14 @@ end
 local function push_all(counts: { [string]: number }, existing_minds: { Mind }?): ()
     last_counts = counts
     local minds = existing_minds or sim.query.minds({ current = true })
+    local role_rows: { CrewRoleRow }? = nil
     for _, mind in minds do
         local player = mind.player
         if player ~= nil and participants[player.key] then
-            send_screen(player, counts, false)
+            if role_rows == nil then
+                role_rows = build_role_rows(counts)
+            end
+            send_screen(player, counts, false, role_rows)
         end
     end
 end
@@ -250,7 +269,7 @@ local function reply_player(player: Player, status: string, counts: { [string]: 
     replies[key] = (replies[key] or 0) + 1
     notes[key] = status
     local snapshot = counts or last_counts or current_counts()
-    send_screen(player, snapshot, false)
+    send_screen(player, snapshot, false, nil)
 end
 
 local function on_participant_join(ev: ParticipantJoinDonePayload): ()
@@ -258,7 +277,7 @@ local function on_participant_join(ev: ParticipantJoinDonePayload): ()
     participants[player.key] = true
     local counts = last_counts or current_counts()
     last_counts = counts
-    send_screen(player, counts, true)
+    send_screen(player, counts, true, nil)
 end
 
 local function on_round_bootstrap(): ()
@@ -430,7 +449,7 @@ local function on_body_spawned(ev: EntitySpawnDonePayload): ()
     end
     if player ~= nil then
         notes[player.key] = nil
-        send_screen(player, current_counts(), false)
+        send_screen(player, current_counts(), false, nil)
     end
 end
 
@@ -501,7 +520,7 @@ function join_board.on_second(_ev: ClockSecondPayload): ()
                 if participants[key] then
                     notes[key] = "cooldown"
                     counts = counts or current_counts(minds, settled)
-                    pcall(send_screen, player, assert(counts), false)
+                    pcall(send_screen, player, assert(counts), false, nil)
                 end
             end
         end

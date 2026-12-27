@@ -400,20 +400,20 @@ for _, session in { captain, joiner, medic_a, c1, c2, ai_a, ai_b } do
     assert(not contains_secret(t.ui(session, "crew")), "crew document never discloses server-only crew vars")
 end
 
--- Keep census timing independent of the admission cases above. A sole uplink
+-- Keep census timing independent of the admission cases above. One fitted access point
 -- selects the AI's tile even if the tile can no longer seat the body.
-local UPLINK = [==[(
+local FITTED_HOST = [==[(
     name: "crew re-claim",
     legend: {
         '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
     },
     levels: [(
         rows: ["......", "......", "......"],
-        structures: [(1, 1, "player_spawn"), (5, 1, "station_ai_uplink")],
+        structures: [(1, 1, "player_spawn"), (5, 1, "access_point", { "device_link_1": "network_card" })],
     )],
     roof: ["......", "......", "......"],
 )]==]
-t.world(UPLINK, 11, "space_station")
+t.world(FITTED_HOST, 11, "space_station")
 local holder = t.connect()
 local observer = t.connect()
 prepare_captain(holder)
@@ -424,7 +424,7 @@ t.run_ticks(1)
 assert(note_key(observer) == "lunatic/tfs:ui.crew.full", "observer starts at the captain cap")
 
 -- A failed re-claim of the only held role must publish zero before the board goes idle.
-assert(t.set_composition(5, 1, "wall"), "block the AI seat at the uplink")
+assert(t.set_composition(5, 1, "wall"), "block the AI seat at the fitted access point")
 assert(
     t.staff_action(holder, "lunatic/tfs:body_gib", { target = t.body_id(holder) }).ok,
     "destroy the sole held-role body before its next census"
