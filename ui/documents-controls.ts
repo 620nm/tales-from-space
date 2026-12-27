@@ -67,11 +67,21 @@ export function controlWorkspace(
   if (linked === undefined) return [];
   if (!linked.length)
     return [text(`${id}/controls/empty`, S.tfs("ui.workspace.controls_empty"), ["hint"])];
+  // Count exact addresses once so duplicate IDs keep their ordinal fallback.
+  // A single entry is necessarily unique and does not need a map allocation.
+  let addressCounts: Map<string, number> | undefined;
+  if (linked.length > 1) {
+    addressCounts = new Map();
+    for (const entry of linked) {
+      const count = addressCounts.get(entry.address) ?? 0;
+      addressCounts.set(entry.address, count + 1);
+    }
+  }
   // Every card keeps enough for its header, so the last is still named.
   let room = TREE_ROOM - spent - linked.length * CARD_HEADER_NODES;
   return [row(`${id}/controls/grid`, linked.map((entry, index) => {
     const card = linkedCard(id, doc, entry, active, index,
-      linked.filter((other) => other.address === entry.address).length === 1, room + CARD_HEADER_NODES);
+      linked.length === 1 || addressCounts?.get(entry.address) === 1, room + CARD_HEADER_NODES);
     room -= Math.max(0, nodeCount([card]) - CARD_HEADER_NODES);
     return card;
   }), { cls: ["workspace-control-grid"] })];
