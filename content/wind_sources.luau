@@ -15,11 +15,10 @@ local SWIRL_M_S = 14
 local REACH_TILES = 6
 local LIFT = 0.25
 
--- The cold world's air weighs 5.3 kg/m3, so a body goes at 0.24 m/s
--- (`wind_drag_pa` in content/tuning.luau). This much at the hull's side is 0.33
--- on the first tile, 0.27 on the second and 0.21 on the third: two tiles and no
--- farther.
-local TAKEOFF_PUSH_M_S = 0.36
+-- At 200 K the yard's 2.47 kg/m3 air reaches the 0.15 Pa body drag
+-- threshold at 0.35 m/s (content/tuning.luau). Along the hull the first
+-- three tiles see 0.53, 0.44 and 0.34 m/s, so only the first two can push anyone.
+local TAKEOFF_PUSH_M_S = 0.58
 -- The ship is up and away after this long.
 local PUSH_SECONDS = 2.5
 local TAKEOFF_SECONDS = 6

@@ -1,5 +1,6 @@
 -- Two ships over one spot, then side by side with one tile between them, and both
 -- away in the same tick.
+local eva = require("@helpers/eva")
 local pair = require("@helpers/shuttle_pair")
 local ui_controls = require("@helpers/ui_controls")
 local timings = t.content_module("shuttles/timings") :: any
@@ -36,6 +37,7 @@ assert(#pair.rows("lunatic/tfs:crushed") == 0)
 -- Beside it there is room, also for somebody in between, and while somebody
 -- boards the liner by its hatch.
 local between, aboard, boarder = t.join(), t.join(), t.join()
+eva.suit_up({ between, aboard, boarder })
 pair.stand(between, GAP, 52)
 pair.stand(aboard, 11, 49)
 pair.fly_to(pilots.a, "a", { x = pair.COURIER.x + 1, y = pair.COURIER.y })
@@ -59,10 +61,11 @@ assert(x == GAP and y == 52 and assert(t.body(between)).animate, `untouched, not
 for column = GAP - 1, GAP + 1 do
     assert(t.set_composition(column, ROW, "plating", 0, "open"))
 end
--- The air that rushes out would drag a fitter along.
+-- The inrush through the hulls would drag a fitter along.
 t.run_seconds(20)
 for _, kind in { "cable_coil", "pipe" } do
     local fitter = t.join()
+    eva.suit_up({ fitter })
     for column = GAP - 1, GAP + 1 do
         pair.stand(fitter, column - 1, ROW)
         if not t.hands(fitter).held then
@@ -78,10 +81,10 @@ for column = GAP - 1, GAP + 1 do
     assert(#t.conduit_channels(column, ROW, "power") > 0, `a cable on {column}`)
 end
 
--- Both consoles are used in one tick. The cold out there kills within two
--- minutes, so somebody else stands in between by now.
-local other, later = t.join(), t.join()
-pair.stand(later, GAP, 52)
+-- Both consoles are used in one tick. The suited observer stays in the gap.
+local other = t.join()
+local before_x, before_y = t.pos(between)
+assert(before_x == GAP and before_y == 52 and assert(t.body(between)).controllable, "still fit to work in the gap")
 pair.stand(caller, 11, 28)
 pair.stand(other, 29, 45)
 local called = t.now()
@@ -102,7 +105,7 @@ assert(t.conduit_instance(GAP, ROW, "pipe", "l3", 0), "the length in between sta
 
 -- Everybody is where they belong, and both ships land at home.
 t.run_seconds(timings.TAKEOFF_SECONDS)
-assert(assert(t.body(later)).animate and select(2, t.pos(later)) > 40, "whoever stood between is still there")
+assert(assert(t.body(between)).animate and select(2, t.pos(between)) > 40, "whoever stood between is still there")
 for _, player in { aboard, boarder } do
     assert(assert(t.body(player)).animate and select(2, t.pos(player)) < 30, "whoever was aboard has left")
 end

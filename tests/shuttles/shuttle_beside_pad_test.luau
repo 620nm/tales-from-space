@@ -1,5 +1,6 @@
 -- The liner is at its pad. The courier comes down in the open against that pad,
 -- wall to wall, and both leave in one tick.
+local eva = require("@helpers/eva")
 local pair = require("@helpers/shuttle_pair")
 local timings = t.content_module("shuttles/timings") :: any
 -- The pad's northernmost row, where the liner's engines are.
@@ -7,6 +8,7 @@ local PAD_NORTH = 31
 
 local caller, pilots = pair.aloft({ "a" })
 local passenger, bystander = t.join(), t.join()
+eva.suit_up({ passenger, bystander })
 pair.stand(passenger, 30, 39)
 pair.stand(bystander, 36, 34)
 pair.fly_to(pilots.a, "a", { x = 34, y = 26 })

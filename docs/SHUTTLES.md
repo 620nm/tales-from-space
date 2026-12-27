@@ -13,11 +13,11 @@ build onto it, fall out of it, be killed under it. To put berths on a map, read
 A and B carry passengers: A in a small courier, B in a large liner where both its
 berths have room for one and in a courier where they do not.
 
-Try all three in [shuttle_yard.ron](../maps/shuttle_yard.ron) in Free Build. You
-start in the ground hall. The courier lands on pad A 24 seconds later. The liner
-waits at pad B, down the pier; the tanker comes to pad C, east of it. To go outside, take a suit and
-an oxygen tank from the racks at the east end of the hall, wear a mask, open the
-tank's valve, and use the glass lock beside them.
+In Free Build, [Shuttle yard](../maps/shuttle_yard.ron) starts in the ground
+hall. The courier lands on A after 24 seconds. The liner waits at B down the
+pier and the tanker comes to C, east of B. Outside air carries HCN and no
+oxygen. Before using the east lock, keep your mask on, put on an EVA suit
+and open an oxygen tank from the racks beside the lock.
 
 ## Calling and sending a ship
 

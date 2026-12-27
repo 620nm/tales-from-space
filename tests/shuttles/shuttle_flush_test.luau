@@ -175,7 +175,7 @@ assert((exposed.hcn or 0) > 0 and (exposed.methane or 0) > 0, "HCN and methane r
 at_x, at_y = t.pos(ada)
 assert(at_x > WALL and at_x < 17, `she is still in the room, not at {at_x},{at_y}`)
 for _, player in { ada, bo } do
-    -- A breath of this world's air on the way costs up to 40, or nothing.
+    -- The inrush reaches the crew as they part. Check their initial dose.
     assert(t.health(player).health >= 57, `{player} is well: {t.health(player).health}`)
 end
 until_moved(4, 60)

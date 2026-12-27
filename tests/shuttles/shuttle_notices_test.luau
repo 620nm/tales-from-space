@@ -1,3 +1,4 @@
+local eva = require("@helpers/eva")
 local bench = require("@helpers/shuttle_bench")
 
 -- What people around a berth are told and shown before a landing.
@@ -118,6 +119,7 @@ assert(#t.ledger_rows("region_moved") == 0, bench.read(visitor))
 
 -- The first scheduled ship tells whoever stands under it, floor or no floor.
 local stander = bench.world("a", 7, 11, { outdoors = true })
+eva.suit_up({ stander })
 for x = 3, 5 do
     if x > 3 then
         assert(t.set_composition(x, 23, "floor", 0, "open"))
@@ -134,6 +136,7 @@ assert(said(stander, "Get off the pad"))
 -- down there. Someone beside the outline does not.
 local aloft = bench.world("a", 7, 11, { outdoors = true })
 local beside = t.join()
+eva.suit_up({ aloft, beside })
 for x, who in { [7] = aloft, [2] = beside } do
     assert(t.set_composition(x, 26, "floor", 1))
     t.staff_edit({ Move = { target = t.body_id(who), pos = { x = x, y = 26, z = 1 } } })

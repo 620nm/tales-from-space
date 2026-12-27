@@ -1,4 +1,5 @@
 local bench = require("@helpers/shuttle_bench")
+local eva = require("@helpers/eva")
 
 -- A pipe laid through the hull parts at the launch and joins what it meets at
 -- the landing. It holds a ship neither on a pad nor in the air.
@@ -32,6 +33,7 @@ end
 local function breached(): (number, number)
     local caller = bench.world("b", 9, 13)
     local fitter = t.join()
+    eva.suit_up({ fitter })
     assert(t.set_composition(3, ROW, "plating", 0, "open"))
     t.run_ticks(2)
     lay(fitter, 2, ROW, 0)
@@ -58,6 +60,7 @@ lay(fitter, 1, ROW, 0)
 wait_ashore(fitter)
 assert(t.conduit_joined(3, ROW, "pipe", "l3") ~= 0, "the two lengths meet")
 local witness = t.join()
+eva.suit_up({ witness })
 t.staff_edit({ Move = { target = t.body_id(witness), pos = { x = 0, y = ROW, z = 0 } } })
 bench.use(caller, 8, 20, "berth_console")
 assert(until_moved(1, 10) == on_time, "the ship leaves on its tick")
@@ -80,6 +83,9 @@ assert(t.conduit_instance(2, ROW, "pipe", "l3", 0), "the length ashore stays")
 caller, fitter = breached()
 bench.use(caller, 8, 20, "berth_console")
 until_moved(1, 10)
+-- The surface length sits in the two-tile blast zone. Wait for the
+-- takeoff to clear the pad before the fitter works under the engines.
+t.run_seconds(timings.TAKEOFF_SECONDS)
 for _, berth in { { y = 11, z = 2 }, { y = ROW, z = 0 } } do
     for x = 1, 2 do
         assert(t.set_composition(x, berth.y, "plating", berth.z))

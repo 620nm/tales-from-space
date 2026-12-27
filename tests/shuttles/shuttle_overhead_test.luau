@@ -1,3 +1,4 @@
+local eva = require("@helpers/eva")
 local bench = require("@helpers/shuttle_bench")
 
 -- What a landing ship tells the people below: its shadow first, its hull once
@@ -7,6 +8,7 @@ type Told = { footprint: number?, looks: number?, poses: number, all: number }
 
 local watcher = bench.world("a", 7, 11, { outdoors = true })
 local sheltered = t.join()
+eva.suit_up({ watcher, sheltered })
 
 -- A closed room astern of the pad, right under the approach: walls round one tile, and a roof over all nine.
 for x = 6, 8 do
@@ -57,6 +59,7 @@ for _ = 1, 120 do
 end
 bench.clean()
 assert(#t.ledger_rows("region_moved") == 2, "the courier is down")
+assert(assert(t.body(watcher)).controllable and assert(t.body(sheltered)).controllable, "both observers are conscious")
 local x, y = t.pos(sheltered)
 assert(x == 7 and y == 34, "nobody left the room")
 assert(outside.footprint, "the shadow is told")

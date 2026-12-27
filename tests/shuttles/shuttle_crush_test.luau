@@ -1,3 +1,4 @@
+local eva = require("@helpers/eva")
 local bench = require("@helpers/shuttle_bench")
 local crush = t.content_module("shuttles/crush") :: any
 local ui_controls = require("@helpers/ui_controls")
@@ -94,6 +95,7 @@ end
 -- watching from outside the body, and the watcher is nobody's victim.
 local first = bench.world("a", 7, 11, { outdoors = true })
 local second, third = t.join(), t.join()
+eva.suit_up({ first, second, third })
 step(first, "east", 4)
 step(second, "east", 3)
 step(third, "east", 2)
@@ -141,6 +143,7 @@ end
 -- dragged it there.
 local hauler = bench.world("a", 7, 11, { outdoors = true, ground = '(2,25,"locker"),' })
 local shut_in = t.join()
+eva.suit_up({ hauler, shut_in })
 t.give(shut_in, "wrench")
 step(hauler, "south", 1)
 bench.use(hauler, 2, 25, "locker")
@@ -186,6 +189,7 @@ t.run_seconds(1)
 bench.use(caller, 8, 20, "berth_console")
 t.run_seconds(6)
 local newcomer = t.join()
+eva.suit_up({ newcomer })
 step(newcomer, "east", 3)
 local newcomer_x, newcomer_y = t.pos(newcomer)
 assert(newcomer_x == 5 and newcomer_y == 23)
@@ -204,6 +208,7 @@ assert(rows[1].fields.sender_name == sender, "the row names who sent the ship")
 -- nothing can lie. Its remains go to an open tile beside that, with the blood.
 local walled = bench.world("a", 7, 11, { outdoors = true })
 local witness = t.join()
+eva.suit_up({ walled, witness })
 step(walled, "east", 3)
 for y = 20, 32 do
     for _, x in { 3, 11 } do
@@ -234,12 +239,14 @@ assert(pushed.crowded and #remains == 1 and remains[1] ~= pushed.to[1] .. "," ..
 local column, row = string.match(remains[1], "(%d+),(%d+)")
 local stained = t.decals_at(tonumber(column) or 0, tonumber(row) or 0)[1]
 assert(stained and stained.decal == "blood", "the blood is where the remains are")
+assert(assert(t.body(witness)).controllable, "the witness is conscious")
 assert(table.find(t.sounds(witness), "gib"), "the death is heard")
 
 -- Nor does a heap keep the ship up or delay a death, however large it is. What the
 -- landing does not push is destroyed, and one row names all of it.
 local HEAP = 4500
 local gambler = bench.world("a", 7, 11, { outdoors = true })
+eva.suit_up({ gambler })
 t.staff_edit({ Move = { target = t.body_id(gambler), pos = { x = 7, y = 26, z = 0 } } })
 for card = 1, HEAP do
     t.staff_edit({ Spawn = { kind = "item", prototype = "card", pos = { x = 5 + card % 5, y = 25 + card % 4, z = 0 } } })
@@ -263,6 +270,7 @@ assert(#t.script_errors() == 0)
 -- stands in the notch beside the bow is not under the hull.
 local bystander = bench.world("a", 7, 11, { outdoors = true })
 local crowd = { t.join(), t.join(), t.join() }
+eva.suit_up({ bystander, crowd[1], crowd[2], crowd[3] })
 local locker = spawn("structure", "locker", 2, 25)
 step(bystander, "south", 1)
 bench.use(bystander, 2, 25, "locker")
@@ -314,6 +322,7 @@ end
 -- touches down. The one who heeds the warning walks off again and lives.
 t.world_file("shuttle_yard.ron", 0, "free_build")
 local stays, leaves = t.join(), t.join()
+eva.suit_up({ stays, leaves })
 t.run_seconds(1)
 for player, lane in { [stays] = 35, [leaves] = 38 } do
     t.staff_edit({ Move = { target = t.body_id(player), pos = { x = 15, y = lane, z = 0 } } })
@@ -346,6 +355,7 @@ assert(pad_x == 15 and pad_y == 38, string.format("and is left where they stood,
 -- cabin wall that tells a courier from a liner.
 local below = bench.world("a", 7, 11)
 local lookout = t.join()
+eva.suit_up({ lookout })
 assert(t.set_composition(4, 9, "floor", 2))
 for x = 7, 13 do
     assert(t.set_composition(x, 25, "floor", 1))

@@ -3,8 +3,8 @@
 // pads in the snow: A at (10, 30), and B at (30, 43) and C at (47, 43), whose
 // ships point south. The courier leaves the upper terminal for A by itself nine
 // seconds after the first player is in, and the tanker for C ten seconds later;
-// the liner waits at B. Work the consoles with an empty hand. The lock at (26, 27) leads outside: wear the EVA
-// suit and mask from the racks beside it and open the oxygen tank first. The
+// the liner waits at B. Work the consoles with an empty hand. Before using the
+// lock at (26, 27), keep your mask on, suit up and open a tank from the racks. The
 // headsets on the rack at (12, 25) speak over the transceiver beside it. The
 // other racks in that row hold what it takes to build onto a ship. The oil
 // tanker's console is at (46, 44), east of B's along the pier.
