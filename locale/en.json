@@ -2964,6 +2964,7 @@
   "lunatic/tfs:lib.piloting.pry_empty": "There is nobody inside.",
   "lunatic/tfs:lib.piloting.pry_start": "You begin prying the cockpit open.",
   "lunatic/tfs:lib.piloting.suspended": "Controls suspended. Resume when ready.",
+  "lunatic/tfs:lib.ripley.unload_blocked": "There is no clear space to unload.",
   "lunatic/tfs:lib.seats.buckled": "You sit {body} down and pull the overhead restraint down to secure them.",
   "lunatic/tfs:lib.seats.buckled_self": "You sit down and pull the overhead restraint down to secure yourself.",
   "lunatic/tfs:lib.seats.buckled_target": "{who} sits you down and pulls the overhead restraint down to secure you.",

@@ -22,6 +22,7 @@ local CLAMP_TOKEN_PREFIX = "ripley_clamp:"
 local CLAMP_SPAWNED_FIELD = "lunatic/tfs:ripley_clamp_spawned"
 local CANOPY_INIT_FIELD = "lunatic/tfs:ripley_canopy_init"
 local DESTROYED_FIELD = "lunatic/tfs:ripley_destroyed"
+local MSG_UNLOAD_BLOCKED = "lunatic/tfs:lib.ripley.unload_blocked"
 local RIPLEY_TAG = "lunatic/tfs:ripley_exosuit"
 
 local CARGO_DROP_OFFSETS: { { read x: number, read y: number } } = table.freeze({
@@ -102,13 +103,7 @@ end
 
 local function tile_for_cargo_offset(origin: TileAddress, offset_index: number): TileAddress?
     local off = CARGO_DROP_OFFSETS[offset_index]
-    if off == nil then
-        return nil
-    end
-    if offset_index == 1 then
-        return origin
-    end
-    return sim.map_tile(origin, origin.x + off.x, origin.y + off.y, origin.z)
+    return if off ~= nil then piloting.landing_tile(origin, off.x, off.y) else nil
 end
 
 local function tile_has_blocker(candidate: TileAddress): boolean
@@ -277,7 +272,7 @@ local function drop_cargo(vehicle: Handle, origin: TileAddress): ()
     end
 end
 
-local function on_unload(_actor: Handle, vehicle: Handle, index: number): ()
+local function on_unload(actor: Handle, vehicle: Handle, index: number): ()
     if piloting.is_exiting(vehicle) or is_destroyed(vehicle) then
         return
     end
@@ -297,6 +292,8 @@ local function on_unload(_actor: Handle, vehicle: Handle, index: number): ()
     if queue_cargo_drop(item, vehicle, origin, 1, true) then
         unloading_items[ik] = true
         inc_drop_count(tostring(vehicle))
+    else
+        sim.message.send({ recipient = actor, message = sim.msg(MSG_UNLOAD_BLOCKED, {}) })
     end
 end
 
@@ -505,6 +502,7 @@ function ripley.install(proto_id: string, body_plan: string): ()
         on_unload = on_unload,
     })
     sim.define("tag", RIPLEY_TAG, {})
+    sim.define("message", MSG_UNLOAD_BLOCKED, { placeholders = {} })
     sim.define("entity_field", CLAMP_SPAWNED_FIELD, {
         schema = "bool",
         replicate = "server",

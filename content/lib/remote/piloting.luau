@@ -195,15 +195,49 @@ local function actor_can_enter(actor: Handle): boolean
     return true
 end
 
-local function tile_for_offset(origin: TileAddress, offset_index: number): TileAddress?
-    local off = LANDING_OFFSETS[offset_index]
-    if off == nil then
+-- Whether something put out of a vehicle can cross this tile on its way to one
+-- further off. Loose things and bodies let it by; walls and fittings do not.
+local function lets_past(origin: TileAddress, dx: number, dy: number): boolean
+    local tile = sim.map_tile(origin, origin.x + dx, origin.y + dy, origin.z)
+    if tile == nil then
+        return false
+    end
+    local solid = sim.solid_at(tile, "walk")
+    if solid == nil then
+        return true
+    elseif solid.blocking then
+        return false
+    end
+    for _, thing in solid.dense do
+        if thing.anchored then
+            return false
+        end
+    end
+    return true
+end
+
+-- The tile `dx`, `dy` (at most two away) from a vehicle, or nil when only a way
+-- through a wall or shut door leads there: `sim.entity.transfer` never asks.
+function piloting.landing_tile(origin: TileAddress, dx: number, dy: number): TileAddress?
+    local near_x, near_y = math.clamp(dx, -1, 1), math.clamp(dy, -1, 1)
+    if near_x ~= 0 and near_y ~= 0 and not (lets_past(origin, near_x, 0) or lets_past(origin, 0, near_y)) then
         return nil
     end
-    if offset_index == 1 then
-        return origin
+    if near_x ~= dx or near_y ~= dy then
+        if not lets_past(origin, near_x, near_y) then
+            return nil
+        end
+        local corner = near_x ~= dx and near_y ~= dy
+        if corner and not (lets_past(origin, dx, near_y) or lets_past(origin, near_x, dy)) then
+            return nil
+        end
     end
-    return sim.map_tile(origin, origin.x + off.x, origin.y + off.y, origin.z)
+    return sim.map_tile(origin, origin.x + dx, origin.y + dy, origin.z)
+end
+
+local function tile_for_offset(origin: TileAddress, offset_index: number): TileAddress?
+    local off = LANDING_OFFSETS[offset_index]
+    return if off ~= nil then piloting.landing_tile(origin, off.x, off.y) else nil
 end
 
 local function tile_open(candidate: TileAddress): boolean
