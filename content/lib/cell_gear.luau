@@ -46,6 +46,13 @@ export type Gear = {
     -- The cell has changed.
     refitted: (item: Handle) -> (),
 }
+-- Snapshot consumed during the same nonyielding pass that measured room.
+export type CellChargeSample = {
+    item: Handle,
+    cell: Handle,
+    left: number,
+    room: number,
+}
 
 function cell_gear.cell(item: Handle): Handle?
     return sim.seat.contents(item, cell_gear.SEAT)[1]
@@ -111,33 +118,29 @@ function cell_gear.draw(item: Handle, joules: number): (number, boolean)
     return drawn, drawn < left
 end
 
--- Puts up to `joules` into the cell of `item`, over what it has drawn; answers
--- how much went in.
-function cell_gear.charge(item: Handle, joules: number): number
+-- Whether gear has a store, with a same-handler charge request if it has room.
+function cell_gear.charge_request(item: Handle): (boolean, CellChargeSample?)
     local cell = cell_gear.cell(item)
     local store = if cell ~= nil then sim.flow.store(cell) else nil
     if cell == nil or store == nil then
-        return 0
+        return false, nil
     end
     local left = available(item, store.charge_j)
-    local added = math.min(joules, store.capacity_j - left)
-    if added <= 0 then
-        return 0
+    local room = store.capacity_j - left
+    if room > 0 then
+        return true, { item = item, cell = cell, left = left, room = room }
     end
-    sim.property.set({ subject = cell, values = { ["cell.charge_j"] = left + added } })
-    sim.field.set({ entity = item, key = OWED_FIELD, value = 0 })
-    return added
+    return true, nil
 end
 
--- The joules the cell of `item` has room for; nil without one.
-function cell_gear.room(item: Handle): number?
-    local cell = cell_gear.cell(item)
-    local store = if cell ~= nil then sim.flow.store(cell) else nil
-    if store == nil then
-        return nil
+-- Apply this pass's share to the sampled cell and settle its outstanding draw.
+function cell_gear.charge(sample: CellChargeSample, joules: number): ()
+    local added = math.min(joules, sample.room)
+    if added <= 0 then
+        return
     end
-    local left = available(item, store.charge_j)
-    return store.capacity_j - left
+    sim.property.set({ subject = sample.cell, values = { ["cell.charge_j"] = sample.left + added } })
+    sim.field.set({ entity = sample.item, key = OWED_FIELD, value = 0 })
 end
 
 -- The tile `item` is on, through whoever or whatever holds it.

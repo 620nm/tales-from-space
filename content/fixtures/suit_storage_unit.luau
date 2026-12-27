@@ -102,25 +102,29 @@ if sim ~= nil then
         if unit == nil or not unit.alive then
             return
         end
-        local wanting: { Handle } = {}
+        local wanting: { cell_gear.CellChargeSample }? = nil
         local celled = false
         for _, item in sim.seat.contents(unit) do
-            local room = cell_gear.room(item)
-            celled = celled or room ~= nil
-            if room ~= nil and room > 0 then
-                wanting[#wanting + 1] = item
+            local present, sample = cell_gear.charge_request(item)
+            celled = celled or present
+            if sample ~= nil then
+                if wanting ~= nil then
+                    wanting[#wanting + 1] = sample
+                else
+                    wanting = { sample }
+                end
             end
         end
         local load = sim.light.read(unit)
         if load ~= nil then
-            if load.lit and #wanting > 0 then
+            if load.lit and wanting ~= nil then
                 local share = (load.watts or 0) * CHARGE_SECONDS / #wanting
-                for _, item in wanting do
-                    cell_gear.charge(item, share)
+                for _, sample in wanting do
+                    cell_gear.charge(sample, share)
                 end
             end
-            if load.enabled ~= (#wanting > 0) then
-                sim.light.set({ entity = unit, enabled = #wanting > 0 })
+            if load.enabled ~= (wanting ~= nil) then
+                sim.light.set({ entity = unit, enabled = wanting ~= nil })
             end
         end
         if celled then
