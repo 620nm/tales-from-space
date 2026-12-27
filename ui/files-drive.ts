@@ -42,13 +42,14 @@ export function plainCopy(store: StoreRow): CopyTarget {
 }
 
 export function drivePane(id: string, doc: DocumentIdentity, state: Partial<ModuleState>, store: StoreRow,
-  active: boolean, copy?: CopyTarget, appFiles?: DesktopDrives): UiNode {
+  active: boolean, copy?: CopyTarget, appFiles?: DesktopDrives,
+  groupedFiles?: readonly FileRow[]): UiNode {
   const side = store.key ?? "host";
   const key = `${id}/drive/${side}`;
   const full = store.used >= store.capacity || store.count >= store.count_cap;
   const files = appFiles && (side === "host" || side === "media")
     ? appFiles[side]
-    : (state.files ?? []).filter((file) => file.store === side);
+    : groupedFiles ?? (state.files ?? []).filter((file) => file.store === side);
   return screen(key, {
     toolbar: [
       text(`${key}/letter`, S.tfs(driveLetter(driveOf(store))), ["workspace-drive-title"]),

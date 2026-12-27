@@ -3,7 +3,7 @@
 // connection management; Controls owns reached panels (docs/LAPTOP.md).
 import type { ScreenParts, ScrollAxis, UiNode } from "@lunatic/ui";
 import { Stack, Tabs, t } from "@lunatic/ui";
-import type { DeviceNetworkView, DocumentIdentity, ModuleState, StoreRow } from "./document-model";
+import type { DeviceNetworkView, DocumentIdentity, FileRow, ModuleState, StoreRow } from "./document-model";
 import { driveLetter, drivePane, plainCopy, type DesktopDrives, type CopyTarget } from "./files-drive";
 import { editorGuard, editorPane, type DesktopApp, type DesktopAppLauncher } from "./files-editor";
 import { createFileDialog } from "./files-create";
@@ -415,14 +415,17 @@ function contactSides(id: string, doc: DocumentIdentity, state: Partial<ModuleSt
   device: string, active: boolean): (Side | null)[] {
   const target = shownDrive(id, state, "target");
   const tool = shownDrive(id, state, "tool");
+  const groupedFiles = target?.store && tool?.store
+    ? contactDriveFiles(state.files, target.store, tool.store)
+    : undefined;
   const names: Record<Owner, string> = { tool: toolName, target: device };
   const copyTo = (other: Shown | null): CopyTarget | undefined => other?.store ? {
     store: other.store, suffix: `copy-${other.store.key}`,
     label: tfs("ui.files.copy_to_other", { drive: tfs(driveLetter(other.store.drive)), name: names[other.owner] }),
   } : undefined;
   return [
-    target ? contactSide(id, doc, state, target, copyTo(tool), active) : null,
-    tool ? contactSide(id, doc, state, tool, copyTo(target), active) : null,
+    target ? contactSide(id, doc, state, target, copyTo(tool), active, groupedFiles?.target) : null,
+    tool ? contactSide(id, doc, state, tool, copyTo(target), active, groupedFiles?.tool) : null,
   ];
 }
 
@@ -436,9 +439,28 @@ function shownDrive(id: string, state: Partial<ModuleState>, owner: Owner): Show
   return { owner, drives, selected, store: mine.find((row) => row.drive === selected) };
 }
 
+/** Partition both visible contact drives together, preserving file order. */
+function contactDriveFiles(
+  files: readonly FileRow[] | undefined,
+  target: StoreRow,
+  tool: StoreRow,
+): { target: FileRow[]; tool: FileRow[] } | undefined {
+  if (!files) return undefined;
+  const targetKey = target.key ?? "host";
+  const toolKey = tool.key ?? "host";
+  const targetFiles: FileRow[] = [];
+  const toolFiles: FileRow[] = [];
+  for (const file of files) {
+    const store = file.store;
+    if (store === targetKey) targetFiles.push(file);
+    if (store === toolKey) toolFiles.push(file);
+  }
+  return { target: targetFiles, tool: toolFiles };
+}
+
 /** One owner's side of a contact: an A:/B: switch over the drive it shows. */
 function contactSide(id: string, doc: DocumentIdentity, state: Partial<ModuleState>, side: Shown,
-  copy: CopyTarget | undefined, active: boolean): Side {
+  copy: CopyTarget | undefined, active: boolean, groupedFiles?: readonly FileRow[]): Side {
   const { owner, drives, selected, store } = side;
   const key = `${id}/side/${owner}`;
   const switcher = Stack(`${key}/drives`, drives.map((drive) => press(
@@ -448,7 +470,7 @@ function contactSide(id: string, doc: DocumentIdentity, state: Partial<ModuleSta
   )), { gap: 4, align: "center", cls: ["workspace-frame"] });
   return { key: owner, node: column(key, [
     switcher,
-    store ? drivePane(id, doc, state, store, active, copy)
+    store ? drivePane(id, doc, state, store, active, copy, undefined, groupedFiles)
       : text(`${key}/no-disk`, tfs("ui.workspace.no_disk"), ["hint", "workspace-frame"]),
   ], { style: { height: "100%" } }) };
 }
