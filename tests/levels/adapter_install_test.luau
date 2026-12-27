@@ -90,15 +90,19 @@ assert(t.conduit_instance(2, 2, "power", "l2") == blocker, "the refusal did not 
 -- same fitting, even though the branch belongs to the power network.
 local primary = assert(t.conduit_instance(3, 3, "pipe", "l1"))
 local seen: { [number]: string } = {}
+local ranks: { [number]: number } = {}
 for _, row in t.seen_composition(builder, 3, 3) do
     if row.kind == "conduit" then
         assert(row.instance == primary and row.appearance and row.pickable, "one fitting target")
         seen[row.part] = row.sprite
+        ranks[row.part] = row.visual_rank
     end
 end
 assert(seen[0] == "deck_hatch_housing", "the Hatch sits behind its runs")
 assert(seen[8] == "deck_hatch_cable_1_w", "the mouth faces the builder to the west")
 assert(seen[9] == "deck_hatch_hinges", "the hardware sits above its runs")
+assert(seen[10] == "deck_hatch_housing_top" and seen[19] == "deck_hatch_hinges_top", "the lid and hinges overhang together")
+assert(ranks[10] == ranks[19] and ranks[10] > ranks[0], "only the overhang rises above the subfloor")
 for part = 1, 7 do
     assert(seen[part] == nil, "disconnected branches are absent")
 end
@@ -182,6 +186,8 @@ local function sees_part(player: number, x: number, y: number, sprite: string): 
 end
 
 assert(sees_part(spine, 3, 2, "deck_spine_cable_2_w"), "Auto faces the cable on the builder's side")
+assert(sees_part(spine, 3, 2, "deck_spine_cable_2_w_top"), "the connected cable continues up the Spine")
+assert(not sees_part(spine, 3, 2, "deck_spine_cable_1_w_top"), "disconnected cables have no overhang")
 
 -- The only compatible run is north. Auto still faces the technician to the east.
 t.click_tile(spine, 1, 2)
