@@ -166,9 +166,9 @@ t.run_ticks(2)
 assert(t.ui(p, REMOTE_CHANNEL) == nil, "disconnecting laptop closes camera_monitor.app")
 assert(#t.ledger_rows("script_error") == 0, "no script errors throughout camera_monitor.app flow")
 
--- 5. Two access points on separate power grids and no router between them. The
--- console lists the laptop beside it on its own network, and no longer once the
--- laptop has moved to the other one.
+-- 5. Two access points, each on the outlet of its own power grid, and no router
+-- between them. The console lists the laptop beside it on its own network, and
+-- no longer once the laptop has moved to the other one.
 t.world(
     [==[(
     name: "camera monitor two networks",
@@ -183,7 +183,7 @@ t.world(
         (
             rows: [
                 "############",
-                "#G..o.....G#",
+                "#G..o..o..G#",
                 "#..........#",
                 "#..........#",
                 "############",
@@ -196,6 +196,7 @@ t.world(
                 (x: 2, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 3, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 4, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 7, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 8, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 9, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
             ],
@@ -255,6 +256,14 @@ ui_files.press(p, { store = "host", uid = ui_controls.number(second_app.uid) }, 
 t.run_ticks(2)
 t.ui_press(p, control(nil, "/editor/launch"))
 t.run_ticks(2)
+local panels: { [string]: boolean } = {}
+for _, row in t.ledger_rows("link_accepted") do
+    if row.role == "hub" then
+        local panel = tostring(row.parent)
+        assert(not panels[panel], "each access point is wired to its own panel")
+        panels[panel] = true
+    end
+end
 assert(eventually(function()
     return app_parent() == "West AP"
 end, 6), "the laptop starts on the console's network")
