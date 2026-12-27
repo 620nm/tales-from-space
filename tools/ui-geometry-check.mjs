@@ -24,10 +24,15 @@ const requiredBox = (boxes, id) => {
 };
 
 for (const { file, contact, width, height } of cases) {
-  test(`${file}: contact leaves OOC visible at ${width}x${height}`, () => {
+  test(`${file}: setup and OOC clear the trusted controls at ${width}x${height}`, () => {
     const geometry = JSON.parse(readFileSync(join(root, "preparation", file), "utf8"));
     assert.equal(geometry.viewport.w, width);
     assert.equal(geometry.viewport.h, height);
+    // The trusted Settings button sits 4 px from the top and is 28 px tall.
+    for (const id of ["lobby-ooc-column", "lobby-setup", "lobby/setup/title"]) {
+      const box = requiredBox(geometry.boxes, `lunatic/tfs/${id}`);
+      assert.ok(box.y >= 36, `${id} leaves 4 px below Settings`);
+    }
     const boxes = [
       ["contact", geometry.boxes[`lunatic/tfs/${contact}`]],
       ["footer", geometry.boxes["lunatic/tfs/chat-pane/footer"]],

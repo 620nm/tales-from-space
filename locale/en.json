@@ -2319,6 +2319,7 @@
   "lunatic/tfs:ui.lobby.preparation.saved_unusable": "Your saved setup no longer fits this round. Set your name and roles again.",
   "lunatic/tfs:ui.lobby.preparation.saving_unavailable": "This device cannot save your setup. It may be lost when you leave.",
   "lunatic/tfs:ui.lobby.preparation.title": "Prepare for the round",
+  "lunatic/tfs:ui.lobby.preparation.unsaved_roles": "Enter a name to save your role choices.",
   "lunatic/tfs:ui.lobby.preparation.updating": "Updating…",
   "lunatic/tfs:ui.lobby.rank_add": "Add role",
   "lunatic/tfs:ui.lobby.rank_down": "Move down",

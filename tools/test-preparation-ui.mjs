@@ -102,6 +102,33 @@ function lobbyView({
   };
 }
 
+function findUiNode(node, id) {
+  if (!node) return null;
+  if (node.id === id) return node;
+  for (const child of node.children ?? []) {
+    const found = findUiNode(child, id);
+    if (found) return found;
+  }
+  return null;
+}
+
+function freshDraftView() {
+  return lobbyView({ draft: { name: "", choices: {} }, recordValue: null });
+}
+
+function dispatchUiEvent(view, id, type, value) {
+  const control = findUiNode(ui.render(view), id);
+  assert.ok(control, `rendered UI contains ${id}`);
+  assert.equal(typeof ui.onEvent, "function");
+  const event = { id: control.id, type };
+  if (value !== undefined) event.value = value;
+  return ui.onEvent(event, view);
+}
+
+function dispatchChange(view, id, value) {
+  return dispatchUiEvent(view, id, "change", value);
+}
+
 test("exhausting restore SEND_CAP while held rearms once delivery resumes", () => {
   resetDraftSync();
   const heldView = lobbyView({ client: clientWith([]) });
@@ -209,4 +236,92 @@ test("whoever lost their body is not told to wait for the crew manifest", () => 
   };
   assert.equal(waits({}), true, "no body yet");
   assert.equal(waits({ vitals: { values: [{ slot: 0, value: 0 }] } }), false, "readings outlive the body");
+});
+
+test("blank rank choices stay local through reorder and remove until name commit", () => {
+  resetDraftSync();
+  const view = freshDraftView();
+  assert.equal(dispatchChange(view, "preparation/add", "assistant")?.action, undefined);
+  assert.equal(draftOnView(view), undefined, "unsaved role does not reach the package record");
+  let tree = ui.render(view);
+  assert.equal(findUiNode(tree, "preparation/ranked/assistant/number")?.text, "1");
+  assert.match(findUiNode(tree, "preparation/name-empty")?.text ?? "", /name|save/i);
+  assert.equal(findUiNode(tree, "preparation/ready")?.disabled, true);
+  assert.equal(dispatchChange(view, "preparation/add", "engineer")?.action, undefined);
+  assert.equal(dispatchUiEvent(view, "preparation/ranked/engineer/up", "activate")?.action, undefined);
+  tree = ui.render(view);
+  assert.equal(findUiNode(tree, "preparation/ranked/engineer/number")?.text, "1");
+  assert.equal(findUiNode(tree, "preparation/ranked/assistant/number")?.text, "2");
+  assert.equal(dispatchUiEvent(view, "preparation/ranked/engineer/remove", "activate")?.action, undefined);
+  tree = ui.render(view);
+  assert.equal(findUiNode(tree, "preparation/ranked/assistant/number")?.text, "1");
+  assert.deepEqual(dispatchChange(view, "preparation/name", "Ada")?.action?.draft, {
+    name: "Ada",
+    choices: { fallback: false, ranked: ["assistant"] },
+  });
+});
+
+test("blank explicit fallback commits without a ranked role", () => {
+  resetDraftSync();
+  const view = freshDraftView();
+  assert.equal(dispatchChange(view, "preparation/fallback", "assistant")?.action, undefined);
+  const tree = ui.render(view);
+  assert.equal(findUiNode(tree, "preparation/fallback")?.value, "assistant");
+  assert.equal(findUiNode(tree, "preparation/ranked/assistant"), null);
+  assert.deepEqual(dispatchChange(view, "preparation/name", "Bea")?.action?.draft, {
+    name: "Bea",
+    choices: { fallback: true, ranked: [] },
+  });
+});
+
+test("queued Add after name blur keeps the complete local draft", () => {
+  resetDraftSync();
+  const view = freshDraftView();
+  assert.equal(dispatchChange(view, "preparation/add", "assistant")?.action, undefined);
+  assert.deepEqual(dispatchChange(view, "preparation/name", "Alex")?.action?.draft, {
+    name: "Alex",
+    choices: { fallback: false, ranked: ["assistant"] },
+  });
+  const pending = {
+    ...view,
+    state: { ...view.state, preparationPending: true, preparationCanQueue: true },
+  };
+  assert.deepEqual(dispatchChange(pending, "preparation/add", "engineer")?.action?.draft, {
+    name: "Alex",
+    choices: { fallback: false, ranked: ["assistant", "engineer"] },
+  });
+});
+
+test("Add from the name field's own view queues even before a pending update", () => {
+  resetDraftSync();
+  const view = freshDraftView();
+  const name = " " + "A".repeat(64) + " ";
+  assert.equal(dispatchChange(view, "preparation/name", name)?.action?.kind, "character_draft");
+  assert.deepEqual(dispatchChange(view, "preparation/add", "engineer")?.action?.draft, {
+    name,
+    choices: { fallback: false, ranked: ["engineer"] },
+  });
+  assert.equal(draftOnView(view), undefined, "an unconfirmed name never reaches the record");
+});
+
+test("reset, round changes, and authoritative drafts clear unnamed choices", () => {
+  resetDraftSync();
+  const view = freshDraftView();
+  assert.equal(dispatchChange(view, "preparation/add", "assistant")?.action, undefined);
+  resetDraftSync();
+  assert.equal(findUiNode(ui.render(view), "preparation/ranked/assistant"), null);
+
+  assert.equal(dispatchChange(view, "preparation/add", "assistant")?.action, undefined);
+  const nextRound = lobbyView({ round: 103, draft: { name: "", choices: {} }, recordValue: null });
+  assert.equal(findUiNode(ui.render(nextRound), "preparation/ranked/assistant"), null);
+  assert.equal(dispatchChange(nextRound, "preparation/add", "assistant")?.action, undefined);
+  const authoritative = lobbyView({
+    round: 103,
+    revision: 1,
+    draft: { name: "Mira", choices: { fallback: false, ranked: ["engineer"] } },
+    recordValue: null,
+  });
+  const tree = ui.render(authoritative);
+  assert.equal(findUiNode(tree, "preparation/ranked/assistant"), null);
+  assert.equal(findUiNode(tree, "preparation/ranked/engineer/name")?.text, "Engineer");
 });

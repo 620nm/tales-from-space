@@ -131,19 +131,18 @@ document (`content/lib/crew/join_board.luau`), which also drives late join once
 re-pressing once if a live count refresh advances the document generation); a
 bodiless playing session with no `crew` document sees a keyed waiting card,
 unless it has a lost body's last `vitals`: then it looks on undisturbed.
-The package keeps the accepted draft (`version: 2`, migrating v1 `{ ranked_jobs,
-fallback }` records on restore) in its own device record and offers it back only
-while the server draft is untouched (revision 0), once per round with bounded
-retries; the server draft always wins. A record fault shows a notice and blocks
-nothing. The engine's `docs/pack-ui/package-record.md` owns that storage boundary.
+Only accepted drafts reach the device record (v2, migrating v1 `{ ranked_jobs,
+fallback }` on restore). Restore runs once per round with bounded retries at
+revision 0. A record fault shows a notice and blocks nothing. See the engine's
+`docs/pack-ui/package-record.md` for the storage boundary.
 
-The character name field keeps its local text while the server publishes
-ordinary round updates. It emits one complete `character_draft` on the native
-input change (when the field loses focus) or when the player presses Enter;
-typing pauses never submit a partial name. The accepted action then waits for
-the authoritative pending/revision snapshot before setup becomes editable
-again. While the trusted client discloses `preparationCanQueue`, role controls
-and Ready remain available for one follow-up click behind the name save.
+The setup and OOC headings clear the trusted Settings control. With a blank
+name, roles and fallback stay local and Ready stays disabled. A new round or
+server draft replaces them. Name text survives ordinary updates. Blur or Enter
+submits the name and choices in one `character_draft`. Pauses never submit.
+Editing resumes on the server's pending/revision snapshot. While the trusted
+client discloses `preparationCanQueue`, a role action or Ready can follow
+the name save with one queued click.
 
 ## Authoring boundaries
 

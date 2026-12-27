@@ -11,7 +11,8 @@ import {
 export const lobbyRules: UiStyleRule[] = [
   rule("lobby-shell", {
     width: "100%", height: "100%", maxWidth: 1200, maxHeight: "100%",
-    minWidth: 0, minHeight: 0, flexDirection: "row", gap: 10, padding: 10,
+    minWidth: 0, minHeight: 0, flexDirection: "row", gap: 10,
+    paddingTop: 36, paddingLeft: 10, paddingRight: 10, paddingBottom: 10,
     backgroundColor: alpha(surface, 0.96), border: edge(titleLine), borderRadius: 4,
     boxShadow: shade, pointerEvents: "auto", overflow: "hidden",
   }),
