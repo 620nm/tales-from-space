@@ -17,9 +17,6 @@ export type Operation = { id: string, label: UiLabel }
 export type Reading = atmos.Reading
 
 local UI = "lunatic/tfs:ui.station_ai."
-local OPEN_REQUEST = "lunatic/tfs:station_ai:door_open"
-local CLOSE_REQUEST = "lunatic/tfs:station_ai:door_close"
-local LATCH_REQUEST = "lunatic/tfs:station_ai:door_latch"
 
 local function label(key: string): UiLabel
     return ui_label.pack(UI .. key)
@@ -295,17 +292,17 @@ function instruments.operate(actor: Handle, target: Handle, op: string): boolean
     local door = sim.door.state(target)
     if door ~= nil then
         if op == "door.open" and door_motor_available(door) and not door.open then
-            return door_order.motor(target, actor, "open", OPEN_REQUEST)
+            return door_order.motor(target, actor, "open", door_order.OPEN)
         elseif op == "door.close" and door_motor_available(door) and door.open then
-            return door_order.motor(target, actor, "close", CLOSE_REQUEST)
+            return door_order.motor(target, actor, "close", door_order.CLOSE)
         elseif op == "door.bolt" and not door.moving and door.latches.bolted == false then
-            return door_order.latch(target, actor, "bolted", true, LATCH_REQUEST)
+            return door_order.latch(target, actor, "bolted", true, door_order.LATCH)
         elseif op == "door.unbolt" and not door.moving and door.latches.bolted == true then
-            return door_order.latch(target, actor, "bolted", false, LATCH_REQUEST)
+            return door_order.latch(target, actor, "bolted", false, door_order.LATCH)
         elseif op == "door.emergency.on" and not door.moving and door.latches.emergency == false then
-            return door_order.latch(target, actor, "emergency", true, LATCH_REQUEST)
+            return door_order.latch(target, actor, "emergency", true, door_order.LATCH)
         elseif op == "door.emergency.off" and not door.moving and door.latches.emergency == true then
-            return door_order.latch(target, actor, "emergency", false, LATCH_REQUEST)
+            return door_order.latch(target, actor, "emergency", false, door_order.LATCH)
         end
         return false
     end

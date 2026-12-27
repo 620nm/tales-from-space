@@ -263,6 +263,13 @@ function console.install(behavior: Definition): ()
     end)
     turbine_service.on_uplink_order(telemetry.take_order)
     door_order.register()
+    door_order.listen(function(leaf: Handle)
+        local screen = active
+        local selected = if screen ~= nil then screen.selected else nil
+        if screen ~= nil and selected ~= nil and sim.resolve(selected.entity) == leaf then
+            screen.note = panel.label("refused")
+        end
+    end)
     shell.register()
     panel.register()
     behavior:handle("entity.spawn.done", { kind = "react" }, function(ev: EntitySpawnDonePayload)

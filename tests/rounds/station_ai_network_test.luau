@@ -333,6 +333,18 @@ assert(assert(t.door_at(13, 2)).open, "an attributed AI order opens the same clo
 local target = assert(t.target_at(crew, 13, 2, "airlock.engineering"))
 assert(t.field(target, "lunatic/tfs:station_ai_door_order") == nil, "no console grant remains on the leaf")
 
+-- The leaf takes a close order and only then finds a body in the way.
+t.move(crew, "east")
+t.run_ticks(8)
+assert(t.pos(crew) == 13, "the assistant stands in the open doorway")
+t.ui_press(ai, "ai/do/door.close")
+t.run_seconds(1.2)
+assert(assert(t.door_at(13, 2)).open, "the body holds the leaf open")
+assert(
+    ui_controls.label_reference(panel_data(ai).note, "pack") == "lunatic/tfs:ui.ai.refused",
+    "the console reports an order the leaf refused"
+)
+
 local host = assert(t.structure_at(11, 1)).entity
 assert(t.destroy(host) == nil, "disconnect the branch")
 t.run_seconds(2)

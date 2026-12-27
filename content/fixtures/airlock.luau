@@ -8,6 +8,7 @@ local CLICK = "lunatic/tfs:airlock/click"
 
 -- Only unforced orders can satisfy a controller request, even if IDs collide.
 local function door_done(ev: DoorOperationDonePayload): ()
+    door_order.settled(ev.subject, ev.request_id, ev.success)
     if ev.forced then
         door_pry.done(ev)
         return
@@ -32,7 +33,10 @@ if sim ~= nil then
     local def = sim.define("behavior", "lunatic/tfs:airlock", { prototype = content.id })
     def:handle("link.message.done", { kind = "react" }, controller.device)
     def:handle("door.operation.done", { kind = "react" }, door_done)
-    def:handle("latch.set.done", { kind = "react" }, controller.latch)
+    def:handle("latch.set.done", { kind = "react" }, function(ev: LatchSetDonePayload)
+        door_order.settled(ev.subject, ev.request_id, ev.success)
+        controller.latch(ev)
+    end)
     -- A transform must return a table; falling off the end faults it.
     def:handle("access.permission", { kind = "transform" }, function(ev)
         return { allowed = permitted(ev.actor, ev.allowed) or door_order.authorizes(ev) }
