@@ -39,8 +39,7 @@ local function schedule(leaf: Handle, generation: number, ticks: number): ()
 end
 
 -- The cutoff also invalidates an older bump fact still waiting in the FIFO.
-function hold.cancel(leaf: Handle, through: number): ()
-    local old = read(leaf)
+local function cancel_deadline(leaf: Handle, old: Deadline?, through: number): ()
     if old and old.through > through then
         return
     end
@@ -52,6 +51,10 @@ function hold.cancel(leaf: Handle, through: number): ()
         key = DEADLINE,
         value = { generation = if old then old.generation + 1 else 1, through = through },
     })
+end
+
+function hold.cancel(leaf: Handle, through: number): ()
+    cancel_deadline(leaf, read(leaf), through)
 end
 
 -- Rewrites the current deadline with `due` and `dark`; false when refused.
@@ -192,7 +195,7 @@ end
 function hold.opened(leaf: Handle): ()
     local current = read(leaf)
     if current and current.due then
-        hold.cancel(leaf, current.through)
+        cancel_deadline(leaf, current, current.through)
     end
 end
 
@@ -206,7 +209,7 @@ function hold.reply(ev: DoorOperationDonePayload): ()
         return
     end
     if ev.success then
-        hold.cancel(leaf, current.through)
+        cancel_deadline(leaf, current, current.through)
     elseif ev.reason == "blocked" or ev.reason == "unpowered" or ev.reason == "moving" then
         schedule(leaf, current.generation, sim.ticks(RETRY_S))
     end
