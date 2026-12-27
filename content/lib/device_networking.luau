@@ -354,8 +354,14 @@ end
 
 local function manual_join(entity: Handle, value: string?, actor: Handle?): ()
     local key = tostring(entity)
-    if is_pending(key) then
-        return
+    local waiting = active_pending(key)
+    if waiting ~= nil then
+        local op = pending_ops[waiting.token]
+        if op == nil or not op.auto or op.canceled then
+            return
+        end
+        -- The user's choice replaces a join the device started by itself.
+        clear_pending(key, waiting.token)
     end
     local resolved_actor = device_networking.effective_actor(entity, actor)
     local notify_target = if actor ~= nil and actor.alive then actor else resolved_actor
