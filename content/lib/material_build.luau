@@ -248,12 +248,18 @@ local function ensure_fields(): ()
         end
         local material = ev.entity
         local key: string? = nil
-        if watched_count == 1 then
-            local only_key, entry = next(watched)
-            if entry == nil or entry.handle ~= material then
+        -- Two handle comparisons cost no string keys and avoid querying
+        -- liveness and prototype on unrelated movers. Keep larger sets keyed.
+        if watched_count <= 2 then
+            for watched_key, entry in watched do
+                if entry.handle == material then
+                    key = watched_key
+                    break
+                end
+            end
+            if key == nil then
                 return
             end
-            key = only_key
         end
         if not material.alive then
             set_watched(key or tostring(material), nil)
