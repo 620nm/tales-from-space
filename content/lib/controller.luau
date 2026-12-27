@@ -74,14 +74,8 @@ local function clear_dead_services(): ()
     end
 end
 
-local function address(s: unknown): boolean
-    return type(s) == "string"
-        and #s == 17
-        and s == s:lower()
-        and s:match("^%x%x%-%x%x%-%x%x%-%x%x%-%x%x%-%x%x$") ~= nil
-end
-
--- Use the same maximum as `sim.sleep`.
+-- Guest deadlines arrive in seconds: above zero through 60, the same
+-- maximum `sim.sleep` documents. Nonfinite and negative fail here.
 local function duration(s: unknown): boolean
     return type(s) == "number" and s == s and s > 0 and s <= 60
 end
@@ -323,7 +317,7 @@ local function valid(
                 return false
             end
             if
-                not address(command.to)
+                not controller_service.address(command.to)
                 or not guest_plan.token(command.service)
                 or type(command.request) ~= "boolean"
                 or command.payload == nil

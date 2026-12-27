@@ -16,6 +16,13 @@ export type Command = {
     token: LinkReplyToken?,
 }
 
+function controller_service.address(s: unknown): boolean
+    return type(s) == "string"
+        and #s == 17
+        and s == s:lower()
+        and s:match("^%x%x%-%x%x%-%x%x%-%x%x%-%x%x%-%x%x$") ~= nil
+end
+
 local next_send_id = 0
 
 function controller_service.send_token(): string

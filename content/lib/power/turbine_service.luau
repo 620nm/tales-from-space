@@ -28,6 +28,7 @@ export type Reply = {
     history: { connected_clients.HistoryEntry }?,
 }
 export type Candidate = { mac: string, name: string }
+export type CandidateLinkSample = { subject: Handle, link: LinkState? }
 export type UplinkStatusContext = {
     source_prototype: string?,
     source_online_hub: boolean,
@@ -472,9 +473,15 @@ end
 
 -- Every functional turbine standing on `subject`'s hub (or full tree when
 -- `network_wide` is true for silicon viewers), ascending by address.
-function turbine_service.candidates(subject: Handle, network_wide: boolean?): { Candidate }
+function turbine_service.candidates(
+    subject: Handle,
+    network_wide: boolean?,
+    link_sample: CandidateLinkSample?
+): { Candidate }
     local out: { Candidate } = {}
-    local own = sim.link_state(subject)
+    local own = if link_sample ~= nil and link_sample.subject == subject
+        then link_sample.link
+        else sim.link_state(subject)
     if own == nil or own.suspended then
         return out
     end

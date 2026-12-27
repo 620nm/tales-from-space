@@ -94,9 +94,10 @@ end
 -- The candidates as the window spells them: duplicate names carry their MAC.
 function turbine_console_view.candidates(
     console: Handle,
-    network_wide: boolean
+    network_wide: boolean,
+    link_sample: turbine_service.CandidateLinkSample?
 ): { turbine_service.Candidate }
-    local rows = turbine_service.candidates(console, network_wide)
+    local rows = turbine_service.candidates(console, network_wide, link_sample)
     local names: { [string]: number } = {}
     for _, row in rows do
         names[row.name] = (names[row.name] or 0) + 1
@@ -121,7 +122,10 @@ local function candidate_rows(
     if rows ~= nil then
         return rows
     end
-    rows = turbine_console_view.candidates(console, network_wide)
+    local link_sample: turbine_service.CandidateLinkSample? = if cache.network_auto_discover ~= nil
+        then { subject = console, link = cache.network_link }
+        else nil
+    rows = turbine_console_view.candidates(console, network_wide, link_sample)
     if network_wide then
         cache.silicon = rows
     else
