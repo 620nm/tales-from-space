@@ -133,10 +133,13 @@ if sim ~= nil then
         end
         return writing.fragments(document)
     end
-    local function directory(machine: Handle, page_index: number)
+    local function directory(
+        machine: Handle,
+        page_index: number,
+        state: LinkState?
+    ): ({ DirectoryRow }, ServiceDirectoryPage)
         local rows: { DirectoryRow } = {}
         local names: { [string]: number } = {}
-        local state = sim.link_state(machine)
         local page = sim.query.link_directory(machine, service.send, (page_index or 0) * 32)
         if page.rows ~= nil then
             for _, row in page.rows do
@@ -153,16 +156,23 @@ if sim ~= nil then
                 row.name = row.name .. " [" .. row.address .. "]"
             end
         end
-        return rows, page.next ~= nil
+        return rows, page
     end
-    local function reachable(machine: Handle, target: string): boolean
-        local state = sim.link_state(machine)
+    local function reachable(
+        machine: Handle,
+        target: string,
+        state: LinkState?,
+        shown_page: number,
+        shown: ServiceDirectoryPage
+    ): boolean
         if state == nil or state.mac == target then
             return false
         end
         local cursor = 0
         repeat
-            local page = sim.query.link_directory(machine, service.send, cursor)
+            local page = if cursor == shown_page * 32
+                then shown
+                else sim.query.link_directory(machine, service.send, cursor)
             for _, row in page.rows do
                 if row.mac == target then
                     return true
@@ -198,12 +208,12 @@ if sim ~= nil then
     local function view(machine: Handle, viewer: Handle?)
         local selected: ViewerState = if viewer then state_for(machine, viewer) else { page = 0 }
         local state = sim.link_state(machine)
-        local directory_rows, directory_more = directory(machine, selected.page or 0)
+        local directory_rows, shown = directory(machine, selected.page or 0, state)
         if #directory_rows == 0 and selected.page > 0 then
             selected.page = 0
-            directory_rows, directory_more = directory(machine, 0)
+            directory_rows, shown = directory(machine, 0, state)
         end
-        if selected.target ~= nil and not reachable(machine, selected.target) then
+        if selected.target ~= nil and not reachable(machine, selected.target, state, selected.page, shown) then
             selected.target = nil
             selected.confirming = false
         end
@@ -221,7 +231,7 @@ if sim ~= nil then
             toner = toner,
             busy = occupied(machine),
             directory = directory_rows,
-            directory_more = directory_more,
+            directory_more = shown.next ~= nil,
             directory_page = selected.page or 0,
             target = selected.target,
             confirming = selected.confirming == true,
