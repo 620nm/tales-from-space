@@ -89,7 +89,6 @@ local operations_organic: { types.Operation } = {
         any = { "bone_drilled", "bone_sawed" },
         clears = { "bone_drilled", "bone_sawed" },
         heal = { brute = 40 },
-        heal_if = "bone_sawed",
         preop_sound = "surgery_bone_gel",
         success_sound = "surgery_bone_gel",
         pain_key = PAIN_ORGAN,
