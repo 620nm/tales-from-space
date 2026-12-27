@@ -14,6 +14,8 @@ type FeedRow = {
 type FoundFeed = { row: FeedRow, from: MatterOwner | Handle, moles: number, temp_k: number }
 export type Charge = {
     source: FoundFeed?,
+    vessel_read: MatterRead?,
+    vessel_iron_mol: number,
     feed: Feed?,
     min_k: number,
     max_k: number,
@@ -79,15 +81,17 @@ local function feed_in(source: MatterOwner | Handle, read: MatterRead?, iron: bo
     return nil
 end
 
-local function find_feed(machine: Handle, vessel: Handle?, reversed: boolean, iron: number): FoundFeed?
-    if vessel ~= nil then
-        local read = sim.matter_read(vessel)
-        if read ~= nil then
-            iron += amount_of(read, "iron", "solid")
-            local docked = feed_in(vessel, read, iron >= CATALYST_IRON_MOL)
-            if docked ~= nil then
-                return docked
-            end
+local function find_feed(
+    machine: Handle,
+    vessel: Handle?,
+    vessel_read: MatterRead?,
+    reversed: boolean,
+    iron: number
+): FoundFeed?
+    if vessel ~= nil and vessel_read ~= nil then
+        local docked = feed_in(vessel, vessel_read, iron >= CATALYST_IRON_MOL)
+        if docked ~= nil then
+            return docked
         end
     end
     local run = inlet.run(machine, reversed)
@@ -95,13 +99,13 @@ local function find_feed(machine: Handle, vessel: Handle?, reversed: boolean, ir
 end
 
 -- Iron in the docked vessel becomes the furnace's bed; whether any went in.
-local function charge_bed(machine: Handle, vessel: Handle, held: number): boolean
-    local read = sim.matter_read(vessel)
-    if read == nil then
-        return false
-    end
+local function charge_bed(
+    machine: Handle,
+    vessel: Handle,
+    held: number,
+    moles: number
+): boolean
     local wanted = BED_IRON_MOL - held
-    local moles = amount_of(read, "iron", "solid")
     if wanted <= DREGS_MOL or moles <= DREGS_MOL then
         return false
     end
@@ -134,7 +138,11 @@ function pyrolyzer_feed.select_charge(
 ): Charge
     local carbon = if chamber ~= nil then amount_of(chamber, "carbon", "solid") else 0
     local iron = if chamber ~= nil then amount_of(chamber, "iron", "solid") else 0
-    local source = find_feed(machine, vessel, reversed, iron)
+    local vessel_read = if vessel ~= nil then sim.matter_read(vessel) else nil
+    local vessel_iron_mol = if vessel_read ~= nil
+        then amount_of(vessel_read, "iron", "solid")
+        else 0
+    local source = find_feed(machine, vessel, vessel_read, reversed, iron + vessel_iron_mol)
     local fields = sim.field.read(machine, DIAL_FIELDS)
     local previous = fields[FEED_FIELD] :: Feed?
     local feed = if source ~= nil then source.row.substance else previous
@@ -158,6 +166,8 @@ function pyrolyzer_feed.select_charge(
     end
     return {
         source = source,
+        vessel_read = vessel_read,
+        vessel_iron_mol = vessel_iron_mol,
         feed = feed,
         min_k = low,
         max_k = high,
@@ -201,7 +211,9 @@ function pyrolyzer_feed.fire(
         end
         spent_j = short_j
     end
-    if not naphtha and not slurry and vessel ~= nil and charge_bed(machine, vessel, charge.iron_mol) then
+    if not naphtha and not slurry and vessel ~= nil
+        and charge_bed(machine, vessel, charge.iron_mol, charge.vessel_iron_mol)
+    then
         return "heating"
     end
     local feed = charge.source

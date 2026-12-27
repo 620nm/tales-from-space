@@ -245,8 +245,7 @@ local function permitted(
 end
 
 -- The tint of the most plentiful thing in the docked vessel, nil if empty.
-local function contents_color(vessel: Handle): string?
-    local read = sim.matter_read(vessel)
+local function contents_color(read: MatterRead?): string?
     if read == nil then
         return nil
     end
@@ -262,7 +261,12 @@ local function contents_color(vessel: Handle): string?
     return color
 end
 
-local function dress(machine: Handle, status: FurnaceStatus, seen: FurnaceSighting): pipe_sides.Side
+local function dress(
+    machine: Handle,
+    status: FurnaceStatus,
+    seen: FurnaceSighting,
+    charge: pyrolyzer_feed.Charge
+): pipe_sides.Side
     local state = machine.state or "standby"
     if status ~= "panel_open" and status ~= "destroyed" then
         local wanted = if not seen.bay_open
@@ -282,7 +286,7 @@ local function dress(machine: Handle, status: FurnaceStatus, seen: FurnaceSighti
         west_joined = west,
         east_joined = east,
         contents_color = if state == "open_beaker" and seen.vessel ~= nil
-            then contents_color(seen.vessel)
+            then contents_color(charge.vessel_read)
             else nil,
     })
     return back
@@ -335,7 +339,7 @@ local function settle(
     if changed then
         sim.field.set({ entity = machine, key = STATUS_FIELD, value = status })
     end
-    local back = dress(machine, status, seen)
+    local back = dress(machine, status, seen, charge)
     if changed or always or charge.changed or status == "cracking" or status == "heating" then
         ui.update_all({
             owner = machine,
@@ -380,12 +384,11 @@ local function step(machine: Handle): boolean
     end
     local piped = if seen.reversed then seen.back_joined else seen.front_joined
     if chamber ~= nil and not piped and STATE_BY_STATUS[status] ~= nil and seen.on and seen.powered then
-        local vessel = seen.vessel
-        local held = if vessel ~= nil and vessel.alive then sim.matter_read(vessel) else nil
+        -- Buffered feed transfers land after this callback returns.
         open_outlet.vent(
             machine,
             chamber,
-            open_outlet.sink(machine, vessel, held),
+            open_outlet.sink(machine, seen.vessel, charge.vessel_read),
             TRIP_KPA,
             ELBOW_K
         )
