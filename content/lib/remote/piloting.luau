@@ -20,7 +20,7 @@ export type VehicleConfig = {
     on_before_board: ((vehicle: Handle, actor: Handle) -> ())?,
     can_board: ((vehicle: Handle) -> boolean)?,
     on_occupancy: ((vehicle: Handle, occupied: boolean, actor: Handle?) -> ())?,
-    on_ejected: ((vehicle: Handle, entity: Handle) -> ())?,
+    on_ejected: ((vehicle: Handle) -> ())?,
     build_cargo: ((vehicle: Handle) -> { CargoRow })?,
     on_unload: ((actor: Handle, vehicle: Handle, index: number) -> ())?,
 }
@@ -571,8 +571,8 @@ local function ensure_global_handlers(): ()
                             set_occupied(cfg, vehicle, false)
                         end
                     end
-                    if cfg ~= nil and cfg.on_ejected ~= nil and entity ~= nil then
-                        cfg.on_ejected(vehicle, entity)
+                    if cfg ~= nil and cfg.on_ejected ~= nil then
+                        cfg.on_ejected(vehicle)
                     end
                 end
                 return
@@ -589,7 +589,7 @@ local function ensure_global_handlers(): ()
                     end
                 end
                 if cfg ~= nil and cfg.on_ejected ~= nil then
-                    cfg.on_ejected(vehicle, entity)
+                    cfg.on_ejected(vehicle)
                 end
                 notify(entity, MSG_NO_ROOM)
             elseif vehicle ~= nil and vehicle.alive then
@@ -597,8 +597,8 @@ local function ensure_global_handlers(): ()
                     sim.field.clear({ entity = vehicle, key = piloting.EXITING_FIELD })
                 end
                 local cfg = config_of(vehicle)
-                if cfg ~= nil and cfg.on_ejected ~= nil and entity ~= nil then
-                    cfg.on_ejected(vehicle, entity)
+                if cfg ~= nil and cfg.on_ejected ~= nil then
+                    cfg.on_ejected(vehicle)
                 end
             end
         end
@@ -914,7 +914,7 @@ function piloting.eject(vehicle: Handle, knockdown_seconds: number?): Handle?
         open_or_update_cockpit(pilot, vehicle, cfg)
         notify(pilot, MSG_NO_ROOM)
         if cfg.on_ejected ~= nil then
-            cfg.on_ejected(vehicle, pilot)
+            cfg.on_ejected(vehicle)
         end
         return pilot
     end

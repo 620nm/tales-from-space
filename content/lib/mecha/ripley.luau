@@ -492,7 +492,7 @@ function ripley.install(proto_id: string, body_plan: string): ()
             return not is_destroyed(vehicle)
         end,
         on_occupancy = set_canopy,
-        on_ejected = function(vehicle: Handle, _entity: Handle)
+        on_ejected = function(vehicle: Handle)
             local pending = pending_despawns[tostring(vehicle)]
             if pending ~= nil then
                 pending.waiting_pilot = false
