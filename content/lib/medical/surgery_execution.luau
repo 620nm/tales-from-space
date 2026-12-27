@@ -13,7 +13,6 @@ local FAILURE_PER_SECOND = 10
 local MAX_EFFECT_CHUNK = 40.0
 local MAX_REVIVE_BRUTE = 180
 local MAX_REVIVE_BURN = 180
-local MAX_REVIVE_NON_OXY = 200
 local REVIVE_BLOOD_FLOOR = 2.8
 local REVIVE_OXY_HEAL = 50
 local REVIVE_BRAIN_OK_DAMAGE = 15
@@ -206,12 +205,7 @@ local function check_revival_viable(
     end
     local brute = body.pools.brute or 0
     local burn = body.pools.burn or 0
-    local tox = body.pools.tox or 0
-    if
-        brute >= MAX_REVIVE_BRUTE
-        or burn >= MAX_REVIVE_BURN
-        or (brute + burn + tox) >= MAX_REVIVE_NON_OXY
-    then
+    if brute >= MAX_REVIVE_BRUTE or burn >= MAX_REVIVE_BURN then
         return false
     end
     if body.fluid ~= nil and body.fluid <= REVIVE_BLOOD_FLOOR then

@@ -16,7 +16,6 @@ local surgery_tools = require("@lib/medical/surgery_tools")
 -- and cooldown.
 local MAX_REVIVE_BRUTE_DAMAGE = 180
 local MAX_REVIVE_FIRE_DAMAGE = 180
-local MAX_REVIVE_NON_OXY = 200
 local BLOOD_DEAD_BELOW = 2.8
 local HALFWAY_CRIT_HEALTH = -50
 local MAX_HEAL_CHUNK = 40.0
@@ -107,11 +106,13 @@ local function refusal(patient: Handle): Message?
     end
     local brute = body.pools.brute or 0
     local burn = body.pools.burn or 0
-    local tox = body.pools.tox or 0
+    -- The shock lifts only oxygen loss, so the rest must leave the body above
+    -- its death line. `health` weighs limbs by `coeff`; the raw pools do not.
+    local health_without_oxy = body.health + (body.pools.oxy or 0)
     if
         brute >= MAX_REVIVE_BRUTE_DAMAGE
         or burn >= MAX_REVIVE_FIRE_DAMAGE
-        or (brute + burn + tox) >= MAX_REVIVE_NON_OXY
+        or health_without_oxy <= -body.max_health
     then
         return sim.msg("lunatic/tfs:items.defib.too_severe", {})
     end
