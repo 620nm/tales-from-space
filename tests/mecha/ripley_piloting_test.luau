@@ -299,7 +299,7 @@ t.run_seconds(1.2)
 local q_remote = assert(t.remote(q), "engineer piloting ripley B")
 assert(q_remote.active, "ripley B active")
 local whole = ui_controls.number(cockpit_data(p).integrity)
-t.remote_click(q, 6, 2, assert(t.remote_target_at(q, 6, 2, "APLU"), "ripley A in reach of ripley B"))
+t.remote_click(q, 6, 2, (assert(t.remote_target_at(q, 6, 2, "APLU"), "ripley A in reach of ripley B")))
 t.run_seconds(2.2) -- one body cadence
 assert(ui_controls.number(cockpit_data(p).integrity) < whole, "the cockpit shows the hull damage")
 for _ = 1, 20 do
