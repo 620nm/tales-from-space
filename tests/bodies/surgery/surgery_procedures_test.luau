@@ -421,6 +421,7 @@ t.click(tech, 3, 1, shell_target())
 t.run_ticks(clock.deadline_ticks(10.0 * 1.15) * 2 + 10)
 assert(shell().animate == false, "repair_brain_mechanic does not clear deceased latch")
 
+assert((shell().properties.oxy or 0) == 0, "reboot_brain starts with zero oxy")
 hold_from(tech, "defib", MECH_HOME, 2, 1, 0, -1)
 t.click(tech, 3, 1, shell_target())
 t.run_ticks(clock.deadline_ticks(5.0) + 12)

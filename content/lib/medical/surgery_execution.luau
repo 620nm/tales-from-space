@@ -310,7 +310,7 @@ local function apply_success(
     candidate: types.Candidate,
     body: BodyRead,
     part: PartRead,
-    sock: SocketRead?
+    sockets: { [string]: SocketRead }?
 ): boolean
     local op = candidate.op
     local p_name = patient.name or ""
@@ -346,6 +346,7 @@ local function apply_success(
         apply_chunked_heal(patient, zone, op.heal)
     end
     local socket_id = candidate.socket
+    local sock = if socket_id ~= nil and sockets ~= nil then sockets[socket_id] else nil
     if op.organ == "remove" and sock ~= nil and sock.seated ~= false then
         local landing = patient.tile
         if landing ~= nil then
@@ -408,7 +409,10 @@ local function apply_success(
         local healed_oxy = if oxy > 0
             then (if oxy < REVIVE_OXY_HEAL then oxy else REVIVE_OXY_HEAL)
             else 0
-        local sockets = sim.sockets(patient)
+        -- Completion validated these sockets. Healing below can yield.
+        if op.sets ~= nil or op.clears ~= nil or op.damage ~= nil or should_heal then
+            sockets = sim.sockets(patient)
+        end
         local viable = (body.health + healed_oxy) > -body.max_health
             and check_revival_viable(op, body, sockets)
         if healed_oxy > 0 then
@@ -478,7 +482,7 @@ local function revalidate(
     zone: string,
     implement: Handle?,
     candidate: types.Candidate
-): (BodyRead?, PartRead?, SocketRead?)
+): (BodyRead?, PartRead?, { [string]: SocketRead }?)
     local op = candidate.op
     if surgeon.alive ~= true or patient.alive ~= true then
         return nil, nil, nil
@@ -519,17 +523,18 @@ local function revalidate(
             return nil, nil, nil
         end
     end
-    if op.revival ~= nil and not catalog.revival_eligible(op, sim.sockets(patient)) then
+    local socket_id = candidate.socket
+    local needs_sockets = op.revival ~= nil or (op.organ ~= nil and socket_id ~= nil)
+    local sockets = if needs_sockets then sim.sockets(patient) else nil
+    if op.revival ~= nil and not catalog.revival_eligible(op, sockets) then
         return nil, nil, nil
     end
-    local socket_id = candidate.socket
     if op.organ == nil then
-        return body, part, nil
+        return body, part, sockets
     end
     if socket_id == nil then
         return nil, nil, nil
     end
-    local sockets = sim.sockets(patient)
     local sock = if sockets ~= nil then sockets[socket_id] else nil
     if sock == nil or sock.zone ~= zone or not catalog.socket_flags_ok(sock, part.flags) then
         return nil, nil, nil
@@ -548,7 +553,7 @@ local function revalidate(
             return nil, nil, nil
         end
     end
-    return body, part, sock
+    return body, part, sockets
 end
 
 function execution.start(
@@ -603,12 +608,14 @@ function execution.start(
             if outcome ~= "ok" then
                 break
             end
-            local body, part, sock = revalidate(surgeon, patient, zone, implement, candidate)
+            local body, part, sockets = revalidate(surgeon, patient, zone, implement, candidate)
             if body == nil or part == nil then
                 break
             end
             if failure_pct > 0 and (sim.random("surgery") * 100) // 1 < failure_pct then
-                handle_failure(surgeon, patient, zone, part.label, op, body, candidate.socket, sock)
+                local failed_id = candidate.socket
+                local sock = if failed_id ~= nil and sockets ~= nil then sockets[failed_id] else nil
+                handle_failure(surgeon, patient, zone, part.label, op, body, failed_id, sock)
                 -- A slip does not end a looping operation (`_operation.dm` `try_perform`).
                 if not op.looping or revalidate(surgeon, patient, zone, implement, candidate) == nil then
                     break
@@ -624,7 +631,7 @@ function execution.start(
                 candidate,
                 body,
                 part,
-                sock
+                sockets
             )
             if not op.looping or not keep_going then
                 break
