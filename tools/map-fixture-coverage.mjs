@@ -31,6 +31,7 @@ export const mapFixtures = [
   },
   { map: "relay_workshop.ron", specs: ["rounds/station_ai_cyborg_test.luau"] },
   { map: "stairwell.ron", specs: ["levels/stairs_test.luau"] },
+  { map: "steam_hall.ron", specs: ["power/turbine/steam_hall_test.luau"] },
   { map: "tank_row.ron", specs: ["atmos/pipenet/tank_row_test.luau"] },
   { map: "windoor.ron", specs: ["construction/windoor/windoor_test.luau", "construction/windoor/windoor_sides_test.luau"] },
 ];
