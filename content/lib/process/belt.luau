@@ -82,40 +82,19 @@ function belt.set_pace(node: Handle, seconds: number): boolean
     return sim.property.set({ subject = node, values = { [PACE] = seconds } }) == nil
 end
 
--- The belt `control` is joined to, powered or not. The tree is bounded by the
--- network's node ceiling.
+-- The belt `control` is joined to, powered or not.
 function belt.of_control(control: Handle): Handle?
     local own = sim.link_state(control)
-    local parent = if own ~= nil then own.parent else nil
-    if parent == nil then
-        return nil
-    end
-    for _, node in sim.query.link_tree(control) do
-        local link = sim.link_state(node)
-        if link ~= nil and link.mac == parent then
-            return if link.class == belt.CLASS then node else nil
-        end
-    end
-    return nil
+    local node = if own ~= nil then own.parent_entity else nil
+    local link = if node ~= nil then sim.link_state(node) else nil
+    return if link ~= nil and link.class == belt.CLASS then node else nil
 end
 
--- The belts in range of `control`, nearest first. A hub listing names no class,
--- so a tile in range is what tells a belt from an access point.
+-- The belts in range of `control`, nearest first.
 function belt.hubs_for(control: Handle, actor: Handle): { LinkHub }
-    local at = control.tile
     local belts: { LinkHub } = {}
-    if at == nil then
-        return belts
-    end
-    local macs: { [string]: boolean } = {}
-    for _, tile in sim.query.range(at, belt.CONTROL_RADIUS, { prototype = belt.ID }) do
-        local link = sim.link_state(tile)
-        if link ~= nil then
-            macs[link.mac] = true
-        end
-    end
     for _, hub in sim.query.link_hubs(control, actor) do
-        if macs[hub.mac] then
+        if hub.class == belt.CLASS then
             belts[#belts + 1] = hub
         end
     end

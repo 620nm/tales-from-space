@@ -178,7 +178,7 @@
                 (23, 3, "crate"),
                 (25, 3, "crate"),
                 (25, 4, "crate"),
-                (19, 11, "crate"),
+                (20, 11, "crate"),
                 (21, 11, "crate"),
                 (9, 10, "player_spawn", { "fallback": true }),
                 (8, 10, "player_spawn", { "fallback": true }),
