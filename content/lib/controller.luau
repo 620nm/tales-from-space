@@ -656,19 +656,20 @@ local function receive_one(
     ev: MessageEvent,
     payload: unknown,
     said: { [string]: boolean },
+    host_key: string?,
     network: ControllerMembers
-): ()
+): string?
     if type(payload) ~= "table" then
-        return
+        return host_key
     end
     local p = payload :: { [string]: unknown }
     if p.kind ~= "button" and p.kind ~= "door" and p.kind ~= "pressure" then
-        return
+        return host_key
     end
     local sender = network.handles[ev.from]
     local sender_row = network.by_mac[ev.from]
     if sender == nil or sender_row == nil then
-        return
+        return host_key
     end
     local event: Event = { kind = p.kind, mac = ev.from }
     if p.kind == "button" then
@@ -679,7 +680,7 @@ local function receive_one(
             or type(p.engineering) ~= "boolean"
             or not guest_plan.whole(p.sequence, 1, 9007199254740991)
         then
-            return
+            return host_key
         end
         local seen = sim.field.get(ev.self, CONTROLLER_REQUEST_FIELD) :: { SeenRequest }?
         local last_seq = 0
@@ -693,7 +694,7 @@ local function receive_one(
         end
         local sequence = p.sequence :: number
         if sequence <= last_seq then
-            return
+            return host_key
         end
         event.sequence = sequence
         event.engineering = p.engineering
@@ -709,7 +710,7 @@ local function receive_one(
                 and p.operation ~= "set_emergency"
             )
         then
-            return
+            return host_key
         end
         event.id, event.success, event.operation = p.id :: string, p.success, p.operation
         if p.reason ~= nil then
@@ -718,7 +719,7 @@ local function receive_one(
                 or p.success
                 or (p.operation ~= "set_bolted" and p.operation ~= "set_emergency")
             then
-                return
+                return host_key
             end
             event.reason = "unsupported"
         end
@@ -728,13 +729,14 @@ local function receive_one(
             or not guest_plan.token(p.id)
             or type(p.success) ~= "boolean"
         then
-            return
+            return host_key
         end
         event.id, event.success = p.id :: string, p.success
     end
     local sender_at = sender.tile
     local voice = if event.kind == "button" and sender_at ~= nil then { at = sender_at, said = said } else nil
-    local accepted = run_with_members(ev.self, tostring(ev.self), event, voice, network)
+    local key = host_key or tostring(ev.self)
+    local accepted = run_with_members(ev.self, key, event, voice, network)
     if event.kind == "button" and accepted then
         local seen = sim.field.get(ev.self, CONTROLLER_REQUEST_FIELD) :: { SeenRequest }?
         local updated: { SeenRequest } = {}
@@ -756,6 +758,7 @@ local function receive_one(
         end
         sim.field.set({ entity = ev.self, key = CONTROLLER_REQUEST_FIELD, value = updated })
     end
+    return key
 end
 
 function controller.message(ev: MessageEvent): ()
@@ -826,19 +829,20 @@ function controller.message(ev: MessageEvent): ()
         end
         local said: { [string]: boolean } = {}
         -- Paced packets cannot change the link tree during delivery. Share the
-        -- device projection; guest memory and sequences stay live.
+        -- device projection and host key; guest memory and sequences stay live.
         if dense and count > 1 and count <= 16 then
             local network = controller_network.members(ev.self)
+            local host_key: string? = nil
             for _, request in events do
-                receive_one(ev, request, said, network)
+                host_key = receive_one(ev, request, said, host_key, network)
             end
         else
             for _, request in events do
-                receive_one(ev, request, said, controller_network.members(ev.self))
+                receive_one(ev, request, said, nil, controller_network.members(ev.self))
             end
         end
     elseif device_event(p) then
-        receive_one(ev, p, {}, controller_network.members(ev.self))
+        receive_one(ev, p, {}, nil, controller_network.members(ev.self))
     end
 end
 
