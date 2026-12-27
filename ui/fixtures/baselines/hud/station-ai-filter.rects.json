@@ -26,25 +26,25 @@
     "lunatic/tfs/ai/device/scrubber-01": {
       "x": 18,
       "y": 408.34375,
-      "w": 303,
+      "w": 270.671875,
       "h": 30
     },
     "lunatic/tfs/ai/device/scrubber-01/location": {
-      "x": 326,
+      "x": 293.671875,
       "y": 425.25,
       "w": 75.59375,
       "h": 12.59375
     },
     "lunatic/tfs/ai/device/scrubber-01/status": {
-      "x": 326,
+      "x": 293.671875,
       "y": 408.859375,
-      "w": 68.90625,
+      "w": 110.328125,
       "h": 15.390625
     },
     "lunatic/tfs/ai/device/scrubber-01/summary": {
-      "x": 326,
+      "x": 293.671875,
       "y": 408.859375,
-      "w": 78,
+      "w": 110.328125,
       "h": 28.984375
     },
     "lunatic/tfs/ai/devices/title": {
@@ -170,7 +170,7 @@
     "lunatic/tfs/ai/focus/status": {
       "x": 22,
       "y": 182.78125,
-      "w": 68.90625,
+      "w": 110.328125,
       "h": 15.390625
     },
     "lunatic/tfs/ai/header": {
