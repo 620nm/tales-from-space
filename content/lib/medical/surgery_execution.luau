@@ -615,7 +615,11 @@ function execution.start(
             end
             if failure_pct > 0 and (sim.random("surgery") * 100) // 1 < failure_pct then
                 handle_failure(surgeon, patient, zone, part.label, op, body, candidate.socket, sock)
-                break
+                -- A slip does not end a looping operation (`_operation.dm` `try_perform`).
+                if not op.looping or revalidate(surgeon, patient, zone, implement, candidate) == nil then
+                    break
+                end
+                continue
             end
             local keep_going = apply_success(
                 surgeon,
