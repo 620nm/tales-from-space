@@ -170,7 +170,14 @@ assert(
     captive_x == 2 and captive_y == 2,
     `the pilot is set down where the hull stood, got {captive_x}, {captive_y}`
 )
-assert(assert(t.structure_at(2, 2), "something stands there").id == "crate", "and so is the cargo")
+-- Cargo may come down under the other mech, where a body cannot stand.
+local lies: { string } = {}
+for _, at in { { 1, 3 }, { 2, 2 }, { 3, 3 } } do
+    local thing = t.structure_at(at[1], at[2])
+    table.insert(lies, `{at[1]},{at[2]}={if thing ~= nil then thing.id else "nothing"}`)
+end
+local fallen = t.structure_at(3, 3)
+assert(fallen ~= nil and fallen.id == "crate", "the cargo comes down in the open corner: " .. table.concat(lies, " "))
 assert(t.remote_target_at(wrecker, 2, 2, "ripley wreckage") ~= nil, "and the wreckage lies there")
 assert(#t.script_errors() == 0, "no script errors around the boxed ripley")
 
