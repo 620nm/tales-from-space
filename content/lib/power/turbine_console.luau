@@ -197,6 +197,13 @@ local function drop_reader(watch: Watch, reader_key: string): ()
     watch.reader_gen[reader_key] = nil
 end
 
+-- The engine shuts a window out of reach, never one on a dark machine.
+local function close_if_dark(watch: Watch, reader: Handle): ()
+    if watch.console.alive and not sim.is_powered(watch.console) then
+        ui.close_all({ owner = watch.console, viewer = reader, channel = watch.channel })
+    end
+end
+
 local function prune(watch: Watch, close_unauthorized: boolean): (number, { string })
     local keys = sorted_reader_keys(watch)
     local reader_count = 0
@@ -228,9 +235,8 @@ local function prune(watch: Watch, close_unauthorized: boolean): (number, { stri
             reader_count += 1
         else
             drop_reader(watch, key)
-            -- The engine shuts a window out of reach, never one on a dark machine.
-            if close_unauthorized and not sim.is_powered(watch.console) then
-                ui.close_all({ owner = watch.console, viewer = reader, channel = watch.channel })
+            if close_unauthorized then
+                close_if_dark(watch, reader)
             end
         end
     end
@@ -501,14 +507,12 @@ function turbine_console.on_ui_update_done(ev: UiUpdateDonePayload): ()
         return
     end
     local watch = watches[console_key]
-    if
-        watch == nil
-        or watch.readers[reader_key] == nil
-        or watch.reader_gen[reader_key] ~= token_gen
-    then
+    local reader = if watch ~= nil then watch.readers[reader_key] else nil
+    if watch == nil or reader == nil or watch.reader_gen[reader_key] ~= token_gen then
         return
     end
     drop_reader(watch, reader_key)
+    close_if_dark(watch, reader) -- a console going dark refuses the update
     drop_watch_if_empty(watch.console, console_key)
 end
 

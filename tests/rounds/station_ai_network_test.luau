@@ -337,6 +337,7 @@ assert(t.field(target, "lunatic/tfs:station_ai_door_order") == nil, "no console 
 t.move(crew, "east")
 t.run_ticks(8)
 assert(t.pos(crew) == 13, "the assistant stands in the open doorway")
+t.run_seconds(2.5) -- the console refreshes its list
 t.ui_press(ai, "ai/do/door.close")
 t.run_seconds(1.2)
 assert(assert(t.door_at(13, 2)).open, "the body holds the leaf open")

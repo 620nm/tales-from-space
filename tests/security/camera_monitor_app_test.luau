@@ -166,7 +166,7 @@ t.run_ticks(2)
 assert(t.ui(p, REMOTE_CHANNEL) == nil, "disconnecting laptop closes camera_monitor.app")
 assert(#t.ledger_rows("script_error") == 0, "no script errors throughout camera_monitor.app flow")
 
--- 5. Two access points on separate power boxes and no router between them. The
+-- 5. Two access points on separate power grids and no router between them. The
 -- console lists the laptop beside it on its own network, and no longer once the
 -- laptop has moved to the other one.
 t.world(
@@ -183,7 +183,7 @@ t.world(
         (
             rows: [
                 "############",
-                "#G..o......#",
+                "#G..o.....G#",
                 "#..........#",
                 "#..........#",
                 "############",
@@ -191,13 +191,8 @@ t.world(
             conduits: [
                 (x: 1, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
                 (x: 2, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 3, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 4, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 5, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 6, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 7, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 8, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
                 (x: 9, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 10, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
                 (x: 2, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 3, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 4, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),

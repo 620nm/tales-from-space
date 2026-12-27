@@ -100,8 +100,7 @@ local boarder_x = t.pos(boarder)
 assert(boarder_x == 1, "boarder lands on their own side of the pane")
 assert(#t.script_errors() == 0, "no script errors beside the pane")
 
--- A Ripley shut in on all four sides. Its open corners let a pilot in, and out
--- again until something stands on them.
+-- A Ripley shut in on all four sides, with a second one across a corner.
 t.world(
     [==[(
     name: "ripley boxed in",
@@ -150,16 +149,6 @@ t.run_ticks(2)
 t.remote_click(captive, 1, 3, (assert(t.remote_target_at(captive, 1, 3, "crate"), "crate across the corner")))
 t.run_seconds(1.7)
 assert(t.remote_target_at(captive, 1, 3, "crate") == nil, "the crate is in the hold")
-t.staff_edit({ Spawn = { kind = "structure", prototype = "locker", pos = { x = 1, y = 3, z = 0 } } })
-t.run_ticks(2)
-t.messages(captive)
-local hold = assert(t.ui_document(captive, "cockpit"), "cockpit open")
-t.ui_press(captive, "doc/" .. hold.document .. "/" .. hold.generation .. "/cargo/1/unload")
-t.run_seconds(3)
-local heard = table.concat(t.messages(captive), " | ")
-assert(string.find(heard, "There is no clear space to unload.", 1, true) ~= nil, "the pilot is told, got: " .. heard)
-assert(t.remote_target_at(captive, 1, 3, "crate") == nil, "and the crate stays aboard")
-
 t.click(wrecker, 3, 3, (assert(t.target_at(wrecker, 3, 3, 'name:APLU MK-I "Ripley"'), "second ripley in reach")))
 t.run_seconds(1.2)
 assert(t.remote(wrecker) ~= nil, "engineer in the second cockpit")
@@ -209,3 +198,23 @@ t.run_seconds(2)
 assert(t.remote(visitor) == nil, "visitor out of the cockpit")
 local visitor_x, visitor_y = t.pos(visitor)
 assert(visitor_x == 1 and visitor_y == 3, "visitor leaves by the open corner")
+
+-- With a crate aboard and something on the one free corner, nothing gets out.
+t.click(visitor, 2, 2, (assert(t.target_at(visitor, 2, 2, 'name:APLU MK-I "Ripley"'), "the same ripley again")))
+t.run_seconds(1.2)
+assert(t.remote(visitor) ~= nil, "visitor back in the cockpit")
+t.staff_edit({ Spawn = { kind = "structure", prototype = "crate", pos = { x = 1, y = 3, z = 0 } } })
+t.run_ticks(2)
+t.remote_click(visitor, 1, 3, (assert(t.remote_target_at(visitor, 1, 3, "crate"), "crate across the corner")))
+t.run_seconds(1.7)
+assert(t.remote_target_at(visitor, 1, 3, "crate") == nil, "the crate is in the hold")
+t.staff_edit({ Spawn = { kind = "structure", prototype = "locker", pos = { x = 1, y = 3, z = 0 } } })
+t.run_ticks(2)
+t.messages(visitor)
+local hold = assert(t.ui_document(visitor, "cockpit"), "cockpit open")
+t.ui_press(visitor, "doc/" .. hold.document .. "/" .. hold.generation .. "/cargo/1/unload")
+t.run_seconds(3)
+local heard = table.concat(t.messages(visitor), " | ")
+assert(string.find(heard, "There is no clear space to unload.", 1, true) ~= nil, "the pilot is told, got: " .. heard)
+assert(t.remote_target_at(visitor, 1, 3, "crate") == nil, "and the crate stays aboard")
+assert(#t.script_errors() == 0, "no script errors at the open corner")
