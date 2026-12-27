@@ -81,11 +81,38 @@ A directly wired `loading_buttons` switch toggles the selected side and
 checks the operator's access against that leaf. Both door types hold
 position between orders and crush occupants when they finish closing.
 
+## Air alarms and firelocks
+
+Every `air_alarm` starts with [air_alarm.disl](../../reference/scripts/air_alarm.luau)
+in slot `alarm`. Give the alarm a network card. Join it and the powered
+firelocks to the **same direct hub**. For example, with an access point at
+(3, 2), an alarm at (2, 1) and a firelock at (6, 1), the map uses
+`links: [(3, 2, 2, 1), (3, 2, 6, 1)]`. A nested hub has its own room.
+
+The alarm checks its own tile and the tiles of its monitored vents, scrubbers,
+sensors and drains every two seconds. Stock DiSL returns `firelocks = "close"`
+on any hazardous reading and `firelocks = "open"` otherwise, alongside its
+per-cause warnings. A warning or a manual alarm alone does not close a door.
+A custom program can omit `firelocks` to leave control to others. Bad output
+falls back to the actual warnings without issuing a door order.
+
+One online alarm requesting closure seals the room and starts one siren.
+A clear releases doors the alarm closed only when every close request has
+ended. A connected alarm that loses power after reporting a hazard keeps its
+existing seals until it can report again, even after a temporary pry. Each
+sweep retries after lost motor power, obstruction or motion. A clear leaves
+manual closures alone.
+
+The glass `firelock` and opaque `firelock.heavy` crush occupants at closed
+rest. The directional `firelock_edge` seals only its facing and does not
+crush. All start open. A crowbar moves a door even without power. A primary
+pry holds it open while the user stands beside it. A secondary pry gives at
+least two seconds to cross before a standing hazard can close it again.
+
 ## Guest analysis
 
-`reference/scripts/.luaurc` declares `event`, `devices` and `mem` for Luau
-analysis using [Luau's configuration format](https://rfcs.luau.org/config-luaurc).
-It does not create runtime bindings. The host supplies those values as
-documented in [controllers.md](controllers.md), and the guest returns its
-result at the top level. Other guest hosts should declare their own analysis
-globals in their source directory.
+`reference/scripts/.luaurc` declares guest globals for static analysis using
+[Luau's configuration format](https://rfcs.luau.org/config-luaurc). At runtime
+each host supplies its own bindings. Air alarms provide `event`, `readings`
+and `limits`. [Controllers](controllers.md) provide `event`, `devices`,
+`directory` and `mem`. Each guest returns its result at the top level.

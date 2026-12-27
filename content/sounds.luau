@@ -38,6 +38,12 @@ return {
     shutter = { asset = "shutter" },
     airlock_open = { asset = "airlock_open" },
     airlock_close = { asset = "airlock_close" },
+    -- tg's fire-alarm loop is four random clips at volume 30
+    -- (code/datums/looping_sounds/machinery_sounds.dm:167-176).
+    fire_alarm_1 = { asset = "fire_alarm_1", volume = 0.3 },
+    fire_alarm_2 = { asset = "fire_alarm_2", volume = 0.3 },
+    fire_alarm_3 = { asset = "fire_alarm_3", volume = 0.3 },
+    fire_alarm_4 = { asset = "fire_alarm_4", volume = 0.3 },
     airlock_bolts_up = { asset = "airlock_bolts_up" },
     airlock_bolts_down = { asset = "airlock_bolts_down" },
     -- Closets, crates and the cadaver chamber.

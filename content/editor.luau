@@ -50,7 +50,7 @@ type DoorFamily = { paint: string, door: string, bolt: string, solid_only: boole
 type AirlockSpec = { id: string, paint: string, access: string, keywords: { string } }
 type WindoorSpec = { id: string, variant_of: string?, keywords: { string } }
 type DirectionalWindowSpec = { id: string, sprite: string, variant_of: string?, keywords: { string } }
-type EntrySpec = { id: string, keywords: { string }, summary: { string }?, properties: { PropRow }?, mirror: string?, variant_of: string? }
+type EntrySpec = { id: string, keywords: { string }, summary: { string }?, properties: { PropRow }?, mirror: string?, variant_of: string?, previews: { PreviewRule }? }
 type ComposedOp = { op: string, dx: number, dy: number, dz: number?, preset: string }
 type ComposedToolDecl = { id: string, label: string, section: string?, category: string?, ops: { ComposedOp } }
 local GROUP_ACCESS = "lunatic/tfs:editor.group.access"
@@ -136,7 +136,7 @@ local DOOR_FAMILIES: { DoorFamily } = {
     { paint = "titanium", door = "door_titanium", bolt = "door_titanium_bolt_lights", solid_only = true },
 }
 
-local function flag_row(key: string, label: string, group: string?, default: boolean): PropRow
+local function flag_row(key: string, label: string, group: string?, default: boolean?): PropRow
     local initial: PropValue? = default
     return { key = key, kind = "bool", label = label, group = group, default = initial }
 end
@@ -389,12 +389,21 @@ local function directional_window_properties(): { PropRow }
     }
 end
 
-local function directional_window_previews(prefix: string): { PreviewRule }
+local function door_previews(prefix: string, directional: boolean, openable: boolean): { PreviewRule }
     local previews: { PreviewRule } = {}
-    for _, facing in DOOR_FACINGS do
-        local suffix = DOOR_SUFFIX[facing]
-        local aim: string? = facing
-        previews[#previews + 1] = { direction = aim, layers = { prefix .. "_" .. suffix } }
+    if directional then
+        for _, facing in DOOR_FACINGS do
+            local suffix = "_" .. DOOR_SUFFIX[facing]
+            if openable then
+                previews[#previews + 1] = { when = { open = true }, direction = facing, layers = { prefix .. "_open" .. suffix } }
+                previews[#previews + 1] = { when = { open = false }, direction = facing, layers = { prefix .. "_closed" .. suffix } }
+            else
+                previews[#previews + 1] = { direction = facing, layers = { prefix .. suffix } }
+            end
+        end
+    else
+        previews[1] = { when = { open = true }, layers = { prefix .. "_open" } }
+        previews[2] = { when = { open = false }, layers = { prefix .. "_closed" } }
     end
     return previews
 end
@@ -411,9 +420,10 @@ local function entry(
     summary: { string }?,
     properties: { PropRow }?,
     mirror: string?,
-    variant_of: string?
+    variant_of: string?,
+    previews: { PreviewRule }?
 ): EntrySpec
-    return { id = id, keywords = keywords, summary = summary, properties = properties, mirror = mirror, variant_of = variant_of }
+    return { id = id, keywords = keywords, summary = summary, properties = properties, mirror = mirror, variant_of = variant_of, previews = previews }
 end
 
 local function add_group(kind: string, section: string, category: string?, specs: { EntrySpec }): ()
@@ -430,6 +440,7 @@ local function add_group(kind: string, section: string, category: string?, specs
             keywords = row_keywords,
             summary = spec.summary,
             properties = spec.properties,
+            previews = spec.previews,
         })
     end
 end
@@ -504,12 +515,6 @@ add_proto({
     },
 })
 
-local shutter_previews: { PreviewRule } = {}
-for _, facing in DOOR_FACINGS do
-    local suffix = DOOR_SUFFIX[facing]
-    shutter_previews[#shutter_previews + 1] = { when = { open = true }, direction = facing, layers = { "shutters_open_" .. suffix } }
-    shutter_previews[#shutter_previews + 1] = { direction = facing, layers = { "shutters_closed_" .. suffix } }
-end
 add_proto({
     kind = "structure",
     id = "shutters",
@@ -522,10 +527,20 @@ add_proto({
         access_row(""),
         choice_row("dir", PROP_DIR, GROUP_APPEARANCE, DOOR_FACINGS, nil),
     },
-    previews = shutter_previews,
+    previews = door_previews("shutters", true, true),
 })
 
 add_group("structure", "build", "doors", {
+    entry("firelock", { "door", "firelock", "fire", "glass", "airlock" }, { "name", "open", "paint" }, {
+        flag_row("open", PROP_OPEN, GROUP_BEHAVIOR, nil),
+    }, nil, nil, door_previews("firelock", false, true)),
+    entry("firelock.heavy", { "door", "firelock", "fire", "heavy", "opaque" }, { "name", "open", "paint" }, {
+        flag_row("open", PROP_OPEN, GROUP_BEHAVIOR, nil),
+    }, nil, "firelock", door_previews("firelock_heavy", false, true)),
+    entry("firelock_edge", { "door", "firelock", "fire", "edge", "directional" }, { "name", "open", "dir" }, {
+        flag_row("open", PROP_OPEN, GROUP_BEHAVIOR, nil),
+        choice_row("dir", PROP_DIR, GROUP_APPEARANCE, DOOR_FACINGS, nil),
+    }, nil, nil, door_previews("firelock_edge", true, true)),
     entry("shuttle_hatch", { "door", "hatch", "titanium", "shuttle", "public" }, { "name", "open", "access", "dir" }, {
         flag_row("open", PROP_OPEN, GROUP_BEHAVIOR, false),
         access_row(""),
@@ -571,7 +586,7 @@ local DIRECTIONAL_WINDOW_SPECS: { DirectionalWindowSpec } = {
 for _, spec in DIRECTIONAL_WINDOW_SPECS do
     local row_keywords: { string }? = spec.keywords
     local row_properties: { PropRow }? = directional_window_properties()
-    local row_previews: { PreviewRule }? = directional_window_previews(spec.sprite)
+    local row_previews: { PreviewRule }? = door_previews(spec.sprite, true, false)
     add_proto({
         kind = "structure",
         id = spec.id,

@@ -506,9 +506,9 @@ causes_are({ causes = say }, truth.causes, "what the program finds")
 assert(say.temperature == "warning" and say.oxygen == "hazard", "the rare ones included")
 
 -- What a program may answer.
-assert(next(readings.read_answer(nil)) == nil, "nothing is nothing to say")
-assert(readings.read_answer({ toxic = "hazard" }).toxic == "hazard", "a cause at a level")
-for _, bad in { "toxic", { toxic = "clear" }, { fire = "hazard" }, { "toxic" } } :: { any } do
+assert(next(readings.read_answer(nil).causes) == nil, "nothing is nothing to say")
+assert(readings.read_answer({ toxic = "hazard" }).causes.toxic == "hazard", "a cause at a level")
+for _, bad in { "toxic", { toxic = "clear" }, { fire = "hazard" }, { "toxic" }, { firelocks = "toggle" } } :: { any } do
     assert(readings.read_answer(bad) == nil, "anything else is no answer")
 end
 

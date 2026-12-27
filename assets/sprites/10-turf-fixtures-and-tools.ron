@@ -1,5 +1,5 @@
 // Turf, hull, doors, and the hand tools and wall fixtures a station is
-// furnished with. Everything here predates the atmospherics import.
+// furnished with.
 //
 // One family of `tfs/assets/sprites.ron`'s roster. Every .ron in
 // this directory is baked, in FILE-NAME order and then entry order,
@@ -32,6 +32,9 @@
         ("airlock_titanium_overlays", "obj/doors/airlocks/shuttle/overlays.dmi"),
         ("blastdoor", "obj/doors/blastdoor.dmi"),
         ("shutters", "obj/doors/shutters.dmi"),
+        ("firelock_glass", "obj/doors/doorfireglass.dmi"),
+        ("firelock_heavy", "obj/doors/doorfire.dmi"),
+        ("firelock_edge", "obj/doors/edge_Doorfire.dmi"),
         ("shuttle", "turf/shuttle.dmi"),
         ("airlock_interior", "obj/doors/airlocks/public/glass.dmi"),
         ("airlock_interior_overlays", "obj/doors/airlocks/public/overlays.dmi"),
@@ -246,6 +249,40 @@
         ("door_loading_open", Dmi("@blastdoor", "open", 0)),
         ("door_loading_opening", DmiAnim("@blastdoor", "opening", 0)),
         ("door_loading_closing", DmiAnim("@blastdoor", "closing", 0)),
+        // tg code/game/machinery/doors/firedoor.dm:9-10,620-665,725-726,793-799.
+        // The generic alarm loops over either rest pose and every motion.
+        ("firelock_closed", Dmi("@firelock_glass", "door_closed", 0)),
+        ("firelock_open", Dmi("@firelock_glass", "door_open", 0)),
+        ("firelock_opening", DmiAnimOnce("@firelock_glass", "door_opening", 0)),
+        ("firelock_closing", DmiAnimOnce("@firelock_glass", "door_closing", 0)),
+        ("firelock_alarm", DmiAnim("@firelock_glass", "firelock_alarm_type_generic", 0)),
+
+        ("firelock_heavy_closed", Dmi("@firelock_heavy", "door_closed", 0)),
+        ("firelock_heavy_open", Dmi("@firelock_heavy", "door_open", 0)),
+        ("firelock_heavy_opening", DmiAnimOnce("@firelock_heavy", "door_opening", 0)),
+        ("firelock_heavy_closing", DmiAnimOnce("@firelock_heavy", "door_closing", 0)),
+        ("firelock_heavy_alarm", DmiAnim("@firelock_heavy", "firelock_alarm_type_generic", 0)),
+
+        ("firelock_edge_closed_s", Dmi("@firelock_edge", "door_closed", 0)),
+        ("firelock_edge_closed_n", Dmi("@firelock_edge", "door_closed", 1)),
+        ("firelock_edge_closed_e", Dmi("@firelock_edge", "door_closed", 2)),
+        ("firelock_edge_closed_w", Dmi("@firelock_edge", "door_closed", 3)),
+        ("firelock_edge_open_s", Dmi("@firelock_edge", "door_open", 0)),
+        ("firelock_edge_open_n", Dmi("@firelock_edge", "door_open", 1)),
+        ("firelock_edge_open_e", Dmi("@firelock_edge", "door_open", 2)),
+        ("firelock_edge_open_w", Dmi("@firelock_edge", "door_open", 3)),
+        ("firelock_edge_opening_s", DmiAnimOnce("@firelock_edge", "door_opening", 0)),
+        ("firelock_edge_opening_n", DmiAnimOnce("@firelock_edge", "door_opening", 1)),
+        ("firelock_edge_opening_e", DmiAnimOnce("@firelock_edge", "door_opening", 2)),
+        ("firelock_edge_opening_w", DmiAnimOnce("@firelock_edge", "door_opening", 3)),
+        ("firelock_edge_closing_s", DmiAnimOnce("@firelock_edge", "door_closing", 0)),
+        ("firelock_edge_closing_n", DmiAnimOnce("@firelock_edge", "door_closing", 1)),
+        ("firelock_edge_closing_e", DmiAnimOnce("@firelock_edge", "door_closing", 2)),
+        ("firelock_edge_closing_w", DmiAnimOnce("@firelock_edge", "door_closing", 3)),
+        ("firelock_edge_alarm_s", DmiAnim("@firelock_edge", "firelock_alarm_type_generic", 0)),
+        ("firelock_edge_alarm_n", DmiAnim("@firelock_edge", "firelock_alarm_type_generic", 1)),
+        ("firelock_edge_alarm_e", DmiAnim("@firelock_edge", "firelock_alarm_type_generic", 2)),
+        ("firelock_edge_alarm_w", DmiAnim("@firelock_edge", "firelock_alarm_type_generic", 3)),
         // The two buttons share one wall face (tg _maps/shuttles/cargo/cargo_box.dmm:78-90).
         ("loading_buttons", DmiCellsOverhang([("@wallmounts", "button", 0, 0, -8), ("@wallmounts", "button", 0, 0, 8)])),
         ("loading_buttons_e", DmiCellsOverhang([("@wallmounts", "button", 0, 25, -8), ("@wallmounts", "button", 0, 25, 8)])),

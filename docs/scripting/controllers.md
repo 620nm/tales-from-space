@@ -42,12 +42,15 @@ An installed program can open a leaf that the person pressing its button
 cannot open by hand. The panel lock and host access govern installation.
 The device checks the sender against its linked parent and validates the
 commands before dispatch. The door's `access.permission` event carries
-no host identity. Airlocks, windoors and barriers accept actorless motor
+no host identity. Airlocks, windoors, firelocks and barriers accept actorless motor
 orders. Named actors normally need the leaf's access.
 
 * Blast doors and shutters ignore bumps and bare hands. A wired
   `loading_buttons` press requires both the switch's one-order grant and
   the operator's access to the selected leaf.
+* [Firelocks](reference-files.md#air-alarms-and-firelocks) have class
+  `firelock` and ignore bumps and bare hands. A standing alarm can reclose
+  a leaf after a controller opens it.
 * A manual windoor order can use a configured free side along the
   leaf's axis. A person on the anchor tile uses the reverse direction.
   A bump gets no side grant.
@@ -59,7 +62,7 @@ orders. Named actors normally need the leaf's access.
 
 Damaged windoors deny every ordinary order.
 
-Windoors and barriers accept open, close and toggle orders. A well-formed bolt or emergency
+Windoors, firelocks and barriers accept open, close and toggle orders. A well-formed bolt or emergency
 order for a missing latch returns `success = false` and `reason = "unsupported"`
 from that device. Other orders in the cycle proceed. The controller receives
 its original request ID even though the receiver separates guest orders

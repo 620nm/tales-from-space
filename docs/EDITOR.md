@@ -36,17 +36,19 @@ each with an atlas `icon`, ordered `categories`, and optional relevance hints:
 - `atmosphere`: `blend` lens, dims `placed` and `decals`.
 
 `programs.slots` supplies guest trial environments and variable reference docs
-(`lunatic/tfs:editor.program.*`) for the two declared program slots:
-- `controller`: four airlock/service trial samples (`boot`, `button`,
+(`lunatic/tfs:editor.program.*`) for three declared program slots.
+- `alarm` offers `hazard`, `warning`, and `clear` samples with docs for `event`,
+  `readings`, and `limits` (see [firelocks](scripting/reference-files.md#air-alarms-and-firelocks)).
+- `controller` offers five trial samples (`boot`, `button`, `barriers`,
   `door_closed`, `service_reply`) and env docs for `event`, `devices`,
   `directory`, and `mem` (`docs/scripting/controllers.md`).
-- `carry`: three radio relay samples (`common`, `engineering`, `relay_hop`) and
+- `carry` offers three radio relay samples (`common`, `engineering`, `relay_hop`) and
   env docs for `content`, `channel`, `source`, `pass`, and `mem`
   (`content/lib/radio_relay.luau`).
 
 `tools/test-editor-sections.mjs` pins the ten sections, `homes` (including
 `mobs`), `conduit_sections`, staple section assignments (including `mob:android_shell`),
-four `views`, both `programs.slots`, and zero `misc` prototypes.
+four `views`, all three `programs.slots`, and zero `misc` prototypes.
 
 ## Prototype metadata and previews
 
@@ -63,12 +65,13 @@ precede bolted rules so open leaves draw no bolt lamp). Window door previews
 (`windoor`, `windoor_secure`) cover left/right hand, open/closed leaf and all
 four edge facings, and directional window previews (`window`,
 `window_reinforced`, `window_lead`, `window_reinforced_lead`) cover all four
-edge facings. These are authored editor appearances; live power and motion are
+edge facings. Glass and heavy firelocks preview both positions, as do
+`firelock_edge` and `shutters` in each facing. Live power and motion are
 simulation state, owned by the runtime structures under `content/structures/access/`.
 
 Palette `variant_of` folding groups `windoor_secure` under `windoor`, the
 directional windows under `window`, `power_cell.tier_2..5` under `power_cell`,
-glazed grilles under `grille`,
+glazed grilles under `grille`, `firelock.heavy` under `firelock`,
 `reinforced_wall` under `wall`, and glass-floor variants under `glass_floor`.
 `life_support_power_unit` exposes a `cell` choice row (empty or
 `power_cell`..`tier_5`), while `vent.layer3` and `air_scrubber.layer3` offer

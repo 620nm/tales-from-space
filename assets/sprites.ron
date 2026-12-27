@@ -146,6 +146,12 @@
         (sprite: "apc_n", x: 0, y: -25),
         (sprite: "apc_e", x: 25, y: 0),
         (sprite: "apc_w", x: -25, y: 0),
+        // tg code/game/machinery/doors/firedoor.dm:750-761 moves the
+        // warning lights two pixels toward the edge. Atlas y points down.
+        (sprite: "firelock_edge_alarm_n", x: 0, y: -2),
+        (sprite: "firelock_edge_alarm_s", x: 0, y: 2),
+        (sprite: "firelock_edge_alarm_e", x: 2, y: 0),
+        (sprite: "firelock_edge_alarm_w", x: -2, y: 0),
         // The wall frame and what it becomes, overhanging the wall they
         // are bolted to exactly as the APC above does — the same box on
         // the same sheet, so the same shift (assets/sprites/73-network.ron).

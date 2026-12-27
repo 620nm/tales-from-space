@@ -66,4 +66,23 @@ function door_crush.close_on(body: Handle, door: Handle, closer: Closer): boolea
     return true
 end
 
+-- A refused or already satisfied order has no successful physical close.
+function door_crush.at_rest(ev: DoorRestPayload): ()
+    if not ev.success or ev.operation ~= "close" or not ev.subject.alive then
+        return
+    end
+    local at = ev.subject.tile
+    if not at then
+        return
+    end
+    local actor = ev.actor
+    local mind = if actor and actor.alive then actor.mind else nil
+    local closer = { mind = mind, name = if mind then mind.name else nil }
+    for _, body in sim.query.range(at, 0, { kind = "body" }) do
+        if body.tile == at then
+            door_crush.close_on(body, ev.subject, closer)
+        end
+    end
+end
+
 return table.freeze(door_crush)

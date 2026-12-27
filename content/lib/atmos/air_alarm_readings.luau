@@ -10,6 +10,7 @@ local air_alarm_readings = {}
 export type StandingLevel = "warning" | "hazard"
 -- The causes standing, each at its worst. A cause that reads well is absent.
 export type Causes = { [netmsg.AirCause]: StandingLevel }
+export type Answer = { causes: Causes, firelocks: DoorMotion? }
 
 -- One tile, or many merged: the causes, and which hazards the alarm speaks of.
 export type Judgment = {
@@ -74,9 +75,9 @@ local CAUSES: { netmsg.AirCause } =
     table.freeze({ "toxic", "temperature", "pressure", "oxygen" } :: { netmsg.AirCause })
 -- Every cause, most important first (`netmsg.importance`).
 air_alarm_readings.CAUSES = CAUSES
-local CAUSE_FIELDS: { [string]: boolean } =
-    { toxic = true, temperature = true, pressure = true, oxygen = true }
-table.freeze(CAUSE_FIELDS)
+local ANSWER_FIELDS: { [string]: boolean } =
+    { toxic = true, temperature = true, pressure = true, oxygen = true, firelocks = true }
+table.freeze(ANSWER_FIELDS)
 
 local WARN = "lunatic/tfs:lib.air_alarm.warn_"
 -- What the alarm says aloud of a hazard (`_air_alarm.dm:602-624`). tg says
@@ -284,24 +285,28 @@ function air_alarm_readings.guest_limits(set: limits.LimitSet): { GuestLimit }
     return out
 end
 
--- The causes a program asked for, or nil for an answer that is not one: a
--- table of cause words, each a `warning` or a `hazard`. No answer asks for none.
-function air_alarm_readings.read_answer(value: unknown): Causes?
+-- Validate the entire answer before admitting either warnings or motion.
+function air_alarm_readings.read_answer(value: unknown): Answer?
     if value == nil then
-        return {}
-    elseif not guest_plan.fields(value, CAUSE_FIELDS) then
+        return { causes = {} }
+    elseif not guest_plan.fields(value, ANSWER_FIELDS) then
+        return nil
+    end
+    local fields = value :: { [string]: unknown }
+    local order = fields.firelocks
+    if order ~= nil and order ~= "open" and order ~= "close" then
         return nil
     end
     local out: Causes = {}
     for _, cause in CAUSES do
-        local level = (value :: { [string]: unknown })[cause]
+        local level = fields[cause]
         if level == "warning" or level == "hazard" then
             out[cause] = level
         elseif level ~= nil then
             return nil
         end
     end
-    return out
+    return { causes = out, firelocks = order }
 end
 
 -- One tile in full: every gas in it, and every checked one that is wrong.
