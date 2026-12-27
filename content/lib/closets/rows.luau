@@ -1,6 +1,7 @@
 -- The clicks a closet's handler answers, as its `actions`: `closet.attach`'s
 -- and the cadaver chamber's.
 local data = require("@lib/closets/data")
+local drag_rows = require("@lib/drag_rows")
 
 type Row = { [string]: any }
 
@@ -21,8 +22,8 @@ local function state_is(state: string): Row
     return { fact = "target.state", value = state }
 end
 
--- The open and close rows, for an empty hand, and the last row, which shows
--- nothing, for any other.
+-- The open and close rows, for an empty hand, a row that shows nothing, for any
+-- other, and the row for a body towed to the open door.
 local function append_door(list: { Row }, shut: Row): ()
     list[#list + 1] = bare_hand("open", "lunatic/tfs:action.open", shut)
     list[#list + 1] = bare_hand("close", "lunatic/tfs:action.close", state_is(data.open_state))
@@ -35,6 +36,7 @@ local function append_door(list: { Row }, shut: Row): ()
         visible = false,
     }
     list[#list + 1] = reach_handler
+    list[#list + 1] = drag_rows.body("stuff", "lunatic/tfs:ui.affordance.put_inside", data.open_state)
 end
 
 -- The door alone, for a closet with no weld or lock. `lit_states` are its

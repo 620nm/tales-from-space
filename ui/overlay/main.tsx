@@ -9,7 +9,7 @@ import type { ContextTarget, GameplayView, HoverAction } from "../model";
 import { id, isCameraGeneration, isValidCameraKey, MAIN_HUD_SCOPE, remoteHudScope } from "../hud-scope";
 import { renderLabel } from "../labels";
 import { begin, event, icon, panel, press, row, screen, some, text, type Handler } from "../view";
-import { gesture, order } from "../gesture";
+import { dragMark, gesture, order, PULL } from "../gesture";
 import * as S from "../strings";
 import { actionStyles } from "./actions";
 
@@ -43,6 +43,7 @@ function hoverCard(hover: NonNullable<GameplayView["state"]["hover"]>,
     if (hint.implement?.sprite) keys.children = [...(keys.children ?? []),
       text(`${keyId}/plus`, "+", ["hover-combination-plus"]),
       icon(`${keyId}/implement`, hint.implement.sprite, renderLabel(hint.implement.name), ["hover-implement"])!,
+      ...(hint.gesture === PULL ? dragMark(`${keyId}/drag`) : []),
     ];
     if (!hint.available) keys.class = [...(keys.class ?? []), "hover-unavailable"];
     const style = hint.style ? actionStyles[hint.style] : undefined;

@@ -26,7 +26,7 @@ local native_panel = require("@lib/native_panel")
 return {
     id = "passive_gate",
     entity_class = "installed",
-    visual_layer = "fixture",
+    visual_layer = "floor_fixture",
     name_label = "lunatic/tfs:entity.passive_gate.name",
     name = "passive gate",
     sprite = "passgate_off_n",

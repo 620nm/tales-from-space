@@ -29,7 +29,7 @@ local native_panel = require("@lib/native_panel")
 return {
     id = "pressure_valve",
     entity_class = "installed",
-    visual_layer = "fixture",
+    visual_layer = "floor_fixture",
     name_label = "lunatic/tfs:entity.pressure_valve.name",
     name = "pressure valve",
     sprite = "pvalve_off_n",

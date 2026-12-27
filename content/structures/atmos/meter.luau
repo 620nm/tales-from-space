@@ -84,7 +84,7 @@ local tints = {
 return {
     id = "meter",
     entity_class = "installed",
-    visual_layer = "fixture",
+    visual_layer = "floor_fixture",
     name_label = "lunatic/tfs:entity.meter.name",
     name = "flow meter",
     -- The housing, which is never tinted: tg's grayscale config paints

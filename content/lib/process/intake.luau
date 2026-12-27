@@ -13,7 +13,9 @@ local intake = {}
 -- Where a state puts the head: at rest on `level`, or on its way there from
 -- `from`. Level 0 is up out of the hatch; level n hangs n levels under it.
 type HeadPlace = { level: number, from: number }
-type CellStacks = { string }
+type LayeredSprite = { sprite: string, visual_layer: string }
+type CellStack = string | { string | LayeredSprite }
+type CellStacks = { CellStack }
 
 intake.IDS = table.freeze({ "intake_1", "intake_2", "intake_3" })
 intake.GOING_DOWN = "lunatic/tfs:intake.going_down"
@@ -53,16 +55,28 @@ for level = 1, MAX_LEVELS do
 end
 table.freeze(PLACES)
 
+local HATCH = "intake_floor_lowered"
+
 -- The picture on the hatch's own tile.
 local function hatch_sprite(place: HeadPlace): string
     if place.level == place.from then
-        return if place.level == 0 then "intake_floor_raised" else "intake_floor_lowered"
+        return if place.level == 0 then "intake_floor_raised" else HATCH
     elseif place.from == 0 then
         return "intake_floor_lowering"
     elseif place.level == 0 then
         return "intake_floor_raising"
     end
-    return "intake_floor_lowered"
+    return HATCH
+end
+
+-- The hatch is flush in the deck, and the head stands up out of it like any
+-- other fixture, so each draws on its own layer.
+local function hatch_stack(place: HeadPlace): CellStack
+    local head = hatch_sprite(place)
+    if head == HATCH then
+        return HATCH
+    end
+    return { HATCH, { sprite = head, visual_layer = "fixture" } }
 end
 
 -- The picture `depth` levels under the hatch.
@@ -106,6 +120,7 @@ function intake.prototype(levels: number): { [string]: any }
             at = { 0, 0, -depth },
             occupancy = {},
             state_occupancy = solid,
+            visual_layer = if depth == 0 then nil else "fixture",
             sprite = if depth == 0 then nil else shaft_sprite(PLACES[RAISED], depth),
         }
     end
@@ -113,7 +128,7 @@ function intake.prototype(levels: number): { [string]: any }
     local pictures: { [string]: CellStacks } = {}
     for _, state in states do
         local place = PLACES[state]
-        local cells: CellStacks = { hatch_sprite(place) }
+        local cells: CellStacks = { hatch_stack(place) }
         for depth = 1, levels do
             cells[depth + 1] = shaft_sprite(place, depth)
         end
@@ -123,7 +138,8 @@ function intake.prototype(levels: number): { [string]: any }
     return {
         id = id,
         entity_class = "installed",
-        visual_layer = "fixture",
+        -- The hatch is flush in the deck; the pole under it hangs in the open.
+        visual_layer = "floor_fixture",
         name_label = "lunatic/tfs:entity." .. id .. ".name",
         name = "liquid intake",
         sprite = "intake_floor_raised",

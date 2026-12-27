@@ -24,6 +24,9 @@ return {
     glass_break = { asset = "glass_break" },
     -- Vendors' and docks' `sounds.dispense`.
     vend = { asset = "vend" },
+    -- The shuttle seat's overhead restraint (tg chair.dm:233-234).
+    seat_buckle = { asset = "seat_buckle" },
+    seat_unbuckle = { asset = "seat_unbuckle" },
     -- Door profiles and bolts. tg windowdoor.dm:252,296,377 and
     -- code/__DEFINES/sound.dm:39 give sparks seven tiles less range.
     windoor_slide = { asset = "windoor_slide" },

@@ -58,4 +58,7 @@ export const overlayRules: UiStyleRule[] = [
   rule("mouse-glyph", { position: "relative", width: 14, height: 20, flexShrink: 0, border: edge(teal), borderRadius: 4, backgroundColor: titleFace, pointerEvents: "none" }),
   rule("mouse-key", { position: "absolute", top: 2, width: 3, height: 6, backgroundColor: titleLine }),
   rule("mouse-key-on", { backgroundColor: amber }),
+  // The mark of a thing in tow: the mouse's frame, square, its arrows lit.
+  rule("drag-glyph", { position: "relative", width: 20, height: 20, flexShrink: 0, border: edge(teal), borderRadius: 4, backgroundColor: titleFace, pointerEvents: "none" }),
+  rule("drag-arrow", { position: "absolute", backgroundColor: amber }),
 ];

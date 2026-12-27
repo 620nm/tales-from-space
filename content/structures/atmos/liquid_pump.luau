@@ -14,7 +14,7 @@ local pipe_alternate = require("@lib/pipe_alternate")
 return {
     id = "liquid_pump",
     entity_class = "installed",
-    visual_layer = "fixture",
+    visual_layer = "floor_fixture",
     energy_network = "power",
     load_class = "environment",
     name_label = "lunatic/tfs:entity.liquid_pump.name",

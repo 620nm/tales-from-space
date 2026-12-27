@@ -40,7 +40,7 @@ an ID.
 2. In the last second and a half both doors shut, **on whoever stands in them**:
    20 brute to the chest and ten seconds on the floor. You end up on the side you
    were nearer to. The ship leaves on time, however often a door is opened again.
-3. Stand on a jump seat's tile. A takeoff or landing knocks down everybody else.
+3. A takeoff or landing knocks down everybody who is not on a jump seat's tile. Ctrl+click a free seat to buckle in whoever you pull, drag yourself onto one to sit, click it to get out (`content/lib/seats.luau`).
 4. The flight takes 15 seconds. The view turns with the cabin if the other
    berth faces another way.
 5. The doors unlock after the landing. While the gate has no power they stay

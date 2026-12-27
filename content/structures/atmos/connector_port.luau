@@ -59,7 +59,7 @@
 return {
     id = "connector_port",
     entity_class = "covered",
-    visual_layer = "fixture",
+    visual_layer = "floor_fixture",
     name_label = "lunatic/tfs:entity.connector_port.name",
     name = "connector port",
     sprite = "connector_port_s",
