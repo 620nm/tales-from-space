@@ -471,13 +471,6 @@ export function storageRegion(
     const body = disclosed.items.length
       ? [row(`${id}/items`, disclosed.items.map((item, index) => storedSlot(index, item, which, disclosed, presentation)), { cls: ["storage-grid"] })]
       : [text(`${id}/empty`, S.tfs("ui.storage.empty"), ["hint"])];
-    const remoteToolbar = some(
-      text(`${id}/title`, S.storageTitle(disclosed.label), ["titlebar-title", "grow"]),
-      disclosed.cap === undefined
-        ? null
-        : text(`${id}/fill`, S.storageFill(disclosed.items.length, disclosed.cap), ["storage-count"]),
-      press(`${actionId}/close`, S.CLOSE_MARK, closeAction, { variant: "ghost", cls: ["btn-chrome-close"] }),
-    );
     const actionRow = some(
       press(`${actionId}/store`, S.STORE_HELD,
         act(scope, activeHand && storeTarget
@@ -494,13 +487,14 @@ export function storageRegion(
           ? press(`${actionId}/off`, S.TAKE_OFF, act(scope, { kind: "unequip", slot: wornSlot }), { variant: "ghost" })
           : null,
     );
-    const controls = [
-      ...actionRow,
-      ...some(disclosed.cap === undefined
-        ? null
-        : text(`${id}/fill`, S.storageFill(disclosed.items.length, disclosed.cap), ["storage-count"])),
-    ];
     if (scope.inViewport) {
+      const remoteToolbar = some(
+        text(`${id}/title`, S.storageTitle(disclosed.label), ["titlebar-title", "grow"]),
+        disclosed.cap === undefined
+          ? null
+          : text(`${id}/fill`, S.storageFill(disclosed.items.length, disclosed.cap), ["storage-count"]),
+        press(`${actionId}/close`, S.CLOSE_MARK, closeAction, { variant: "ghost", cls: ["btn-chrome-close"] }),
+      );
       return [screen(id, {
         toolbar: remoteToolbar,
         body: [
@@ -512,6 +506,12 @@ export function storageRegion(
         style: { width: "100%", maxHeight: 190, ...(place.style ?? {}) },
       })];
     }
+    const controls = [
+      ...actionRow,
+      ...some(disclosed.cap === undefined
+        ? null
+        : text(`${id}/fill`, S.storageFill(disclosed.items.length, disclosed.cap), ["storage-count"])),
+    ];
     return [{
       ...screen(id, { toolbar: controls, body }, { cls: ["pane", "storage-window", ...(place.cls ?? [])], ...(place.style ? { style: place.style } : {}) }),
       window: {
