@@ -193,6 +193,14 @@ function preparationCommand(
   };
 }
 
+/** A queued choice needs a name. The draft being restored is not in this view yet. */
+function awaitingDraft(view: LobbyView, visible: CharacterDraft): boolean {
+  if (serverTrim(visible.name)) return false;
+  const prep = preparationOf(view);
+  return preparationPending(view)
+    || (restoreAwaiting && prep?.revision === 0 && prep.round === restoreRound && !prep.issue);
+}
+
 function changeDraft(
   view: LobbyView,
   change: (draft: CharacterDraft) => CharacterDraft,
@@ -200,7 +208,9 @@ function changeDraft(
   const prep = preparationOf(view);
   if (!prep || !prep.can_edit || prep.ready || followOnLocked(view)) return undefined;
   const base = draftOf(view);
-  const next = change(currentLocalDraft(view) ?? base);
+  const current = currentLocalDraft(view) ?? base;
+  const next = change(current);
+  if (awaitingDraft(view, current) && (preparationPending(view) || !serverTrim(next.name))) return undefined;
   if (serverTrim(base.name)) return preparationCommand(view, next);
 
   // The host may dispatch the click after blur on this very same view.
@@ -281,7 +291,8 @@ function characterEditor(view: LobbyView): UiNode {
   const visible = local ?? draft;
   const rankedList = rankedOf(visible);
   const fallbackChosen = fallbackOf(visible);
-  const editable = !!prep?.can_edit && !prep.ready && !starting(view);
+  const open = !!prep?.can_edit && !prep.ready && !starting(view);
+  const editable = open && !awaitingDraft(view, visible);
   const jobs = jobRows(view);
   const ranked = new Set(rankedList);
   const addChoices = [
@@ -304,11 +315,11 @@ function characterEditor(view: LobbyView): UiNode {
         ? undefined
         : changeDraft(view, (current) => withChoices(value, rankedOf(current), fallbackOf(current))), {
         label: S.tfs("ui.lobby.preparation.name"),
-        disabled: !editable || preparationPending(view),
+        disabled: !open || preparationPending(view),
         cls: ["lobby-name-entry"],
       }),
     ], { cls: ["lobby-field"] }),
-    editable && !serverTrim(draft.name)
+    open && !serverTrim(draft.name)
       ? text("preparation/name-empty", local && !serverTrim(local.name)
         ? S.tfs("ui.lobby.preparation.unsaved_roles")
         : S.tfs("ui.lobby.preparation.name_empty"), ["hint"])
@@ -511,10 +522,13 @@ function savedUnusable(view: LobbyView): boolean {
  *  this package's device record, and offers it back while the server
  *  holds an untouched one; none after the server states an issue. */
 export function draftOnView(view: GameplayView): Command | undefined {
-  currentLocalDraft(view as LobbyView);
+  const local = currentLocalDraft(view as LobbyView);
   const prep = preparationOf(view);
   const record = packageRecord(view);
-  if (!prep || !record) return undefined;
+  if (!prep || !record) {
+    restoreAwaiting = false;
+    return undefined;
+  }
   const resumeSeq = latestDeliveryResumeSeq(view);
   if (resumeSeq > lastDeliveryResumeSeq) {
     lastDeliveryResumeSeq = resumeSeq;
@@ -554,7 +568,7 @@ export function draftOnView(view: GameplayView): Command | undefined {
   }
   if (restoreAwaiting && preparationPending(view)) restoreSeen++;
   restoreAwaiting = false;
-  if (!stored || emptyChoices(stored) || !emptyDraft(current) || !prep.can_edit || prep.ready
+  if (local || !stored || emptyChoices(stored) || !emptyDraft(current) || !prep.can_edit || prep.ready
     || prep.issue || preparationPending(view) || !hasRoleRoster(view)
     || restoreSeen >= SEEN_TRIES || restoreSends >= SEND_CAP) return undefined;
   const candidate = restorableDraft(view);

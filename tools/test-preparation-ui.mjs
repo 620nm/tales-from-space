@@ -137,6 +137,7 @@ test("exhausting restore SEND_CAP while held rearms once delivery resumes", () =
     assert.equal(cmd?.kind, "character_draft", `restore send ${i + 1}`);
   }
   assert.equal(draftOnView(heldView), undefined, "caps sends while held without spamming");
+  assert.equal(!!findUiNode(ui.render(heldView), "preparation/add")?.disabled, false, "dropped restore unlocks edits");
 
   // Once the trusted modal releases, a new actions_resumed seq rearms restore.
   const resumedView = lobbyView({
@@ -271,6 +272,46 @@ test("blank explicit fallback commits without a ranked role", () => {
   assert.deepEqual(dispatchChange(view, "preparation/name", "Bea")?.action?.draft, {
     name: "Bea",
     choices: { fallback: true, ranked: [] },
+  });
+});
+
+test("a saved draft must reach the lobby before an unnamed choice can follow it", () => {
+  resetDraftSync();
+  const view = lobbyView();
+  const restore = draftOnView(view);
+  assert.equal(restore?.kind, "character_draft");
+  const pending = {
+    ...view,
+    state: { ...view.state, preparationPending: true, preparationCanQueue: true },
+  };
+  for (const waiting of [view, pending]) {
+    if (waiting === pending) assert.equal(draftOnView(pending), undefined);
+    assert.equal(!!findUiNode(ui.render(waiting), "preparation/name")?.disabled, waiting === pending);
+    for (const field of ["add", "fallback"]) {
+      const id = `preparation/${field}`;
+      assert.equal(findUiNode(ui.render(waiting), id)?.disabled, true, "hold unnamed edits during restore");
+      assert.equal(dispatchChange(waiting, id, "assistant")?.action, undefined);
+    }
+    const tree = ui.render(waiting);
+    assert.equal(findUiNode(tree, "preparation/ranked/assistant"), null);
+    assert.equal(findUiNode(tree, "preparation/fallback")?.value, "__lobby__");
+  }
+  const accepted = lobbyView({ revision: 1, draft: restore.draft });
+  assert.equal(draftOnView(accepted), undefined);
+  assert.deepEqual(dispatchChange(accepted, "preparation/add", "assistant")?.action?.draft, {
+    name: "Ada",
+    choices: { fallback: true, ranked: ["engineer", "assistant"] },
+  });
+});
+
+test("an arriving saved record does not displace a choice already made locally", () => {
+  resetDraftSync();
+  dispatchChange(freshDraftView(), "preparation/add", "assistant");
+  const view = lobbyView();
+  assert.equal(draftOnView(view), undefined, "a local edit takes precedence over auto-restore");
+  assert.deepEqual(dispatchChange(view, "preparation/name", "Alex")?.action?.draft, {
+    name: "Alex",
+    choices: { fallback: false, ranked: ["assistant"] },
   });
 });
 

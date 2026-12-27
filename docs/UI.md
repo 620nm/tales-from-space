@@ -133,7 +133,8 @@ bodiless playing session with no `crew` document sees a keyed waiting card,
 unless it has a lost body's last `vitals`: then it looks on undisturbed.
 Only accepted drafts reach the device record (v2, migrating v1 `{ ranked_jobs,
 fallback }` on restore). Restore runs once per round with bounded retries at
-revision 0. A record fault shows a notice and blocks nothing. See the engine's
+revision 0 unless editing has begun. Unnamed choices wait during restore.
+A record fault gives notice without blocking edits. See the engine's
 `docs/pack-ui/package-record.md` for the storage boundary.
 
 The setup and OOC headings clear the trusted Settings control. With a blank
