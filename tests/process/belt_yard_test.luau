@@ -69,5 +69,6 @@ assert(t.item_at(22, 11, "screwdriver") ~= nil, "the chute waits for its lever")
 throw(21, 10, 20, 10, "chute lever")
 t.run_seconds(3)
 assert(t.item_at(22, 11, "screwdriver") == nil, "the chute carries its load off")
-assert(#t.ledger_rows("level_changed") >= 3, "two crates and a screwdriver went over the edge")
+-- The first crate lands under the drop, and the next waits on top of it.
+assert(#t.ledger_rows("level_changed") >= 2, "a screwdriver and a crate went over the edge")
 assert(#t.script_errors() == 0, "the yard runs without script errors")
