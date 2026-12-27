@@ -26,11 +26,12 @@ export type StatusRecord = {
 }
 export type UseResult = boolean | { replaced: boolean } | { refused: string }
 
--- One look at everything the alarm watches. `link` is set only on the air.
+-- One look at the alarm's tile, its link, and its monitored siblings.
 type Survey = {
     powered: boolean,
     link: LinkState?,
     reach: network.Reach?,
+    fixtures: { network.FixtureAir }?,
     read: MatterRead?, -- the alarm's own tile
     samples: { readings.Sample },
     worst: readings.Judgment,
@@ -188,17 +189,19 @@ local function sync_appearance(alarm: Handle, powered: boolean, danger: limits.A
     sync_light(alarm, face)
 end
 
--- Reads the alarm's own tile and every monitored sibling's, at most 64 in all.
+-- Reads the alarm's own tile and its online monitored siblings.
 local function survey(
     alarm: Handle,
     set: limits.LimitSet,
-    reach: network.Reach?
+    reach: network.Reach?,
+    previous: Survey?
 ): Survey
     local link = sim.link_state(alarm)
     local out: Survey = {
         powered = sim.is_powered(alarm),
         link = nil,
         reach = nil,
+        fixtures = nil,
         read = nil,
         samples = {},
         worst = readings.calm(),
@@ -232,10 +235,35 @@ local function survey(
     if link ~= nil and not link.suspended then
         out.link = link
         if link.parent ~= nil then
-            out.reach = reach or sim.query.link_reach(alarm)
-        end
-        for _, air in network.air_beside(alarm, link, out.reach) do
-            add(air.entity, air.mac, air.class, air.read)
+            local fixtures: { network.FixtureAir }
+            local previous_link = if previous ~= nil then previous.link else nil
+            local previous_reach = if previous ~= nil then previous.reach else nil
+            local previous_fixtures = if previous ~= nil then previous.fixtures else nil
+            -- The cap and membership check prove the prior route was complete
+            -- and reached this online endpoint. The two senders are unmonitored.
+            if
+                previous ~= nil
+                and previous.powered
+                and previous_link ~= nil
+                and previous_link.state == "online"
+                and previous_link.role == "endpoint"
+                and link.state == "online"
+                and link.role == "endpoint"
+                and previous_link.parent == link.parent
+                and previous_reach ~= nil
+                and #previous_reach < 256
+                and previous_fixtures ~= nil
+                and table.find(previous_reach, alarm) ~= nil
+            then
+                fixtures = previous_fixtures
+            else
+                out.reach = reach or sim.query.link_reach(alarm)
+                fixtures = network.air_beside(alarm, link, out.reach)
+            end
+            out.fixtures = fixtures
+            for _, air in fixtures do
+                add(air.entity, air.mac, air.class, air.read)
+            end
         end
     end
     return out
@@ -389,11 +417,11 @@ local function settle(alarm: Handle, status: StatusRecord, now: Survey, dirty: b
 end
 
 -- One alarm's whole pass. `aloud` also lets it speak and ask its program.
-local function pass(alarm: Handle, aloud: boolean): ()
+local function pass(alarm: Handle, aloud: boolean, previous: Survey?): Survey
     local status, existed = read_status(alarm)
     local overrides = read_overrides(alarm)
     local set = limits.set_of(overrides, status.preset)
-    local now = survey(alarm, set, nil)
+    local now = survey(alarm, set, nil, previous)
     settle(alarm, status, now, not existed)
     if aloud then
         if now.powered then
@@ -404,6 +432,7 @@ local function pass(alarm: Handle, aloud: boolean): ()
     if readers[tostring(alarm)] then
         refresh(alarm, facts_of(alarm, status, overrides, set, now))
     end
+    return now
 end
 
 -- A fresh look at `alarm` for a window about to open on it.
@@ -411,7 +440,7 @@ local function look(alarm: Handle): panel.PanelFacts
     local status, existed = read_status(alarm)
     local overrides = read_overrides(alarm)
     local set = limits.set_of(overrides, status.preset)
-    local now = survey(alarm, set, nil)
+    local now = survey(alarm, set, nil, nil)
     settle(alarm, status, now, not existed)
     return facts_of(alarm, status, overrides, set, now)
 end
@@ -571,7 +600,7 @@ local function finish_control(
     reach: network.Reach?
 ): ()
     local set = limits.set_of(overrides, status.preset)
-    local now = survey(alarm, set, reach)
+    local now = survey(alarm, set, reach, nil)
     settle(alarm, status, now, true)
     refresh(alarm, facts_of(alarm, status, overrides, set, now))
 end
@@ -720,7 +749,7 @@ end
 function air_alarm_control.on_initialize(ev: EntityInitializeDonePayload): ()
     local alarm = ev.entity
     sim.tag.add({ entity = alarm, tag = WATCH_TAG })
-    pass(alarm, false)
+    pass(alarm, false, nil)
     sim.timer.schedule({
         id = BOOT_TIMER,
         scope = alarm,
@@ -732,7 +761,7 @@ end
 function air_alarm_control.on_boot_timer(ev: TimerFirePayload): ()
     local alarm = ev.scope_entity
     if alarm ~= nil and alarm.alive then
-        pass(alarm, false)
+        pass(alarm, false, nil)
     end
 end
 
@@ -747,11 +776,14 @@ function air_alarm_control.on_warn_timer(ev: TimerFirePayload): ()
     end
 end
 
--- `sweep.page`: at most two alarms, so 128 tiles, a page.
+-- `sweep.page`: at most two alarms; its optional fixture snapshot ends here.
 function air_alarm_control.on_sweep_page(ev: SweepPagePayload): ()
+    local previous: Survey? = nil
     for _, alarm in ev.entities do
         if alarm.alive then
-            pass(alarm, true)
+            previous = pass(alarm, true, previous)
+        else
+            previous = nil
         end
     end
 end
