@@ -218,23 +218,32 @@ local function lets_past(origin: TileAddress, dx: number, dy: number): boolean
     return true
 end
 
+-- One step between touching tiles, past the panes and windoors on their edges.
+local function edge_open(from: TileAddress, to: TileAddress?): boolean
+    return to ~= nil and sim.query.crossing(from, to, "walk")
+end
+
 -- The tile `dx`, `dy` (at most two away) from a vehicle, or nil when only a way
--- through a wall or shut door leads there: `sim.entity.transfer` never asks.
+-- through a wall, pane or shut door leads there: `sim.entity.transfer` never asks.
 function piloting.landing_tile(origin: TileAddress, dx: number, dy: number): TileAddress?
     local near_x, near_y = math.clamp(dx, -1, 1), math.clamp(dy, -1, 1)
     if near_x ~= 0 and near_y ~= 0 and not (lets_past(origin, near_x, 0) or lets_past(origin, 0, near_y)) then
         return nil
     end
-    if near_x ~= dx or near_y ~= dy then
-        if not lets_past(origin, near_x, near_y) then
-            return nil
-        end
-        local corner = near_x ~= dx and near_y ~= dy
-        if corner and not (lets_past(origin, dx, near_y) or lets_past(origin, near_x, dy)) then
-            return nil
-        end
+    local near = sim.map_tile(origin, origin.x + near_x, origin.y + near_y, origin.z)
+    if near == nil or not edge_open(origin, near) then
+        return nil
+    elseif near_x == dx and near_y == dy then
+        return near
+    elseif not lets_past(origin, near_x, near_y) then
+        return nil
     end
-    return sim.map_tile(origin, origin.x + dx, origin.y + dy, origin.z)
+    local corner = near_x ~= dx and near_y ~= dy
+    if corner and not (lets_past(origin, dx, near_y) or lets_past(origin, near_x, dy)) then
+        return nil
+    end
+    local far = sim.map_tile(origin, origin.x + dx, origin.y + dy, origin.z)
+    return if edge_open(near, far) then far else nil
 end
 
 local function tile_for_offset(origin: TileAddress, offset_index: number): TileAddress?
