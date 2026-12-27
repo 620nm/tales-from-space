@@ -34,6 +34,7 @@ export type Extras = {
     items: string?,
     links: string?,
     files: string?,
+    conduits: string?,
     gravity: number?,
 }
 
@@ -77,6 +78,7 @@ function belt_bench.world(extras: Extras): number
                 (x: 12, y: 5, conduit: "power", channel: "l2", kind: "cable", facing: 15),
                 (x: 12, y: 5, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 12, y: 4, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+]==] .. (extras.conduits or "") .. [==[
             ],
         ),
     ],
