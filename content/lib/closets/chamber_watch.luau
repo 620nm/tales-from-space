@@ -67,37 +67,6 @@ local function has_watches(): boolean
 	return false
 end
 
-local function contains(list: { Handle }, wanted: Handle): boolean
-	for _, entry in list do
-		if entry == wanted then
-			return true
-		end
-	end
-	return false
-end
-
-local function collect_corpse_organs(body: Handle, out: { Handle }): ()
-	if body.alive ~= true then
-		return
-	end
-	local sockets = sim.sockets(body)
-	if sockets == nil then
-		return
-	end
-	local ids: { string } = {}
-	for id in sockets do
-		ids[#ids + 1] = id
-	end
-	table.sort(ids)
-	for _, id in ids do
-		local sock = sockets[id]
-		local seated = sock.seated
-		if seated ~= false and preserved_organ.can_preserve_tags(sock.tags) then
-			out[#out + 1] = seated
-		end
-	end
-end
-
 local function read_contents(chamber: Handle): ChamberContents
 	local reading: ChamberContents = { items = false, living = false, dead_count = 0, organs = {} }
 	for _, held in chamber.contents or {} do
@@ -108,26 +77,10 @@ local function read_contents(chamber: Handle): ChamberContents
 			reading.living = true
 		else
 			reading.dead_count += 1
-			collect_corpse_organs(held, reading.organs)
+			preserved_organ.collect_corpse_organs(held, reading.organs)
 		end
 	end
 	return reading
-end
-
-local function hold_exactly(watch: ChamberWatch, wanted: { Handle }): ()
-	for index = #watch.held, 1, -1 do
-		local organ = watch.held[index]
-		if not contains(wanted, organ) then
-			preserved_organ.release(watch.key, organ)
-			table.remove(watch.held, index)
-		end
-	end
-	for _, organ in wanted do
-		if not contains(watch.held, organ) then
-			preserved_organ.acquire(watch.key, organ)
-			watch.held[#watch.held + 1] = organ
-		end
-	end
 end
 
 -- The stock answer, for a chamber whose program gave none.
@@ -182,18 +135,18 @@ end
 local function pass(watch: ChamberWatch): boolean
 	local chamber = watch.chamber
 	if chamber.alive ~= true then
-		hold_exactly(watch, {})
+		preserved_organ.hold_exactly(watch.key, watch.held, {})
 		forget(watch)
 		return false
 	end
 	if chamber.state == data.open_state then
-		hold_exactly(watch, {})
+		preserved_organ.hold_exactly(watch.key, watch.held, {})
 		return false
 	end
 	local reading = read_contents(chamber)
 	local powered = sim.is_powered(chamber)
 	local wanted: { Handle } = if powered then reading.organs else {}
-	hold_exactly(watch, wanted)
+	preserved_organ.hold_exactly(watch.key, watch.held, wanted)
 	local lamp, alert = data.closed_state, false
 	if powered then
 		local answer = answer_for(watch, reading)
@@ -269,7 +222,7 @@ local function prune_dead(): ()
 	for _, key in dead do
 		local watch = watches[key]
 		if watch ~= nil then
-			hold_exactly(watch, {})
+			preserved_organ.hold_exactly(watch.key, watch.held, {})
 			forget(watch)
 		end
 	end
@@ -291,7 +244,7 @@ function chamber_watch.on_open_done(ev: ContainerOpenDonePayload): ()
 	end
 	local watch = watches[tostring(chamber)]
 	if watch ~= nil then
-		hold_exactly(watch, {})
+		preserved_organ.hold_exactly(watch.key, watch.held, {})
 	end
 	sim.timer.cancel({ scope = chamber, id = chamber_watch.WATCH_TIMER })
 end
