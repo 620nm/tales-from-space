@@ -42,6 +42,20 @@ for _, kind in { "terrestrial", "space" } do
     assert(#t.script_errors() == 0)
 end
 
+-- Losing the first install response holds the other two requests until the
+-- ten-second timeout. The first ship already has a map and needs no second one.
+t.world(string.format(HOST, "space"), 0, "free_build")
+t.fail_next_handler("maps.instantiate.done")
+t.run_seconds(9)
+local errors = t.script_errors()
+assert(#errors == 1 and string.find(errors[1].why, "failed by the spec", 1, true))
+assert(#t.ledger_rows("lunatic/tfs:ship_map_ready") == 0, "no competing install during the wait")
+t.run_seconds(3)
+local recovered = t.ledger_rows("lunatic/tfs:ship_map_ready") :: any
+assert(#recovered == 2, "both waiting services resume")
+assert(recovered[1].fields.logical ~= recovered[2].fields.logical, "no duplicate install")
+assert(#t.script_errors() == 0)
+
 -- In the shuttle yard, with its ships in place, no ship waits for its map.
 t.world_file("shuttle_yard.ron", 0, "free_build")
 t.join()

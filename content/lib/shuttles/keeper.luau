@@ -347,7 +347,7 @@ end
 -- One look at the doors, and after the last one the launch.
 local function leave(landing: Landing, look: number, gate: TileAddress): ()
     local lies = berths.lies(gate.instance, landing.placement)
-    local sky = ship_maps.of(landing.letter)
+    local sky, availability = ship_maps.of(landing.letter)
     if not lies then
         -- Gone though no answer came: it is up there, and flies home.
         if sky and berths.lies(sky, landing.placement) then
@@ -357,7 +357,7 @@ local function leave(landing: Landing, look: number, gate: TileAddress): ()
         end
         return
     elseif not sky then
-        ship_maps.install(landing.letter, gate)
+        ship_maps.install(landing.letter, gate, availability)
         arm(landing, timings.SKY_SECONDS)
         return
     end

@@ -268,10 +268,20 @@ end
 
 -- Asks for the ship's own map until it is there. Asked again each time, so a map
 -- that is lost while the ship is at its berth comes back.
-local function seek_sky(route: Route): ()
+local function seek_sky(route: Route, checked: ship_maps.Availability?): ()
     local at = route.ground.tile
-    if at and not ship_maps.of(route.letter) then
-        ship_maps.install(route.letter, at)
+    if not at then
+        return
+    end
+    local availability: ship_maps.Availability
+    if checked then
+        availability = checked
+    else
+        local _, current = ship_maps.of(route.letter)
+        availability = current
+    end
+    if availability ~= "ready" then
+        ship_maps.install(route.letter, at, availability)
         wake(route.ground, 0, timings.SKY_SECONDS, dispatch.SKY)
     end
 end
@@ -444,14 +454,13 @@ local function transfer(route: Route, flight: Flight, stop: Stop): ()
 end
 
 -- Asks for one move, up or down. The timer asks again if no answer comes.
-local function move(route: Route, flight: Flight, stop: Stop): ()
+local function move(route: Route, flight: Flight, stop: Stop, sky: MapInstance?): ()
     local at = route.ground.tile
     local instance = berths.aboard(route, flight)
     if not at or not instance then
         return
     end
     local landing = stop == "transit"
-    local sky = ship_maps.of(route.letter)
     if not landing and not sky then
         seek_sky(route)
         advance(route, flight, "no_sky", timings.SKY_SECONDS, nil)
@@ -527,9 +536,10 @@ end
 -- and leaves on time. Without a map to fly on nothing is shut, so people come
 -- and go until there is one.
 local function launch(route: Route, flight: Flight, stop: Stop): ()
-    if not ship_maps.of(route.letter) then
+    local sky, availability = ship_maps.of(route.letter)
+    if not sky then
         flight.seal_looks = 0
-        seek_sky(route)
+        seek_sky(route, availability)
         advance(route, flight, "no_sky", timings.SKY_SECONDS, nil)
         return
     end
@@ -537,7 +547,7 @@ local function launch(route: Route, flight: Flight, stop: Stop): ()
     local wait = timings.SEAL_LOOKS[look]
     if not wait then
         flight.seal_looks = 0
-        move(route, flight, stop)
+        move(route, flight, stop, sky)
         return
     end
     flight.seal_looks = look
@@ -582,7 +592,7 @@ function dispatch.fire(ev: TimerFirePayload): ()
     elseif move_from then
         refused(route, flight, stop, "unanswered")
     elseif stop == "transit" then
-        move(route, flight, stop)
+        move(route, flight, stop, nil)
     elseif flight.phase == "loading" or flight.phase == "unloading" then
         transfer(route, flight, stop)
     elseif stop == flight.target then

@@ -15,6 +15,7 @@ local ALOFT = "aloft"
 local ANSWER_SECONDS = 10
 
 type Install = { request: RequestId, asked_tick: number, letter: string }
+export type Availability = "ready" | "not_ready" | "missing"
 
 -- The engine settles one install at a time.
 local pending: Install? = nil
@@ -35,16 +36,26 @@ local function corner(letter: string): TileAddress?
     return sim.map_tile(ship_maps.PREFIX .. letter, 0, 0, 0)
 end
 
--- The service's flight map, once it can take a ship.
-function ship_maps.of(letter: string): MapInstance?
+-- The service's flight map and the result of its one corner lookup.
+function ship_maps.of(letter: string): (MapInstance?, Availability)
     local at = corner(letter)
-    return if at and at.instance.ready then at.instance else nil
+    if not at then
+        return nil, "missing"
+    end
+    local instance = at.instance
+    if instance.ready then
+        return instance, "ready"
+    end
+    return nil, "not_ready"
 end
 
--- Asks for the flight map of a service whose berths are on the map of `at`.
--- Safe to ask again: it does nothing while any install is under way.
-function ship_maps.install(letter: string, at: TileAddress): ()
-    if corner(letter) or lately(if pending then pending.asked_tick else nil) or lately(skyless[letter]) then
+-- Asks after a missing lookup unless a pending install or skyless backoff blocks it.
+function ship_maps.install(letter: string, at: TileAddress, availability: Availability): ()
+    if
+        availability ~= "missing"
+        or lately(if pending then pending.asked_tick else nil)
+        or lately(skyless[letter])
+    then
         return
     end
     local request = sim.maps.instantiate({
