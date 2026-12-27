@@ -55,7 +55,7 @@ The reaction chamber (`chem_heater`) is no pipe device: a corded structure drawi
 
 ## Between levels
 
-Place a **Deck Spine (Up)** on the lower deck and a **Deck Hatch (Down)**
+Place a **Deck Spine** on the lower deck and a **Deck Hatch**
 at the same coordinates one deck above. One pair carries all three power
 lines and all five pipe layers. Each channel joins only its counterpart.
 A reversed pair, two Spines or two Hatches leave the decks separate.

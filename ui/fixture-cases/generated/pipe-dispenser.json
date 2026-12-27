@@ -174,14 +174,14 @@
               {
                 "category": "Pipes",
                 "item": "deck_spine",
-                "label": "Deck Spine (Up)",
+                "label": "Deck Spine",
                 "sprite": "deck_spine",
                 "stock": 999
               },
               {
                 "category": "Pipes",
                 "item": "deck_hatch",
-                "label": "Deck Hatch (Down)",
+                "label": "Deck Hatch",
                 "sprite": "deck_hatch",
                 "stock": 999
               },

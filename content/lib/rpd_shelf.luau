@@ -17,7 +17,7 @@ export type Recipe = {
 local RECIPES: { Recipe } = {
     { label = "Pipe", item = "pipe", icon = "pipe", group = "Pipes", conduit_kind = "standard" },
     {
-        label = "Deck Spine (Up)",
+        label = "Deck Spine",
         item = "deck_spine",
         icon = "deck_spine",
         group = "Pipes",
@@ -26,7 +26,7 @@ local RECIPES: { Recipe } = {
         paints = false,
     },
     {
-        label = "Deck Hatch (Down)",
+        label = "Deck Hatch",
         item = "deck_hatch",
         icon = "deck_hatch",
         group = "Pipes",

@@ -750,8 +750,8 @@ end
 -- Subfloor recipes stay unavailable on both tiled and reinforced floors.
 local SUBFLOOR_LABELS: { [string]: boolean } = {
     ["Pipe"] = true,
-    ["Deck Spine (Up)"] = true,
-    ["Deck Hatch (Down)"] = true,
+    ["Deck Spine"] = true,
+    ["Deck Hatch"] = true,
     ["Layer Adapter"] = true,
     ["Color Adapter"] = true,
     ["Junction"] = true,

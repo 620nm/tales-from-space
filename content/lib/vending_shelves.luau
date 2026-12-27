@@ -798,14 +798,14 @@ local SHELVES: { [string]: ShelfConfig } = {
             },
             {
                 item = "deck_spine",
-                name = "Deck Spine (Up)",
+                name = "Deck Spine",
                 sprite = "deck_spine",
                 category = "Pipes",
                 amount = 999,
             },
             {
                 item = "deck_hatch",
-                name = "Deck Hatch (Down)",
+                name = "Deck Hatch",
                 sprite = "deck_hatch",
                 category = "Pipes",
                 amount = 999,

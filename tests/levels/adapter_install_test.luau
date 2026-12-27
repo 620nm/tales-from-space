@@ -185,7 +185,7 @@ t.click(spine, 1, 2, assert(t.target_at(spine, 1, 2, "rpd")))
 t.run_ticks(2)
 t.use_self(spine)
 t.tick()
-rpd.set(spine, "recipe", rpd.pick(spine, "recipe", "Deck Spine (Up)"))
+rpd.set(spine, "recipe", rpd.pick(spine, "recipe", "Deck Spine"))
 rpd.set(spine, "layer", rpd.pick(spine, "layer", "5"))
 rpd.set(spine, "paint", rpd.pick(spine, "paint", "red"))
 assert(
@@ -225,7 +225,7 @@ end
 assert(t.conduit_joined(1, 2, "pipe", "l3") == 0, "a nearby pipe cannot turn the Spine")
 
 -- An explicit compass choice overrides the builder standing south of the Hatch.
-rpd.set(spine, "recipe", rpd.pick(spine, "recipe", "Deck Hatch (Down)"))
+rpd.set(spine, "recipe", rpd.pick(spine, "recipe", "Deck Hatch"))
 rpd.set(spine, "facing", rpd.pick(spine, "facing", "East"))
 t.click_tile(spine, 2, 1)
 t.run_seconds(0.6)

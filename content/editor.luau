@@ -985,7 +985,7 @@ local composed_tools: { ComposedToolDecl } = {}
 return {
     version = 1,
     pack = "lunatic/tfs",
-    revision = "19",
+    revision = "20",
     part_families = {
         {
             kind = "structure",

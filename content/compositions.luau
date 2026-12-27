@@ -594,7 +594,7 @@ local composition_declaration: { [string]: any } = {
     conduits = {
         { id = "power", label = "power cable",
             name_label = "power cable",
-            kind_labels = { cable = "power cable", spine = "deck spine (up)", hatch = "deck hatch (down)" },
+            kind_labels = { cable = "power cable", spine = "deck spine", hatch = "deck hatch" },
             channel_labels = { l1 = "layer 1", l2 = "layer 2", l3 = "layer 3" },
             layer = "power", channels = power_channels, channel_preferences = { "l2", "l1", "l3" },
             solver = "energy", placement = supported, continuing = supported,
@@ -605,7 +605,7 @@ local composition_declaration: { [string]: any } = {
                 deck_fitting("hatch", power_channels, "cable") } },
         { id = "pipe", label = "pipe",
             name_label = "pipe",
-            kind_labels = { standard = "pipe", spine = "deck spine (up)", hatch = "deck hatch (down)", radiator_pipe = "radiator pipe" },
+            kind_labels = { standard = "pipe", spine = "deck spine", hatch = "deck hatch", radiator_pipe = "radiator pipe" },
             channel_labels = { l1 = "layer 1", l2 = "layer 2", l3 = "layer 3", l4 = "layer 4", l5 = "layer 5" },
             paint_labels = pipe_paint_labels,
             layer = "pipe", channels = pipe_channels, channel_preferences = { "l3", "l2", "l4", "l1", "l5" },

@@ -27,12 +27,15 @@ function preview(schema, values) {
 // With no roster one skipped test records why, instead of zero tests.
 if (skip) test("editor previews", { skip }, () => {});
 test("the editor declaration serves its revision and no level bands", { skip }, () => {
-  assert.equal(manifest.revision, "19", "the served declaration revision");
+  assert.equal(manifest.revision, "20", "the served declaration revision");
   assert.equal(manifest.levels, undefined, "a new level is blank; the environment's ground fills it");
 });
 if (manifest) {
   test("each deck fitting serves one brush for every pipe and power layer", () => {
-    const categories = manifest.palette_layout.sections.flatMap((section) => section.categories ?? []);
+    const layout = manifest.palette_layout;
+    const categories = layout.sections.flatMap((section) => section.categories ?? []);
+    const [shared] = layout.shared_categories;
+    const gathered = shared.from.map((place) => `${place.section}:${place.category}`);
     const networks = served.roster.compositions.conduits.filter((row) => ["pipe", "power"].includes(row.id));
     assert.equal(networks.length, 2);
     for (const network of networks) {
@@ -42,18 +45,24 @@ if (manifest) {
         assert.deepEqual(kind.allowed_channels, network.channels);
         assert.equal(kind.endpoint.group, "deck");
         assert.equal(kind.endpoint.side, kind.id === "spine" ? "above" : "below");
-        const owners = categories.filter((key) => key === `${network.id}/${kind.id}`);
+        assert.ok(!categories.includes(`${network.id}/${kind.id}`), "no category of its own");
         if (network.id === "pipe") {
-          assert.equal(owners.length, 1);
+          assert.ok(gathered.includes(`piping:pipe/${kind.id}`));
           assert.equal(kind.endpoint.housing.preview, `deck_${kind.id}`);
           assert.equal(kind.endpoint.housing.material_component, "station_base");
         } else {
-          assert.equal(owners.length, 0);
           assert.equal(kind.endpoint.housing, undefined);
         }
       }
     }
-    assert.ok(!categories.includes("pipe/adapter") && !categories.includes("power/hub"));
+    assert.deepEqual(shared.shown_in.map((place) => `${place.section}:${place.category}`), [
+      "piping:pipe/multi_level",
+      "power:power/multi_level",
+    ]);
+    for (const { section, category } of shared.shown_in) {
+      const owner = layout.sections.find((row) => row.key === section);
+      assert.ok(owner.categories.includes(category), `${section} orders ${category}`);
+    }
   });
 
   test("wall box part choices cover all four fitted configurations", () => {

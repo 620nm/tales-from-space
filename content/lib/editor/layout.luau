@@ -7,10 +7,14 @@ type PaletteSectionDecl = {
     lenses: { string }?,
     bands: { string }?,
 }
+type CategoryPlace = { section: string, category: string }
+type SharedCategoryHeading = { section: string, category: string, label: string }
+type SharedCategoryDecl = { from: { CategoryPlace }, shown_in: { SharedCategoryHeading } }
 type PaletteLayoutDecl = {
     sections: { PaletteSectionDecl },
     homes: { [string]: string },
     conduit_sections: { [string]: string }?,
+    shared_categories: { SharedCategoryDecl }?,
 }
 type StrataFilterDecl = { layers: { string }?, conduits: { string }?, placed: { string }?, decals: boolean? }
 type ViewPresetDecl = { key: string, label: string, lens: string, show: StrataFilterDecl?, dim: { string }? }
@@ -37,8 +41,7 @@ local palette_layout: PaletteLayoutDecl = {
             icon = "vent_off",
             categories = {
                 "pipe/standard",
-                "pipe/spine",
-                "pipe/hatch",
+                "pipe/multi_level",
                 "pipe/radiator_pipe",
                 "atmospheres",
                 "supplies",
@@ -55,7 +58,7 @@ local palette_layout: PaletteLayoutDecl = {
             key = "power",
             label = "lunatic/tfs:editor.section.power",
             icon = "apc",
-            categories = { "power/cable", "distribution", "generation", "links" },
+            categories = { "power/cable", "power/multi_level", "distribution", "generation", "links" },
             lenses = { "subfloor", "device_links" },
         },
         {
@@ -120,6 +123,19 @@ local palette_layout: PaletteLayoutDecl = {
     conduit_sections = {
         power = "power",
         pipe = "piping",
+    },
+    shared_categories = {
+        -- One fitting carries pipes and cables, so both sections offer it.
+        {
+            from = {
+                { section = "piping", category = "pipe/spine" },
+                { section = "piping", category = "pipe/hatch" },
+            },
+            shown_in = {
+                { section = "piping", category = "pipe/multi_level", label = "lunatic/tfs:editor.category.pipe_multi_level" },
+                { section = "power", category = "power/multi_level", label = "lunatic/tfs:editor.category.power_multi_level" },
+            },
+        },
     },
 }
 
