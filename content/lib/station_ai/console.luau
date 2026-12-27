@@ -106,15 +106,8 @@ local function send(screen: panel.Screen, directory: network.Directory): ()
     panel.send(screen, directory, pilot)
 end
 
-local function open_or_refresh(player: Player, reopen: boolean): ()
-    local core = authorized(player)
+local function show_console(player: Player, core: Handle, reopen: boolean): ()
     local screen = active
-    if core == nil then
-        if screen ~= nil and screen.player.key == player.key then
-            end_session()
-        end
-        return
-    end
     if screen == nil or screen.player.key ~= player.key or sim.resolve(screen.core) ~= core then
         end_session()
         screen = panel.new(player, core)
@@ -125,6 +118,18 @@ local function open_or_refresh(player: Player, reopen: boolean): ()
     end
     local current = assert(screen)
     send(current, refresh_network(current, core))
+end
+
+local function open_or_refresh(player: Player, reopen: boolean): ()
+    local core = authorized(player)
+    local screen = active
+    if core == nil then
+        if screen ~= nil and screen.player.key == player.key then
+            end_session()
+        end
+        return
+    end
+    show_console(player, core, reopen)
 end
 
 local function select_tab(screen: panel.Screen, value: string): boolean
@@ -230,15 +235,19 @@ local function on_action(ev: UiActionPayload): ()
     send(screen, directory)
 end
 
-function console.on_second(): ()
+function console.on_second(ai_minds: { Mind }?): ()
     if not playing then
         return
     end
-    for _, mind in sim.query.minds({ current = true }) do
+    local minds = ai_minds or sim.query.minds({ current = true })
+    for _, mind in minds do
         local player = mind.player
-        if player ~= nil and join_board.role_of(mind) == "ai" and authorized(player) ~= nil then
-            open_or_refresh(player, false)
-            return
+        if player ~= nil and (ai_minds ~= nil or join_board.role_of(mind) == "ai") then
+            local core = authorized(player)
+            if core ~= nil then
+                show_console(player, core, false)
+                return
+            end
         end
     end
     end_session()

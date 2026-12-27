@@ -122,8 +122,8 @@ if sim ~= nil then
     end)
 
     behavior:handle("clock.second", { kind = "react" }, function(ev)
-        join_board.on_second(ev)
-        station_ai.on_second()
+        local ai_minds = join_board.on_second(ev, "ai")
+        station_ai.on_second(ai_minds)
     end)
 
     behavior:handle("round.end", { kind = "react" }, function()

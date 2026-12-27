@@ -471,9 +471,10 @@ function join_board.install_body(behavior: Definition): ()
     behavior:handle("entity.spawn.done", { kind = "react" }, on_body_spawned)
 end
 
-function join_board.on_second(_ev: ClockSecondPayload): ()
+-- Return current holders in census order for the mode's next clock consumer.
+function join_board.on_second(_ev: ClockSecondPayload, tracked_role: string): { Mind }?
     if not is_playing() then
-        return
+        return nil
     end
     -- A refused last claim can leave the published snapshot nonzero.
     if #mind_roles == 0
@@ -482,9 +483,10 @@ function join_board.on_second(_ev: ClockSecondPayload): ()
         and next(cooldown_drops) == nil
         and counts_are_zero(last_counts)
     then
-        return
+        return {}
     end
     local minds = sim.query.minds({ current = true })
+    local holders: { Mind } = {}
     -- Without pending claims, pruning already identifies every occupied role.
     -- Otherwise count pending claims first, including same-player suppression.
     local settled: { string }? = if #mind_pending == 0 then {} else nil
@@ -510,14 +512,19 @@ function join_board.on_second(_ev: ClockSecondPayload): ()
             index = found
         end
         next_index = index + 1
-        if settled == nil and find_mind_role(mind_pending, mind) ~= nil then
-            continue
+        local role_id = mind_roles[index].role
+        if settled ~= nil or find_mind_role(mind_pending, mind) == nil then
+            if not mind_has_body(mind, nil) then
+                table.remove(mind_roles, index)
+                next_index = index
+                continue
+            end
+            if settled ~= nil then
+                settled[#settled + 1] = role_id
+            end
         end
-        if not mind_has_body(mind, nil) then
-            table.remove(mind_roles, index)
-            next_index = index
-        elseif settled ~= nil then
-            settled[#settled + 1] = mind_roles[index].role
+        if role_id == tracked_role then
+            holders[#holders + 1] = mind
         end
     end
     local counts: { [string]: number }? = nil
@@ -541,6 +548,7 @@ function join_board.on_second(_ev: ClockSecondPayload): ()
         table.clear(cooldown_drops)
     end
     refresh_if_changed_with(minds, settled, counts)
+    return holders
 end
 
 function join_board.install(behavior: Definition): ()
