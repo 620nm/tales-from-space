@@ -1,7 +1,6 @@
--- How a line between two things is drawn: today, from an open outlet port
--- to the devices around it (structures/power/utility_outlet_port.luau).
--- Earlier looks are painted under later ones. Lengths are tiles; the
--- fields are the engine's docs/looks/connections.md.
+-- Outlets and remote control share these connection lines.
+-- Earlier looks draw first. See docs/looks/connections.md in the engine
+-- for the stroke and arrow fields. Lengths are in tiles.
 type Stroke = {
     color: string,
     width: number,
@@ -26,6 +25,7 @@ local POWERED = "#76C8AE"
 local UNPOWERED = "#CFAB63"
 local IN_RANGE = "#9CA5B880"
 local NETWORK = "#00CCFF"
+local WEAK_SIGNAL = "#FFD34E"
 
 local ARROW = math.pi / 4
 
@@ -39,9 +39,9 @@ end
 
 -- The map editor's hardwired double rail, set wider apart: at 1x zoom the
 -- editor's spacing closes up around a power line.
-local function rail(offset: number, target_clearance: number): Stroke
+local function rail(color: string, offset: number, target_clearance: number): Stroke
     return {
-        color = NETWORK,
+        color = color,
         width = 0.04,
         offset = offset,
         source_clearance = 0.20,
@@ -83,12 +83,21 @@ local looks: { Look } = {
     { id = "powered", strokes = { cord(POWERED) }, heads = { arrow(POWERED, 0.055) } },
     {
         id = "networked",
-        strokes = { rail(0.095, 0.32), rail(-0.095, 0.32) },
+        strokes = { rail(NETWORK, 0.095, 0.32), rail(NETWORK, -0.095, 0.32) },
         heads = { arrow(NETWORK, 0.05) },
     },
     {
+        id = "weak_signal",
+        strokes = { rail(WEAK_SIGNAL, 0.095, 0.32), rail(WEAK_SIGNAL, -0.095, 0.32) },
+        heads = { arrow(WEAK_SIGNAL, 0.05) },
+    },
+    {
         id = "powered_networked",
-        strokes = { rail(0.095, 0.40), rail(-0.095, 0.40), cord(POWERED) },
+        strokes = {
+            rail(NETWORK, 0.095, 0.40),
+            rail(NETWORK, -0.095, 0.40),
+            cord(POWERED),
+        },
         heads = { arrow(POWERED, 0.055) },
     },
 }
