@@ -398,15 +398,18 @@ local function on_action(ev: UiActionPayload): ()
         return
     end
     -- R8 step 6: native var-filtered role cap check.
-    local counts = current_counts()
-    if spec.cap ~= nil and (counts[role_id] or 0) >= spec.cap then
-        reply_player(player, "full", counts)
-        return
+    local counts: { [string]: number }? = nil
+    if spec.cap ~= nil then
+        counts = current_counts()
+        if (counts[role_id] or 0) >= spec.cap then
+            reply_player(player, "full", counts)
+            return
+        end
     end
     -- C7: choose an unblocked spawn marker before claiming.
     local tile = map_markers.late_player_spawn(role_id, "crew")
     if tile == nil then
-        reply_player(player, "no_spawn_point", counts)
+        reply_player(player, "no_spawn_point", counts or current_counts())
         return
     end
     local draft = player.draft
