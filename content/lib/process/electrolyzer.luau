@@ -304,7 +304,9 @@ local function survey(machine: Handle): Survey
     local beaker = sim.seat.contents(machine, SEAT)[1]
     local held = if beaker ~= nil then sim.matter_read(beaker) else nil
     local supply = find_supply(machine, mouths, beaker, held)
-    local sink = if outlet_kpa(mouths) == nil then open_outlet.sink(machine, beaker) else nil
+    local sink = if outlet_kpa(mouths) == nil
+        then open_outlet.sink(machine, beaker, held)
+        else nil
     local state = machine.state or "standby"
     local bay_is_open = bay_open(machine)
     return {

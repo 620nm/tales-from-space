@@ -398,8 +398,8 @@ end
 
 -- Nothing left worth pouring. One sentence for all four gestures,
 -- because a vessel is empty or it is not.
-local function dregs(spec: Spec, self: Handle, user: Handle): boolean
-    if (total(self) or 0) >= DREGS_MOL then
+local function dregs(spec: Spec, user: Handle, moles: number?): boolean
+    if (moles or 0) >= DREGS_MOL then
         return false
     end
     sim.message.send({ recipient = user, message = sim.msg(DREGS, { noun = spec.noun }) })
@@ -722,14 +722,21 @@ function vessel.attach(spec: Spec): Definition
                 if clicked.entity.prototype ~= nil and NON_POURABLE_PROTOS[clicked.entity.prototype] == true then
                     return { replaced = false }
                 end
-                if spec.open_to_pour and assert(sim.matter_read(self)).sealed then
-                    sim.message.send({
-                        recipient = user,
-                        message = sim.msg("lunatic/tfs:lib.vessel.open_before_pouring", {}),
-                    })
-                    return true
+                local pour_moles: number?
+                if spec.open_to_pour then
+                    local self_read = assert(sim.matter_read(self))
+                    if self_read.sealed then
+                        sim.message.send({
+                            recipient = user,
+                            message = sim.msg("lunatic/tfs:lib.vessel.open_before_pouring", {}),
+                        })
+                        return true
+                    end
+                    pour_moles = self_read.moles
+                else
+                    pour_moles = total(self)
                 end
-                if dregs(spec, self, user) then
+                if dregs(spec, user, pour_moles) then
                     return true
                 end
                 if do_pour(self, clicked.entity, assert(pour_amount)) == nil then
@@ -748,7 +755,7 @@ function vessel.attach(spec: Spec): Definition
                 and at.x == own.x
                 and at.y == own.y
             then
-                if dregs(spec, self, user) then
+                if dregs(spec, user, total(self)) then
                     return true
                 end
                 if do_sip(self, user, spec.sip.units * U) == nil then
@@ -795,7 +802,7 @@ function vessel.attach(spec: Spec): Definition
                     return true
                 end
             end
-            if dregs(spec, self, user) then
+            if dregs(spec, user, total(self)) then
                 return true
             end
             if do_spill(self, at) == nil then

@@ -17,6 +17,7 @@ t.world(
             ],
             structures: [(2, 1, "player_spawn")],
             items: [
+                (1, 1, "lab_flask"),
                 (2, 1, "lab_flask", { "blend": "flask_charge" }),
                 (3, 1, "beaker"),
             ],
@@ -101,3 +102,17 @@ assert(pour_count() == 1, "the accepted pour is on the ledger")
 t.use_self(p)
 t.tick()
 assert(assert(t.vessel(flask)).sealed, "self-use closes the flask again")
+
+-- The open valve lets the ordinary empty-vessel refusal through.
+t.drop(p)
+t.tick()
+local empty = assert(t.target_at(p, 1, 1, "lab_flask"))
+t.click(p, 1, 1, empty)
+t.tick()
+t.use_self(p)
+t.tick()
+assert(not assert(t.vessel(empty)).sealed, "the empty flask is open")
+t.click(p, 3, 1, beaker)
+t.tick()
+assert(string.find(table.concat(t.messages(p), " "), "The lab flask is empty.", 1, true) ~= nil)
+assert(pour_count() == 1, "an empty flask adds no pour to the ledger")

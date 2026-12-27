@@ -69,24 +69,13 @@ local function channel(color: string, first: number): number
     return tonumber(string.sub(color, first, first + 1), 16) or 255
 end
 
--- The color of the liquid in `reading`: the water tint when it is mostly
--- water, else its substances mixed by volume; nil when there is too little to
--- see.
-function evaporator_look.liquid_color(reading: MatterRead?): string?
-    if reading == nil then
-        return nil
-    end
-    local total, red, green, blue = 0, 0, 0, 0
-    for _, entry in reading.contents do
-        local ml = entry.liquid_ml
-        if ml ~= nil and ml > 0 then
-            local color = entry.color or UNCOLORED
-            total += ml
-            red += ml * channel(color, 2)
-            green += ml * channel(color, 4)
-            blue += ml * channel(color, 6)
-        end
-    end
+local function color_of(
+    reading: MatterRead,
+    total: number,
+    red: number,
+    green: number,
+    blue: number
+): string?
     if total < LEAST_SHOWN_ML then
         return nil
     end
@@ -101,6 +90,33 @@ function evaporator_look.liquid_color(reading: MatterRead?): string?
         (green / step + 0.5) // 1 * COLOR_STEP,
         (blue / step + 0.5) // 1 * COLOR_STEP
     )
+end
+
+-- The liquid color, optionally with condensed liquid and solid totals.
+function evaporator_look.liquid_color(
+    reading: MatterRead?,
+    want_condensed: boolean?
+): (string?, number, number)
+    if reading == nil then
+        return nil, 0, 0
+    end
+    local total, red, green, blue = 0, 0, 0, 0
+    local condensed_ml, condensed_moles = 0, 0
+    for _, entry in reading.contents do
+        if want_condensed then
+            condensed_ml += (entry.liquid_ml or 0) + (entry.solid_ml or 0)
+            condensed_moles += (entry.liquid or 0) + (entry.solid or 0)
+        end
+        local ml = entry.liquid_ml
+        if ml ~= nil and ml > 0 then
+            local color = entry.color or UNCOLORED
+            total += ml
+            red += ml * channel(color, 2)
+            green += ml * channel(color, 4)
+            blue += ml * channel(color, 6)
+        end
+    end
+    return color_of(reading, total, red, green, blue), condensed_ml, condensed_moles
 end
 
 -- What a machine with its panel on shows. With the bay shut the jar stands for

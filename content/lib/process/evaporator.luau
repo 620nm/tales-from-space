@@ -152,36 +152,38 @@ local function fill_jar(
     jar: MatterRead,
     vessel: Handle?,
     held: MatterRead?
-): boolean
+): (boolean, string?, string?)
     local attempted_transfer = false
-    local jar_ml = condensed(jar).ml
+    local jar_color, jar_ml = evaporator_look.liquid_color(jar, true)
+    local vessel_color: string? = nil
     if vessel ~= nil and held ~= nil then
-        local offered = condensed(held)
+        local held_color, offered_ml, offered_moles = evaporator_look.liquid_color(held, true)
+        vessel_color = held_color
         local room_ml = POUR_TO_ML - jar_ml
-        if offered.ml >= LEAST_POURED_ML and room_ml > LEAST_POURED_ML then
-            local share = if room_ml < offered.ml then room_ml / offered.ml else 1
+        if offered_ml >= LEAST_POURED_ML and room_ml > LEAST_POURED_ML then
+            local share = if room_ml < offered_ml then room_ml / offered_ml else 1
             attempted_transfer = true
             sim.matter.transfer({
                 from = vessel,
                 to = machine,
-                amount = offered.moles * share,
+                amount = offered_moles * share,
                 phases = CONDENSED,
                 reason = "pour",
             })
-            jar_ml += offered.ml * share
+            jar_ml += offered_ml * share
         end
     end
     if jar_ml >= FEED_BELOW_ML then
-        return attempted_transfer
+        return attempted_transfer, jar_color, vessel_color
     end
     local run = inlet.run(machine, mouths.reversed)
     local reading = if run ~= nil then sim.matter_read(run) else nil
     if run == nil or reading == nil then
-        return attempted_transfer
+        return attempted_transfer, jar_color, vessel_color
     end
     local offered = liquid(reading)
     if offered.ml < LEAST_FED_ML then
-        return attempted_transfer
+        return attempted_transfer, jar_color, vessel_color
     end
     local room_ml = FEED_TO_ML - jar_ml
     attempted_transfer = true
@@ -192,7 +194,7 @@ local function fill_jar(
         phases = LIQUID,
         reason = "feed",
     })
-    return attempted_transfer
+    return attempted_transfer, jar_color, vessel_color
 end
 
 -- An ejected vessel leaves with what the jar still holds, as far as it fits,
@@ -296,12 +298,14 @@ local function pass(machine: Handle, given: { number }?): EvaporatorStatus?
     local mouths = read_mouths(machine)
     local bay_until = sim.field.get(machine, BAY_FIELD)
     if not mouths.outlet_joined then
-        open_outlet.vent(machine, jar, open_outlet.sink(machine, vessel), CUTOUT_KPA)
+        open_outlet.vent(machine, jar, open_outlet.sink(machine, vessel, held), CUTOUT_KPA)
     end
 
     local status: EvaporatorStatus
     local state: string
     local heating_w = 0
+    local jar_color: string? = nil
+    local vessel_color: string? = nil
     if given == nil or (type(bay_until) == "number" and sim.tick() < bay_until) then
         status = "bay"
         state = if vessel ~= nil then "open_beaker" else "open_empty"
@@ -315,7 +319,9 @@ local function pass(machine: Handle, given: { number }?): EvaporatorStatus?
             status, state = fault, "errored"
         else
             status, state = "working", "working"
-            local attempted_transfer = fill_jar(machine, mouths, jar, vessel, held)
+            local attempted_transfer: boolean
+            attempted_transfer, jar_color, vessel_color =
+                fill_jar(machine, mouths, jar, vessel, held)
             local reading = if mouths.outlet_joined and not attempted_transfer then jar else nil
             heating_w = dock_thermostat.billed_w(
                 given,
@@ -333,8 +339,12 @@ local function pass(machine: Handle, given: { number }?): EvaporatorStatus?
         heating_w = heating_w,
         pipe_west = west,
         pipe_east = east,
-        jar = evaporator_look.liquid_color(jar),
-        vessel = evaporator_look.liquid_color(held),
+        jar = if status == "working"
+            then jar_color
+            else evaporator_look.liquid_color(jar),
+        vessel = if status == "working"
+            then vessel_color
+            else evaporator_look.liquid_color(held),
     })
     return status
 end

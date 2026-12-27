@@ -380,7 +380,15 @@ local function step(machine: Handle): boolean
     end
     local piped = if seen.reversed then seen.back_joined else seen.front_joined
     if chamber ~= nil and not piped and STATE_BY_STATUS[status] ~= nil and seen.on and seen.powered then
-        open_outlet.vent(machine, chamber, open_outlet.sink(machine, seen.vessel), TRIP_KPA, ELBOW_K)
+        local vessel = seen.vessel
+        local held = if vessel ~= nil and vessel.alive then sim.matter_read(vessel) else nil
+        open_outlet.vent(
+            machine,
+            chamber,
+            open_outlet.sink(machine, vessel, held),
+            TRIP_KPA,
+            ELBOW_K
+        )
     end
     settle(machine, status, seen, charge, false)
     return status ~= "destroyed"

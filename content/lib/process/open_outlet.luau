@@ -15,12 +15,9 @@ local LEAST_MOL = 1e-6
 local GAS: { "solid" | "liquid" | "gas" | "suspended" } = { "gas" }
 
 -- The machine's sink; nil only where there is neither vessel nor tile.
-function open_outlet.sink(machine: Handle, vessel: Handle?): Sink?
-    if vessel ~= nil and vessel.alive then
-        local held = sim.matter_read(vessel)
-        if held ~= nil and held.sealed then
-            return { owner = vessel, read = held }
-        end
+function open_outlet.sink(machine: Handle, vessel: Handle?, held: MatterRead?): Sink?
+    if vessel ~= nil and vessel.alive and held ~= nil and held.sealed then
+        return { owner = vessel, read = held }
     end
     local at = machine.tile
     local room = if at ~= nil then sim.matter_read(at.matter) else nil
