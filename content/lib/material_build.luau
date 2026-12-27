@@ -30,7 +30,18 @@ type PendingPlace = {
 }
 
 local watched: { [string]: WatchedMaterial } = {}
+local watched_count = 0
 local fields_defined = false
+
+local function set_watched(key: string, entry: WatchedMaterial?): ()
+    local prior = watched[key]
+    if prior == nil and entry ~= nil then
+        watched_count += 1
+    elseif prior ~= nil and entry == nil then
+        watched_count -= 1
+    end
+    watched[key] = entry
+end
 
 local function armed_of(material: Handle): string
     local value = sim.field.get(material, ARMED_KEY)
@@ -89,16 +100,17 @@ local function sync_view(
     recipes: { build_recipes.BuildRecipe },
     armed: string,
     armed_seat: ArmedSeat?,
-    sampled_count: number?
+    sampled_count: number?,
+    key: string
 ): ()
     local count = if sampled_count ~= nil then sampled_count else material.count or 1
-    watched[tostring(material)] = {
+    set_watched(key, {
         handle = material,
         material_id = material_id,
         recipes = recipes,
         last_count = count,
         armed_seat = armed_seat,
-    }
+    })
     ui.update_all({
         owner = material,
         view = build_view(material_id, recipes, armed, count),
@@ -109,24 +121,24 @@ end
 local function sync_watched_entry(key: string, entry: WatchedMaterial): ()
     local material = entry.handle
     if not material.alive then
-        watched[key] = nil
+        set_watched(key, nil)
         return
     end
     local armed = armed_of(material)
     if armed ~= "" and not armed_seat_holds(entry.armed_seat, material) then
         sim.field.clear({ entity = material, key = ARMED_KEY })
-        sync_view(material, entry.material_id, entry.recipes, "", nil, nil)
+        sync_view(material, entry.material_id, entry.recipes, "", nil, nil, key)
         if material.tile ~= nil then
-            watched[key] = nil
+            set_watched(key, nil)
         end
         return
     end
     local count = material.count or 1
     if count ~= entry.last_count then
-        sync_view(material, entry.material_id, entry.recipes, armed, entry.armed_seat, count)
+        sync_view(material, entry.material_id, entry.recipes, armed, entry.armed_seat, count, key)
     end
     if material.tile ~= nil then
-        watched[key] = nil
+        set_watched(key, nil)
     end
 end
 
@@ -231,12 +243,20 @@ local function ensure_fields(): ()
     end)
     sim.handle("entity.location.changed", { kind = "react" }, function(ev)
         -- Arming a recipe always installs its watch in the same callback.
-        if next(watched) == nil then
+        if watched_count == 0 then
             return
         end
         local material = ev.entity
+        local key: string? = nil
+        if watched_count == 1 then
+            local only_key, entry = next(watched)
+            if entry == nil or entry.handle ~= material then
+                return
+            end
+            key = only_key
+        end
         if not material.alive then
-            watched[tostring(material)] = nil
+            set_watched(key or tostring(material), nil)
             return
         end
         local proto = material.prototype
@@ -247,18 +267,18 @@ local function ensure_fields(): ()
         if recipes == nil then
             return
         end
-        local key = tostring(material)
-        if watched[key] == nil then
+        local watched_key = key or tostring(material)
+        if key == nil and watched[watched_key] == nil then
             return
         end
         if armed_of(material) ~= "" then
             sim.field.clear({ entity = material, key = ARMED_KEY })
-            if watched[key] ~= nil then
-                sync_view(material, proto, recipes, "", nil, nil)
+            if watched[watched_key] ~= nil then
+                sync_view(material, proto, recipes, "", nil, nil, watched_key)
             end
         end
         if material.tile ~= nil then
-            watched[key] = nil
+            set_watched(watched_key, nil)
         end
     end)
 end
@@ -301,13 +321,13 @@ function material_build.attach(material_id: string, opts: AttachOpts?): ()
             seat = nil
         end
         local count = material.count or 1
-        watched[key] = {
+        set_watched(key, {
             handle = material,
             material_id = material_id,
             recipes = recipes,
             last_count = count,
             armed_seat = seat,
-        }
+        })
         ui.open({
             viewer = ev.actor,
             owner = material,
@@ -346,7 +366,7 @@ function material_build.attach(material_id: string, opts: AttachOpts?): ()
                 }
             end
         end
-        sync_view(material, material_id, recipes, next_armed, next_seat, nil)
+        sync_view(material, material_id, recipes, next_armed, next_seat, nil, tostring(material))
         return true
     end)
 
@@ -377,7 +397,7 @@ function material_build.attach(material_id: string, opts: AttachOpts?): ()
             )
         then
             sim.field.clear({ entity = material, key = ARMED_KEY })
-            sync_view(material, material_id, recipes, "", nil, nil)
+            sync_view(material, material_id, recipes, "", nil, nil, key)
             return { replaced = false }
         end
         local aim = aim_of(recipes, armed, ev.actor, ev.at)
@@ -418,12 +438,12 @@ function material_build.attach(material_id: string, opts: AttachOpts?): ()
             local material = pending.material
             local key = tostring(material)
             if not material.alive then
-                watched[key] = nil
+                set_watched(key, nil)
                 return
             end
             local prior = watched[key]
             local seat = if prior ~= nil then prior.armed_seat else nil
-            sync_view(material, material_id, recipes, armed_of(material), seat, nil)
+            sync_view(material, material_id, recipes, armed_of(material), seat, nil, key)
             if ev.result == "done" and pending.secs > 0 then
                 sim.timer.schedule({
                     id = REFRESH_TIMER,
