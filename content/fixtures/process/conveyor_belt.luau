@@ -40,25 +40,12 @@ local function examine(ev: ExamineLinesPayload): { lines: { ExamineLineRow } }
 end
 
 if sim ~= nil then
-    belt.register()
     local behavior = sim.define("behavior", "lunatic/tfs:conveyor_belt", { prototype = content.id })
     behavior:handle("interaction.use", { kind = "replace", route = "interact" }, use)
     behavior:handle("examine.lines", { kind = "transform" }, examine)
     behavior:handle("conveyance.run.done", { kind = "react" }, belt.on_run)
     behavior:handle("link.message.done", { kind = "react" }, function(ev: LinkMessageDonePayload)
         controller.device(ev)
-    end)
-    -- A tile laid or turned may join two runs whose controls disagreed. At
-    -- boot every control asks for itself.
-    behavior:handle("entity.initialize.done", { kind = "react" }, function(ev: EntityInitializeDonePayload)
-        if ev.origin == "built" then
-            belt.refresh_later(ev.entity)
-        end
-    end)
-    behavior:handle("structure.changed", { kind = "react" }, function(ev: StructureChangedPayload)
-        if ev.structure.alive then
-            belt.refresh_later(ev.structure)
-        end
     end)
 end
 

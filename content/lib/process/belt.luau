@@ -23,12 +23,6 @@ belt.STOPPED = "stopped"
 belt.FORWARD = "forward"
 belt.REVERSE = "reverse"
 
--- One repaint owed to an entity, a control or a belt tile, once the engine has
--- settled whose controls are whose.
-belt.REFRESH_TIMER = "lunatic/tfs:belt_refresh"
--- Past the next device pass (0.2 s), which is when a new address first answers.
-local REFRESH_SECONDS = 0.3
-
 local RUNNING = "conveyance.running"
 local REVERSED = "conveyance.reversed"
 local PACE = "conveyance.seconds_per_tile"
@@ -105,35 +99,42 @@ function belt.of_control(control: Handle): Handle?
     return nil
 end
 
-function belt.refresh_later(entity: Handle): ()
-    sim.timer.schedule({ id = belt.REFRESH_TIMER, scope = entity, delay_seconds = REFRESH_SECONDS })
+-- The belts in range of `control`, nearest first. A hub listing names no class,
+-- so a tile in range is what tells a belt from an access point.
+function belt.hubs_for(control: Handle, actor: Handle): { LinkHub }
+    local at = control.tile
+    local belts: { LinkHub } = {}
+    if at == nil then
+        return belts
+    end
+    local macs: { [string]: boolean } = {}
+    for _, tile in sim.query.range(at, belt.CONTROL_RADIUS, { prototype = belt.ID }) do
+        local link = sim.link_state(tile)
+        if link ~= nil then
+            macs[link.mac] = true
+        end
+    end
+    for _, hub in sim.query.link_hubs(control, actor) do
+        if macs[hub.mac] then
+            belts[#belts + 1] = hub
+        end
+    end
+    return belts
 end
 
--- `timer.fire`: a belt tile repaints its run's controls, a control asks the
--- belt it is joined to and shows `stopped` with none.
-function belt.on_refresh(ev: TimerFirePayload): ()
-    local entity = ev.scope_entity
-    if entity == nil or not entity.alive then
-        return
-    end
-    local is_belt = entity.prototype == belt.ID
-    local node = if is_belt then entity else belt.of_control(entity)
+-- `control` shows what its belt is set to, and `stopped` with no belt.
+function belt.repaint(control: Handle): ()
+    local node = belt.of_control(control)
     local settings = if node ~= nil then belt.settings(node) else nil
-    if node ~= nil and settings ~= nil then
-        show(node, belt.position(settings.running, settings.reversed))
-    elseif not is_belt and entity.state ~= belt.STOPPED then
-        sim.appearance.set_state({ entity = entity, state = belt.STOPPED })
+    local position = if settings ~= nil then belt.position(settings.running, settings.reversed) else belt.STOPPED
+    if control.state ~= position then
+        sim.appearance.set_state({ entity = control, state = position })
     end
 end
 
 -- `conveyance.run.done`: whoever switched the run, its controls agree.
 function belt.on_run(ev: ConveyanceRunDonePayload): ()
     show(ev.subject, belt.position(ev.running, ev.reversed))
-end
-
-function belt.register(): ()
-    local refresh = sim.define("timer", belt.REFRESH_TIMER, { scope = "entity" })
-    refresh:handle("timer.fire", { kind = "react" }, belt.on_refresh)
 end
 
 return belt

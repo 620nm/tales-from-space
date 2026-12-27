@@ -1,11 +1,13 @@
 -- One belt cut in two and mended: a part with its own outlet runs on with no
 -- control at all, two runs obey a lever each, and once joined they are one belt
--- that both levers work.
+-- that both levers work. A lever whose belt is gone shows it.
 local bench = require("@helpers/belt_bench")
 
 local END_X, END_Y = bench.END_X, bench.END_Y
 local NEAR_LEVER = { x = 3, y = 4 }
 local FAR_LEVER = { x = 8, y = 4 }
+-- It works one length lying by itself at (12, 1).
+local LONE_LEVER = { x = 11, y = 1 }
 
 -- A second outlet, by the near end, on a branch of the same cable.
 local cables = {}
@@ -18,8 +20,10 @@ local p = bench.world({
                 (2, 4, "utility_outlet_port"),
                 (3, 4, "belt_lever"),
                 (8, 4, "belt_lever"),
+                (12, 1, "conveyor_belt"),
+                (11, 1, "belt_lever"),
 ]==],
-    links = "(2, 2, 3, 4)",
+    links = "(2, 2, 3, 4), (12, 1, 11, 1)",
     conduits = table.concat(cables),
 })
 t.run_seconds(1)
@@ -78,4 +82,15 @@ assert(state(NEAR_LEVER) == "forward" and state(FAR_LEVER) == "forward", "the fa
 rides(2, END_X, END_Y, "from end to end")
 throw(NEAR_LEVER)
 assert(state(NEAR_LEVER) == "stopped" and state(FAR_LEVER) == "stopped", "and the near one stops it")
+
+-- ---------------------------------------------------------------
+-- 4. With its last length pried up, a lever has no belt and says so unasked.
+-- ---------------------------------------------------------------
+assert(state(LONE_LEVER) == "forward", "the lone length runs")
+bench.put(p, 12, 2)
+t.give(p, "crowbar")
+bench.click(p, 12, 1, "conveyor_belt")
+t.run_seconds(4.5)
+assert(t.structure_at(12, 1) == nil, "the lone length comes up")
+assert(state(LONE_LEVER) == "stopped", `a lever without a belt: {state(LONE_LEVER)}`)
 assert(#t.script_errors() == 0, "cutting and mending raises no script errors")

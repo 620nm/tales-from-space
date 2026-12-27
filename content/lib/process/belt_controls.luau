@@ -70,34 +70,13 @@ local function say(actor: Handle, word: string, args: { [string]: Quantity | boo
     end
 end
 
--- The addresses of the belts with a tile in range. A hub listing names no
--- class, so this is what tells a belt from an access point.
-local function belts_near(at: TileAddress): { [string]: boolean }
-    local macs: { [string]: boolean } = {}
-    for _, tile in sim.query.range(at, belt.CONTROL_RADIUS, { prototype = belt.ID }) do
-        local link = sim.link_state(tile)
-        if link ~= nil then
-            macs[link.mac] = true
-        end
-    end
-    return macs
-end
-
 -- Joins the belt listed after the one it is on, nearest first and round again.
 local function join_next(control: Handle, actor: Handle): ()
-    local at = control.tile
-    if at == nil then
-        return
-    end
-    local macs = belts_near(at)
-    local belts: { LinkHub } = {}
+    local belts = belt.hubs_for(control, actor)
     local current = 0
-    for _, hub in sim.query.link_hubs(control, actor) do
-        if macs[hub.mac] then
-            belts[#belts + 1] = hub
-            if hub.connected then
-                current = #belts
-            end
+    for i, hub in belts do
+        if hub.connected then
+            current = i
         end
     end
     if #belts == 0 then
@@ -233,8 +212,9 @@ local function examine_lines(ev: ExamineLinesPayload, is_lever: boolean): { line
     return { lines = lines }
 end
 
--- Binds one control. The engine sews a map's links after a placed thing's
--- first handler runs, so every control asks for its belt a beat later.
+-- Binds one control. Every join and every end of one is told to it, a belt lost
+-- to a crowbar and two belts made one included. A map's own links are not, and
+-- are drawn after a placed thing's first handler: it looks once, a tick later.
 function belt_controls.attach(definition: Definition, is_lever: boolean): ()
     definition:handle("interaction.use", { kind = "replace", route = "interact" }, function(ev: InteractionUsePayload)
         return use(ev, is_lever)
@@ -243,20 +223,22 @@ function belt_controls.attach(definition: Definition, is_lever: boolean): ()
         return examine_lines(ev, is_lever)
     end)
     definition:handle("entity.initialize.done", { kind = "react" }, function(ev: EntityInitializeDonePayload)
-        belt.refresh_later(ev.entity)
+        local control = ev.entity
+        if ev.origin == "built" then
+            return
+        end
+        sim.spawn_task(control, function()
+            sim.sleep(sim.seconds(1))
+            belt.repaint(control)
+        end)
     end)
     definition:handle("link.accept.done", { kind = "react" }, function(ev: LinkAcceptDonePayload)
-        belt.refresh_later(ev.self)
+        belt.repaint(ev.self)
     end)
     definition:handle("link.release.done", { kind = "react" }, function(ev: LinkReleaseDonePayload)
-        belt.refresh_later(ev.self)
+        belt.repaint(ev.self)
     end)
-    definition:handle("link.join.done", { kind = "react", issued_by_me = true }, function(ev: LinkJoinDonePayload)
-        on_join_done(ev)
-        if ev.subject ~= nil and ev.subject.alive then
-            belt.refresh_later(ev.subject)
-        end
-    end)
+    definition:handle("link.join.done", { kind = "react", issued_by_me = true }, on_join_done)
 end
 
 return belt_controls

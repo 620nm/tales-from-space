@@ -2,6 +2,7 @@
 -- previews and parameterizes. Contract: docs/mapping/editor-declarations.md
 -- in the engine checkout.
 local requirement_words = require("@lib/access/requirement_words")
+local belt = require("@lib/process/belt")
 local roles = require("@lib/crew/roles")
 
 type PropValue = boolean | number | string
@@ -861,7 +862,7 @@ add_group("structure", "machines", "process", {
         dir_row(DIR_WORDS, GROUP_APPEARANCE),
         flag_row("conveyance_running", "lunatic/tfs:editor.prop.on", GROUP_BEHAVIOR, true),
         flag_row("conveyance_reversed", "lunatic/tfs:editor.belt.reversed", GROUP_BEHAVIOR, false),
-        number_row("conveyance_seconds_per_tile", "lunatic/tfs:editor.belt.pace", GROUP_BEHAVIOR, 0.2, 0.2, 20, 0.1),
+        number_row("conveyance_seconds_per_tile", "lunatic/tfs:editor.belt.pace", GROUP_BEHAVIOR, belt.STOCK_SECONDS, belt.FASTEST_SECONDS, belt.SLOWEST_SECONDS, 0.1),
     }),
     entry("belt_lever", { "conveyor", "belt", "lever", "switch", "control" }, { "name", "one_way" }, {
         flag_row("one_way", "lunatic/tfs:editor.belt.one_way", GROUP_BEHAVIOR, false),
