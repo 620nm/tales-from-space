@@ -82,9 +82,8 @@ function belt.set_pace(node: Handle, seconds: number): boolean
     return sim.property.set({ subject = node, values = { [PACE] = seconds } }) == nil
 end
 
--- The belt `control` is joined to, powered or not.
-function belt.of_control(control: Handle): Handle?
-    local own = sim.link_state(control)
+-- The belt this control link names, powered or not.
+function belt.of_control(own: LinkState?): Handle?
     local node = if own ~= nil then own.parent_entity else nil
     local link = if node ~= nil then sim.link_state(node) else nil
     return if link ~= nil and link.class == belt.CLASS then node else nil
@@ -103,7 +102,7 @@ end
 
 -- `control` shows what its belt is set to, and `stopped` with no belt.
 function belt.repaint(control: Handle): ()
-    local node = belt.of_control(control)
+    local node = belt.of_control(sim.link_state(control))
     local settings = if node ~= nil then belt.settings(node) else nil
     local position = if settings ~= nil then belt.position(settings.running, settings.reversed) else belt.STOPPED
     if control.state ~= position then

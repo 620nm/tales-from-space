@@ -110,10 +110,9 @@ local function on_join_done(ev: LinkJoinDonePayload): ()
     say(actor, if ev.result == "done" then "joined" else "join_refused")
 end
 
--- The belt a control works now, or nil after telling `actor` why it has none.
-local function working_belt(control: Handle, actor: Handle): Handle?
-    local link = sim.link_state(control)
-    local node = if link ~= nil and link.state ~= "out_of_range" then belt.of_control(control) else nil
+-- The belt from this gesture's link, or nil after telling `actor` why it has none.
+local function working_belt(link: LinkState?, actor: Handle): Handle?
+    local node = if link ~= nil and link.state ~= "out_of_range" then belt.of_control(link) else nil
     if node == nil then
         say(actor, "no_belt")
     end
@@ -127,7 +126,7 @@ local function press(ev: InteractionUsePayload, is_lever: boolean): ()
         join_next(control, actor)
         return
     end
-    local node = working_belt(control, actor)
+    local node = working_belt(link, actor)
     local settings = if node ~= nil then belt.settings(node) else nil
     if node == nil or settings == nil then
         return
@@ -144,7 +143,8 @@ local function press(ev: InteractionUsePayload, is_lever: boolean): ()
 end
 
 local function step_pace(control: Handle, actor: Handle): ()
-    local node = working_belt(control, actor)
+    local link = sim.link_state(control)
+    local node = working_belt(link, actor)
     local settings = if node ~= nil then belt.settings(node) else nil
     if node == nil or settings == nil then
         return
@@ -195,7 +195,7 @@ local function examine_lines(ev: ExamineLinesPayload, is_lever: boolean): { line
     if control == nil then
         return { lines = lines }
     end
-    local node = belt.of_control(control)
+    local node = belt.of_control(sim.link_state(control))
     local settings = if node ~= nil then belt.settings(node) else nil
     if settings == nil then
         local key = MESSAGE .. "examine_unjoined"
