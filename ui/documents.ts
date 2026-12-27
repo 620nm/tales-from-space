@@ -15,6 +15,7 @@ import type {
   ShelfState,
 } from "./document-model";
 import type {
+  AirAlarmState,
   AnalyzerState,
   CameraMonitorState,
   CopierState,
@@ -50,7 +51,7 @@ import {
   programmingWallpaper,
   type RemoteHudRenderer,
 } from "./documents-desktop";
-import { cockpitPane, isCockpit } from "./documents/cockpit";
+import { cockpitPane } from "./documents/cockpit";
 import {
   filePanes,
   guard,
@@ -127,97 +128,78 @@ const WIDTH: Record<string, number> = {
 };
 
 type WritingScriptState = PaperState | FaxState | CopierState;
-function writingScript(data: Json | undefined): WritingScriptState | undefined {
-  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
-  const kind = (data as { kind?: unknown }).kind;
-  if (kind !== "paper" && kind !== "fax" && kind !== "copier") return undefined;
-  return { ...(data as Record<string, Json>), document: kind } as unknown as WritingScriptState;
-}
-function shelfScript(data: Json | undefined): ShelfState | undefined {
-  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
-  return (data as { kind?: unknown }).kind === "shelf" ? data as unknown as ShelfState : undefined;
-}
-function buildScript(data: Json | undefined): BuildState | undefined {
-  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
-  return (data as { kind?: unknown }).kind === "build" ? data as unknown as BuildState : undefined;
-}
-function scrubberScript(data: Json | undefined): ScrubberState | undefined {
-  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
-  return (data as { kind?: unknown }).kind === "scrubber" ? data as unknown as ScrubberState : undefined;
-}
-function powerScript(data: Json | undefined): PowerState | undefined {
-  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
-  return (data as { kind?: unknown }).kind === "power" ? data as unknown as PowerState : undefined;
-}
-function turbineScript(data: Json | undefined): TurbineState | undefined {
-  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
-  return (data as { kind?: unknown }).kind === "turbine" ? data as unknown as TurbineState : undefined;
-}
-function cameraMonitorScript(data: Json | undefined): CameraMonitorState | undefined {
-  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
-  return (data as { kind?: unknown }).kind === "camera_monitor"
-    ? data as unknown as CameraMonitorState
-    : undefined;
-}
-function dialsScript(data: Json | undefined): DialsState | undefined {
-  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
-  return (data as { kind?: unknown }).kind === "dials" ? data as unknown as DialsState : undefined;
-}
-function statusDisplayScript(data: Json | undefined): StatusDisplayState | undefined {
-  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
-  return (data as { kind?: unknown }).kind === "status_display" ? data as unknown as StatusDisplayState : undefined;
-}
-function intakeScript(data: Json | undefined): IntakeState | undefined {
-  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
-  return (data as { kind?: unknown }).kind === "intake" ? data as unknown as IntakeState : undefined;
-}
-function helmScript(data: Json | undefined): HelmState | undefined {
-  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
-  return (data as { kind?: unknown }).kind === "helm" ? data as unknown as HelmState : undefined;
-}
-function operatingComputerScript(data: Json | undefined): OperatingComputerState | undefined {
-  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
-  return (data as { kind?: unknown }).kind === "operating_computer"
-    ? data as unknown as OperatingComputerState
-    : undefined;
-}
-function surgeryChoicesScript(data: Json | undefined): SurgeryChoicesState | undefined {
-  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
-  return (data as { kind?: unknown }).kind === "surgery_choices"
-    ? data as unknown as SurgeryChoicesState
-    : undefined;
-}
-function stripScript(data: Json | undefined): StripState | undefined {
-  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
-  return (data as { kind?: unknown }).kind === "strip" ? data as unknown as StripState : undefined;
-}
-function pipePanelScript(data: Json | undefined): PipePanelState | undefined {
-  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
-  const rec = data as { kind?: unknown; machine?: unknown };
-  return rec.kind === "pipe" && typeof rec.machine === "string" ? data as unknown as PipePanelState : undefined;
-}
-function vesselScript(data: Json | undefined): VesselPanelState | undefined {
-  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
-  const kind = (data as { kind?: unknown }).kind;
-  return kind === "canister" || kind === "tank" || kind === "held_tank" || kind === "meter"
-    ? data as unknown as VesselPanelState
-    : undefined;
-}
-function dockScript(data: Json | undefined): DockPanelState | undefined {
-  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
-  return (data as { kind?: unknown }).kind === "dock" ? data as unknown as DockPanelState : undefined;
-}
-function pyrolyzerScript(data: Json | undefined): PyrolyzerState | undefined {
-  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
-  return (data as { kind?: unknown }).kind === "pyrolyzer" ? data as unknown as PyrolyzerState : undefined;
-}
-function analyzerScript(data: Json | undefined): AnalyzerState | undefined {
-  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
-  return (data as { kind?: unknown }).kind === "analyzer" ? data as unknown as AnalyzerState : undefined;
-}
-function electrolyzerScript(data: Json | undefined): ElectrolyzerState | undefined {
-  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
-  return (data as { kind?: unknown }).kind === "electrolyzer" ? data as unknown as ElectrolyzerState : undefined;
+type ScriptPanel =
+  | { kind: "shelf"; value: ShelfState }
+  | { kind: "build"; value: BuildState }
+  | { kind: "scrubber"; value: ScrubberState }
+  | { kind: "pipe"; value: PipePanelState }
+  | { kind: "power"; value: PowerState }
+  | { kind: "vessel"; value: VesselPanelState }
+  | { kind: "dock"; value: DockPanelState }
+  | { kind: "pyrolyzer"; value: PyrolyzerState }
+  | { kind: "analyzer"; value: AnalyzerState }
+  | { kind: "electrolyzer"; value: ElectrolyzerState }
+  | { kind: "air_alarm"; value: AirAlarmState }
+  | { kind: "dials"; value: DialsState }
+  | { kind: "status_display"; value: StatusDisplayState }
+  | { kind: "intake"; value: IntakeState }
+  | { kind: "helm"; value: HelmState }
+  | { kind: "operating_computer"; value: OperatingComputerState }
+  | { kind: "surgery_choices"; value: SurgeryChoicesState }
+  | { kind: "strip"; value: StripState }
+  | { kind: "camera_monitor"; value: CameraMonitorState }
+  | { kind: "turbine"; value: TurbineState }
+  | { kind: "writing"; value: WritingScriptState }
+  | { kind: "desktop" | "cockpit" | "plain" };
+
+/** Select a script renderer from one discriminator read. */
+function scriptPanel(data: Json | undefined): ScriptPanel {
+  const record = asRecord(data);
+  const kind = record?.kind;
+  switch (kind) {
+    case "shelf": return { kind, value: data as unknown as ShelfState };
+    case "build": return { kind, value: data as unknown as BuildState };
+    case "scrubber": return { kind, value: data as unknown as ScrubberState };
+    case "pipe":
+      if (typeof record?.machine === "string")
+        return { kind, value: data as unknown as PipePanelState };
+      break;
+    case "power": return { kind, value: data as unknown as PowerState };
+    case "canister":
+    case "tank":
+    case "held_tank":
+    case "meter":
+      return { kind: "vessel", value: data as unknown as VesselPanelState };
+    case "dock": return { kind, value: data as unknown as DockPanelState };
+    case "pyrolyzer": return { kind, value: data as unknown as PyrolyzerState };
+    case "analyzer": return { kind, value: data as unknown as AnalyzerState };
+    case "electrolyzer": return { kind, value: data as unknown as ElectrolyzerState };
+    case "air_alarm": return { kind, value: record as unknown as AirAlarmState };
+    case "dials": return { kind, value: data as unknown as DialsState };
+    case "status_display": return { kind, value: data as unknown as StatusDisplayState };
+    case "intake": return { kind, value: data as unknown as IntakeState };
+    case "helm": return { kind, value: data as unknown as HelmState };
+    case "operating_computer":
+      return { kind, value: data as unknown as OperatingComputerState };
+    case "surgery_choices":
+      return { kind, value: data as unknown as SurgeryChoicesState };
+    case "strip": return { kind, value: data as unknown as StripState };
+    case "camera_monitor": return { kind, value: data as unknown as CameraMonitorState };
+    case "turbine": return { kind, value: data as unknown as TurbineState };
+    case "paper":
+    case "fax":
+    case "copier":
+      return {
+        kind: "writing",
+        value: { ...(record as Record<string, Json>), document: kind } as unknown as WritingScriptState,
+      };
+  }
+  const alarm = record?.alarm;
+  if (alarm && typeof alarm === "object" && !Array.isArray(alarm))
+    return { kind: "air_alarm", value: alarm as AirAlarmState };
+  if (kind === "desktop") return { kind };
+  if (kind === "cockpit") return { kind };
+  return { kind: "plain" };
 }
 
 const REMOTE_WINDOW_KEY_MAX = 64;
@@ -344,12 +326,17 @@ export function documents(
     retainEmbeddedTabs(open, prefix);
     retainCameraMonitorState(open, prefix);
     retainRefusals(open, prefix);
+    const panels: (ScriptPanel | undefined)[] = [];
     return open.map((doc) => {
       const id = `${prefix}/${doc.id}/${doc.generation}`;
     // A provider that sent no state, or one that is not a record, still
     // gets its frame and its close press rather than taking the
     // interface down.
     const state: Partial<DocumentState> = doc.state ?? {};
+    const panel = state.document === "script"
+      ? scriptPanel((state as Partial<ScriptState>).data)
+      : undefined;
+    panels.push(panel);
     const active = state.status === undefined || state.status >= 2;
     // The close lives in the host's title bar, named by the window
     // descriptor below. No node draws it, so only the meaning is
@@ -363,85 +350,66 @@ export function documents(
     let extraToolbar: UiNode[] = [];
     let width = WIDTH.modules;
     if (state.document === "script") {
-      const shelf = shelfScript(state.data);
-      const build = buildScript(state.data);
-      const writing = writingScript(state.data);
-      const turbine = turbineScript(state.data);
-      const cameraMonitor = cameraMonitorScript(state.data);
-      const scrubber = scrubberScript(state.data);
-      const dials = dialsScript(state.data);
-      const statusDisplay = statusDisplayScript(state.data);
-      const helm = helmScript(state.data);
-      const intake = intakeScript(state.data);
-      const power = powerScript(state.data);
-      const operatingComputer = operatingComputerScript(state.data);
-      const surgeryChoices = surgeryChoicesScript(state.data);
-      const strip = stripScript(state.data);
-      const pipe = pipePanelScript(state.data);
-      const vessel = vesselScript(state.data);
-      const dock = dockScript(state.data);
-      const pyrolyzer = pyrolyzerScript(state.data);
-      const analyzer = analyzerScript(state.data);
-      const electrolyzer = electrolyzerScript(state.data);
-      const airAlarm = airAlarmView(state.data);
-      if (shelf) {
+      const selected = panel!;
+      if (selected.kind === "shelf") {
         width = WIDTH.shelf;
-        body = shelfBody(id, doc, shelf, active);
-      } else if (build) {
+        body = shelfBody(id, doc, selected.value, active);
+      } else if (selected.kind === "build") {
         width = WIDTH.build;
-        body = buildBody(id, doc, build, active);
-      } else if (scrubber) {
+        body = buildBody(id, doc, selected.value, active);
+      } else if (selected.kind === "scrubber") {
         width = WIDTH.scrubber;
-        body = scrubberBody(id, doc, scrubber, (state as Partial<ScriptState>).live, active);
-      } else if (pipe) {
+        body = scrubberBody(id, doc, selected.value, (state as Partial<ScriptState>).live, active);
+      } else if (selected.kind === "pipe") {
         width = WIDTH.pipe;
-        body = pipePanelBody(id, doc, pipe, (state as Partial<ScriptState>).live, active);
-      } else if (power) {
+        body = pipePanelBody(id, doc, selected.value, (state as Partial<ScriptState>).live, active);
+      } else if (selected.kind === "power") {
         width = WIDTH.power;
-        body = powerBody(id, doc, power, (state as Partial<ScriptState>).live, active);
-      } else if (vessel) {
+        body = powerBody(id, doc, selected.value, (state as Partial<ScriptState>).live, active);
+      } else if (selected.kind === "vessel") {
         width = WIDTH.vessel;
-        body = vesselBody(id, doc, vessel, (state as Partial<ScriptState>).live, active);
-      } else if (dock) {
+        body = vesselBody(id, doc, selected.value, (state as Partial<ScriptState>).live, active);
+      } else if (selected.kind === "dock") {
         width = WIDTH.dock;
-        body = dockBody(id, doc, dock, (state as Partial<ScriptState>).live, active);
-      } else if (pyrolyzer) {
+        body = dockBody(id, doc, selected.value, (state as Partial<ScriptState>).live, active);
+      } else if (selected.kind === "pyrolyzer") {
         width = WIDTH.pyrolyzer;
-        body = pyrolyzerBody(id, doc, pyrolyzer, (state as Partial<ScriptState>).live, active);
-      } else if (analyzer) {
+        body = pyrolyzerBody(id, doc, selected.value, (state as Partial<ScriptState>).live, active);
+      } else if (selected.kind === "analyzer") {
         width = WIDTH.analyzer;
-        body = analyzerBody(id, doc, analyzer, (state as Partial<ScriptState>).live);
-      } else if (electrolyzer) {
+        body = analyzerBody(id, doc, selected.value, (state as Partial<ScriptState>).live);
+      } else if (selected.kind === "electrolyzer") {
         width = WIDTH.electrolyzer;
-        body = electrolyzerBody(id, doc, electrolyzer, (state as Partial<ScriptState>).live, active);
-      } else if (airAlarm) {
+        body = electrolyzerBody(id, doc, selected.value, (state as Partial<ScriptState>).live, active);
+      } else if (selected.kind === "air_alarm") {
         width = WIDTH.air_alarm;
-        body = airAlarmBody(id, doc, airAlarm, active);
-      } else if (dials) {
+        body = airAlarmBody(id, doc, selected.value, active);
+      } else if (selected.kind === "dials") {
         width = WIDTH.dials;
-        body = dialsBody(id, doc, dials, (state as Partial<ScriptState>).live, active);
-      } else if (statusDisplay) {
+        body = dialsBody(id, doc, selected.value, (state as Partial<ScriptState>).live, active);
+      } else if (selected.kind === "status_display") {
         width = WIDTH.status_display;
-        body = statusDisplayBody(id, doc, statusDisplay, active);
-      } else if (intake) {
+        body = statusDisplayBody(id, doc, selected.value, active);
+      } else if (selected.kind === "intake") {
         width = WIDTH.intake;
         // The script requests a feed. Only this viewer's roster confirms admission.
+        const intake = selected.value;
         const live = intake.camera && camerasFromView(view).some((camera) => camera.key === intake.camera);
         body = intakeBody(id, doc, live ? intake : { ...intake, camera: undefined }, active);
-      } else if (helm) {
+      } else if (selected.kind === "helm") {
         width = WIDTH.helm;
-        body = helmBody(id, doc, helm, active);
-      } else if (operatingComputer) {
+        body = helmBody(id, doc, selected.value, active);
+      } else if (selected.kind === "operating_computer") {
         width = WIDTH.operating_computer;
-        body = operatingComputerBody(id, doc, operatingComputer, (state as Partial<ScriptState>).live, active);
-      } else if (surgeryChoices) {
+        body = operatingComputerBody(id, doc, selected.value, (state as Partial<ScriptState>).live, active);
+      } else if (selected.kind === "surgery_choices") {
         width = WIDTH.surgery_choices;
-        body = surgeryChoicesBody(id, doc, surgeryChoices, active);
-      } else if (strip) {
+        body = surgeryChoicesBody(id, doc, selected.value, active);
+      } else if (selected.kind === "strip") {
         width = WIDTH.strip;
-        body = stripBody(id, doc, strip, active);
-      } else if (cameraMonitor) {
-        const parts = cameraMonitorParts(id, doc, cameraMonitor, view, active);
+        body = stripBody(id, doc, selected.value, active);
+      } else if (selected.kind === "camera_monitor") {
+        const parts = cameraMonitorParts(id, doc, selected.value, view, active);
         const refusal = refusalDialog(id, doc, state as Partial<ModuleState>);
         return screen(id, {
           toolbar: parts.toolbar,
@@ -452,22 +420,22 @@ export function documents(
           cls: ["pane", "doc-pane", "cam-monitor-pane"],
           style: { width: "100%", height: "100%" },
         });
-      } else if (turbine) {
+      } else if (selected.kind === "turbine") {
         width = WIDTH.turbine;
-        const parts = turbineParts(id, doc, turbine, active);
+        const parts = turbineParts(id, doc, selected.value, active);
         extraToolbar = parts.toolbar;
         body = parts.body;
-      } else if (writing?.document === "paper") {
+      } else if (selected.kind === "writing" && selected.value.document === "paper") {
         width = WIDTH.paper;
-        body = paperBody(id, doc, writing, active, scope.scopeKey);
-      } else if (writing?.document === "fax") {
+        body = paperBody(id, doc, selected.value, active, scope.scopeKey);
+      } else if (selected.kind === "writing" && selected.value.document === "fax") {
         width = WIDTH.fax;
-        body = faxBody(id, doc, writing, active);
-      } else if (writing?.document === "copier") {
+        body = faxBody(id, doc, selected.value, active);
+      } else if (selected.kind === "writing" && selected.value.document === "copier") {
         width = WIDTH.copier;
-        body = copierBody(id, doc, writing, active);
-      } else if (isDesktop(state.data)) return desktopPane(id, doc, state, active, undefined, view, nestedRemoteHud);
-      else if (isCockpit(state.data)) return cockpitPane(id, doc, state, active, view, nestedRemoteHud);
+        body = copierBody(id, doc, selected.value, active);
+      } else if (selected.kind === "desktop") return desktopPane(id, doc, state, active, undefined, view, nestedRemoteHud);
+      else if (selected.kind === "cockpit") return cockpitPane(id, doc, state, active, view, nestedRemoteHud);
       else body = scriptRows(id, doc, state, active);
     } else {
       // Anything a provider does not name is read as a module document,
@@ -481,7 +449,9 @@ export function documents(
         const tool = programmingTool(module.script?.data);
         if (module.contact_locked) return computerPane(id, lockParts(id, doc, module, active), programmingWallpaper(module.script?.data));
         if (module.stores) return computerPane(id, filePanes(id, doc, module, active, [], tool), programmingWallpaper(module.script?.data));
-        const power = powerScript(module.script?.data);
+        const data = module.script?.data;
+        const powerRecord = asRecord(data);
+        const power = powerRecord?.kind === "power" ? data as unknown as PowerState : undefined;
         const airAlarm = airAlarmView(module.script?.data);
         const hasControls = module.script?.linked !== undefined;
         width = hasControls
@@ -534,16 +504,12 @@ export function documents(
     const id = `${prefix}/${doc.id}/${doc.generation}`;
     const save = `${id}/editor/save`;
     const script = (doc.state ?? {}) as Partial<ScriptState>;
-    const plainScript = script.document === "script"
-      && !shelfScript(script.data) && !buildScript(script.data)
-      && !writingScript(script.data) && !turbineScript(script.data) && !cameraMonitorScript(script.data) && !scrubberScript(script.data)
-      && !dialsScript(script.data) && !statusDisplayScript(script.data) && !helmScript(script.data) && !intakeScript(script.data)
-      && !powerScript(script.data) && !pipePanelScript(script.data)
-      && !vesselScript(script.data) && !dockScript(script.data) && !pyrolyzerScript(script.data) && !analyzerScript(script.data)
-      && !operatingComputerScript(script.data) && !surgeryChoicesScript(script.data)
-      && !stripScript(script.data) && !airAlarmView(script.data) && !isDesktop(script.data);
+    const panel = panels[index];
+    const plainScript = panel?.kind === "plain"
+      || panel?.kind === "cockpit"
+      || panel?.kind === "electrolyzer";
     const computerScreen = node.class?.includes("computer-screen") === true;
-    const cameraMonitor = script.document === "script" ? cameraMonitorScript(script.data) : undefined;
+    const cameraMonitor = panel?.kind === "camera_monitor" ? panel.value : undefined;
     const cameraWindow = cameraMonitor
       ? (() => {
           const isEmbedded = cameraMonitor.source_mode !== "remote_app" && (cameraMonitor.max_panes ?? 1) > 1;
@@ -569,7 +535,7 @@ export function documents(
       title: tool?.name || doc.title || module?.name || scriptTitle(doc.state ?? {}),
       close: `${id}/close`,
       ...(scope.inViewport ? {} : { document: doc.id, generation: doc.generation }),
-      height: cameraWindow ? cameraWindow.height : plainScript ? scriptHeight(script) : helmScript(script.data) ? 592 : 520,
+      height: cameraWindow ? cameraWindow.height : plainScript ? scriptHeight(script) : panel?.kind === "helm" ? 592 : 520,
       width: cameraWindow ? cameraWindow.width : Number(node.style?.width) || 520 } };
   });
   });
