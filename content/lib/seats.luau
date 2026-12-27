@@ -10,10 +10,8 @@ local seats = {}
 -- On the body, the seat it is buckled into; on the seat, whom it holds.
 seats.FIELD = "lunatic/tfs:buckled_into"
 seats.SITTER_FIELD = "lunatic/tfs:seat_sitter"
--- An occupied seat looks this often whether its sitter is still there, and a
--- sitter whether their seat is: neither hears of the other's end.
-seats.CHECK_TIMER = "lunatic/tfs:seat_check"
-local CHECK_SECONDS = 1.0
+-- Worn by both while they are held together, so that either's end finds the other.
+seats.TAG = "lunatic/tfs:buckled"
 seats.EMPTY = "empty"
 seats.OCCUPIED = "occupied"
 
@@ -95,51 +93,57 @@ function seats.occupant(seat: Handle): Handle?
     return body
 end
 
--- Whether a conveyor belt under `body` may move it: nobody buckled in rides.
-local function set_conveyable(body: Handle, conveyable: boolean): ()
-    sim.body.set_facts({ entity = body, facts = { conveyable = conveyable } })
-end
-
--- Raise the restraint and forget whoever it held, unless another seat has
--- them by now.
-local function release(seat: Handle): ()
-    local body = recorded(seat, seats.SITTER_FIELD)
-    if body ~= nil and body.alive and recorded(body, seats.FIELD) == seat then
-        set_conveyable(body, true)
-    end
+-- Raise the restraint and forget whoever it held.
+local function empty(seat: Handle): ()
     sim.field.clear({ entity = seat, key = seats.SITTER_FIELD })
+    sim.tag.remove({ entity = seat, tag = seats.TAG })
     sim.appearance.set_state({ entity = seat, state = seats.EMPTY })
 end
 
-local function check_later(entity: Handle): ()
-    sim.timer.schedule({ id = seats.CHECK_TIMER, scope = entity, delay_seconds = CHECK_SECONDS })
+-- Let `body` go: it walks, and rides a belt again.
+local function free(body: Handle): ()
+    sim.field.clear({ entity = body, key = seats.FIELD })
+    sim.tag.remove({ entity = body, tag = seats.TAG })
+    sim.body.set_facts({ entity = body, facts = { conveyable = true } })
 end
 
--- `timer.fire` on an occupied seat or its sitter. A sitter who was carried
--- off, or is no more, leaves the seat free; one whose seat is no more is free.
-function seats.on_check(ev: TimerFirePayload): ()
-    local seat = ev.scope_entity
-    if seat == nil or not seat.alive then
-        return
-    end
-    if sim.field.get(seat, seats.FIELD) ~= nil then
-        local body = seat
-        if seats.holding(body) == nil then
-            sim.field.clear({ entity = body, key = seats.FIELD })
-            set_conveyable(body, true)
-        else
-            check_later(body)
+-- Ends a hold that `entity`, a seat or a sitter, no longer has, on both sides.
+local function settle(entity: Handle): ()
+    if sim.field.get(entity, seats.FIELD) ~= nil then
+        if seats.holding(entity) == nil then
+            local seat = recorded(entity, seats.FIELD)
+            free(entity)
+            if seat ~= nil and seat.alive and recorded(seat, seats.SITTER_FIELD) == entity then
+                empty(seat)
+            end
         end
+    elseif sim.field.get(entity, seats.SITTER_FIELD) ~= nil and seats.occupant(entity) == nil then
+        local body = recorded(entity, seats.SITTER_FIELD)
+        empty(entity)
+        if body ~= nil and body.alive and recorded(body, seats.FIELD) == entity then
+            free(body)
+        end
+    end
+end
+
+-- `entity.location.changed` of a seat and of a body: a throw, a blast or staff
+-- parted them. It also says, once, that one is no more. That one's records are
+-- gone with it, so everybody still held looks for the other.
+function seats.on_moved(ev: EntityLocationChangedPayload): ()
+    if ev.entity.alive then
+        settle(ev.entity)
         return
     end
-    if seat.state ~= seats.OCCUPIED then
-        return
-    end
-    if seats.occupant(seat) == nil then
-        release(seat)
-    else
-        check_later(seat)
-    end
+    local after: number? = nil
+    repeat
+        local page = sim.query.entities({ tag = seats.TAG, after = after })
+        for _, held in page.entities do
+            if held.alive then
+                settle(held)
+            end
+        end
+        after = page.next_cursor
+    until after == nil
 end
 
 local function tell(recipient: Handle, key: string, args: { [string]: Quantity | boolean | number | string }): ()
@@ -152,19 +156,19 @@ end
 function seats.buckle(actor: Handle, body: Handle, seat: Handle): ()
     local previous = recorded(body, seats.FIELD)
     if previous ~= nil and previous ~= seat and recorded(previous, seats.SITTER_FIELD) == body then
-        release(previous)
+        empty(previous)
     end
     sim.field.set({ entity = body, key = seats.FIELD, value = seat })
     sim.field.set({ entity = seat, key = seats.SITTER_FIELD, value = body })
-    check_later(seat)
-    check_later(body)
-    local facts: BodyFacts = { resting = false }
+    sim.tag.add({ entity = body, tag = seats.TAG })
+    sim.tag.add({ entity = seat, tag = seats.TAG })
+    -- Nobody buckled in rides a conveyor belt.
+    local facts: BodyFacts = { resting = false, conveyable = false }
     local facing = seat.facing
     if facing ~= nil then
         facts.facing = facing
     end
     sim.body.set_facts({ entity = body, facts = facts })
-    set_conveyable(body, false)
     if body.pulled_by ~= nil then
         sim.pull.release({ target = body })
     end
@@ -185,7 +189,7 @@ end
 -- may, the sitter included (chair.dm:264-276).
 function seats.unbuckle(actor: Handle, seat: Handle): ()
     local body = seats.occupant(seat)
-    release(seat)
+    empty(seat)
     local at = seat.tile
     if at ~= nil then
         sim.sound.play({ sound = "seat_unbuckle", at = at })
@@ -193,7 +197,7 @@ function seats.unbuckle(actor: Handle, seat: Handle): ()
     if body == nil then
         return
     end
-    sim.field.clear({ entity = body, key = seats.FIELD })
+    free(body)
     if actor == body then
         tell(actor, "lunatic/tfs:lib.seats.released_self", {})
         return
