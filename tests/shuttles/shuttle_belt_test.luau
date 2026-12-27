@@ -27,21 +27,28 @@ local caller = bench.world("b", 9, 13, {
         .. string.format('(%d,%d,"belt_lever"),', SHORE_LEVER.x, SHORE_LEVER.y),
 })
 
-local function aboard(prototype: string, x: number, y: number, properties: { [string]: string }?): ()
-    t.staff_edit({
-        Spawn = { kind = "structure", prototype = prototype, pos = { x = x, y = y, z = 0 }, properties = properties },
-    })
-    t.run_ticks(2)
-end
--- The window in the ship's side is out, so the belt runs to the very hull.
+-- The window in the ship's side is out, so the belt runs to the very hull. A
+-- passenger lays it: the first length runs toward them, west, and each next one
+-- goes where the last one points.
 assert(t.set_composition(3, ROW, "floor", 0, "open"))
-for x = 6, 3, -1 do
-    aboard("conveyor_belt", x, ROW, { dir = "west" })
+local rider = t.join()
+bench.stand(rider, 5, ROW)
+t.give(rider, "belt_stack")
+t.click_tile(rider, 6, ROW)
+t.run_ticks(2)
+bench.stand(rider, 5, ROW + 1)
+bench.use(rider, 6, ROW, "conveyor_belt")
+bench.use(rider, 5, ROW, "conveyor_belt")
+bench.stand(rider, 4, ROW + 1)
+bench.use(rider, 4, ROW, "conveyor_belt")
+t.drop(rider)
+for x = 3, 6 do
+    local tile = assert(t.structure_at(x, ROW), `no belt at {x}`)
+    assert(tile.id == "conveyor_belt" and string.sub(tile.sprite or "", -4) == "_e_w", `at {x}: {tile.id} {tile.sprite}`)
 end
-aboard("belt_lever", SHIP_LEVER.x, SHIP_LEVER.y)
+bench.aboard("structure", "belt_lever", SHIP_LEVER.x, SHIP_LEVER.y)
 t.run_seconds(5)
 
-local rider = t.join()
 local function wait_indoors(): ()
     bench.stand(rider, 6, 18)
 end
