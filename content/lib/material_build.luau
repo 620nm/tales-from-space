@@ -230,11 +230,13 @@ local function ensure_fields(): ()
         end
     end)
     sim.handle("entity.location.changed", { kind = "react" }, function(ev)
+        -- Arming a recipe always installs its watch in the same callback.
+        if next(watched) == nil then
+            return
+        end
         local material = ev.entity
         if not material.alive then
-            if next(watched) ~= nil then
-                watched[tostring(material)] = nil
-            end
+            watched[tostring(material)] = nil
             return
         end
         local proto = material.prototype
@@ -246,6 +248,9 @@ local function ensure_fields(): ()
             return
         end
         local key = tostring(material)
+        if watched[key] == nil then
+            return
+        end
         if armed_of(material) ~= "" then
             sim.field.clear({ entity = material, key = ARMED_KEY })
             if watched[key] ~= nil then
