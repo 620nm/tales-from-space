@@ -26,7 +26,7 @@ local function use_capacity(remaining: { [string]: number }, key: string): ()
 end
 
 local function shuffled_order(count: number): { number }
-    local order: { number } = {}
+    local order = table.create(count) :: { number }
     for index = 1, count do
         order[index] = index
     end
@@ -73,14 +73,13 @@ function preparation.allocate(ev: RoundAllocatePayload): { assignments: { Alloca
     join_board.reset_cohort_claims()
     map_markers.reset_round_start_used()
     local candidates = ev.candidates
-    local assignments: { AllocationAssignment } = {}
-    local ranked_by_candidate: { { string } } = {}
+    local assignments = table.create(#candidates) :: { AllocationAssignment }
+    local ranked_by_candidate = table.create(#candidates) :: { { string } }
     local known: { [string]: boolean } = {}
     local remaining: { [string]: number } = {}
     local max_rank = 0
 
     for index = 1, #candidates do
-        assignments[index] = {}
         local ranked = ranked_choices(candidates[index])
         ranked_by_candidate[index] = ranked
         max_rank = math.max(max_rank, #ranked)
@@ -94,29 +93,50 @@ function preparation.allocate(ev: RoundAllocatePayload): { assignments: { Alloca
 
     -- Shuffle once. Every rank pass keeps this same order, so a candidate's
     -- lower preference never gets an advantage from a second random draw.
+    -- Bound the next pass by the first and last unassigned candidates
+    -- with another choice. Fallback sees the original shuffled order.
     local order = shuffled_order(#candidates)
+    local first = 1
+    local last = #order
+    local unassigned = #order
     for rank = 1, max_rank do
-        for _, index in order do
-            if assignments[index].kit == nil then
-                local key = ranked_by_candidate[index][rank]
-                if key ~= nil and has_capacity(known, remaining, key) then
-                    assignments[index] = { kit = key, tag = key }
-                    use_capacity(remaining, key)
+        local next_first = 0
+        local next_last = 0
+        for position = first, last do
+            local index = order[position]
+            if assignments[index] ~= nil then
+                continue
+            end
+            local ranked = ranked_by_candidate[index]
+            local key = ranked[rank]
+            if key ~= nil and has_capacity(known, remaining, key) then
+                assignments[index] = { kit = key, tag = key }
+                use_capacity(remaining, key)
+                unassigned -= 1
+            elseif rank < #ranked then
+                if next_first == 0 then
+                    next_first = position
                 end
+                next_last = position
             end
         end
+        if next_first == 0 then
+            break
+        end
+        first = next_first
+        last = next_last
     end
 
     local fallback = roles.fallback
-    if has_capacity(known, remaining, fallback) then
+    if unassigned > 0 then
         for _, index in order do
-            if
-                assignments[index].kit == nil
-                and fallback_consent(candidates[index])
-                and has_capacity(known, remaining, fallback)
-            then
-                assignments[index] = { kit = fallback, tag = fallback }
-                use_capacity(remaining, fallback)
+            if assignments[index] == nil then
+                if fallback_consent(candidates[index]) and has_capacity(known, remaining, fallback) then
+                    assignments[index] = { kit = fallback, tag = fallback }
+                    use_capacity(remaining, fallback)
+                else
+                    assignments[index] = {}
+                end
             end
         end
     end
