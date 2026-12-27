@@ -82,6 +82,41 @@ local function shapes(prefix: string, channels: {string}, cable: boolean)
     return result
 end
 
+local power_channels = { "l1", "l2", "l3" }
+local pipe_channels = { "l1", "l2", "l3", "l4", "l5" }
+
+local function deck_run_sprites(id: string, lane: string, channels: {string}): {[string]: {[number]: string}}
+    local sprite = "deck_" .. id
+    local runs: {[string]: {[number]: string}} = {}
+    for index, channel in channels do
+        local prefix = sprite .. "_" .. lane .. "_" .. tostring(index) .. "_"
+        runs[channel] = { [1] = prefix .. "n", [2] = prefix .. "s", [4] = prefix .. "e", [8] = prefix .. "w" }
+    end
+    return runs
+end
+
+-- The Hatch runs stay inside the tile. Only the Spine carries them above it.
+local function deck_overhang_sprites(id: string, hardware: string): {[string]: string}
+    local sprite = "deck_" .. id
+    local overhang = {
+        [sprite .. "_housing"] = sprite .. "_housing_top",
+        [hardware] = hardware .. "_top",
+    }
+    if id == "hatch" then
+        overhang[hardware .. "_s"] = hardware .. "_s_top"
+    else
+        local lanes: {[string]: {string}} = { pipe = pipe_channels, cable = power_channels }
+        for lane, channels in lanes do
+            for _, directions in deck_run_sprites(id, lane, channels) do
+                for _, base in directions do
+                    overhang[base] = base .. "_top"
+                end
+            end
+        end
+    end
+    return overhang
+end
+
 -- The pipe housing owns the brush and click target for both networks.
 -- A live mouth shows only the runs connected on that side of this deck.
 local function deck_fitting(id: string, channels: {string}, lane: string)
@@ -89,11 +124,7 @@ local function deck_fitting(id: string, channels: {string}, lane: string)
     local pipe = lane == "pipe"
     local sprite = "deck_" .. id
     local hardware = sprite .. (if up then "_strap" else "_hinges")
-    local runs: {[string]: {[number]: string}} = {}
-    for index, channel in channels do
-        local prefix = sprite .. "_" .. lane .. "_" .. tostring(index) .. "_"
-        runs[channel] = { [1] = prefix .. "n", [2] = prefix .. "s", [4] = prefix .. "e", [8] = prefix .. "w" }
-    end
+    local runs = deck_run_sprites(id, lane, channels)
     return {
         id = id,
         paintable = false,
@@ -113,6 +144,7 @@ local function deck_fitting(id: string, channels: {string}, lane: string)
                     [4] = hardware,
                     [8] = hardware,
                 },
+                overhang = { layer = "fixture", sprites = deck_overhang_sprites(id, hardware) },
                 preview = sprite,
                 facing = 2,
             } else nil,
@@ -276,8 +308,6 @@ for _, paint in pipe_paints.colors do
     pipe_paint_labels[paint.name] = paint.name
 end
 
-local power_channels = { "l1", "l2", "l3" }
-local pipe_channels = { "l1", "l2", "l3", "l4", "l5" }
 local channel_paints: {[string]: string} = {}
 for index, channel in ipairs(pipe_channels) do
     channel_paints[channel] = assert(pipe_paints.defaults[index])
