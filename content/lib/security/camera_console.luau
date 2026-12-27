@@ -361,6 +361,10 @@ local function prune(watch: Watch, close_unauthorized: boolean): boolean
             any = true
         else
             drop_reader(watch, key)
+            -- The engine shuts a window out of reach, never one on a dark machine.
+            if close_unauthorized and not sim.is_powered(watch.console) then
+                ui.close_all({ owner = watch.console, viewer = reader, channel = watch.channel })
+            end
         end
     end
     return any

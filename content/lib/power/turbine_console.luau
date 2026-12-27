@@ -168,6 +168,8 @@ local function reader_in_reach(watch: Watch, reader: Handle): boolean
         if sim.custody.holder(watch.console) == reader then
             return true
         end
+    elseif not sim.is_powered(watch.console) then
+        return false
     end
     return actor_context.adjacent(reader, watch.console)
 end
@@ -226,6 +228,10 @@ local function prune(watch: Watch, close_unauthorized: boolean): (number, { stri
             reader_count += 1
         else
             drop_reader(watch, key)
+            -- The engine shuts a window out of reach, never one on a dark machine.
+            if close_unauthorized and not sim.is_powered(watch.console) then
+                ui.close_all({ owner = watch.console, viewer = reader, channel = watch.channel })
+            end
         end
     end
     return reader_count, keys

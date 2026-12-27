@@ -245,4 +245,9 @@ assert(in_use_count() == 1, "the new feed watches its camera")
 for _, row in ui_controls.rows(data().clients or {}) do
     assert(row.user_name == nil, "the console names nobody at its own keyboard")
 end
+
+-- A console that loses power goes blank instead of showing its last picture.
+assert(t.destroy(assert(t.structure_at(2, 1)).entity) == nil, "the room loses its power box")
+t.run_seconds(5)
+assert(t.ui(p, CONSOLE_CHANNEL) == nil, "a dark console closes its window")
 assert(#t.ledger_rows("script_error") == 0, "no script errors throughout console spec")
