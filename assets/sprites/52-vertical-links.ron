@@ -1,6 +1,6 @@
-// The two fixtures that join a conduit across levels: the multi-level
-// cable hub and the multi-deck pipe adapter. One family of
-// `tfs/assets/sprites.ron`'s roster; baked in file-name order.
+// What joins levels: the multi-level cable hub, the multi-deck pipe adapter
+// and stairs. One family of `tfs/assets/sprites.ron`'s roster; baked in
+// file-name order.
 //
 // tg draws the hub from `structures.dmi` "cablerelay-on"
 // (power/multiz.dm:1-12) and the adapter from `multiz.dmi`
@@ -12,6 +12,7 @@
         ("pipe_structures", "obj/pipes_n_cables/structures.dmi"),
         ("pipe_multiz", "obj/pipes_n_cables/multiz.dmi"),
         ("pipe_item", "obj/pipes_n_cables/pipe_item.dmi"),
+        ("stairs", "obj/stairs.dmi"),
     ],
     sprites: [
         // The loose fitting, by the machine's own `pipe_state` ("multiz",
@@ -24,5 +25,12 @@
         ("pipe_adapter_l3", Dmi("@pipe_multiz", "adapter-3", 0)),
         ("pipe_adapter_l4", Dmi("@pipe_multiz", "adapter-4", 0)),
         ("pipe_adapter_l5", Dmi("@pipe_multiz", "adapter-5", 0)),
+    ],
+    groups: [
+        // One picture per way up: `/obj/structure/stairs` draws "stairs" in its
+        // `dir` (code/game/objects/structures/stairs.dm:14-18). NOT PORTED: the
+        // merged "stairs-l"/"-m"/"-r" states a flight picks by its neighbors
+        // (stairs.dm:155-179), the wood, stone and material flights and frames.
+        (sheet: "stairs", sprites: [Directions("stairs", "stairs")]),
     ],
 )
