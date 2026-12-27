@@ -3,7 +3,7 @@
 // picks the SHAPE it is drawn in, never a renderer and never an act
 // (docs/tgui/documents.md).
 import type { Json, UiNode } from "@lunatic/ui";
-import { Section } from "@lunatic/ui";
+import { Section, camerasFromView } from "@lunatic/ui";
 import type { GameplayView } from "./model";
 import type {
   BuildState,
@@ -30,6 +30,7 @@ import type {
   ScrubberState,
   StatusDisplayState,
   HelmState,
+  IntakeState,
   StripState,
   SurgeryChoicesState,
   TurbineState,
@@ -80,6 +81,7 @@ import { turbineParts } from "./documents-turbine";
 import { scrubberBody } from "./documents-scrubber";
 import { dialsBody } from "./documents/dials";
 import { statusDisplayBody } from "./documents/status-display";
+import { intakeBody } from "./documents/intake";
 import { helmBody } from "./documents/helm";
 import { powerBody } from "./documents/power";
 import { operatingComputerBody } from "./medical/operating-computer";
@@ -110,6 +112,7 @@ const WIDTH: Record<string, number> = {
   dials: 520,
   status_display: 420,
   helm: 480,
+  intake: 560,
   power: 460,
   operating_computer: 460,
   surgery_choices: 460,
@@ -163,6 +166,10 @@ function dialsScript(data: Json | undefined): DialsState | undefined {
 function statusDisplayScript(data: Json | undefined): StatusDisplayState | undefined {
   if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
   return (data as { kind?: unknown }).kind === "status_display" ? data as unknown as StatusDisplayState : undefined;
+}
+function intakeScript(data: Json | undefined): IntakeState | undefined {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
+  return (data as { kind?: unknown }).kind === "intake" ? data as unknown as IntakeState : undefined;
 }
 function helmScript(data: Json | undefined): HelmState | undefined {
   if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
@@ -364,6 +371,7 @@ export function documents(
       const dials = dialsScript(state.data);
       const statusDisplay = statusDisplayScript(state.data);
       const helm = helmScript(state.data);
+      const intake = intakeScript(state.data);
       const power = powerScript(state.data);
       const operatingComputer = operatingComputerScript(state.data);
       const surgeryChoices = surgeryChoicesScript(state.data);
@@ -414,6 +422,11 @@ export function documents(
       } else if (statusDisplay) {
         width = WIDTH.status_display;
         body = statusDisplayBody(id, doc, statusDisplay, active);
+      } else if (intake) {
+        width = WIDTH.intake;
+        // The script requests a feed. Only this viewer's roster confirms admission.
+        const live = intake.camera && camerasFromView(view).some((camera) => camera.key === intake.camera);
+        body = intakeBody(id, doc, live ? intake : { ...intake, camera: undefined }, active);
       } else if (helm) {
         width = WIDTH.helm;
         body = helmBody(id, doc, helm, active);
@@ -523,7 +536,7 @@ export function documents(
     const plainScript = script.document === "script"
       && !shelfScript(script.data) && !buildScript(script.data)
       && !writingScript(script.data) && !turbineScript(script.data) && !cameraMonitorScript(script.data) && !scrubberScript(script.data)
-      && !dialsScript(script.data) && !statusDisplayScript(script.data) && !helmScript(script.data)
+      && !dialsScript(script.data) && !statusDisplayScript(script.data) && !helmScript(script.data) && !intakeScript(script.data)
       && !powerScript(script.data) && !pipePanelScript(script.data)
       && !vesselScript(script.data) && !dockScript(script.data) && !pyrolyzerScript(script.data) && !analyzerScript(script.data)
       && !operatingComputerScript(script.data) && !surgeryChoicesScript(script.data)

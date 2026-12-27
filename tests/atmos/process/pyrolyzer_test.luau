@@ -205,9 +205,12 @@ local PLANT = [==[(
     blends: {
         "naphtha_drum": (rows: [("naphtha", 20.0)], temperature_k: 293.15, amount: total),
         "methane_drum": (rows: [("methane", 200.0)], temperature_k: 293.15, amount: total),
+        "slurry_drum": (rows: [("tholin_slurry", 2.0)], temperature_k: 200.0, amount: total),
+        "carbon_crust": (rows: [("carbon", 4.8)], temperature_k: 293.15, amount: total),
         "iron_bed": (rows: [("iron", 0.2)], temperature_k: 293.15, amount: total),
         // 700 kPa in the furnace's 20 L, over its 600 kPa stop.
         "held_gas": (rows: [("methane", 1.53)], temperature_k: 1100.0, amount: total),
+        "short_drawer": (rows: [("polymer_resin", 0.0999995)], temperature_k: 320.0, amount: total),
         // 1026 mL, over the drawer's 1000.
         "full_drawer": (rows: [("polymer_resin", 9.6)], temperature_k: 1100.0, amount: total),
         // Air in the furnace, which nothing in the machine lets in.
@@ -409,7 +412,7 @@ assert(#t.script_errors() == 0, "nothing failed on the way")
 -- 4. The two stops: a blocked outlet and a full drawer. Each shows the red
 --    lamp, takes no feed, and runs on by itself once it is cleared.
 -- ---------------------------------------------------------------
-local function assert_stopped(player: number, why: string)
+local function assert_stopped(player: number, why: string, substance: string?)
     local held = solid("polymer_resin")
     t.run_seconds(3)
     assert(furnace().state == "errored", why .. " stops it, got " .. tostring(furnace().state))
@@ -417,24 +420,34 @@ local function assert_stopped(player: number, why: string)
     assert(not assert(t.light_at(3, 1)).emits, why .. ": the fire is out")
     assert(string.find(examined(player), why, 1, true) ~= nil, "examine gives the reason: " .. why)
     assert(math.abs(solid("polymer_resin") - held) < 1e-9, why .. ": nothing is cracked")
-    local feed = assert(t.vessel_at(3, 1, "pyrolyzer")).contents["naphtha"]
+    local feed = assert(t.vessel_at(3, 1, "pyrolyzer")).contents[substance or "naphtha"]
     assert(feed == nil, why .. ": no feed goes in")
 end
 
 -- Heat holds the outlet run over the furnace's own pressure; cooling it
 -- again is the outlet clearing.
 local OUTLET_HEAT_J = 8e5
-local blocked = plant(true, "{ \"blend\": \"held_gas\" }")
-assert(conduit_matter.heat(5, 1, OUTLET_HEAT_J), "the outlet run is heated")
-assert(assert(conduit_matter.pressure(5, 1)) > 700, "past what the furnace holds")
-open_panel(blocked)
-ui_controls.toggle(blocked, "on")
-t.run_seconds(1)
-assert_stopped(blocked, "gas is not leaving by the outlet")
-assert(conduit_matter.heat(5, 1, -OUTLET_HEAT_J), "the outlet run cools")
-t.run_seconds(5)
-assert(furnace().state == "working", "a clear outlet starts it again, got " .. tostring(furnace().state))
-assert(solid("polymer_resin") > 0, "and it cracks its feed")
+local function pressure_stop(player: number, substance: string)
+    assert(conduit_matter.heat(5, 1, OUTLET_HEAT_J), "the outlet run is heated")
+    assert(assert(conduit_matter.pressure(5, 1)) > 700, "past what the furnace holds")
+    open_panel(player)
+    ui_controls.toggle(player, "on")
+    t.run_seconds(1)
+    assert_stopped(player, "gas is not leaving by the outlet", substance)
+    assert(conduit_matter.heat(5, 1, -OUTLET_HEAT_J), "the outlet run cools")
+    t.run_seconds(5)
+    assert(furnace().state == "working", "a clear outlet starts it again, got " .. tostring(furnace().state))
+    assert(solid("polymer_resin") > 0, "and it cracks its feed")
+end
+
+pressure_stop(plant(true, '{ "blend": "held_gas" }'), "naphtha")
+local pumped = plant(
+    true,
+    '{ "blend": "held_gas" }',
+    { 4, 5 },
+    { pump = "liquid_pump", tank = "dewar", blend = "slurry_drum" }
+)
+pressure_stop(pumped, "tholin_slurry")
 
 -- With no pipes at all it cracks what is docked. A corked bottle takes the
 -- methane back; an open beaker's goes into the room, once the furnace, which
@@ -470,6 +483,31 @@ for y, id in { "beaker", "bottle" } do
     end
 end
 
+-- Raw gas cannot be discharged safely into a crew compartment. Above
+-- ambient pressure an unpiped furnace vents both nitrogen cuts into the room.
+do
+    local worker = plant(true, "{}", {})
+    t.set_round_flag("lunatic/tfs:breathing", true)
+    local cup = assert(t.target_at(worker, 4, 1, "beaker"))
+    assert(t.charge(cup, "tholin_slurry", 0.4, { phase = "liquid", temperature = 200 }))
+    t.click(worker, 4, 1, cup)
+    t.run_ticks(2)
+    t.click(worker, 3, 1, assert(t.target_at(worker, 3, 1, "pyrolyzer")))
+    t.run_ticks(4)
+    open_panel(worker)
+    ui_controls.toggle(worker, "on")
+    t.run_seconds(40)
+    local plume = assert(t.room_gas(3, 1))
+    assert((plume.hcn or 0) > 0 and (plume.ammonia or 0) > 0, "both toxic gases vent at the outlet")
+    local lungs = false
+    for _, row in t.ledger_rows("lunatic/tfs:inhaled") do
+        if ui_controls.record(row.fields).substance == "hcn" then
+            lungs = true
+        end
+    end
+    assert(lungs and ui_controls.number(t.health(worker).oxy) > 0, "HCN in the room poisons the operator")
+end
+
 -- A pump joined straight to the inlet, with no pipe between, feeds it: naphtha
 -- as a liquid, and methane as a gas over a bed of iron.
 plant(true, "{ \"on\": true }", { 4, 5 }, { pump = "liquid_pump", tank = "dewar", blend = "naphtha_drum" })
@@ -487,6 +525,13 @@ plant(
 t.run_seconds(30)
 assert(furnace().state == "working", "it runs on pumped methane, got " .. tostring(furnace().state))
 assert(gas_in(5, "hydrogen") > 0.01, "and makes hydrogen, got " .. gas_in(5, "hydrogen"))
+
+local short = plant(true, '{ "blend": "short_drawer" }')
+open_panel(short)
+ui_controls.script_action(short, "take_pellets")
+t.run_ticks(2)
+assert(t.item_at(3, 1, "resin_pellet") == nil, "the press never rounds a short charge up to a pellet")
+assert(math.abs(solid("polymer_resin") - 0.0999995) < 1e-10, "a refused press leaves the resin")
 
 local full = plant(true, "{ \"blend\": \"full_drawer\" }")
 open_panel(full)
@@ -538,3 +583,87 @@ assert(wears() == "", "with no nuts, lamp or fire on it: " .. wears())
 plant(true, "{ \"blend\": \"air_leak\" }")
 t.run_seconds(8)
 assert(furnace().state == "destroyed", "air in a hot furnace bursts it, got " .. tostring(furnace().state))
+
+-- 6. A docked cup takes precedence over piped naphtha. Room for 0.2 mol
+-- of carbon lets just 0.1 mol of slurry through, enough for one pellet.
+local operator = plant(true, '{ "blend": "carbon_crust" }')
+local function panel(): ui_controls.Record
+    return ui_controls.record(ui_controls.state(operator).data)
+end
+
+local function expect_dial(feed: string, low: number, high: number, target: number)
+    local view = panel()
+    local dial = ui_controls.record(view.target_k)
+    assert(view.feed == feed, "the dial follows " .. feed)
+    assert(dial.min == low and dial.max == high, "the dial spans the range for " .. feed)
+    assert(dial.value == target, "expected " .. target .. " K for " .. feed)
+end
+
+open_panel(operator)
+expect_dial("naphtha", 1000, 1150, 1100)
+local cup = assert(t.target_at(operator, 4, 1, "beaker"))
+assert(t.charge(cup, "tholin_slurry", 0.15, { phase = "liquid", temperature = 200 }))
+t.click(operator, 4, 1, cup)
+t.run_ticks(2)
+t.click(operator, 3, 1, assert(t.target_at(operator, 3, 1, "pyrolyzer")))
+t.run_seconds(1)
+if t.ui_document(operator) == nil then
+    open_panel(operator)
+end
+expect_dial("tholin_slurry", 520, 850, 700)
+ui_controls.set(operator, "temperature", 750)
+t.run_ticks(3)
+expect_dial("tholin_slurry", 520, 850, 750)
+ui_controls.toggle(operator, "on")
+
+-- Even the bare 3 kW element needs over six seconds just to warm the crust.
+t.run_seconds(5)
+local warming = assert(t.vessel_at(3, 1, "pyrolyzer"))
+assert(warming.temp_k > 293.15 and warming.temp_k < 750, "the warmup takes time")
+assert(solid("polymer_resin") == 0, "feed waits for a hot bed")
+local excess = ui_controls.number(panel().hot_spot_k)
+assert(excess > 0 and excess < 75, "a partially fouled bed develops hot spots")
+-- With almost twice the thermal resistance, the element needs about 14 s
+-- to heat the bed and another 13 s for the dose at 200 K.
+t.run_seconds(13)
+local partial = solid("polymer_resin")
+assert(partial > 0 and partial < 0.1, "the fouled bed meters the cold feed")
+assert(assert(t.vessel_at(3, 1, "pyrolyzer")).temp_k > 750, "the hot bed exceeds the dial")
+t.run_seconds(42)
+local charge = assert(t.vessel_at(3, 1, "pyrolyzer"))
+assert(furnace().state == "errored" and panel().status == "drawer_full", "carbon trips the cutout")
+local trip = panel()
+assert(trip.carbon_limit_mol == 5, "the panel shows the five-mole limit")
+assert(math.abs(ui_controls.number(trip.hot_spot_k) - 75) < 1e-4, "the hot spot reaches its cap")
+assert(math.abs(solid("carbon") - 5) < 1e-4, "the last dose respects the carbon limit")
+assert(math.abs(solid("polymer_resin") - 0.1) < 1e-4, "one mole of resin per mole of slurry")
+assert(math.abs(assert(t.contents(cup)).tholin_slurry - 0.05) < 1e-4, "excess slurry stays in the cup")
+local outlet = assert(conduit_matter.gas(5, 1))
+local expected_gas: { [string]: number } = { methane = 0.2, hcn = 0.2, ammonia = 0.1 }
+for gas, expected in expected_gas do
+    local entry = charge.contents[gas]
+    local retained = if entry ~= nil then entry.gas or 0 else 0
+    local delivered = outlet[gas] or 0
+    assert(delivered > 0, gas .. " leaves in the same outlet stream")
+    assert(math.abs(delivered + retained - expected) < 1e-4, "balanced " .. gas .. " yield")
+end
+
+ui_controls.script_action(operator, "take_pellets")
+t.run_ticks(3)
+assert(t.item_at(3, 1, "resin_pellet") ~= nil and solid("polymer_resin") < 1e-4, "one pellet pressed")
+ui_controls.script_action(operator, "rake")
+t.run_seconds(2)
+assert((assert(t.contents(cup)).carbon or 0) == 0, "the rake waits for the switch")
+assert(furnace().state == "errored", "pressing a pellet does not clear the crust")
+ui_controls.toggle(operator, "on")
+t.run_seconds(1)
+ui_controls.script_action(operator, "rake")
+t.run_seconds(1)
+assert(math.abs(assert(t.contents(cup)).carbon - 5) < 1e-4, "the rake recovers the crust")
+assert(solid("carbon") < 1e-4 and panel().hot_spot_k == 0, "the clean bed has no hot spots")
+ui_controls.toggle(operator, "on")
+t.run_seconds(20)
+assert((assert(t.contents(cup)).tholin_slurry or 0) < 1e-4, "restart finishes the cup")
+assert(solid("polymer_resin") >= 0.0499, "the clean bed produces resin again")
+expect_dial("naphtha", 1000, 1150, 1100)
+assert(#t.script_errors() == 0, "the slurry run completed without script errors")

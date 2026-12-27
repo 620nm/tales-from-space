@@ -1,0 +1,131 @@
+{
+  "note": "Submerged head with a five-tile sonar footprint and a powered siphon.",
+  "viewport": {
+    "width": 1024,
+    "height": 768,
+    "dpr": 1
+  },
+  "locale": "en",
+  "view": {
+    "version": 14,
+    "revision": 1,
+    "body": true,
+    "state": {},
+    "log": [],
+    "documents": {
+      "1": {
+        "id": 1,
+        "generation": 1,
+        "title": "Liquid Intake",
+        "state": {
+          "document": "script",
+          "status": 2,
+          "data": {
+            "kind": "intake",
+            "depth": 3,
+            "depth_m": 9,
+            "level": -3,
+            "travel": "idle",
+            "automatic": false,
+            "can_lower": true,
+            "can_raise": true,
+            "powered": true,
+            "on": false,
+            "blocked": false,
+            "service": 5,
+            "rate_lps": 10,
+            "line_kpa": 101.3,
+            "sonar": "????####?????##....#???#......#??#........#?#.......~~##......~~~##....~~~~~#?#...~~~~~#?#...~~~##???##..##???????##?????"
+          },
+          "actions": [
+            {
+              "id": "lower",
+              "input": 0
+            },
+            {
+              "id": "raise",
+              "input": 0
+            },
+            {
+              "id": "bottom",
+              "input": 0
+            },
+            {
+              "id": "stow",
+              "input": 0
+            },
+            {
+              "id": "stop",
+              "input": 0
+            },
+            {
+              "id": "start",
+              "input": 0
+            },
+            {
+              "id": "shutdown",
+              "input": 0
+            },
+            {
+              "id": "service",
+              "input": 1
+            }
+          ]
+        }
+      }
+    }
+  },
+  "expect": {
+    "visible": [
+      "doc/1/1/sonar",
+      "doc/1/1/act/lower",
+      "doc/1/1/act/stow"
+    ],
+    "nodes": {
+      "doc/1/1/act/start": {
+        "disabled": false
+      },
+      "doc/1/1/act/raise": {
+        "disabled": false
+      },
+      "doc/1/1/act/stop": {
+        "disabled": true
+      }
+    },
+    "actions": []
+  },
+  "steps": [
+    {
+      "type": "click",
+      "id": "doc/1/1/service/9",
+      "expect": {
+        "actions": [
+          {
+            "kind": "document",
+            "document": 1,
+            "generation": 1,
+            "act": "service",
+            "payload": {
+              "value": "9"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "click",
+      "id": "doc/1/1/act/start",
+      "expect": {
+        "actions": [
+          {
+            "kind": "document",
+            "document": 1,
+            "generation": 1,
+            "act": "start",
+            "payload": {}
+          }
+        ]
+      }
+    }
+  ]
+}

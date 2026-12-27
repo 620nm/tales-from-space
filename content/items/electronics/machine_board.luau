@@ -156,6 +156,14 @@ return {
                 parts = { glass = 2 },
             },
         },
+        intake = {
+            name_label = "lunatic/tfs:entity.machine_board.intake.name",
+            name = "machine board (Liquid Intake)",
+            board = {
+                structure = "intake",
+                parts = { cable_coil = 1, glass = 1 },
+            },
+        },
         pyrolyzer = {
             name_label = "lunatic/tfs:entity.machine_board.pyrolyzer.name",
             name = "machine board (pyrolyzer)",

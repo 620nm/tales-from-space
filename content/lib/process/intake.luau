@@ -1,273 +1,226 @@
--- The intake: a pump head that stands up out of a floor hatch, or hangs on
--- a pole any number of levels under it. One body owns the hatch and one
--- cell on each level below; the state says where the head is, and each cell
--- wears its own window onto the pole.
---
--- A trip is one clip per level, timed by `CLIP_SECONDS`. At the end of each
--- clip the head goes on, turns back if it was told to, or hangs where it is
--- and tries again while something blocks the next tile.
-local action_rules = require("@lib/action_rules")
+-- The active footprint is the depth gauge. Every clip admits one new
+-- cell on descent, or releases the old tip when the upstroke finishes.
+local tile = require("@lib/tile_geometry")
 
 local intake = {}
 
--- Where a state puts the head: at rest on `level`, or on its way there from
--- `from`. Level 0 is up out of the hatch; level n hangs n levels under it.
-type HeadPlace = { level: number, from: number }
-type LayeredSprite = { sprite: string, visual_layer: string }
-type CellStack = string | { string | LayeredSprite }
-type CellStacks = { CellStack }
+intake.AUTOMATIC = "lunatic/tfs:intake.automatic"
+intake.TIMER = "lunatic/tfs:intake.travel"
+-- Twelve 100 ms frames in each travel clip in assets/sprites/23-drainage.ron.
+local CLIP_SECONDS = 1.2
 
-intake.IDS = table.freeze({ "intake_1", "intake_2", "intake_3" })
-intake.GOING_DOWN = "lunatic/tfs:intake.going_down"
-intake.TRAVEL_TIMER = "lunatic/tfs:intake.travel"
--- Twelve frames at 100 ms: every clip that moves the head in
--- assets/sprites/23-drainage.ron.
-intake.CLIP_SECONDS = 1.2
+type Direction = "idle" | "up" | "down"
 
-local RAISED = "raised"
-local SOLID = "machine"
-local WALK = "walk"
-local SWITCH_SOUND = "switch_click"
-local BLOCKED_ABOVE = "lunatic/tfs:structures.intake.blocked_above"
-local BLOCKED_BELOW = "lunatic/tfs:structures.intake.blocked_below"
--- The deepest pole in `IDS`.
-local MAX_LEVELS = 3
-
-local function resting(level: number): string
-    return if level == 0 then RAISED else "lowered_" .. level
-end
-
--- The clip that ends with the head one level lower, on `level`.
-local function lowering(level: number): string
-    return "lowering_" .. level
-end
-
--- The clip that starts with the head on `level` and ends one level higher.
-local function raising(level: number): string
-    return "raising_" .. level
-end
-
-local PLACES: { [string]: HeadPlace } = { [RAISED] = { level = 0, from = 0 } }
-for level = 1, MAX_LEVELS do
-    PLACES[resting(level)] = { level = level, from = level }
-    PLACES[lowering(level)] = { level = level, from = level - 1 }
-    PLACES[raising(level)] = { level = level - 1, from = level }
-end
-table.freeze(PLACES)
-
-local HATCH = "intake_floor_lowered"
-
--- The picture on the hatch's own tile.
-local function hatch_sprite(place: HeadPlace): string
-    if place.level == place.from then
-        return if place.level == 0 then "intake_floor_raised" else HATCH
-    elseif place.from == 0 then
-        return "intake_floor_lowering"
-    elseif place.level == 0 then
-        return "intake_floor_raising"
+local function direction(body: Handle): Direction
+    local state = body.state or ""
+    if string.sub(state, 1, 9) == "lowering_" then
+        return "down"
+    elseif string.sub(state, 1, 8) == "raising_" then
+        return "up"
     end
-    return HATCH
+    return "idle"
 end
 
--- The hatch is flush in the deck, and the head stands up out of it like any
--- other fixture, so each draws on its own layer.
-local function hatch_stack(place: HeadPlace): CellStack
-    local head = hatch_sprite(place)
-    if head == HATCH then
-        return HATCH
-    end
-    return { HATCH, { sprite = head, visual_layer = "fixture" } }
+local function rest(depth: number): string
+    return if depth == 0 then "raised" else "lowered_" .. depth
 end
 
--- The picture `depth` levels under the hatch.
-local function shaft_sprite(place: HeadPlace, depth: number): string
-    local level, from = place.level, place.from
-    local clip: string
-    if depth > level and depth > from then
-        clip = "retracted"
-    elseif level == from then
-        clip = if depth == level then "hanging" else "pole"
-    elseif level > from then
-        clip = if depth == level then "arrive_down" elseif depth == from then "depart_down" else "pole_down"
-    else
-        clip = if depth == from then "depart_up" elseif depth == level then "arrive_up" else "pole_up"
-    end
-    return (if depth == 1 then "intake_ceiling_" else "intake_deep_") .. clip
+function intake.head(body: Handle): TileAddress?
+    local cells = body.footprint
+    return if cells then cells[#cells] else nil
 end
 
--- The prototype whose pole reaches `levels` levels under its hatch. Solid
--- wherever the head or the pole is, and on the hatch while its shaft is open.
-function intake.prototype(levels: number): { [string]: any }
-    local id = "intake_" .. levels
-    local states = { RAISED }
-    for level = 1, levels do
-        states[#states + 1] = resting(level)
-        states[#states + 1] = lowering(level)
-        states[#states + 1] = raising(level)
+local function occupied(body: Handle, at: TileAddress, solid: TileSolidity): boolean
+    if solid.blocking then
+        return true
     end
-
-    local footprint: { { [string]: any } } = {}
-    for depth = 0, levels do
-        local solid: { [string]: { string } } = {}
-        for _, state in states do
-            local place = PLACES[state]
-            local occupied = if depth == 0
-                then place.level == 0 or place.from == 0
-                else depth <= place.level or depth <= place.from
-            solid[state] = if occupied then { SOLID } else {}
+    for _, owner in solid.dense do
+        if owner ~= body then
+            return true
         end
-        footprint[depth + 1] = {
-            at = { 0, 0, -depth },
-            occupancy = {},
-            state_occupancy = solid,
-            visual_layer = if depth == 0 then nil else "fixture",
-            sprite = if depth == 0 then nil else shaft_sprite(PLACES[RAISED], depth),
-        }
     end
-
-    local pictures: { [string]: CellStacks } = {}
-    for _, state in states do
-        local place = PLACES[state]
-        local cells: CellStacks = { hatch_stack(place) }
-        for depth = 1, levels do
-            cells[depth + 1] = shaft_sprite(place, depth)
+    for _, entity in sim.query.range(at, 0, {}) do
+        if entity ~= body and entity.kind ~= nil then
+            return true
         end
-        pictures[state] = cells
     end
-
-    return {
-        id = id,
-        entity_class = "installed",
-        -- The hatch is flush in the deck; the pole under it hangs in the open.
-        visual_layer = "floor_fixture",
-        name_label = "lunatic/tfs:entity." .. id .. ".name",
-        name = "liquid intake",
-        sprite = "intake_floor_raised",
-        script = id,
-        occupancy = {},
-        footprint = footprint,
-        states = states,
-        state_sprites = pictures,
-        examine = {
-            flavor = "A caged pump head under a heavy cap, seated in a floor hatch. It drops on a jointed pole.",
-        },
-        actions = {
-            {
-                id = "move",
-                gesture = "primary",
-                route = "receiver",
-                label = "lunatic/tfs:action.intake.move",
-                held = action_rules.fact("held.present", false),
-            },
-        },
-    }
+    return false
 end
 
--- What keeps the head from its next stop, as a catalog key, or nil. Only the
--- tile it newly fills matters: the rest of the pole already stands there.
-local function blocked(cells: { TileAddress }, from: number, down: boolean): string?
-    local filled: TileAddress? = nil
-    if down then
-        filled = cells[from + 2]
-        -- The hatch opens its own floor; any deeper one must be open already.
-        if filled == nil or (from > 0 and not sim.query.crossing(cells[from + 1], filled, WALK)) then
-            return BLOCKED_BELOW
+-- The hatch pierces its own deck. Once deployed the head can land on a
+-- floor, but cannot cross that floor to reach another room.
+local function descent(body: Handle, head: TileAddress, depth: number): string?
+    local below = sim.map_tile(head, head.x, head.y, head.z - 1)
+    if not below then
+        return "limit"
+    end
+    if depth > 0 then
+        local here = sim.solid_at(head, "walk")
+        if not here or here.floor_blocking then
+            return "floor"
         end
-    elseif from == 1 then
-        filled = cells[1]
     end
-    if filled == nil then
-        return nil
+    local solid = sim.solid_at(below, "walk")
+    if not solid or (depth == 0 and (solid.floor_blocking or solid.blocking)) then
+        return "no_void"
     end
-    local solidity = sim.solid_at(filled, WALK)
-    if
-        solidity == nil
-        or solidity.blocking
-        or #solidity.dense > 0
-        or #sim.query.range(filled, 0, { kind = "body" }) > 0
-    then
-        return if down then BLOCKED_BELOW else BLOCKED_ABOVE
+    -- Even loose items and recessed fittings occupy the space a bar claims.
+    if occupied(body, below, solid) then
+        return "occupied"
     end
     return nil
 end
 
-local function schedule(body: Handle): ()
-    sim.timer.schedule({
-        id = intake.TRAVEL_TIMER,
+local function can_raise(body: Handle, depth: number, cells: { TileAddress }): boolean
+    if depth < 1 then
+        return false
+    end
+    local destination = cells[depth]
+    local solid = sim.solid_at(destination, "walk")
+    return solid ~= nil and not occupied(body, destination, solid)
+end
+
+local function automatic(body: Handle): boolean
+    return sim.field.get(body, intake.AUTOMATIC) == true
+end
+
+local function pumping(body: Handle): boolean
+    return string.sub(body.state or "", 1, 8) == "pumping_"
+end
+
+-- Only an admitted transition changes the motor switch. Both the actual
+-- service cell and the panel follow this same committed pose.
+function intake.sync_switch(ev: StructureChangedPayload): ()
+    local wanted = pumping(ev.structure)
+    local was = string.sub(ev.previous or "", 1, 8) == "pumping_"
+    if was ~= wanted then
+        sim.property.set({ subject = ev.structure, values = { on = wanted } })
+    end
+end
+
+function intake.panel(body: Handle): { [string]: any }
+    local cells = assert(body.footprint)
+    local head = cells[#cells]
+    local depth = #cells - 1
+    local down = descent(body, head, depth)
+    local up = can_raise(body, depth, cells)
+    local read = sim.property.read(body) or {}
+    local function value(key: string): any
+        local row = read[key]
+        return if row then row.value else nil
+    end
+    local shut = body.state ~= "open"
+    local travel = direction(body)
+    local stalled = travel ~= "idle" and sim.timer.remaining({ scope = body, id = intake.TIMER }) == nil
+    return {
+        kind = "intake",
+        depth = depth,
+        depth_m = depth * tile.height_m,
+        level = head.z,
+        travel = travel,
+        automatic = automatic(body),
+        can_lower = shut and down == nil,
+        can_raise = shut and up,
+        reason = if stalled then "stalled"
+            elseif not shut then "open"
+            elseif depth > 0 and not up then "occupied"
+            else down,
+        powered = value("powered") == true,
+        on = pumping(body),
+        blocked = value("blocked") == true,
+        service = tonumber(value("service")) or 1,
+        rate_lps = value("rate_lps") or 0,
+        line_kpa = value("line_kpa"),
+    }
+end
+
+local function set_auto(body: Handle, enabled: boolean): ()
+    if automatic(body) ~= enabled then
+        sim.field.set({ entity = body, key = intake.AUTOMATIC, value = enabled })
+    end
+end
+
+local function step(body: Handle, depth: number, down: boolean): boolean
+    local state = if down then "lowering_" .. (depth + 1) else "raising_" .. depth
+    if sim.timer.schedule({
+        id = intake.TIMER,
         scope = body,
-        delay_seconds = intake.CLIP_SECONDS,
-    })
-end
-
-local function show(body: Handle, state: string, current: string): ()
-    if state ~= current then
-        sim.appearance.set_state({ entity = body, state = state })
+        delay_seconds = CLIP_SECONDS,
+        payload = { stroke = state },
+    }) ~= nil then
+        return false
     end
-end
-
--- Sends the head one level on from where its last clip left it.
-local function travel(body: Handle, down: boolean): ()
-    local state, cells = body.state, body.footprint
-    local place = if state ~= nil then PLACES[state] else nil
-    if state == nil or place == nil or cells == nil then
-        return
-    end
-    local level = place.level
-    if level == (if down then #cells - 1 else 0) then
-        show(body, resting(level), state)
-        return
-    end
-    if blocked(cells, level, down) ~= nil then
-        show(body, resting(level), state)
-    else
-        show(body, if down then lowering(level + 1) else raising(level), state)
-    end
-    schedule(body)
-end
-
--- A map may place an intake in the middle of a trip; it finishes it.
-function intake.on_initialize(ev: EntityInitializeDonePayload): ()
-    local body = ev.entity
-    local place = PLACES[body.state or ""]
-    if place ~= nil and place.level ~= place.from then
-        sim.field.set({ entity = body, key = intake.GOING_DOWN, value = place.level > place.from })
-        schedule(body)
-    end
+    sim.appearance.set_state({ entity = body, state = state })
+    return true
 end
 
 function intake.on_timer_fire(ev: TimerFirePayload): ()
     local body = ev.scope_entity
-    if body ~= nil and body.alive then
-        travel(body, sim.field.get(body, intake.GOING_DOWN) == true)
+    if not body or not body.alive then
+        return
     end
-end
-
--- A bare hand sends the head the other way: all the way down from the top,
--- up from anywhere else, and back the way it came during a trip.
-function intake.on_use(ev: InteractionUsePayload): boolean | { [string]: any }
-    if ev.implement ~= nil or ev.gesture ~= "primary" then
-        return { replaced = false }
+    local travel = direction(body)
+    if travel == "idle" then
+        set_auto(body, false)
+        return
     end
-    local body = ev.subject
-    local place, cells = PLACES[body.state or ""], body.footprint
-    if place == nil or cells == nil then
-        return true
-    end
-    local under_way = sim.timer.remaining({ scope = body, id = intake.TRAVEL_TIMER }) ~= nil
-    local down: boolean
-    if under_way then
-        down = sim.field.get(body, intake.GOING_DOWN) ~= true
-    else
-        down = place.level == 0
-        local refusal = blocked(cells, place.level, down)
-        if refusal ~= nil then
-            return { refused = refusal }
+    local down = travel == "down"
+    local cells = assert(body.footprint)
+    local depth = #cells - (if down then 1 else 2)
+    -- A competing claim can refuse the step between inspection and apply.
+    -- Finish the last admitted stroke without retrying a refused extension.
+    if automatic(body) and body.state == ev.payload.stroke then
+        local clear = if down then descent(body, cells[#cells], depth) == nil else can_raise(body, depth, cells)
+        if clear and step(body, depth, down) then
+            return
         end
     end
-    sim.field.set({ entity = body, key = intake.GOING_DOWN, value = down })
-    sim.sound.play({ sound = SWITCH_SOUND, at = ev.at })
-    if not under_way then
-        travel(body, down)
+    set_auto(body, false)
+    sim.appearance.set_state({ entity = body, state = rest(depth) })
+end
+
+function intake.on_act(ev: InteractionActPayload): boolean | { replaced: boolean }
+    local body, action = ev.subject, ev.action
+    if ev.channel ~= "intake" or ev.canceled then
+        return { replaced = false }
+    end
+    if body.state == "open" then
+        return true
+    end
+    local data = intake.panel(body)
+    if action == "service" then
+        local reach = ev.value
+        if reach == "1" or reach == "5" or reach == "9" then
+            sim.property.set({ subject = body, values = { service = reach } })
+        end
+    elseif action == "stop" then
+        set_auto(body, false)
+        -- A reservation can prevent the resting state at the end of a
+        -- stroke. Retry only the landing, never a new step or a live clip.
+        if data.reason == "stalled" then
+            local depth = if data.travel == "up" then data.depth - 1 else data.depth
+            sim.appearance.set_state({ entity = body, state = rest(depth) })
+        end
+    elseif data.travel == "idle" then
+        if action == "start" or action == "shutdown" then
+            local start = action == "start"
+            if start == data.on or (start and (data.depth == 0 or not data.powered)) then
+                return true
+            end
+            local state = if start then "pumping_" .. data.depth else rest(data.depth)
+            if sim.appearance.set_state({ entity = body, state = state }) == nil then
+                sim.sound.play({ sound = "click", at = ev.at })
+            end
+        elseif not data.on then
+            local down = action == "lower" or action == "bottom"
+            local up = action == "raise" or action == "stow"
+            if (down and data.can_lower) or (up and data.can_raise) then
+                if step(body, data.depth, down) then
+                    set_auto(body, action == "bottom" or action == "stow")
+                    sim.sound.play({ sound = "switch_click", at = ev.at })
+                end
+            end
+        end
     end
     return true
 end

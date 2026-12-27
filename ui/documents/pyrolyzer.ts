@@ -1,11 +1,11 @@
 // The pyrolyzer's panel (`content/lib/process/pyrolyzer.luau`): what comes in,
 // how hot the furnace is, what waits in the drawer, and where the gas goes.
 import type { Json, ListRow, Tone, UiNode } from "@lunatic/ui";
-import { LabeledList, Section, Stack } from "@lunatic/ui";
+import { LabeledList, Notice, Section, Stack } from "@lunatic/ui";
 import type { DocumentIdentity, LiveMatter, LiveProperty, PyrolyzerState } from "../document-model";
 import { OPPOSITE } from "../document-model";
 import { documentAction, scriptAction } from "../document-action";
-import { kelvin, matterBlock, moles } from "../matter-block";
+import { kelvin, kpa, matterBlock, moles } from "../matter-block";
 import { press, row, text } from "../view";
 import * as S from "../strings";
 import { actionNodes } from "./extras";
@@ -81,12 +81,11 @@ export function pyrolyzerBody(
   const outlet = forward ? front : back;
   const chamber = matterOf(live, "matter.holder");
   const charged = (chamber?.states?.length ?? 0) > 0;
-  const holding = formatPort(
-    reading(live, "holding_kpa"),
-    charged ? chamber?.temperature_k : undefined,
-  );
+  const pressure = reading(live, "holding_kpa");
   const vessel = reading(live, "dock.vessel");
   const docked = matterOf(live, "matter.dock");
+  const carbon = held(chamber, "solid", "carbon");
+  const limit = state.carbon_limit_mol;
   const rows: ListRow[] = [
     {
       label: S.tfs("module.pyrolyzer.status"),
@@ -102,13 +101,27 @@ export function pyrolyzerBody(
       value: typeof vessel === "string" ? vessel : S.tfs("module.dock.vessel.empty"),
       tone: typeof vessel === "string" ? "on" : "idle",
     },
-    { label: S.tfs("module.tank.chamber"), ...holding },
+    {
+      label: S.tfs("module.pyrolyzer.pressure"),
+      value: typeof pressure === "number" ? kpa(pressure) : S.tfs("ui.document.unavailable"),
+      tone: state.status === "outlet_blocked" ? "off" : "idle",
+    },
     ...(charged && chamber
       ? [{ label: S.tfs("module.dock.temperature"), value: kelvin(chamber.temperature_k) }]
       : []),
     {
       label: S.tfs("module.pyrolyzer.drawer"),
       value: moles(held(chamber, "solid", "polymer_resin")),
+    },
+    {
+      label: S.tfs("module.pyrolyzer.fouling"),
+      value: S.tfs("module.pyrolyzer.load", { held: moles(carbon), limit: moles(limit) }),
+      tone: carbon >= limit ? "off" : "idle",
+    },
+    {
+      label: S.tfs("module.pyrolyzer.hot_spot"),
+      value: S.tfs("module.pyrolyzer.excess", { delta: state.hot_spot_k.toFixed(1) }),
+      tone: state.hot_spot_k > 0 ? "off" : "idle",
     },
     {
       label: S.tfs(`module.pyrolyzer.outlet.${forward ? OPPOSITE[state.back] : state.back}`),
@@ -119,6 +132,9 @@ export function pyrolyzerBody(
   const dial = state.target_k;
   return [
     LabeledList(`${id}/readouts`, rows),
+    ...(state.feed === "tholin_slurry" || held(chamber, "gas", "hcn") > 0
+      ? [Notice(`${id}/offgas`, S.tfs("module.pyrolyzer.offgas"), { tone: "off" })]
+      : []),
     switchRow(
       id,
       doc,
@@ -148,6 +164,13 @@ export function pyrolyzerBody(
       disabled: !active,
       onCommit: (to) => scriptAction(doc, "temperature", formatDialValue(to)),
     }),
+    Notice(`${id}/feed-guide`, S.tfs(`module.pyrolyzer.feed.${state.feed ?? "unknown"}`, {
+      min: dial.min,
+      max: dial.max,
+    }), { tone: "idle" }),
+    ...(carbon > 0
+      ? [Notice(`${id}/service`, S.tfs("module.pyrolyzer.service"), { tone: "off" })]
+      : []),
     Stack(`${id}/act`, actionNodes(id, doc, state.actions ?? [], active), { dir: "column", gap: 4 }),
     ...(charged && chamber
       ? [Section(`${id}/matter/holder`, S.tfs("module.pyrolyzer.charge"), [

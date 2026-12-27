@@ -52,7 +52,8 @@
 local content = {
     id = "ammonia",
     name = "ammonia",
-    molar_mass = 17.03,
+    -- Keep milligram precision for the nitrogen cut in tholin slurry cracking.
+    molar_mass = 17.032,
     cv = { solid = 80.8, liquid = 80.8, gas = 35.1 },
     phase = { melt = 195.4, boil = 239.8, l_fus = 5650, l_vap = 23350 },
     density = { liquid = 0.682, solid = 0.817 },

@@ -39,3 +39,8 @@ export const paperInk = "#202c2d";
 /** A palette color at a coverage, as the grammar's `#rrggbbaa`. */
 export const alpha = (hex: string, coverage: number): string =>
   hex + Math.round(Math.max(0, Math.min(1, coverage)) * 255).toString(16).padStart(2, "0");
+
+// Monochrome sonar returns, from silence through the receiver's white point.
+export const sonarPalette = [
+  black, "#0c0c0c", "#1a1a1a", "#353535", "#575757", "#838383", "#c0c0c0", "#ffffff",
+];

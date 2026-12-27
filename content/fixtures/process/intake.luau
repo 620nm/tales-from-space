@@ -1,17 +1,29 @@
--- The intake's handlers (lib/process/intake.luau), one set for every depth.
+-- Only the deck hatch has controls. The shaft and head belong to it.
 local intake = require("@lib/process/intake")
+local monitor = require("@lib/process/intake_monitor")
 
 local content = { id = "intake" }
 
-if sim ~= nil then
-    sim.define("entity_field", intake.GOING_DOWN, { schema = "bool", replicate = "server" })
-    local travel_timer = sim.define("timer", intake.TRAVEL_TIMER, { scope = "entity" })
-    travel_timer:handle("timer.fire", { kind = "react" }, intake.on_timer_fire)
-    for _, id in intake.IDS do
-        local behavior = sim.define("behavior", "lunatic/tfs:" .. id, { prototype = id })
-        behavior:handle("entity.initialize.done", { kind = "react" }, intake.on_initialize)
-        behavior:handle("interaction.use", { kind = "replace", route = "interact" }, intake.on_use)
+local function use(ev: InteractionUsePayload): boolean | { replaced: boolean }
+    if ev.canceled or ev.implement ~= nil or ev.gesture ~= "primary" or ev.at ~= ev.subject.tile then
+        return { replaced = false }
     end
+    monitor.open(ev.subject, ev.actor)
+    return true
+end
+
+if sim ~= nil then
+    sim.define("entity_field", intake.AUTOMATIC, { schema = "bool", replicate = "server" })
+    local travel = sim.define("timer", intake.TIMER, { scope = "entity", payload_schema = "stroke:string(32)" })
+    travel:handle("timer.fire", { kind = "react" }, intake.on_timer_fire)
+    local behavior = sim.define("behavior", "lunatic/tfs:intake", { prototype = content.id })
+    behavior:handle("interaction.use", { kind = "replace", route = "interact" }, use)
+    behavior:handle("interaction.act", { kind = "replace", route = "act" }, intake.on_act)
+    behavior:handle("structure.changed", { kind = "react" }, function(ev: StructureChangedPayload)
+        intake.sync_switch(ev)
+        monitor.refresh(ev.structure)
+    end)
+    monitor.register()
 end
 
 return content

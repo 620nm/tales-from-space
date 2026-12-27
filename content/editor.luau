@@ -761,9 +761,7 @@ add_group("structure", "piping", "drainage", {
     entry("scupper", { "scupper", "drain", "wall", "liquid", "plumbing", "atmos" }, { "name", "mount", "pipe", "channel" }, unary_atmos_properties("l3", true)),
     entry("sump_pump", { "sump", "pump", "drain", "liquid", "water", "atmos" }, { "name", "pipe", "channel", "on" }, scrubber_properties("l3", true, "")),
     entry("liquid_pump", { "pump", "liquid", "water", "brass", "feedwater", "pipe", "atmos" }, { "name", "dir", "channel", "on" }, binary_atmos_properties("l3", false)),
-    entry("intake_1", { "intake", "pump", "submersible", "hatch", "pole", "liquid", "water", "drain" }, { "name", "state" }, nil),
-    entry("intake_2", { "intake", "pump", "submersible", "hatch", "pole", "liquid", "water", "drain" }, { "name", "state" }, nil),
-    entry("intake_3", { "intake", "pump", "submersible", "hatch", "pole", "liquid", "water", "drain" }, { "name", "state" }, nil),
+    entry("intake", { "intake", "pump", "submersible", "tholin", "slurry", "hatch", "pole", "liquid", "water", "drain", "pipe" }, { "name", "pipe" }, { pipe_row() }),
 })
 
 add_group("structure", "piping", "inline", {
@@ -864,7 +862,7 @@ add_group("structure", "machines", "process", {
         flag_row("on", PROP_ON, GROUP_BEHAVIOR, false),
         flag_row("inverted", "lunatic/tfs:editor.electrolyzer.inverted", GROUP_BEHAVIOR, false),
     }),
-    entry("pyrolyzer", { "pyrolyzer", "furnace", "naphtha", "plastic", "fuel", "pipe", "process" }, { "name", "on", "inverted", "state" }, {
+    entry("pyrolyzer", { "pyrolyzer", "furnace", "naphtha", "tholin", "slurry", "methane", "plastic", "fuel", "pipe", "process" }, { "name", "on", "inverted", "state" }, {
         choice_row("dir", PROP_DIR, GROUP_PLUMBING, SIDES, "east"),
         flag_row("on", PROP_ON, GROUP_BEHAVIOR, false),
         flag_row("inverted", "lunatic/tfs:editor.reflection_chamber.inverted", GROUP_BEHAVIOR, false),

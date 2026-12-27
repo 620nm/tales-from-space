@@ -390,6 +390,13 @@
               },
               {
                 "category": "Parts",
+                "item": "machine_board.intake",
+                "label": "Machine Board (Liquid Intake)",
+                "sprite": "board",
+                "stock": 2
+              },
+              {
+                "category": "Parts",
                 "item": "machine_board.steam_inlet",
                 "label": "Machine Board (Steam Turbine Inlet)",
                 "sprite": "board",

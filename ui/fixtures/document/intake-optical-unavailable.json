@@ -1,0 +1,113 @@
+{
+  "note": "No optical feed or power. The raised head still deploys by hand.",
+  "viewport": {
+    "width": 1024,
+    "height": 768,
+    "dpr": 1
+  },
+  "locale": "en",
+  "view": {
+    "version": 14,
+    "revision": 1,
+    "body": true,
+    "state": {},
+    "log": [],
+    "documents": {
+      "1": {
+        "id": 1,
+        "generation": 1,
+        "title": "Liquid Intake",
+        "state": {
+          "document": "script",
+          "status": 2,
+          "data": {
+            "kind": "intake",
+            "camera": "intake.1",
+            "depth": 0,
+            "depth_m": 0,
+            "level": 0,
+            "travel": "idle",
+            "automatic": false,
+            "can_lower": true,
+            "can_raise": false,
+            "powered": false,
+            "on": false,
+            "blocked": false,
+            "service": 1,
+            "rate_lps": 10
+          },
+          "actions": [
+            {
+              "id": "lower",
+              "input": 0
+            },
+            {
+              "id": "raise",
+              "input": 0
+            },
+            {
+              "id": "bottom",
+              "input": 0
+            },
+            {
+              "id": "stow",
+              "input": 0
+            },
+            {
+              "id": "stop",
+              "input": 0
+            },
+            {
+              "id": "start",
+              "input": 0
+            },
+            {
+              "id": "shutdown",
+              "input": 0
+            },
+            {
+              "id": "service",
+              "input": 1
+            }
+          ]
+        }
+      }
+    }
+  },
+  "expect": {
+    "visible": [
+      "doc/1/1/signal",
+      "doc/1/1/act/lower",
+      "doc/1/1/act/stow"
+    ],
+    "nodes": {
+      "doc/1/1/act/start": {
+        "disabled": true
+      },
+      "doc/1/1/act/raise": {
+        "disabled": true
+      },
+      "doc/1/1/act/stop": {
+        "disabled": true
+      }
+    },
+    "actions": []
+  },
+  "steps": [
+    {
+      "type": "click",
+      "id": "doc/1/1/act/lower",
+      "expect": {
+        "actions": [
+          {
+            "kind": "document",
+            "document": 1,
+            "generation": 1,
+            "act": "lower",
+            "payload": {}
+          }
+        ]
+      }
+    }
+  ]
+}

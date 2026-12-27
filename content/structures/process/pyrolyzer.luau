@@ -6,10 +6,10 @@ local pyrolyzer_look = require("@lib/process/pyrolyzer_look")
 local ui_label = require("@lib/ui_label")
 local vessel_panel = require("@lib/vessel_panel")
 
--- The pyrolyzer: an electric furnace on a pipe run that cracks naphtha into
--- plastic feedstock and fuel gas (docs/PETROCHEMISTRY.md). Feed comes from
--- the inlet pipe or the vessel in the bay (lib/process/pyrolyzer.luau); the
--- one transfer row below is the whole outlet, gas only and one way.
+-- The pyrolyzer cracks slurry and naphtha directly, methane over an iron
+-- bed (docs/PETROCHEMISTRY.md). Feed comes from the inlet pipe or the
+-- vessel in the bay (lib/process/pyrolyzer.luau). The one-way outlet takes
+-- the entire gas blend, including HCN and ammonia. Only solids stay behind.
 local SHUT_CLAUSES: { action_rules.Selector } = {
     { ["not"] = action_rules.fact("target.state", "open") },
     { ["not"] = action_rules.fact("target.state", "destroyed") },

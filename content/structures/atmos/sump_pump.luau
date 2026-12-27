@@ -23,6 +23,8 @@
 -- whole ring at full dial caps at 18 kW while pumping, dropping to standby
 -- (`pipe_device_w`) on a dry floor. With no feed, peak load flattens a 1 MJ
 -- panel in 55 s; against a panel's 10 kW `charge_w` the net 8 kW takes ~125 s.
+local liquid_draw = require("@lib/process/liquid_draw")
+
 return {
     id = "sump_pump",
     entity_class = "installed",
@@ -92,38 +94,7 @@ return {
         },
     },
     sense = {},
-    atmos = {
-        channel = "l3",
-        conduit = "pipe",
-        ports = "unary",
-        port_volume_l = 200,
-        powered = true,
-        mouth_cap = "vent",
-        positions = { "off", "pumping", "fault" },
-        phases = { "liquid" },
-        whole_phase = true,
-        rate_lps = 10.0,
-        max_rate_lps = 50.0,
-        service = 1,
-        watts = 2000.0,
-        -- One draw: settled liquid off the serviced tiles, `rate_lps`
-        -- liters a second each, what the panel names or the whole phase
-        -- while its whole switch is on. A main at fifty atmospheres or
-        -- out of room blocks it, and the fault lamp says so.
-        transfers = {
-            {
-                stage = 20,
-                rule = "draw",
-                phase = "liquid",
-                from = { tiles = "service" },
-                to = { port = "back", stop_kpa = 5066.25 },
-                amount = { liters = "rate_lps" },
-                substances = { roster = true, all = "roster_all" },
-                full = "blocked",
-                status = "work",
-            },
-        },
-    },
+    atmos = liquid_draw.device({ "off", "pumping", "fault" }),
     build = {
         sound = "smash",
         on = { "component:station_base", "component:catwalk" },

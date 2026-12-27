@@ -25,7 +25,6 @@ t.world(
         (
             rows: ["ooooooooooooo", "oooooooosoooo", "ooooooooooooo"],
             structures: [(2, 1, "player_spawn")],
-            items: [(2, 1, "mop")],
         ),
     ],
 )]==],
@@ -191,13 +190,6 @@ end
 t.set_round_flag("lunatic/tfs:breathing", false)
 local player = t.join()
 t.tick()
-local mop = assert(t.target_at(player, BEACH_X, MID_ROW, "mop"))
-t.click(player, BEACH_X, MID_ROW, mop)
-t.tick()
-assert(t.hands(player).held == "mop", "the player picks up the empty mop on the beach")
-local empty = assert(t.contents(mop))
-assert((empty.tholin_slurry or 0) == 0, "the mop starts without sea liquid")
-
 t.move(player, "east")
 t.run_seconds(3)
 local falls = t.ledger_rows("level_changed")
@@ -210,6 +202,50 @@ assert(#t.ledger_rows("physical_motion_landed") == 1, "the player lands on the s
 local player_x, player_y = t.pos(player)
 assert(player_x == FIRST_SEA_X and player_y == MID_ROW, "the player reaches the first sea column")
 
+assert(#t.seen_matter(player, STROKE_X, MID_ROW) == 0, "the diver cannot see the next sea column")
+assert(#t.seen_ground(player, FIRST_SEA_X, MID_ROW) == 0, "even the bottom underfoot is hidden")
+
+-- An inlet shallow enough to work in has the same liquid, with the worker's
+-- head above the surface. A mop can reach a neighboring column here.
+t.world(
+    [==[(
+    name: "shallow tholin inlet",
+    needs: ["gravity"],
+    levels_below_ground: 1,
+    environment: (kind: Exact(terrestrial), surface_temperature_k: Exact(200.0)),
+    legend: {
+        'o': (composition: ()),
+        's': (composition: (substrate: Named("ground"), material: Named("hydrocarbon_sea"))),
+    },
+    ground: (legend: { 'd': (height: -1) }, rows: ["...dddd", "...dddd", "...dddd"]),
+    levels: [
+        (rows: ["ooossss", "ooossss", "ooossss"]),
+        (
+            rows: ["ooooooo", "ooooooo", "ooooooo"],
+            structures: [(2, 1, "player_spawn")],
+            items: [(2, 1, "mop")],
+        ),
+    ],
+)]==],
+    0,
+    "free_build"
+)
+t.set_round_flag("lunatic/tfs:breathing", false)
+t.run_seconds(12)
+assert(not sea_processed(), "the shallow sea sleeps before the stroke")
+sample_sea(STROKE_X, MID_ROW, BASIN_LEVEL, 1500, "before entering")
+player = t.join()
+t.tick()
+local mop = assert(t.target_at(player, BEACH_X, MID_ROW, "mop"))
+t.click(player, BEACH_X, MID_ROW, mop)
+t.tick()
+assert(t.hands(player).held == "mop", "the player picks up the empty mop on the beach")
+local empty = assert(t.contents(mop))
+assert((empty.tholin_slurry or 0) == 0, "the mop starts without sea liquid")
+
+t.move(player, "east")
+t.run_seconds(3)
+assert(#t.seen_matter(player, STROKE_X, MID_ROW) > 0, "the surface is visible while wading")
 local before_l = basin_liquid_l()
 local column_before_l = column_liquid_l(STROKE_X, MID_ROW)
 t.click_turf(player, STROKE_X, MID_ROW)

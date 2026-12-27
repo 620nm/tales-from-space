@@ -126,6 +126,7 @@ local SELF_LIT = {
     ["lunatic/reaction:ethane_autoignition"] = true,
     ["lunatic/reaction:hcn_autoignition"] = true,
     ["lunatic/reaction:ethanol_autoignition"] = true,
+    ["lunatic/reaction:tholin_slurry_autoignition"] = true,
 }
 -- Rules whose onset is a blast as well as a fire (content/main.luau).
 local DETONATIONS = {

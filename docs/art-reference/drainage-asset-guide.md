@@ -33,8 +33,8 @@ linked image, a blank frame has no cel, and a part drawn per face is one layer p
 The intake is one tall column seen through a 48-pixel window per level: `intake_floor` is
 the hatch, `intake_ceiling` the level under it with the hatch's underside, and `intake_deep`
 every level after that. `depart_down` on one level and `arrive_down` on the next start
-together and meet on every frame. `content/lib/process/intake.luau` picks each level's
-clip. The `led` lamp layer and its `active` tag are not baked.
+together and meet on every frame. `content/structures/process/intake.luau` picks the clip for every
+active cell, with `pumping` on the last one while the siphon runs. The `led` lamp layer and its `active` tag are not baked.
 
 ## 2. Seating
 

@@ -392,6 +392,9 @@ export interface ElectrolyzerState {
 /** The pyrolyzer's view (`content/lib/process/pyrolyzer.luau`). */
 export interface PyrolyzerState {
   kind: "pyrolyzer";
+  feed?: "naphtha" | "methane" | "tholin_slurry";
+  carbon_limit_mol: number;
+  hot_spot_k: number;
   status:
     | "off"
     | "panel_open"
@@ -405,7 +408,7 @@ export interface PyrolyzerState {
     | "drawer_full";
   bay_open: boolean;
   back: Side;
-  target_k: DockDialState;
+  target_k: DockDialState & { max: number };
   actions?: ModuleScriptAction[];
 }
 /** The handheld gas/matter analyzer's modal view (`content/items/piping/analyzer.luau`). */
@@ -540,6 +543,26 @@ export interface StatusDisplayState {
   kind: "status_display";
   line1?: string;
   line2?: string;
+}
+/** The intake head, its hand winch and the disclosed sensor return. */
+export interface IntakeState {
+  kind: "intake";
+  depth: number;
+  depth_m: number;
+  level: number;
+  travel: "idle" | "up" | "down";
+  automatic: boolean;
+  can_lower: boolean;
+  can_raise: boolean;
+  reason?: "no_void" | "floor" | "limit" | "occupied" | "open" | "stalled";
+  powered: boolean;
+  on: boolean;
+  blocked: boolean;
+  service: 1 | 5 | 9;
+  rate_lps: number;
+  line_kpa?: number;
+  camera?: string;
+  sonar?: string;
 }
 /** The helm of a ship somebody steers (content/lib/shuttles/helm.luau). */
 /** Tiles of a ship's own map. */

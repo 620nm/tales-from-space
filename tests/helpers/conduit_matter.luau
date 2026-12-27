@@ -2,32 +2,32 @@
 local conduit_matter = {}
 
 local function instance(x: number, y: number, channel: string?, level: number?): number?
-    if level ~= nil then
-        return t.conduit_instance(x, y, "pipe", channel or "l3", level)
-    end
-    return t.conduit_instance(x, y, "pipe", channel or "l3")
+    return t.conduit_instance(x, y, "pipe", channel or "l3", level)
 end
 
 function conduit_matter.pressure(x: number, y: number, channel: string?, level: number?): number?
     local id = instance(x, y, channel, level)
-    if id == nil then return nil end
-    if level ~= nil then return t.conduit_pressure(x, y, id, level) end
-    return t.conduit_pressure(x, y, id)
+    return if id then t.conduit_pressure(x, y, id, level) else nil
 end
 
-function conduit_matter.temperature(x: number, y: number, channel: string?): number?
-    local id = instance(x, y, channel)
-    return if id then t.conduit_temperature(x, y, id) else nil
+function conduit_matter.temperature(x: number, y: number, channel: string?, level: number?): number?
+    local id = instance(x, y, channel, level)
+    return if id then t.conduit_temperature(x, y, id, level) else nil
 end
 
-function conduit_matter.energy(x: number, y: number, channel: string?): number?
-    local id = instance(x, y, channel)
-    return if id then t.conduit_energy(x, y, id) else nil
+function conduit_matter.energy(x: number, y: number, channel: string?, level: number?): number?
+    local id = instance(x, y, channel, level)
+    return if id then t.conduit_energy(x, y, id, level) else nil
 end
 
-function conduit_matter.gas(x: number, y: number, channel: string?): { [string]: number }?
-    local id = instance(x, y, channel)
-    return if id then t.conduit_gas(x, y, id) else nil
+function conduit_matter.gas(x: number, y: number, channel: string?, level: number?): { [string]: number }?
+    local id = instance(x, y, channel, level)
+    return if id then t.conduit_gas(x, y, id, level) else nil
+end
+
+function conduit_matter.liquid(x: number, y: number, channel: string?, level: number?): { [string]: number }?
+    local id = instance(x, y, channel, level)
+    return if id then t.conduit_liquid(x, y, id, level) else nil
 end
 
 function conduit_matter.heat(x: number, y: number, joules: number, channel: string?): boolean

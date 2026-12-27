@@ -1,16 +1,16 @@
 -- The pyrolyzer's furnace: what it feeds, how hard it heats, what stops it,
 -- and what its panel and an examine say (structures/process/pyrolyzer.luau).
 -- What it wears is lib/process/pyrolyzer_look.luau; the cracking itself is
--- reactions/naphtha_cracking.luau.
+-- in the feedstock reactions. The gas outlet carries the entire blend.
 --
 -- The furnace admits only the feed its element can flash to the setpoint in
 -- the same pass, so naphtha never lingers in the 480-920 K where it chars to
 -- ash. Gas leaves by the structure's one-way relief row; solids stay in the
 -- chamber, behind the drawer.
 local dock = require("@lib/dock")
-local inlet = require("@lib/process/inlet")
 local open_outlet = require("@lib/process/open_outlet")
 local pipe_sides = require("@lib/process/pipe_sides")
+local pyrolyzer_feed = require("@lib/process/pyrolyzer_feed")
 local pyrolyzer_look = require("@lib/process/pyrolyzer_look")
 local ui_label = require("@lib/ui_label")
 
@@ -30,14 +30,6 @@ export type FurnaceStatus =
     | "drawer_full"
 
 type PropertyRow = { value: any }
-type FeedRow = {
-    substance: string,
-    phase: "liquid" | "gas",
-    -- The registry's `cv`, J/(mol K): what a mole takes to warm.
-    cv: number,
-    needs_iron: boolean,
-}
-type FoundFeed = { row: FeedRow, from: MatterOwner | Handle, moles: number, temp_k: number }
 type FurnaceSighting = {
     powered: boolean,
     on: boolean,
@@ -48,25 +40,12 @@ type FurnaceSighting = {
     vessel: Handle?,
 }
 -- A value just written, which a read in the same handler does not see yet.
-type JustSet = { on: boolean?, vessel: "in" | "out" | nil }
+type JustSet = { on: boolean?, reversed: boolean?, vessel: "out"? }
 
-local PASS_SECONDS = 0.5
--- The element's draw, W. The structure's `light` block bills it while lit.
-local ELEMENT_W = 3000.0
--- The dial, K. Coil outlets of naphtha steam crackers run 1053-1138 K; below
--- 1050 K the reaction slows.
-local TARGET_K = 1100.0
-local MIN_TARGET_K = 1000.0
-local MAX_TARGET_K = 1150.0
+local amount_of = pyrolyzer_feed.amount_of
+local CARBON_LIMIT_MOL = pyrolyzer_feed.CARBON_LIMIT_MOL
+local DREGS_MOL = pyrolyzer_feed.DREGS_MOL
 local TARGET_STEP_K = 10.0
--- Feed waits until the charge is this near the setpoint, and a charge nearer
--- than the hold is not reheated.
-local FEED_SLACK_K = 25.0
-local HOLD_SLACK_K = 5.0
--- The most one pass admits, whatever the arithmetic says.
-local MAX_DOSE_MOL = 0.25
--- Less feed than this is an empty source.
-local FEED_FLOOR_MOL = 1e-4
 -- The pressure switch: feed stops here, and starts again below the share.
 local TRIP_KPA = 600.0
 local TRIP_RESET_SHARE = 0.8
@@ -75,24 +54,12 @@ local TRIP_RESET_SHARE = 0.8
 local ELBOW_K = 320
 -- What the drawer takes before the furnace stops, mL of solids.
 local DRAWER_ML = 1000.0
--- Raked solids leave at this, K; `sim.matter.add_energy` moves at most 1 MJ
--- a call, more than a full drawer holds over it.
-local RAKED_K = 320.0
--- The iron the bed takes from a docked vessel, and the least that cracks
--- methane (reactions/organics/methane_pyrolysis.luau).
-local BED_IRON_MOL = 0.5
-local CATALYST_IRON_MOL = 0.025
+local SERVICE_K = 320.0
+local MAX_COOLING_J = 1e6
 -- One pellet of resin (items/materials/resin_pellet.luau, as the packager
 -- makes it), and the most one press takes.
 local PELLET_MOL = 0.1
 local PELLETS_PER_PRESS = 10
-local DREGS_MOL = 1e-6
-
-local FEEDS: { FeedRow } = {
-    { substance = "naphtha", phase = "liquid", cv = 100.0, needs_iron = false },
-    { substance = "methane", phase = "gas", cv = 27.4, needs_iron = true },
-}
-table.freeze(FEEDS)
 
 local SEAT = "dock"
 local CHANNEL = "l3"
@@ -100,7 +67,6 @@ local PROTOTYPE = "pyrolyzer"
 
 local WATCH_FIELD = "lunatic/tfs:pyrolyzer_watching"
 local BAY_FIELD = "lunatic/tfs:pyrolyzer_bay_open"
-local TARGET_FIELD = "lunatic/tfs:pyrolyzer_target_k"
 local STATUS_FIELD = "lunatic/tfs:pyrolyzer_status"
 
 local SEEN_KEYS = { "on", "inverted", "in_kpa", "out_kpa", "dock.powered" }
@@ -156,7 +122,15 @@ local PLAIN_MESSAGES = {
     "rake_needs_off",
     "rake_needs_vessel",
     "raked",
+    "partial_draw",
+    "vessel_full",
+    "cooling",
+    "fouled",
 }
+
+-- Completion receipts only. The actual product balance lives in the holders.
+local next_draw = 0
+local recipients: { [number]: EntityRef } = {}
 
 local STATE_BY_STATUS: { [FurnaceStatus]: string } = {
     off = "off",
@@ -170,11 +144,12 @@ local STATE_BY_STATUS: { [FurnaceStatus]: string } = {
 table.freeze(STATE_BY_STATUS)
 
 pyrolyzer.PROTOTYPE = PROTOTYPE
-pyrolyzer.ELEMENT_W = ELEMENT_W
+pyrolyzer.ELEMENT_W = pyrolyzer_feed.ELEMENT_W
 pyrolyzer.CHANNEL = CHANNEL
 pyrolyzer.WATCH_FIELD = WATCH_FIELD
 pyrolyzer.BAY_FIELD = BAY_FIELD
-pyrolyzer.TARGET_FIELD = TARGET_FIELD
+pyrolyzer.TARGET_FIELD = pyrolyzer_feed.TARGET_FIELD
+pyrolyzer.FEED_FIELD = pyrolyzer_feed.FEED_FIELD
 pyrolyzer.STATUS_FIELD = STATUS_FIELD
 
 -- Every message this module sends, for its fixture to define.
@@ -199,24 +174,6 @@ function pyrolyzer.is_shut(machine: Handle): boolean
     return state ~= "open" and state ~= "destroyed"
 end
 
-local function target_k(machine: Handle): number
-    local stored = sim.field.get(machine, TARGET_FIELD)
-    return if type(stored) == "number" then stored else TARGET_K
-end
-
-local function amount_of(read: MatterRead, substance: string, phase: "solid" | "liquid" | "gas"): number
-    local entry = read.contents[substance]
-    if entry == nil then
-        return 0
-    end
-    if phase == "solid" then
-        return entry.solid or 0
-    elseif phase == "liquid" then
-        return entry.liquid or 0
-    end
-    return entry.gas or 0
-end
-
 local function look_over(machine: Handle, just_set: JustSet?): FurnaceSighting
     local read: any = sim.property.read(machine, SEEN_KEYS) or {}
     local function value(key: string): any
@@ -224,10 +181,14 @@ local function look_over(machine: Handle, just_set: JustSet?): FurnaceSighting
         return if row ~= nil then row.value else nil
     end
     local on = value("on") == true
+    local reversed = value("inverted") == true
     local vessel = sim.seat.contents(machine, SEAT)[1]
     if just_set ~= nil then
         if just_set.on ~= nil then
             on = just_set.on == true
+        end
+        if just_set.reversed ~= nil then
+            reversed = just_set.reversed
         end
         if just_set.vessel == "out" then
             vessel = nil
@@ -237,114 +198,12 @@ local function look_over(machine: Handle, just_set: JustSet?): FurnaceSighting
     return {
         powered = value("dock.powered") == true,
         on = on,
-        reversed = value("inverted") == true,
+        reversed = reversed,
         back_joined = value("in_kpa") ~= nil,
         front_joined = value("out_kpa") ~= nil,
         bay_open = sim.field.get(machine, BAY_FIELD) == true,
         vessel = vessel,
     }
-end
-
-local function feed_in(source: MatterOwner | Handle, iron: boolean): FoundFeed?
-    local read = sim.matter_read(source)
-    if read == nil then
-        return nil
-    end
-    for _, row in FEEDS do
-        if iron or not row.needs_iron then
-            local moles = amount_of(read, row.substance, row.phase)
-            if moles >= FEED_FLOOR_MOL then
-                return { row = row, from = source, moles = moles, temp_k = read.temp_k }
-            end
-        end
-    end
-    return nil
-end
-
--- The docked vessel first, then the inlet.
-local function find_feed(machine: Handle, seen: FurnaceSighting, iron: boolean): FoundFeed?
-    local vessel = seen.vessel
-    if vessel ~= nil then
-        local docked = feed_in(vessel, iron)
-        if docked ~= nil then
-            return docked
-        end
-    end
-    local run = inlet.run(machine, seen.reversed)
-    return if run ~= nil then feed_in(run, iron) else nil
-end
-
--- Iron in the docked vessel becomes the furnace's bed; whether any went in.
-local function charge_bed(machine: Handle, vessel: Handle, held: number): boolean
-    local read = sim.matter_read(vessel)
-    if read == nil then
-        return false
-    end
-    local wanted = BED_IRON_MOL - held
-    local moles = amount_of(read, "iron", "solid")
-    if wanted <= DREGS_MOL or moles <= DREGS_MOL then
-        return false
-    end
-    sim.matter.transfer({
-        from = vessel,
-        to = machine,
-        substance = "iron",
-        phases = { "solid" },
-        amount = if moles < wanted then moles else wanted,
-        reason = "charge",
-    })
-    return true
-end
-
--- Spends one pass of the element: reheats the charge, then admits the feed
--- what is left can bring to the setpoint. Answers what that was.
-local function fire(machine: Handle, chamber: MatterRead, seen: FurnaceSighting): FurnaceStatus
-    local target = target_k(machine)
-    local budget_j = ELEMENT_W * PASS_SECONDS
-    local spent_j = 0.0
-    if chamber.moles > DREGS_MOL and chamber.temp_k < target - HOLD_SLACK_K then
-        local short_j = (target - chamber.temp_k) * chamber.heat_capacity_j_per_k
-        spent_j = if short_j < budget_j then short_j else budget_j
-        if short_j - spent_j > FEED_SLACK_K * chamber.heat_capacity_j_per_k then
-            sim.matter.add_energy({ owner = machine, joules = spent_j })
-            return "heating"
-        end
-    end
-    local iron = amount_of(chamber, "iron", "solid")
-    local uncracked = amount_of(chamber, "naphtha", "liquid") > FEED_FLOOR_MOL
-    -- Iron goes in cold, so it never shares a pass with naphtha.
-    if seen.vessel ~= nil and not uncracked and charge_bed(machine, seen.vessel, iron) then
-        return "heating"
-    end
-    local feed = find_feed(machine, seen, iron >= CATALYST_IRON_MOL)
-    if feed ~= nil then
-        local dose = if feed.moles < MAX_DOSE_MOL then feed.moles else MAX_DOSE_MOL
-        local warm_j = (target - feed.temp_k) * feed.row.cv
-        if warm_j > 0 then
-            local affordable = (budget_j - spent_j) / warm_j
-            if affordable < dose then
-                dose = affordable
-            end
-            spent_j += dose * warm_j
-        end
-        if dose > 0 then
-            sim.matter.transfer({
-                from = feed.from,
-                to = machine,
-                substance = feed.row.substance,
-                phases = { feed.row.phase },
-                amount = dose,
-                reason = "feed",
-            })
-        end
-    end
-    if spent_j > 0 then
-        sim.matter.add_energy({ owner = machine, joules = spent_j })
-    end
-    if feed ~= nil or uncracked then
-        return "cracking"
-    end
-    return if spent_j > 0 then "heating" else "waiting"
 end
 
 local function solids_ml(read: MatterRead): number
@@ -376,7 +235,10 @@ local function permitted(
     local tripped = sim.field.get(machine, STATUS_FIELD) == "outlet_blocked"
     if chamber.pressure_kpa >= (if tripped then TRIP_KPA * TRIP_RESET_SHARE else TRIP_KPA) then
         return "outlet_blocked"
-    elseif solids_ml(chamber) >= DRAWER_ML then
+    elseif
+        solids_ml(chamber) >= DRAWER_ML
+        or amount_of(chamber, "carbon", "solid") >= CARBON_LIMIT_MOL - DREGS_MOL
+    then
         return "drawer_full"
     end
     return "heating"
@@ -423,16 +285,23 @@ local function dress(machine: Handle, status: FurnaceStatus, seen: FurnaceSighti
     })
 end
 
-local function panel_view(machine: Handle, status: FurnaceStatus): { [string]: any }
+local function panel_view(
+    machine: Handle,
+    status: FurnaceStatus,
+    charge: pyrolyzer_feed.Charge
+): { [string]: any }
     return {
         kind = PROTOTYPE,
         status = status,
         back = pipe_sides.back(machine),
         bay_open = sim.field.get(machine, BAY_FIELD) == true,
+        carbon_limit_mol = CARBON_LIMIT_MOL,
+        hot_spot_k = charge.hot_spot_k,
+        feed = charge.feed,
         target_k = {
-            value = target_k(machine),
-            min = MIN_TARGET_K,
-            max = MAX_TARGET_K,
+            value = charge.target_k,
+            min = charge.min_k,
+            max = charge.max_k,
             step = TARGET_STEP_K,
             decimals = 0,
         },
@@ -455,6 +324,7 @@ local function settle(
     machine: Handle,
     status: FurnaceStatus,
     seen: FurnaceSighting,
+    charge: pyrolyzer_feed.Charge,
     always: boolean
 ): ()
     local changed = status_of(machine) ~= status
@@ -462,10 +332,10 @@ local function settle(
         sim.field.set({ entity = machine, key = STATUS_FIELD, value = status })
     end
     dress(machine, status, seen)
-    if changed or always then
+    if changed or always or charge.changed or status == "cracking" or status == "heating" then
         ui.update_all({
             owner = machine,
-            view = panel_view(machine, status),
+            view = panel_view(machine, status, charge),
             actions = PANEL_ACTIONS,
         })
     end
@@ -473,17 +343,23 @@ end
 
 -- Shows a change at once instead of on the next pass. It spends no heat, so
 -- a machine that may fire shows what it last did or, if it was idle, waits.
-local function refresh(machine: Handle, just_set: JustSet?): ()
+local function refresh(machine: Handle, just_set: JustSet?, raw: string?): ()
     if not machine.alive then
         return
     end
     local seen = look_over(machine, just_set)
-    local status = permitted(machine, sim.matter_read(machine), seen)
+    local chamber = sim.matter_read(machine)
+    local charge = pyrolyzer_feed.select_charge(machine, chamber, seen.vessel, seen.reversed, raw)
+    local status = permitted(machine, chamber, seen)
     if status == "heating" then
         local last = status_of(machine)
         status = if last == "heating" or last == "cracking" then last else "waiting"
     end
-    settle(machine, status, seen, true)
+    settle(machine, status, seen, charge, true)
+    local at = machine.tile
+    if raw ~= nil and charge.changed and at ~= nil then
+        sim.sound.play({ sound = "click", at = at })
+    end
 end
 
 -- One pass; false once there is no furnace left to run.
@@ -494,14 +370,15 @@ local function step(machine: Handle): boolean
     local seen = look_over(machine)
     local chamber = sim.matter_read(machine)
     local status = permitted(machine, chamber, seen)
+    local charge = pyrolyzer_feed.select_charge(machine, chamber, seen.vessel, seen.reversed)
+    if status == "heating" and chamber ~= nil then
+        status = pyrolyzer_feed.fire(machine, chamber, seen.vessel, charge)
+    end
     local piped = if seen.reversed then seen.back_joined else seen.front_joined
     if chamber ~= nil and not piped and STATE_BY_STATUS[status] ~= nil and seen.on and seen.powered then
         open_outlet.vent(machine, chamber, open_outlet.sink(machine, seen.vessel), TRIP_KPA, ELBOW_K)
     end
-    if status == "heating" and chamber ~= nil then
-        status = fire(machine, chamber, seen)
-    end
-    settle(machine, status, seen, false)
+    settle(machine, status, seen, charge, false)
     return status ~= "destroyed"
 end
 
@@ -512,7 +389,7 @@ local function ensure_watch(machine: Handle): ()
     sim.field.set({ entity = machine, key = WATCH_FIELD, value = true })
     sim.spawn_task(machine, function()
         repeat
-            sim.sleep(PASS_SECONDS)
+            sim.sleep(pyrolyzer_feed.PASS_SECONDS)
         until not step(machine)
     end)
 end
@@ -549,10 +426,18 @@ local function set_bay(machine: Handle, open: boolean, at: TileAddress): ()
 end
 
 local function open_panel(machine: Handle, viewer: Handle): ()
+    local seen = look_over(machine)
+    local charge = pyrolyzer_feed.select_charge(machine, sim.matter_read(machine), seen.vessel, seen.reversed)
+    local view = panel_view(machine, status_of(machine), charge)
+    -- Opening can be the first reading of a new feed between passes.
+    -- Existing operators need the same dial and gas warning.
+    if charge.changed then
+        ui.update_all({ owner = machine, view = view, actions = PANEL_ACTIONS })
+    end
     ui.open({
         viewer = viewer,
         owner = machine,
-        view = panel_view(machine, status_of(machine)),
+        view = view,
         actions = PANEL_ACTIONS,
         live = { keys = LIVE_KEYS },
     })
@@ -604,7 +489,8 @@ local function take_pellets(machine: Handle, actor: Handle): ()
     local read = sim.matter_read(machine)
     local at = machine.tile
     local resin = if read ~= nil then amount_of(read, "polymer_resin", "solid") else 0
-    local count = (resin + DREGS_MOL) // PELLET_MOL
+    -- Allow only floating-point accumulation error at a whole pellet.
+    local count = (resin + 1e-12) // PELLET_MOL
     if count > PELLETS_PER_PRESS then
         count = PELLETS_PER_PRESS
     end
@@ -632,48 +518,71 @@ local function take_pellets(machine: Handle, actor: Handle): ()
     sim.sound.play({ sound = "vend", at = at })
 end
 
--- Everything solid goes cold into the docked vessel, the iron bed with it.
+-- Rake all solids, including the iron bed. Cool before transferring and
+-- leave whatever will not fit behind.
 local function rake(machine: Handle, actor: Handle): ()
     local seen = look_over(machine)
     local read = sim.matter_read(machine)
-    if seen.on or (read ~= nil and amount_of(read, "naphtha", "liquid") > FEED_FLOOR_MOL) then
+    local vessel = seen.vessel
+    if seen.on or (read ~= nil and amount_of(read, "naphtha", "liquid") > DREGS_MOL) then
         say(actor, "rake_needs_off")
         return
-    elseif seen.vessel == nil then
+    elseif vessel == nil then
         say(actor, "rake_needs_vessel")
         return
     elseif read == nil or solids_ml(read) <= 0 then
         say(actor, "drawer_empty")
         return
     end
-    if read.temp_k > RAKED_K then
-        sim.matter.add_energy({
-            owner = machine,
-            joules = (RAKED_K - read.temp_k) * read.heat_capacity_j_per_k,
-        })
+    local sink = sim.matter_read(vessel)
+    if sink == nil or sink.headspace_l <= 1e-9 then
+        say(actor, "vessel_full")
+        return
     end
-    sim.matter.transfer({
+    local heat = (read.temp_k - SERVICE_K) * read.heat_capacity_j_per_k
+    if heat > 0 then
+        if sim.matter.add_energy({ owner = machine, joules = -heat }) ~= nil then
+            return
+        end
+        if heat > MAX_COOLING_J then
+            say(actor, "cooling")
+            return
+        end
+    end
+    next_draw += 1
+    local refused = sim.matter.transfer({
         from = machine,
-        to = seen.vessel,
+        to = vessel,
         phases = { "solid" },
         amount = "all",
         reason = "rake",
+        token = next_draw,
     })
-    say(actor, "raked")
+    if refused == nil then
+        recipients[next_draw] = actor:ref()
+    end
 end
 
-local function set_target(machine: Handle, raw: string?, at: TileAddress): ()
-    local typed = if raw ~= nil then tonumber(raw) else nil
-    if typed == nil or typed ~= typed then
+function pyrolyzer.on_draw(ev: MatterTransferDonePayload): ()
+    local id = ev.token
+    if type(id) ~= "number" then
         return
     end
-    local clamped = if typed < MIN_TARGET_K
-        then MIN_TARGET_K
-        elseif typed > MAX_TARGET_K then MAX_TARGET_K
-        else typed
-    if clamped ~= target_k(machine) then
-        sim.field.set({ entity = machine, key = TARGET_FIELD, value = clamped })
-        sim.sound.play({ sound = "click", at = at })
+    if ev.from ~= nil and ev.result == "done" then
+        refresh(ev.from)
+    end
+    local recipient = recipients[id]
+    recipients[id] = nil
+    local actor = if recipient ~= nil then sim.resolve(recipient) else nil
+    if actor == nil or ev.result ~= "done" then
+        return
+    end
+    if ev.moved <= 0 then
+        say(actor, "vessel_full")
+    elseif ev.refused > DREGS_MOL then
+        say(actor, "partial_draw")
+    else
+        say(actor, "raked")
     end
 end
 
@@ -698,8 +607,7 @@ function pyrolyzer.on_act(ev: InteractionActPayload): boolean | { replaced: bool
         sim.sound.play({ sound = "click", at = at })
         refresh(machine, { on = next_on })
     elseif action == "temperature" then
-        set_target(machine, ev.value, at)
-        refresh(machine)
+        refresh(machine, nil, ev.value)
     elseif action == "bay" then
         set_bay(machine, sim.field.get(machine, BAY_FIELD) ~= true, at)
         refresh(machine)
@@ -714,6 +622,7 @@ function pyrolyzer.on_act(ev: InteractionActPayload): boolean | { replaced: bool
     elseif action == "reverse_flow" then
         local reversed = not look_over(machine).reversed
         if sim.property.set({ subject = machine, values = { inverted = reversed } }) == nil then
+            refresh(machine, { reversed = reversed })
             say(ev.actor, "flow_set_" .. pipe_sides.flow(machine, reversed))
         end
     end
@@ -742,7 +651,13 @@ function pyrolyzer.examine_lines(ev: ExamineLinesPayload): { lines: { ExamineLin
         return { lines = lines }
     end
     add("flow_" .. pipe_sides.flow(machine, seen.reversed))
-    if read ~= nil and amount_of(read, "polymer_resin", "solid") >= PELLET_MOL then
+    if read == nil then
+        return { lines = lines }
+    end
+    if amount_of(read, "carbon", "solid") >= CARBON_LIMIT_MOL - DREGS_MOL then
+        add("fouled")
+    end
+    if amount_of(read, "polymer_resin", "solid") >= PELLET_MOL then
         add("pellets_waiting")
     end
     return { lines = lines }

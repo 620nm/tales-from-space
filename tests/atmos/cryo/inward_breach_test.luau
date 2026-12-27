@@ -79,12 +79,12 @@ assert(window.value(player, "on") == false, "the fan is off until the repair")
 local admitted = room_moles("hcn")
 local oxygen = room_moles("o2")
 local pipe = assert(t.conduit_instance(5, 1, "pipe", "l2", 0))
-local waste = t.conduit_gas(5, 1, pipe)
+local waste = t.conduit_gas(5, 1, pipe, 0)
 assert((if waste then waste.hcn or 0 else 0) == 0, "the idle scrubber has taken nothing")
 window.press(player, "on")
 t.run_seconds(120)
 
-local captured = assert(t.conduit_gas(5, 1, pipe)).hcn or 0
+local captured = assert(t.conduit_gas(5, 1, pipe, 0)).hcn or 0
 assert(captured > 0.99 * admitted, `the waste line holds {captured} of {admitted} mol of HCN`)
 assert(oxygen > 0 and math.abs(room_moles("o2") - oxygen) < 0.001, "the scrubber leaves the oxygen")
 for x = 3, 5 do

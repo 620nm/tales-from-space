@@ -576,6 +576,13 @@ local SHELVES: { [string]: ShelfConfig } = {
                 amount = 2,
             },
             {
+                item = "machine_board.intake",
+                name = "Machine Board (Liquid Intake)",
+                sprite = "board",
+                category = "Parts",
+                amount = 2,
+            },
+            {
                 item = "machine_board.steam_inlet",
                 name = "Machine Board (Steam Turbine Inlet)",
                 sprite = "board",
