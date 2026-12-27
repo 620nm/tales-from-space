@@ -293,4 +293,8 @@
     ("shuttle_arrive_far", "runtime/hyperspace/hyperspace_end_distance.ogg"),
     // The crusher's ram meeting its bed.
     ("crusher_strike", "effects/clang.ogg"),
+    // tg code/modules/recycling/conveyor.dm:520,530: a conveyor lever thrown
+    // to either running position, and back to stop.
+    ("lever_start", "machines/lever/lever_start.ogg"),
+    ("lever_stop", "machines/lever/lever_stop.ogg"),
 ]

@@ -1,0 +1,63 @@
+// Conveyor belts: twelve pieces for each way a belt runs, the stack that lays
+// them and the lever that throws them.
+//
+// One family of `assets/sprites.ron`'s roster. Every .ron in this
+// directory is baked, in FILE-NAME order and then entry order, so the
+// atlas layout is a function of the manifest and not of the
+// filesystem. Two files claiming one sprite name is a bake error.
+(
+    sheets: [("conveyor", "obj/machines/recycling.dmi")],
+    sprites: [
+        // `belt_<way it runs>_<side fed from>_<side let out>`, from tg's eight
+        // directions (code/modules/recycling/conveyor.dm:187-212). DMI order is
+        // S, N, E, W, then the corners SE, SW, NE, NW at 4 to 7. A `-flipped`
+        // corner is the same bend fed from its other end (:223-226, :233-234).
+        // `reverse` keeps the forward piece's name and runs its belt backwards.
+        ("belt_stopped_n_s", Dmi("@conveyor", "conveyor0", 0)),
+        ("belt_stopped_s_n", Dmi("@conveyor", "conveyor0", 1)),
+        ("belt_stopped_w_e", Dmi("@conveyor", "conveyor0", 2)),
+        ("belt_stopped_e_w", Dmi("@conveyor", "conveyor0", 3)),
+        ("belt_stopped_w_s", Dmi("@conveyor", "conveyor0", 4)),
+        ("belt_stopped_n_w", Dmi("@conveyor", "conveyor0", 5)),
+        ("belt_stopped_s_e", Dmi("@conveyor", "conveyor0", 6)),
+        ("belt_stopped_e_n", Dmi("@conveyor", "conveyor0", 7)),
+        ("belt_stopped_s_w", Dmi("@conveyor", "conveyor0-flipped", 4)),
+        ("belt_stopped_w_n", Dmi("@conveyor", "conveyor0-flipped", 5)),
+        ("belt_stopped_e_s", Dmi("@conveyor", "conveyor0-flipped", 6)),
+        ("belt_stopped_n_e", Dmi("@conveyor", "conveyor0-flipped", 7)),
+        ("belt_forward_n_s", DmiAnim("@conveyor", "conveyor1", 0)),
+        ("belt_forward_s_n", DmiAnim("@conveyor", "conveyor1", 1)),
+        ("belt_forward_w_e", DmiAnim("@conveyor", "conveyor1", 2)),
+        ("belt_forward_e_w", DmiAnim("@conveyor", "conveyor1", 3)),
+        ("belt_forward_w_s", DmiAnim("@conveyor", "conveyor1", 4)),
+        ("belt_forward_n_w", DmiAnim("@conveyor", "conveyor1", 5)),
+        ("belt_forward_s_e", DmiAnim("@conveyor", "conveyor1", 6)),
+        ("belt_forward_e_n", DmiAnim("@conveyor", "conveyor1", 7)),
+        ("belt_forward_s_w", DmiAnim("@conveyor", "conveyor1-flipped", 4)),
+        ("belt_forward_w_n", DmiAnim("@conveyor", "conveyor1-flipped", 5)),
+        ("belt_forward_e_s", DmiAnim("@conveyor", "conveyor1-flipped", 6)),
+        ("belt_forward_n_e", DmiAnim("@conveyor", "conveyor1-flipped", 7)),
+        ("belt_reverse_n_s", DmiAnim("@conveyor", "conveyor-1", 0)),
+        ("belt_reverse_s_n", DmiAnim("@conveyor", "conveyor-1", 1)),
+        ("belt_reverse_w_e", DmiAnim("@conveyor", "conveyor-1", 2)),
+        ("belt_reverse_e_w", DmiAnim("@conveyor", "conveyor-1", 3)),
+        ("belt_reverse_w_s", DmiAnim("@conveyor", "conveyor-1", 4)),
+        ("belt_reverse_n_w", DmiAnim("@conveyor", "conveyor-1", 5)),
+        ("belt_reverse_s_e", DmiAnim("@conveyor", "conveyor-1", 6)),
+        ("belt_reverse_e_n", DmiAnim("@conveyor", "conveyor-1", 7)),
+        ("belt_reverse_s_w", DmiAnim("@conveyor", "conveyor-1-flipped", 4)),
+        ("belt_reverse_w_n", DmiAnim("@conveyor", "conveyor-1-flipped", 5)),
+        ("belt_reverse_e_s", DmiAnim("@conveyor", "conveyor-1-flipped", 6)),
+        ("belt_reverse_n_e", DmiAnim("@conveyor", "conveyor-1-flipped", 7)),
+    ],
+    groups: [
+        (sheet: "conveyor", sprites: [
+            // The stack item (conveyor.dm:650-654).
+            Sprite("belt_stack", "conveyor_construct", s),
+            // The lever's three positions (conveyor.dm:471-476).
+            Sprite("belt_lever_stopped", "switch-off", s),
+            Sprite("belt_lever_forward", "switch-fwd", s),
+            Sprite("belt_lever_reverse", "switch-rev", s),
+        ]),
+    ],
+)
