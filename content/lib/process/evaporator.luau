@@ -53,6 +53,7 @@ local LEAST_FED_ML = 1
 local CONDENSED: { MatterPhase } = { "solid", "liquid" }
 local LIQUID: { MatterPhase } = { "liquid" }
 local PORT_KEYS = { "inverted", "in_kpa", "out_kpa" }
+local OPERATING_KEYS = { "dock.powered", "inverted", "in_kpa", "out_kpa" }
 local REVERSE_FLOW = "reverse_flow"
 
 -- The stock element at full power, W; a better laser raises it. The structure's
@@ -92,8 +93,7 @@ end
 
 -- `in` is the back mouth whichever way it flows; `inverted` makes that one the
 -- outlet.
-local function read_mouths(machine: Handle): Mouths
-    local read: { [string]: any } = sim.property.read(machine, PORT_KEYS) or {}
+local function mouths_from(read: { [string]: any }): Mouths
     local inverted = read.inverted :: PropertyRow?
     local back = read.in_kpa :: PropertyRow?
     local front = read.out_kpa :: PropertyRow?
@@ -106,6 +106,18 @@ local function read_mouths(machine: Handle): Mouths
         front_joined = front_joined,
         outlet_joined = if reversed then back_joined else front_joined,
     }
+end
+
+local function read_mouths(machine: Handle): Mouths
+    local read: { [string]: any } = sim.property.read(machine, PORT_KEYS) or {}
+    return mouths_from(read)
+end
+
+-- The regular pass needs power and both mouths from the same unchanged state.
+local function read_operating(machine: Handle): (boolean, Mouths)
+    local read: { [string]: any } = sim.property.read(machine, OPERATING_KEYS) or {}
+    local powered = read["dock.powered"] :: PropertyRow?
+    return powered ~= nil and powered.value == true, mouths_from(read)
 end
 
 function evaporator.status(machine: Handle): EvaporatorStatus
@@ -294,8 +306,7 @@ local function pass(machine: Handle, given: { number }?): EvaporatorStatus?
     end
     local vessel = sim.seat.contents(machine, SEAT)[1]
     local held = if vessel ~= nil and vessel.alive then sim.matter_read(vessel) else nil
-    local powered = dock_thermostat.is_powered(machine)
-    local mouths = read_mouths(machine)
+    local powered, mouths = read_operating(machine)
     local bay_until = sim.field.get(machine, BAY_FIELD)
     if not mouths.outlet_joined then
         open_outlet.vent(machine, jar, open_outlet.sink(machine, vessel, held), CUTOUT_KPA)
