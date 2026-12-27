@@ -32,11 +32,12 @@ should look thick and sticky.
 
 ## The recipe ladder
 
-Every recipe is reachable from the dispenser shelf plus bottles or gas
-canisters and the reaction chamber:
+These bench recipes use dispenser supplies, bottles, gas canisters and
+the reaction chamber. The rig also supplies a bulk route to polymer resin.
 
 | product | legs | bench |
 | --- | --- | --- |
+| polymer resin, fuel gas, off-gas, coke | tholin slurry | [pyrolyzer](#the-pyrolyzer), 520–850 K |
 | naphtha | 8 carbon dioxide + 24 hydrogen → 1 naphtha + 16 water | 450–470 K, sealed vessel |
 | polymer resin | naphtha, with polymer catalyst | 360–380 K |
 | polymer resin, methane, carbon | 4 naphtha → 3 resin + 4 methane + 4 carbon, no catalyst | 950–1250 K, the pyrolyzer |
@@ -50,15 +51,11 @@ carbon and hydrogen; `ethane_to_naphtha` upgrades 4 ethane over
 `hcn_polymerization` sets 4 liquid HCN into `tholin` with ammonia as catalyst
 (blocked by sulfuric acid).
 
-The naphtha gas route folds reverse water-gas shift and Fischer–Tropsch
-upgrading into one reaction. It is intentionally easier than an industrial
-refinery: charge a sealed vessel with the two gases and at least 0.025 mol
-of synthesis catalyst, heat it to 450–470 K, then cool, open the flask valve with self-use, and pour
-the liquid naphtha. The catalyst remains in the vessel and is not consumed.
-
-Naphtha can be poured directly from the dispenser for a short round. The
-gas route exists for players who want to turn atmos byproducts into a fuel
-and polymer feedstock. It does not require a second separation machine.
+The naphtha gas route combines reverse water-gas shift with Fischer–Tropsch
+upgrading. Charge a sealed vessel with both gases and at least 0.025 mol
+of synthesis catalyst, heat to 450–470 K, cool and open the valve with
+self-use to pour the naphtha. The catalyst stays in the flask. For a
+short round, the dispenser supplies liquid naphtha directly.
 
 The resin route consumes one naphtha unit for one equal-mass polymer resin
 unit when at least 0.05 mol of polymer catalyst is present. The wax route
@@ -74,38 +71,63 @@ and wax synthesis, so cooling and packaging do not restart either route.
 The printer and fax consume toner as their existing resource, while a
 toner reaction makes the powder from a basic beaker lab.
 
-## The pyrolyzer
-
-The bulk route from a naphtha tank to plastic and fuel
-(`content/lib/process/pyrolyzer.luau`, `content/reactions/naphtha_cracking.luau`).
-Naphtha comes in by the inlet pipe or a vessel in the bay, and a 3 kW element
-warms each dose straight to the setpoint (1000–1150 K, 1100 K as built).
-Dosing is what keeps the feed out of 480–920 K, where naphtha chars to ash:
-the furnace admits only what one pass of the element can heat, about 0.037 mol
-a second. By mass 75 % leaves as resin, 14 % as methane and 11 % as carbon.
-
-- **Outlet:** gas alone, one way. Methane is the pack's burnable fuel gas
-  (`methane_fire`). The inlet is west and the outlet east; the panel or the
-  map's `inverted` swaps them. With no outlet pipe the gas goes back into a
-  sealed docked vessel, cooled, until that is full, or else into the room.
-- **Drawer:** the panel presses resin into 0.1 mol pellets, the packager's
-  own. Raking, with the furnace off, cools everything solid into the docked
-  vessel; the carbon is the toner's.
-- **Iron bed:** iron powder in the docked vessel is drawn into the furnace,
-  where `methane_pyrolysis` turns methane, its own or piped in, into carbon
-  and hydrogen, which burns too (`hydrogen_fire`).
-- **Stops:** no power, an open bay door, a full drawer (1 L of solids), or
-  600 kPa in the furnace because the outlet is shut or full. An iron bed goes
-  on doubling the methane already inside, and past 1000 kPa the furnace bursts.
-  Air in it would burn, but no inlet, bay or outlet lets any in.
-- **Purity:** only naphtha is drawn from a mixed liquid, so the water and
-  catalyst of a gas-route batch stay in the glass.
-
 Acetone uses a separate oxidation step: naphtha + 2 oxygen → 2 acetone +
 2 carbon + 2 water in a sealed bottle at 280–315 K, with at least 0.025 mol
 of salt. This restores an oxygen-bearing input and preserves the formal
 hydrocarbon atom balance. Neither the synthesis water nor its catalyst can
 select acetone on their own.
+
+## From the rig to the furnace
+
+Load **Tholin rig** in Free Build. The northeast inlet runs under the cabin.
+The yellow L3 line feeds the pyrolyzer from the Liquid Intake. Red marks
+toxic gas. To reach the shore, wear the EVA suit, open your oxygen tank
+and wait for each east airlock cycle to finish.
+
+Fit the spare wired frame with its board, a cable, glass and a screwdriver.
+Its L3 outlet faces south into the common feed line. Stow the head before
+opening the panel with a screwdriver and prying it down with a crowbar.
+
+Click the hatch empty-handed. Deploy into the void directly below it and
+use the hand winch to step or travel continuously. Stop finishes the
+current stroke. Bodies, objects, floors and map edges stop travel.
+Each 1.2 s stroke leaves or retrieves one length of impassable pole.
+The gauge follows the head in meters and map levels. In darkness under
+liquid or under opaque slurry, a sonar scan shows floor returns, walls
+and gaps around the head. Switch off the siphon before moving it.
+
+The marks show the head tile, a cross of five or a square of nine.
+On the rig, choose **To bottom** to reach slurry at Z −3. Start the
+siphon briefly and switch it off. Check for **Tholin slurry** and a
+700 K setpoint on the furnace before starting the element. A short draw
+fills the feed line for a long run.
+
+## The pyrolyzer
+
+A 3 kW element meters feed from a docked vessel first, then the inlet.
+The inlet faces west and the gas outlet east unless reversed. The dial
+tracks the feed. A sealed vessel can receive cooled gas if the pipe is
+missing. Otherwise an open outlet vents into the room.
+
+- **Tholin slurry** uses 520–850 K and starts at 700 K. One mole cracks
+  into one polymer resin, two methane, two HCN, one ammonia and two carbon.
+  Their mass shares are 46.9%, 13.4%, 22.6%, 7.1% and 10.0%. Oxygenated
+  slurry can ignite at 640 K. Keep oxygen out of the reactor.
+- **Raw gas** carries both poisons with the methane. Keep it in a hazard
+  tank. On the rig, select HCN and ammonia on the filter **before**
+  turning it on. The side tank takes both poisons and the south tank
+  gets methane. An open discharge can poison the crew.
+- **Naphtha** uses 1000–1150 K and starts at 1100 K. Flash heating avoids
+  the 480–920 K ash window. By mass, 75% becomes resin, 14% methane and
+  11% carbon. Iron powder in the docked vessel charges the bed for
+  methane pyrolysis into carbon and hydrogen using the high dial.
+- **Coke** insulates the bed. The hot spot rises by up to 75 K and useful
+  element power falls by half at the 5 mol carbon cutout. Press resin into
+  0.1 mol pellets. Shut down and rake the cooled solids into a docked
+  vessel to recover carbon and restore throughput.
+- **Other stops** include lost power, an open bay, a 1 L drawer or a
+  600 kPa furnace. Residual methane can keep reacting on iron. Above
+  1000 kPa the furnace bursts.
 
 ## The fuel gases
 
