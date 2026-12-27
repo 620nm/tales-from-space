@@ -137,8 +137,8 @@ local function station_ai_host(job: string?, join: MapInstance?): StationAiHost
 
     local hubs: { [string]: HubTile } = {}
     local count = 0
-    for _, hub in hosts.all() do
-        if not on_join(hub, join) or not hosts.has_network_card(hub) then
+    for _, hub in hosts.boxes("fitted") do
+        if not on_join(hub, join) then
             continue
         end
         local at = hub.tile

@@ -53,7 +53,7 @@ type Product = { card: boolean, cell: boolean, power: boolean, name: string }
 local PRODUCTS: { [string]: Product } = {
     access_point = { card = true, cell = false, power = false, name = "access point" },
     apc = { card = false, cell = true, power = true, name = "area power control" },
-    apc_no_cell = { card = false, cell = false, power = true, name = "area power control (no battery)" },
+    apc_no_cell = { card = false, cell = false, power = true, name = "APC (no battery)" },
     apn = { card = true, cell = true, power = true, name = "area power and network" },
 }
 table.freeze(PRODUCTS)

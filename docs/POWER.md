@@ -16,7 +16,7 @@ names that engine doc. This file owns only what THIS pack chose.
 Sources: `content/compositions.luau`, `content/lib/load_classes.luau`,
 `content/structures/power/{apc,apc_no_cell,apn,area_box,smes,grav_smes,light,life_support_power_unit}.luau`,
 `content/fixtures/{apc,light,life_support_power_unit}.luau`,
-`content/fixtures/power/{apn,area_box}.luau`,
+`content/fixtures/power/{apc_no_cell,apn,area_box}.luau`,
 `content/lib/power/{area_box,area_power,area_power_panel,area_power_program}.luau`,
 `content/items/electronics/{battery,power_cell}.luau`, `content/lib/netmsg.luau`,
 `content/items/tools/multitool.luau`, `tests/power/`.

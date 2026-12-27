@@ -211,7 +211,7 @@ local function commission(
 end
 
 local function on_round_start(): ()
-    local boxes = hosts.all()
+    local boxes = hosts.boxes("fitted")
     local boxes_per_tile: { [string]: number } = {}
     local paired_ids: { [string]: boolean } = {}
     for _, box in boxes do
@@ -520,7 +520,7 @@ end
 
 -- Clear round-scoped pilot assignments before the next world is loaded.
 function shell.reset(): ()
-    for _, relay in hosts.all() do
+    for _, relay in hosts.boxes("all") do
         if text_field(relay, PILOT_KEY_FIELD) ~= nil then
             sim.field.clear({ entity = relay, key = PILOT_KEY_FIELD })
         end

@@ -254,7 +254,7 @@
   "lunatic/tfs:entity.android_r_leg.name": "android right leg",
   "lunatic/tfs:entity.android_shell.name": "android shell",
   "lunatic/tfs:entity.apc.name": "area power control",
-  "lunatic/tfs:entity.apc_no_cell.name": "area power control (no battery)",
+  "lunatic/tfs:entity.apc_no_cell.name": "APC (no battery)",
   "lunatic/tfs:entity.apn.name": "area power and network",
   "lunatic/tfs:entity.arch_devil.name": "arch devil",
   "lunatic/tfs:entity.area_box.name": "open area box",

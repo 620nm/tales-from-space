@@ -42,9 +42,9 @@ The Space Station mode supplies the default role `crew`; Free Build supplies
 `builder`. The current marker policy therefore supports both job filters and
 pack-owned role filters without putting game vocabulary in the engine.
 
-The [station AI](STATION-AI.md) uses a sole access point or APN on the
-join map, including on late entry. With multiple boxes, select one by
-placing a positive-weight `player_spawn` for job `ai` on its tile.
+The [station AI](STATION-AI.md) uses a sole access point or APN with a
+network card on the join map, including on late entry. With multiple boxes,
+select one with a positive-weight `player_spawn` for job `ai` on its tile.
 Conflicting marked hosts fail admission. Without a selected box the
 usual marker rules apply. A core away from a box has an offline console.
 

@@ -151,7 +151,7 @@ end
 
 -- The two networkless APC forms differ only in whether they carry a backup.
 function area_power.apc(id: string, backing: Backing): Entry
-    local name = if backing == "cell" then "area power control" else "area power control (no battery)"
+    local name = if backing == "cell" then "area power control" else "APC (no battery)"
     local entry = area_power.entry(id, name, {
         source = "latch",
         latch = "locked",
