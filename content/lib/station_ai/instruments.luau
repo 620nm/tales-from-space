@@ -312,9 +312,8 @@ function instruments.operate(actor: Handle, target: Handle, op: string): boolean
     local light = if sim.tag.has({ entity = target, tag = light_flags.TAG })
         then sim.light.read(target)
         else nil
-    if op == "light.toggle" and light ~= nil and light_flags.socket_of(target) == "ok" then
-        sim.light.set({ entity = target, enabled = not light.enabled })
-        return true
+    if op == "light.toggle" and light ~= nil then
+        return light_flags.switch(target, not light.enabled)
     end
     return false
 end
