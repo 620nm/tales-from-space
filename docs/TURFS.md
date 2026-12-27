@@ -74,7 +74,8 @@ support, horizontal gas blocking, and outdoor forcing. Station base seals the
 boundary; an exposed space substrate remains a boundary below a catwalk.
 
 Levels (rock, rock floor, open sky, glass floors, stairs, seeing down) are
-`docs/turfs/levels.md`; generated ground, cliffs, boulders and plants are
+`docs/turfs/levels.md`; roofing, parapets and what may stand on them are
+`docs/turfs/roofing.md`; generated ground, cliffs, boulders and plants are
 `docs/turfs/ground.md`.
 
 ## Gravity and handholds

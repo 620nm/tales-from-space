@@ -200,6 +200,8 @@ end
 -- see the subfloor through -- paint has nothing to sit on -- and a wall
 -- is not a deck.
 local decal_decks = { "station_base", "floor_tiles", "titanium_white", "hull_plate", "reinforcement" }
+-- What a roof is finished and mended with goes on roofing alone.
+local roofing = { "roof_membrane" }
 
 type CardinalArt = { n: string, e: string, s: string, w: string }
 type DiagonalArt = { ne: string, se: string, sw: string, nw: string }
@@ -229,6 +231,12 @@ end
 local function mark_decal(id: string, sprite: string?, facing: CardinalArt?, colored: boolean?, opacity: number?)
     return { id = id, layer = "decal", form = "mark", colored = colored or false,
         opacity = opacity or decal_paints.mark_opacity, on = decal_decks,
+        sprite = sprite, facing = facing }
+end
+
+-- Fitted to the roof rather than painted on it, so opaque.
+local function roof_decal(id: string, sprite: string?, facing: CardinalArt?)
+    return { id = id, layer = "decal", form = "mark", opacity = 255, on = roofing,
         sprite = sprite, facing = facing }
 end
 
@@ -270,6 +278,9 @@ local decals: {any} = {
     mark_decal("hull_drop", nil, cardinal_art("hull_drop", "")),
     mark_decal("hull_hatch", "hull_hatch", nil),
     mark_decal("hull_skylight", "hull_skylight", nil),
+    -- The bare edge a parapet leaves open, and a repair (docs/turfs/roofing.md).
+    roof_decal("roof_flashing", nil, cardinal_art("roof_flashing", "")),
+    roof_decal("roof_patch", "roof_patch", nil),
 }
 
 -- The quadrant family paints halves rather than lines, so three sides of
@@ -316,6 +327,7 @@ local supported = {
     substrate_support = true,
     any_component = {
         "station_base",
+        "roof_membrane",
         "catwalk",
         "glass_floor",
         "reinforced_glass_floor",
@@ -329,6 +341,12 @@ local construction_components = { "station_base", "floor_tiles", "titanium_blue"
     "lattice", "catwalk", "wall", "titanium_wall", "reinforced_wall", "rock",
     "grille", "window_pane", "reinforced_window_pane", "lead_window_pane", "reinforced_lead_window_pane",
     "glass_floor", "reinforced_glass_floor", "lead_glass_floor", "reinforced_lead_glass_floor" }
+
+-- A deck or a wall is laid over roofing and leaves it in place, so taking it
+-- up opens no hole. These replace the roofing too: a hole, natural ground, a
+-- pane or a grating is not sealed from below.
+local stripped_components = table.clone(construction_components)
+stripped_components[#stripped_components + 1] = "roof_membrane"
 
 -- Floor windows over an open substrate (tg /turf/open/floor/glass, glass.dm:2-85, plus
 -- first-party radiologically shielded lead-glass variants): they hold a body and the air
@@ -441,21 +459,25 @@ local composition_declaration: { [string]: any } = {
         "above_mob",
     },
     occupancy = { "wall", "table", "glass", "window_face", "grille", "blob", "mob", "machine",
-        "structure", "flaps", "door", "vehicle", "dense_item", "sealed_machine" },
+        "structure", "flaps", "door", "vehicle", "dense_item", "sealed_machine",
+        -- A waist-high edge: it stops a walker and nothing that goes over it.
+        "low_rail" },
     crossings = {
         { id = "walk", engine = "movement", passes = {} },
         { id = "spectator", passes = { "wall", "table", "glass", "window_face", "grille", "blob",
-            "mob", "machine", "structure", "flaps", "door", "vehicle", "dense_item", "sealed_machine" } },
-        { id = "shot", engine = "projectile", passes = { "table" } },
-        { id = "blast", passes = {} },
-        { id = "thrown", passes = {} },
+            "mob", "machine", "structure", "flaps", "door", "vehicle", "dense_item", "sealed_machine", "low_rail" } },
+        { id = "shot", engine = "projectile", passes = { "table", "low_rail" } },
+        { id = "blast", passes = { "low_rail" } },
+        { id = "thrown", passes = { "low_rail" } },
         { id = "gas", engine = "gas", passes = { "table", "grille", "mob", "machine",
-            "structure", "vehicle", "dense_item" } },
+            "structure", "vehicle", "dense_item", "low_rail" } },
         { id = "sight", engine = "sight", passes = { "table", "glass", "window_face",
-            "grille", "mob", "machine", "structure", "flaps", "vehicle", "dense_item", "sealed_machine" } },
+            "grille", "mob", "machine", "structure", "flaps", "vehicle", "dense_item", "sealed_machine",
+            "low_rail" } },
         { id = "sound", passes = { "table", "glass", "window_face", "grille", "mob",
-            "machine", "structure", "flaps", "vehicle", "dense_item", "sealed_machine" } },
-        { id = "spray", passes = { "table", "grille" } },
+            "machine", "structure", "flaps", "vehicle", "dense_item", "sealed_machine",
+            "low_rail" } },
+        { id = "spray", passes = { "table", "grille", "low_rail" } },
         -- tg extinguisher water (extinguisher.dm:324) pass_flags = PASSTABLE | PASSMACHINE |
         -- PASSSTRUCTURE | PASSGRILLE | PASSBLOB | PASSVEHICLE (effects_water.dm:6); every
         -- machine, sealed ones included, carries PASSMACHINE (_machinery.dm:95); every
@@ -463,7 +485,7 @@ local composition_declaration: { [string]: any } = {
         -- (`dense_item`, janitor.dm:3-8) included; plastic flaps are not dense and let a
         -- non-living mover through (plasticflaps.dm:8,232). No PASSMOB or PASSGLASS.
         { id = "extinguisher_spray", passes = { "table", "machine", "sealed_machine", "structure",
-            "grille", "blob", "vehicle", "dense_item", "flaps" } },
+            "grille", "blob", "vehicle", "dense_item", "flaps", "low_rail" } },
     },
     components = {
         { id = "space", label = "space", layer = "substrate", sprite = "space", substrate = { vacuum_boundary = true },
@@ -487,6 +509,15 @@ local composition_declaration: { [string]: any } = {
         { id = "station_base", occludes_substrate = true, label = "plating", layer = "support", sprite = "plating",
             floor_occupancy = { "wall" },
             physical = { ambient = 0.10, support = true, receives_gravity = true, substrate_seal = true, thermal = thermal(62500, 0.025, 0.5) } },
+        -- The outside of a ceiling (docs/turfs/roofing.md). It carries what `station_base` does, but
+        -- nothing fastens to it: fixtures ask for `station_base` by name. Its picture is one 2x6-tile
+        -- panel whose columns step by half a panel, each panel a shade of its own.
+        { id = "roof_membrane", occludes_substrate = true, label = "roofing", layer = "support", sprite = "roof_membrane_0_0",
+            pattern = { sprite = "roof_membrane", columns = 2, rows = 6, stagger = 3,
+                tints = { "#FFFFFF", "#F2F2F2", "#E6E6E6" } },
+            floor_occupancy = { "wall" },
+            physical = { ambient = 0.10, support = true, receives_gravity = true, substrate_seal = true,
+                sheds_fallout = true, thermal = thermal(62500, 0.025, 0.5) } },
         { id = "floor_tiles", label = "floor", layer = "cover", sprite = "floor", cover = controls(false, "open_floor", "exposed_cover"),
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
         { id = "titanium_blue", label = "titanium blue floor", layer = "cover", sprite = "titanium_blue", cover = controls(false, "open_floor", "exposed_cover"),
@@ -586,9 +617,10 @@ local composition_declaration: { [string]: any } = {
         -- at or below ground, open sky above), so painting either over an `open`
         -- hole at or below ground closes it. `open` cuts a hole on any level
         -- but the lowest, which refuses it.
-        { id = "bare", label = "Bare Substrate", category = "substrates", substrate = "inherit", replace_components = construction_components, components = {} },
-        { id = "open", label = "Open (hole)", category = "substrates", substrate = "open", replace_components = construction_components, components = {} },
+        { id = "bare", label = "Bare Substrate", category = "substrates", substrate = "inherit", replace_components = stripped_components, components = {} },
+        { id = "open", label = "Open (hole)", category = "substrates", substrate = "open", replace_components = stripped_components, components = {} },
         { id = "plating", label = "Station Base", category = "floors", replace_components = construction_components, components = { { component = "station_base" } } },
+        { id = "roof_membrane", label = "Roofing", category = "floors", replace_components = stripped_components, components = { { component = "roof_membrane" } } },
         { id = "floor", label = "Tiled Floor", category = "floors", replace_components = construction_components, components = { { component = "station_base" }, { component = "floor_tiles" } } },
         { id = "titanium_blue", label = "Titanium Blue Floor", category = "floors", replace_components = construction_components, components = { { component = "station_base" }, { component = "titanium_blue" } } },
         { id = "titanium_white", label = "Titanium White Floor", category = "floors", variant_of = "titanium_blue", replace_components = construction_components, components = { { component = "station_base" }, { component = "titanium_white" } } },
@@ -599,8 +631,8 @@ local composition_declaration: { [string]: any } = {
         { id = "reinforced_floor", label = "Reinforced Floor", category = "floors", replace_components = construction_components, components = { { component = "station_base" }, { component = "reinforcement" } } },
         { id = "reinforced_floor_exposed", label = "Reinforced Floor, Exposed", category = "floors", variant_of = "reinforced_floor", replace_components = construction_components, components = { { component = "station_base" },
             { component = "reinforcement", controls = { power = "open", pipe = "open" } } } },
-        { id = "lattice", label = "Lattice", category = "floors", replace_components = construction_components, components = { { component = "lattice" } } },
-        { id = "catwalk", label = "Catwalk", category = "floors", replace_components = construction_components, components = { { component = "catwalk" } } },
+        { id = "lattice", label = "Lattice", category = "floors", replace_components = stripped_components, components = { { component = "lattice" } } },
+        { id = "catwalk", label = "Catwalk", category = "floors", replace_components = stripped_components, components = { { component = "catwalk" } } },
         { id = "wall", label = "Wall", category = "walls", replace_components = construction_components, components = { { component = "station_base" }, { component = "wall" } } },
         { id = "titanium_wall", label = "Titanium Wall", category = "walls", replace_components = construction_components, components = { { component = "station_base" }, { component = "titanium_wall" } } },
         { id = "reinforced_wall", label = "Reinforced Wall", category = "walls", variant_of = "wall", replace_components = construction_components, components = { { component = "station_base" }, { component = "reinforced_wall" } } },
@@ -614,15 +646,15 @@ local composition_declaration: { [string]: any } = {
             components = { { component = "station_base" }, { component = "grille" }, { component = "lead_window_pane" } } },
         { id = "reinforced_lead_glass_grille", label = "Reinforced Lead Glass Grille", category = "walls", variant_of = "grille", replace_components = construction_components,
             components = { { component = "station_base" }, { component = "grille" }, { component = "reinforced_lead_window_pane" } } },
-        { id = "rock", label = "Rock", section = "natural", category = "terrain", substrate = "inherit", replace_components = construction_components, components = { { component = "rock" } } },
-        { id = "rock_floor", label = "Rock Floor", section = "natural", category = "terrain", substrate = "rock_floor", replace_components = construction_components, components = {} },
-        { id = "glass_floor", label = "Glass Floor", category = "floors", substrate = "open", replace_components = construction_components,
+        { id = "rock", label = "Rock", section = "natural", category = "terrain", substrate = "inherit", replace_components = stripped_components, components = { { component = "rock" } } },
+        { id = "rock_floor", label = "Rock Floor", section = "natural", category = "terrain", substrate = "rock_floor", replace_components = stripped_components, components = {} },
+        { id = "glass_floor", label = "Glass Floor", category = "floors", substrate = "open", replace_components = stripped_components,
             components = { { component = "glass_floor" } } },
-        { id = "reinforced_glass_floor", label = "Reinforced Glass Floor", category = "floors", variant_of = "glass_floor", substrate = "open", replace_components = construction_components,
+        { id = "reinforced_glass_floor", label = "Reinforced Glass Floor", category = "floors", variant_of = "glass_floor", substrate = "open", replace_components = stripped_components,
             components = { { component = "reinforced_glass_floor" } } },
-        { id = "lead_glass_floor", label = "Lead Glass Floor", category = "floors", variant_of = "glass_floor", substrate = "open", replace_components = construction_components,
+        { id = "lead_glass_floor", label = "Lead Glass Floor", category = "floors", variant_of = "glass_floor", substrate = "open", replace_components = stripped_components,
             components = { { component = "lead_glass_floor" } } },
-        { id = "reinforced_lead_glass_floor", label = "Reinforced Lead Glass Floor", category = "floors", variant_of = "glass_floor", substrate = "open", replace_components = construction_components,
+        { id = "reinforced_lead_glass_floor", label = "Reinforced Lead Glass Floor", category = "floors", variant_of = "glass_floor", substrate = "open", replace_components = stripped_components,
             components = { { component = "reinforced_lead_glass_floor" } } },
     },
     transitions = {

@@ -29,7 +29,7 @@ floor or wall must cover it to seal the room. On a map's top level, overhead
 enclosure is authored in the optional top-plane `roof` cap slab (or supplied by
 a closed-above environment): a composition grid over the highest level sharing
 the map's `legend` and using the same compositions — plating (`station_base`),
-tiled or reinforced floors, glass floors (skylights), rock, and walls — while
+[roofing](roofing.md), tiled or reinforced floors, glass floors (skylights), rock, and walls — while
 blank cells stay open sky. Adding a level above promotes `roof` into the new
 top level's `rows` and clears `roof`; removing the top level demotes its
 composition grid back into `roof` (`docs/EDITOR.md`).
