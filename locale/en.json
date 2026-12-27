@@ -3267,6 +3267,7 @@
   "lunatic/tfs:items.pill.fed_target": "{actor} feeds you a pill.",
   "lunatic/tfs:items.pill.feed_start": "You try to feed a pill to {target}.",
   "lunatic/tfs:items.pill.out_of_reach": "That target is out of reach.",
+  "lunatic/tfs:items.pill.partly_swallowed": "Only part of the pill goes down.",
   "lunatic/tfs:lib.surgery.limb_organs_present": "Remove the organs from that part before severing it.",
   "lunatic/tfs:lib.surgery.msg.failure_bypass": "The bypass graft tears loose, tearing into {patient}'s heart and spurting blood!",
   "lunatic/tfs:lib.surgery.msg.failure_head_stab": "Your tool slips and stabs straight into {patient}'s brain!",

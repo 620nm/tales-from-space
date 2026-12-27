@@ -229,6 +229,12 @@ if sim ~= nil then
         blood_identity.settle_transfusion(ev.to, ev.moved, pending.transfusion)
         -- What a full body had no room for went back into the pill.
         if ev.refused > MOLAR_EPSILON then
+            sim.sound.play({ sound = "drink", at = pending.at })
+            local partly = sim.msg("lunatic/tfs:items.pill.partly_swallowed", {})
+            sim.message.send({ recipient = pending.user, message = partly })
+            if pending.target ~= pending.user and pending.target.alive and pending.animate then
+                sim.message.send({ recipient = pending.target, message = partly })
+            end
             return
         end
         local pill = sim.resolve(pending.pill_ref)
