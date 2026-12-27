@@ -49,7 +49,8 @@ local MAP = [==[ (
             ],
             structures: [
                 (2, 1, "apn"),
-                (7, 1, "station_ai_uplink"),
+                (7, 1, "access_point", { "device_link_1": "network_card" }),
+                (7, 1, "player_spawn", { "jobs": "ai" }),
                 (12, 1, "access_point", { "device_link_1": "network_card", "mount": "north" }),
                 (10, 2, "player_spawn", { "jobs": "assistant" }),
                 (10, 3, "steam_inlet", "closed", { "dir": "east" }),
@@ -195,7 +196,7 @@ local function eventually(holds: () -> boolean, seconds: number): boolean
     return true
 end
 
-assert(panel_data().online == true, "the uplink is live on its router")
+assert(panel_data().online == true, "the access point is live on its router")
 t.click(crew, 11, 2, assert(t.target_at(crew, 11, 2, "turbine_computer")))
 t.run_seconds(1)
 t.ui_press(ai, "ai/tab/network")

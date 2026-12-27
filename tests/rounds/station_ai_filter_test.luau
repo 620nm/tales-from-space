@@ -35,13 +35,12 @@ local MAP = [==[(
             items: [(6, 2, "id_engineering")],
             structures: [
                 (6, 2, "player_spawn", { "fallback": true }),
-                (3, 1, "station_ai_uplink"),
                 (5, 1, "air_alarm", { "lock_access": "station.engineering", "device_link_1": "network_card", "mount": "north" }),
                 (6, 1, "air_scrubber", { "whole_air": false, "rate_lps": 200.0, "floor_kpa": 0.0 }),
                 (2, 2, "apn", { "device_link_1": "network_card" }),
             ],
             machines: [(2, 1, "network_router", { "device_link_1": "network_card" })],
-            links: [(2, 1, 3, 1), (2, 1, 2, 2), (2, 2, 6, 1), (2, 2, 5, 1)],
+            links: [(2, 1, 2, 2), (2, 2, 6, 1), (2, 2, 5, 1)],
             conduits: [
                 (x: 1, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
                 (x: 2, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
@@ -67,6 +66,8 @@ t.world(MAP, 0, "space_station")
 local ai = t.join("ai")
 local crew = t.join("assistant")
 assert(assert(t.body(ai)).plan == "station_ai", "the AI role seats the station console")
+local core_x, core_y = t.pos(ai)
+assert(core_x == 2 and core_y == 2, "the same APN hosts the AI and serves the scrubber")
 assert(assert(t.body(crew)).plan == "human", "ordinary crew keeps its own body")
 t.run_seconds(3)
 assert(t.ui(ai, CHANNEL) ~= nil, "the station AI opens its private panel")

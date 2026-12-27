@@ -2,6 +2,7 @@ local area_box = require("@lib/power/area_box")
 local controller = require("@lib/controller")
 local media_drive = require("@lib/media_drive")
 local radio_relay = require("@lib/radio_relay")
+local telemetry = require("@lib/station_ai/telemetry")
 
 -- The access point, and the one thing about it that is not mechanism.
 --
@@ -20,6 +21,11 @@ local radio_relay = require("@lib/radio_relay")
 local content = {
     id = "access_point",
 }
+
+local function service_reply(ev: LinkServiceReplyPayload): ()
+    telemetry.on_reply(ev)
+    controller.message(ev)
+end
 
 if sim ~= nil then
     sim.define("entity_field", "lunatic/tfs:button_sequence", {
@@ -168,10 +174,12 @@ if sim ~= nil then
     script_definition:handle("structure.replace.done", { kind = "react" }, area_box.replaced)
     script_definition:handle("link.message.done", { kind = "react" }, controller.message)
     script_definition:handle("link.service.delivery", { kind = "react" }, controller.message)
-    script_definition:handle("link.service.reply", { kind = "react" }, controller.message)
+    script_definition:handle("link.service.reply", { kind = "react" }, service_reply)
     -- Addressed completion is submitter delivered and therefore mod scoped;
     -- install it globally and let the controller verify the live slot.
     sim.handle("link.service.send.done", { kind = "react" }, controller.service_send_done)
+    sim.handle("link.service.send.done", { kind = "react" }, telemetry.on_send_done)
+    sim.handle("round.bootstrap", { kind = "react" }, telemetry.reset)
     -- The boot knock: a fresh host introduces its guest to the network
     -- once, whether the map placed it or an engineer built it. `origin`
     -- is the engine's own word for which (`map` before genesis, `built`

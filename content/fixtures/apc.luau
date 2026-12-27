@@ -1,7 +1,6 @@
 local area_power_panel = require("@lib/power/area_power_panel")
 
--- The area power control (lib/power/area_power_panel.luau). It declares the
--- fields both area power boxes write; `fixtures/power/apn.luau` is the other.
+-- The area power control registers the shared panel fields for every form.
 local content = { id = "apc" }
 
 if sim ~= nil then

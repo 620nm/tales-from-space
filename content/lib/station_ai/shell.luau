@@ -1,7 +1,9 @@
--- Pairs each physical relay with its commissioned android and owns AI pilots.
+-- Pairs each network box with its commissioned android and owns AI pilots.
 local android_shell = require("@lib/remote/android_shell")
+local hosts = require("@lib/station_ai/hosts")
 local network = require("@lib/station_ai/network")
 local services = require("@lib/station_ai/services")
+local tile_key = require("@lib/tile_key")
 local ui_label = require("@lib/ui_label")
 
 local shell = {}
@@ -133,11 +135,7 @@ local function usable_shell(target: Handle): boolean
 end
 
 local function relay_is_current(relay: Handle): boolean
-    return relay.alive and relay.prototype == "cyborg_relay" and online_node(relay, "hub")
-end
-
-local function is_relay(relay: Handle): boolean
-    return relay.alive and relay.prototype == "cyborg_relay"
+    return relay.alive and hosts.is_network_box(relay.prototype) and online_node(relay, "hub")
 end
 
 local function clear_active(player_key: string, active: ActivePilot): ()
@@ -148,16 +146,20 @@ local function clear_active(player_key: string, active: ActivePilot): ()
     end
 end
 
-local function active_for(player: Player): ActivePilot?
+local function active_for(player: Player, directory: network.Directory?): ActivePilot?
     local cached = active_by_player[player.key]
     if cached ~= nil then
         local relay = sim.resolve(cached.relay)
         if relay ~= nil and relay.alive and text_field(relay, PILOT_KEY_FIELD) == player.key then
             return cached
         end
+        sim.control.remote_stop({ participant = player, key = cached.camera_key })
         active_by_player[player.key] = nil
     end
-    for _, relay in sim.query.all("cyborg_relay") do
+    if directory == nil then
+        return nil
+    end
+    for _, relay in directory.relays do
         if relay.alive and text_field(relay, PILOT_KEY_FIELD) == player.key then
             local id = text_field(relay, PAIR_ID_FIELD)
             if id ~= nil then
@@ -177,24 +179,26 @@ local function active_for(player: Player): ActivePilot?
     return nil
 end
 
-local function commission(relay: Handle, paired_ids: { [string]: boolean }): ()
-    if not is_relay(relay) or text_field(relay, PAIR_ID_FIELD) ~= nil then
+local function commission(
+    relay: Handle,
+    paired_ids: { [string]: boolean },
+    boxes_per_tile: { [string]: number }
+): ()
+    if not relay.alive or not hosts.is_network_box(relay.prototype) or text_field(relay, PAIR_ID_FIELD) ~= nil then
         return
     end
     local tile = relay.tile
-    if tile == nil then
+    if tile == nil or boxes_per_tile[tile_key.of(tile)] ~= 1 then
         return
     end
     local eligible: Handle? = nil
     local eligible_count = 0
     for _, target in sim.query.range(tile, 0, {}) do
-        if target.alive and android_shell.is_android(target) then
-            if usable_shell(target) then
-                local existing = android_shell.id_of(target)
-                if existing == nil or paired_ids[existing] ~= true then
-                    eligible = target
-                    eligible_count += 1
-                end
+        if target.alive and android_shell.is_android(target) and usable_shell(target) then
+            local existing = android_shell.id_of(target)
+            if existing == nil or paired_ids[existing] ~= true then
+                eligible = target
+                eligible_count += 1
             end
         end
     end
@@ -207,16 +211,22 @@ local function commission(relay: Handle, paired_ids: { [string]: boolean }): ()
 end
 
 local function on_round_start(): ()
-    local relays = sim.query.all("cyborg_relay")
+    local boxes = hosts.boxes("fitted")
+    local boxes_per_tile: { [string]: number } = {}
     local paired_ids: { [string]: boolean } = {}
-    for _, relay in relays do
-        local id = text_field(relay, PAIR_ID_FIELD)
+    for _, box in boxes do
+        local tile = box.tile
+        if tile ~= nil then
+            local key = tile_key.of(tile)
+            boxes_per_tile[key] = (boxes_per_tile[key] or 0) + 1
+        end
+        local id = text_field(box, PAIR_ID_FIELD)
         if id ~= nil then
             paired_ids[id] = true
         end
     end
-    for _, relay in relays do
-        commission(relay, paired_ids)
+    for _, box in boxes do
+        commission(box, paired_ids, boxes_per_tile)
     end
 end
 
@@ -307,10 +317,18 @@ end
 -- List healthy, placed shells on the supplied live relay set.
 function shell.list(directory: network.Directory): { Row }
     local out: { Row } = {}
+    local seen: { [string]: boolean } = {}
     for _, relay in directory.relays do
         if relay_is_current(relay) and text_field(relay, PILOT_KEY_FIELD) == nil then
             local id, target = paired_shell(relay)
-            if id ~= nil and target ~= nil and usable_shell(target) and same_instance(relay, target) then
+            if
+                id ~= nil
+                and not seen[id]
+                and target ~= nil
+                and usable_shell(target)
+                and same_instance(relay, target)
+            then
+                seen[id] = true
                 local tile = target.tile
                 if tile ~= nil then
                     local node, distance = nearest_repair(tile, directory.repairs)
@@ -346,7 +364,7 @@ function shell.deploy(player: Player, directory: network.Directory, id: string):
     then
         return false
     end
-    local previous = active_for(player)
+    local previous = active_for(player, directory)
     if previous ~= nil and previous.id == id then
         local pilot = shell.reconcile(player, directory)
         if pilot ~= nil and pilot.id == id then
@@ -410,7 +428,7 @@ end
 
 -- End the active station AI remote session, if one is recorded for the player.
 function shell.recall(player: Player): ()
-    local active = active_for(player)
+    local active = active_for(player, nil)
     if active == nil then
         return
     end
@@ -420,7 +438,7 @@ end
 
 -- Revoke a pilot when the uplink, relay, shell or instance relationship is lost.
 function shell.reconcile(player: Player, directory: network.Directory): Pilot?
-    local active = active_for(player)
+    local active = active_for(player, directory)
     if active == nil then
         return nil
     end
@@ -486,7 +504,7 @@ function shell.ended(ev: ControlRemoteEndedPayload): boolean
     if string.sub(ev.key, 1, #CAMERA_PREFIX) ~= CAMERA_PREFIX then
         return false
     end
-    local active = active_for(ev.participant)
+    local active = active_for(ev.participant, nil)
     if active == nil or active.camera_key ~= ev.key then
         return false
     end
@@ -502,14 +520,8 @@ end
 
 -- Clear round-scoped pilot assignments before the next world is loaded.
 function shell.reset(): ()
-    for player_key, active in active_by_player do
-        local relay = sim.resolve(active.relay)
-        if relay ~= nil and relay.alive and text_field(relay, PILOT_KEY_FIELD) == player_key then
-            sim.field.clear({ entity = relay, key = PILOT_KEY_FIELD })
-        end
-    end
-    for _, relay in sim.query.all("cyborg_relay") do
-        if relay.alive and text_field(relay, PILOT_KEY_FIELD) ~= nil then
+    for _, relay in hosts.boxes("all") do
+        if text_field(relay, PILOT_KEY_FIELD) ~= nil then
             sim.field.clear({ entity = relay, key = PILOT_KEY_FIELD })
         end
     end

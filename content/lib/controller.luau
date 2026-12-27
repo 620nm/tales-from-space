@@ -1,5 +1,6 @@
 -- Capability-scoped controller program slot: only joined, reachable members enter the guest.
 local device_queue = require("@lib/device_queue")
+local controller_service = require("@lib/controller_service")
 local guest_plan = require("@lib/guest_plan")
 local turbine_service = require("@lib/power/turbine_service")
 local program_slot = require("@lib/program_slot")
@@ -34,17 +35,7 @@ type WatchCommand = {
     comparison: "at_least" | "below",
     seconds: number,
 }
-type ServiceCommand = {
-    op: "service",
-    id: string,
-    to: string,
-    service: string,
-    payload: unknown,
-    request: boolean,
-    sent: boolean?,
-    abandoned: boolean?,
-    token: LinkReplyToken?,
-}
+type ServiceCommand = controller_service.Command
 type DeviceCommand = DoorCommand | BoltCommand | EmergencyCommand | VentCommand | WatchCommand
 type Command = DeviceCommand | ServiceCommand
 type PendingService = { host: Handle, active: ServiceCommand? }
@@ -57,11 +48,11 @@ type Plan = {
     accepted: boolean?,
 }
 type MessageEvent = {
-    self: Handle,
-    from: string,
-    payload: unknown,
-    service: string?,
-    correlation: LinkReplyToken?,
+    read self: Handle,
+    read from: string,
+    read payload: unknown,
+    read service: string?,
+    read correlation: LinkReplyToken?,
 }
 type DoorSnapshot = {
     open: boolean,
@@ -480,6 +471,7 @@ local function run_with_members(
                 -- re-entering the guest (which could request it again).
                 status(host, "fault", voice)
             else
+                command.send_token = controller_service.send_token()
                 pending.active = command
             end
             pending_services[host_key] = pending
@@ -507,6 +499,7 @@ local function run_with_members(
             service = command.service,
             payload = command.payload,
             request = command.request,
+            token = command.send_token,
         })
     end
     if #device_commands > 0 then
@@ -560,7 +553,10 @@ local function run(host: Handle, event: Event, voice: Voice?): boolean
         and service_state.active
         and service_state.active.id == event.id
     then
-        if service_state.active.token == nil then
+        if not service_state.active.request then
+            service_state.active = nil
+            pending_services[host_key] = nil
+        elseif service_state.active.token == nil then
             service_state.active.abandoned = true
         else
             service_state.active = nil
@@ -845,7 +841,13 @@ function controller.service_send_done(ev: LinkServiceSendDonePayload): ()
     local key = tostring(ev.self)
     local pending = pending_services[key]
     local active = pending and pending.active
-    if active == nil or active.to ~= ev.to or active.service ~= ev.service then
+    if
+        active == nil
+        or active.to ~= ev.to
+        or active.service ~= ev.service
+        or active.send_token == nil
+        or active.send_token ~= ev.token
+    then
         return
     end
     if active.abandoned then
@@ -855,6 +857,9 @@ function controller.service_send_done(ev: LinkServiceSendDonePayload): ()
     end
     if ev.result == "done" and ev.requested and ev.correlation ~= nil then
         active.token = ev.correlation
+        return
+    end
+    if ev.result == "done" and not ev.requested and ev.service == turbine_service.SERVICE then
         return
     end
     if ev.result == "done" then
@@ -875,6 +880,20 @@ function controller.service_send_done(ev: LinkServiceSendDonePayload): ()
             request_id = active.id,
         })
     end
+end
+
+-- A turbine request belongs to the one live controller send that owns its token.
+function controller.is_service_request(sender: Handle, ev: LinkServiceDeliveryPayload): boolean
+    local key = tostring(sender)
+    local pending = pending_services[key]
+    local active = pending and pending.active
+    if not controller_service.matches(sender, ev, active) then
+        return false
+    end
+    if active ~= nil and not active.request then
+        pending_services[key] = nil
+    end
+    return true
 end
 
 function controller.door(ev: DoorOperationDonePayload, original_id: string?): ()
@@ -946,5 +965,7 @@ function controller.press_button(button: Handle, actor: Handle): boolean
     end
     return queued
 end
+
+turbine_service.on_controller_request(controller.is_service_request)
 
 return controller

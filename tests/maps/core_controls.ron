@@ -24,10 +24,11 @@
             ],
             structures: [
                 (2, 1, "apn"),
-                (5, 2, "station_ai_uplink"),
+                (5, 2, "access_point", { "device_link_1": "network_card" }),
                 (8, 2, "access_point", { "device_link_1": "network_card" }),
                 (12, 1, "apn", { "device_link_1": "network_card" }),
                 (11, 2, "air_alarm", { "device_link_1": "network_card" }),
+                (5, 2, "player_spawn", { "jobs": "ai" }),
                 (12, 3, "player_spawn"),
             ],
             machines: [(4, 2, "network_router", { "device_link_1": "network_card" })],

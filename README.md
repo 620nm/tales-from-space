@@ -70,7 +70,7 @@ Nothing names a default map, so export one yourself:
 A server started with no map begins no round.
 
 For the [Station AI role and Cyborg controls](docs/STATION-AI.md), use
-`tests/maps/relay_workshop.ron` or another map with an AI uplink. The
+`tests/maps/relay_workshop.ron` or another map with a networked AI spawn. The
 local launcher supports a human crew or a signed model player.
 `--playtest` instead has the host install and begin the map itself. The
 development launcher accepts `--map "$LUNATIC_MAP"` and plays it under

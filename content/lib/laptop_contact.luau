@@ -51,6 +51,7 @@ local ADDRESSLESS: { [string]: boolean } = {
     [ALARM] = true,
     [light_flags.PROTOTYPE] = true,
     apc = true,
+    apc_no_cell = true,
     cadaver_chamber = true,
 }
 table.freeze(ADDRESSLESS)
@@ -58,6 +59,7 @@ table.freeze(ADDRESSLESS)
 local POWER_FAULT: FaultSource = { field = area_power_program.FAULT, word = "box" }
 local FAULTS: { [string]: FaultSource } = {
     apc = POWER_FAULT,
+    apc_no_cell = POWER_FAULT,
     apn = POWER_FAULT,
     cadaver_chamber = { field = chamber_watch.FAULT, word = "chamber" },
 }

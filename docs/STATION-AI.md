@@ -9,7 +9,7 @@ directives. They guide behavior without enforcing it in code.
 ## First shift
 
 Open `tests/maps/relay_workshop.ron` in a normal Space Station round.
-The workshop contains a connected core, a camera, a relay with an android
+The workshop contains a connected core, a camera, an access point with an android
 shell, a working light and a broken one.
 
 1. Find the faulty light under **Alerts**. Select its row for the socket
@@ -60,7 +60,7 @@ repair calls, the shell remains available for manual patrols. Check
 ## Console and authority
 
 The console refreshes each second. **Network** pages through the online
-nodes on the uplink's connected device tree. The AI can see locked devices
+nodes on the core access point's connected device tree. The AI can see locked devices
 in its inventory. Select a row for its address, route, readings and
 available operations. The server checks the selected device again for
 each command. An address grants no access to a separate tree, disconnected
@@ -109,7 +109,7 @@ hardware or a replacement at the same address.
   local work under its ordinary reach, access and movement rules.
 
 Shell input uses the engine's remote-control path. A session must still
-occupy the original core on the uplink tile. Both endpoint addresses and
+occupy the original core on its access point tile. Both endpoint addresses and
 entities must stay online in one tree. A severed link, replaced network
 card, incapacitated operator or lost remote body ends control. The core
 and shell keep separate inventories and local views.
@@ -117,12 +117,12 @@ and shell keep separate inventories and local views.
 ## Commission a map
 
 Use the [marker rules](MAP-MARKERS.md) for the job and the engine's
-`docs/devices/mapping.md` for edges. Start with an installed, powered
-`network_router` with a network card. Connect a `station_ai_uplink` and
-a `cyborg_relay` as hubs. Both include their own network interface.
-Put one unoccupied `android_shell` on the relay tile at round start. Each
-relay pairs with one eligible shell there. Moving elsewhere after pairing
-does not change that assignment.
+`docs/devices/mapping.md` for edges. Connect two powered boxes to a powered
+`network_router`. Fit each with a network card. Either box can be an `access_point` or an `apn`.
+Mark the first tile with a `player_spawn` for job `ai`. Place one unoccupied
+`android_shell` on the second tile at round start. Use one network box per
+tile. The shell stays paired to its starting box as it moves. Both boxes
+can also serve ordinary devices.
 
 Attach access points, area power nodes and their devices to this tree
 as appropriate. A separate router isolates its devices. The workshop

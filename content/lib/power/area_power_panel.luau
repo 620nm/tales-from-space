@@ -6,12 +6,10 @@ local load_classes = require("@lib/load_classes")
 local power_panel = require("@lib/power/power_panel")
 local program_advice = require("@lib/program_advice")
 
--- What an area power box does that is not mechanism, for both of them
--- (fixtures/apc.luau, fixtures/power/apn.luau): its panel, its GATES, an
--- ALARM, a REPORT and a FLAG.
+-- The APC and APN share a panel, load gates, alarm, report and lamp.
 --
--- The engine hands this file the cell's charge whenever it moves, the box's
--- program says what to do about it (lib/power/area_power_program.luau,
+-- The engine reports a cell's charge or a pass-through store's mains feed;
+-- the box's program says what to do about it (lib/power/area_power_program.luau,
 -- docs/power/area-boxes.md), and this file alone throws the box's load-class gates. The
 -- window shows them and never throws one.
 --
@@ -29,6 +27,8 @@ export type Spec = {
     -- Whether the box carries the room's network: its panel then shows the
     -- network link and it says a line about it.
     network: boolean,
+    -- Mains-only boxes have no fitted parts seat or live parts property.
+    parts: boolean?,
 }
 
 local NOUN = "area power and network"
@@ -91,6 +91,24 @@ local function lamp_face(charge_j: number, charging: string): LampFace
     return "black"
 end
 
+local function store_lamp_face(store: FlowStore): LampFace
+    if store.capacity_j <= 0 then
+        return if store.fed then "green" else "black"
+    end
+    return lamp_face(store.charge_j, store.charging)
+end
+
+local function store_powered(store: FlowStore): boolean
+    return if store.capacity_j <= 0 then store.fed else store.charge_j > 0
+end
+
+local function store_percent(store: FlowStore): number
+    if store.capacity_j <= 0 then
+        return if store.fed then 100 else 0
+    end
+    return math.clamp(100 * store.level // 1, 0, 100)
+end
+
 local function sync_lamp(subject: Handle, face: LampFace)
     local spec = LAMPS[face]
     local cur = sim.light.read(subject)
@@ -147,7 +165,7 @@ local function settle(box: Handle, tripped: boolean, network: boolean): ()
     if store == nil then
         return
     end
-    sync_lamp(box, lamp_face(store.charge_j, store.charging))
+    sync_lamp(box, store_lamp_face(store))
 
     local fields = sim.field.read(box, FIELDS)
     local low = not tripped and (store.on_reserve or store.gave or store.fed_from_storage)
@@ -162,8 +180,8 @@ local function settle(box: Handle, tripped: boolean, network: boolean): ()
     local memory = memory_of(box, network)
     local alarmed = fields[ALARM] == true
     local facts: area_power_program.PowerFacts = {
-        percent = math.clamp(100 * store.level // 1, 0, 100),
-        charging = store.charging == "charging",
+        percent = store_percent(store),
+        charging = store.capacity_j > 0 and store.charging == "charging",
         tripped = tripped,
         low = low,
         alarm = alarmed,
@@ -172,9 +190,9 @@ local function settle(box: Handle, tripped: boolean, network: boolean): ()
     local answer, advice = area_power_program.ask(memory.advice, box, facts)
     memory.advice = advice
 
-    -- An empty cell feeds nothing and a tripped breaker delivers nothing,
-    -- whatever the program says, and the box calls both.
-    local empty = store.charge_j <= 0
+    -- An empty cell, an unfed pass-through, and a tripped breaker deliver
+    -- nothing, whatever the program says, and the box calls each one.
+    local empty = not store_powered(store)
     for _, class in load_classes.power do
         local want = answer.gates[class] and not empty
         if gates[class] ~= want then
@@ -283,7 +301,7 @@ end
 function area_power_panel.attach(definition: Definition, spec: Spec): ()
     power_panel.handle(definition, {
         gates = true,
-        parts = true,
+        parts = spec.parts ~= false,
         include_native = if spec.network then HAND_MODULES else nil,
         empty_hand_only = true,
         on_use = function(ev: InteractionUsePayload): area_box.UseResult?
@@ -309,7 +327,7 @@ function area_power_panel.attach(definition: Definition, spec: Spec): ()
             sim.tag.add({ entity = ev.entity, tag = WATCH_TAG })
             local store = sim.flow.store(ev.entity)
             if store ~= nil then
-                sync_lamp(ev.entity, lamp_face(store.charge_j, store.charging))
+                sync_lamp(ev.entity, store_lamp_face(store))
             end
         end
     )

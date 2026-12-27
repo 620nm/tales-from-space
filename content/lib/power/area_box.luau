@@ -1,8 +1,8 @@
 -- The box on the wall between open and shut. An area control board makes
 -- one open box, and what it closes into is decided by what is fitted in it
--- then: a network card, a battery, or both. Prying a finished box open
--- turns it back into the open one, parts and all, so changing a part and
--- closing the cover again asks the same table.
+-- then: a network card, a battery, both, or neither for mains-only control.
+-- Prying a finished box open turns it back into the open one, parts and all,
+-- so changing a part and closing the cover again asks the same table.
 --
 -- The steps are tg's (code/modules/power/apc/apc_tool_act.dm): a crowbar
 -- opens the cover and closes it (:226-243), the cell goes in by hand
@@ -48,13 +48,15 @@ local SEATS: { Seat } = table.freeze({
     { seat = area_box.CELL_SEAT, tags = { "power_cell", "battery" } },
 })
 
--- The table: which box a card and a battery make. Neither makes none.
-type Product = { card: boolean, cell: boolean, box: string, name: string }
-local PRODUCTS: { Product } = table.freeze({
-    { card = true, cell = false, box = "access_point", name = "access point" },
-    { card = false, cell = true, box = "apc", name = "area power control" },
-    { card = true, cell = true, box = "apn", name = "area power and network" },
-})
+-- The table: which box the fitted parts make and whether it keeps power lines.
+type Product = { card: boolean, cell: boolean, power: boolean, name: string }
+local PRODUCTS: { [string]: Product } = {
+    access_point = { card = true, cell = false, power = false, name = "access point" },
+    apc = { card = false, cell = true, power = true, name = "area power control" },
+    apc_no_cell = { card = false, cell = false, power = true, name = "APC (no battery)" },
+    apn = { card = true, cell = true, power = true, name = "area power and network" },
+}
+table.freeze(PRODUCTS)
 
 -- What can stop a store from taking the stock program of a slot new to it.
 local DISK_REFUSALS: { [string]: boolean } = {
@@ -131,22 +133,11 @@ end
 local tickets: { [number]: Ticket } = {}
 local next_ticket = 0
 
-local function product_of(box: string?): Product?
-    for _, product in PRODUCTS do
-        if product.box == box then
-            return product
-        end
+local function product_for(card: boolean, cell: boolean): string
+    if card then
+        return if cell then "apn" else "access_point"
     end
-    return nil
-end
-
-local function product_for(card: boolean, cell: boolean): Product?
-    for _, product in PRODUCTS do
-        if product.card == card and product.cell == cell then
-            return product
-        end
-    end
-    return nil
+    return if cell then "apc" else "apc_no_cell"
 end
 
 local function send(actor: Handle, key: string): ()
@@ -182,7 +173,7 @@ local function kept_of(box: Handle, product: Product): Kept
     if type(key) == "string" and key ~= "" then
         kept.key = key
     end
-    if product.cell then
+    if product.power then
         local rows = sim.property.read(box) :: { [string]: { value: any } }?
         for index, line in LINES do
             local slot = "ports.0." .. (index - 1)
@@ -210,7 +201,7 @@ local function props_of(box: Handle, product: Product): { [string]: boolean | nu
     if kept.key ~= nil then
         props[if product.card then "access" else "lock_access"] = kept.key
     end
-    if product.cell then
+    if product.power then
         for _, line in LINES do
             props[line] = kept[line] or area_box.LINE_DEFAULTS[line]
             if kept[line .. "_reserve"] == true then
@@ -228,7 +219,7 @@ function area_box.open(ev: InteractionUsePayload): UseResult
     if crowbar == nil or crowbar.prototype ~= CROWBAR or ev.gesture ~= "primary" then
         return { replaced = false }
     end
-    local product, at = product_of(box.prototype), box.tile
+    local product, at = PRODUCTS[box.prototype or ""], box.tile
     if product == nil or at == nil then
         return { replaced = false }
     end
@@ -244,7 +235,7 @@ function area_box.open(ev: InteractionUsePayload): UseResult
     end
     local ticket: Ticket = {
         actor = ev.actor,
-        parts = sim.seat.contents(box, "parts"),
+        parts = if product.card or product.cell then sim.seat.contents(box, "parts") else {},
         kept = kept_of(box, product),
     }
     -- The parts land on the tile as the box comes down; `replaced` puts
@@ -260,9 +251,6 @@ local function close(ev: InteractionUsePayload): UseResult
     local box, at = ev.subject, ev.subject.tile
     local card, cell = seated(box, area_box.CARD_SEAT), seated(box, area_box.CELL_SEAT)
     local product = product_for(card ~= nil, cell ~= nil)
-    if product == nil then
-        return { refused = MESSAGE .. "nothing_fitted" }
-    end
     if at == nil then
         return true
     end
@@ -276,9 +264,9 @@ local function close(ev: InteractionUsePayload): UseResult
     local command: StructureReplaceCommand = {
         remove = { box },
         spawn = {
-            definition = product.box,
+            definition = product,
             at = at,
-            props = props_of(box, product),
+            props = props_of(box, PRODUCTS[product]),
             fit = parts,
             store_from = box,
         },

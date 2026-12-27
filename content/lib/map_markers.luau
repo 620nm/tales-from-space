@@ -3,6 +3,7 @@
 local arrivals = require("@lib/shuttles/arrivals")
 local breathing = require("@lib/breathing")
 local map_rules = require("@lib/rounds/map_rules")
+local hosts = require("@lib/station_ai/hosts")
 local roles = require("@lib/crew/roles")
 local tile_key = require("@lib/tile_key")
 
@@ -125,42 +126,47 @@ end
 type Candidate = { tile: TileAddress, weight: number, occupied: boolean }
 
 type StationAiHost = { network_present: boolean, tile: TileAddress? }
+type HubTile = { tile: TileAddress, count: number }
 
--- One uplink is the host by construction. When a map has more than one,
--- only a positive-weight, explicit `jobs = ai` marker on an uplink tile may
--- choose one; multiple marked uplink tiles remain ambiguous and refuse.
+-- One network box is the host by construction. Multiple boxes need one
+-- positive-weight, explicit `jobs = ai` marker on an unambiguous host tile.
 local function station_ai_host(job: string?, join: MapInstance?): StationAiHost
     if job ~= "ai" then
         return { network_present = false, tile = nil }
     end
 
-    local uplinks: { [string]: TileAddress } = {}
+    local hubs: { [string]: HubTile } = {}
     local count = 0
-    for _, uplink in sim.query.all("station_ai_uplink") do
-        if on_join(uplink, join) then
-            local at = uplink.tile
-            if at ~= nil then
-                local key = tile_key.of(at)
-                if uplinks[key] == nil then
-                    uplinks[key] = at
-                    count += 1
-                end
-            end
+    for _, hub in hosts.boxes("fitted") do
+        if not on_join(hub, join) then
+            continue
+        end
+        local at = hub.tile
+        if at == nil then
+            continue
+        end
+        local key = tile_key.of(at)
+        local current = hubs[key]
+        if current == nil then
+            hubs[key] = { tile = at, count = 1 }
+            count += 1
+        else
+            current.count += 1
         end
     end
     if count == 0 then
         return { network_present = false, tile = nil }
     end
     if count == 1 then
-        for _, at in uplinks do
-            return { network_present = true, tile = at }
+        for _, hub in hubs do
+            return { network_present = true, tile = if hub.count == 1 then hub.tile else nil }
         end
     end
 
     local selected_key: string? = nil
     for _, marker in sim.query.all("player_spawn") do
         local at = marker.tile
-        if at == nil or not on_join(marker, join) or uplinks[tile_key.of(at)] == nil then
+        if at == nil or not on_join(marker, join) then
             continue
         end
         if weight(marker) <= 0 then
@@ -175,14 +181,22 @@ local function station_ai_host(job: string?, join: MapInstance?): StationAiHost
             continue
         end
         local key = tile_key.of(at)
+        local hub = hubs[key]
+        if hub == nil then
+            continue
+        end
+        if hub.count ~= 1 then
+            return { network_present = true, tile = nil }
+        end
         if selected_key ~= nil and selected_key ~= key then
             return { network_present = true, tile = nil }
         end
         selected_key = key
     end
-    return {
+    local selected = if selected_key ~= nil then hubs[selected_key] else nil
+    return if selected == nil then { network_present = false, tile = nil } else {
         network_present = true,
-        tile = if selected_key ~= nil then uplinks[selected_key] else nil,
+        tile = selected.tile,
     }
 end
 

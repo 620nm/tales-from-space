@@ -29,8 +29,9 @@ local MAP = [==[(
                 "####################",
             ],
             structures: [
-                (3, 1, "station_ai_uplink"),
-                (4, 1, "cyborg_relay"),
+                (3, 1, "access_point", { "device_link_1": "network_card" }),
+                (3, 1, "player_spawn", { "jobs": "ai" }),
+                (4, 1, "access_point", { "device_link_1": "network_card" }),
                 (5, 1, "light", { "mount": "north" }),
                 (6, 1, "light", "empty", { "mount": "north" }),
                 (7, 1, "light", "broken", { "mount": "north" }),
@@ -45,7 +46,7 @@ local MAP = [==[(
                 (5, 2, "player_spawn", { "jobs": "assistant" }),
             ],
             machines: [(2, 1, "network_router", { "device_link_1": "network_card" })],
-            mobs: [(4, 1, "android_shell")],
+            mobs: [(3, 1, "android_shell"), (4, 1, "android_shell")],
             links: [(2, 1, 3, 1), (2, 1, 4, 1), (2, 1, 2, 2), (2, 1, 15, 1)],
             conduits: [
                 (x: 1, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
@@ -53,6 +54,8 @@ local MAP = [==[(
                 (x: 2, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 3, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 4, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 3, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 4, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 5, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 7, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 11, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
@@ -99,7 +102,7 @@ local working = assert(t.light_at(NEW_LIGHT_X, NEW_LIGHT_Y), "the ninth fixture 
 assert(working.enabled, "the ninth fixture starts working")
 
 local shell_rows = ui_controls.rows(initial.shells)
-assert(#shell_rows == 1, "the network offers one commissioned shell")
+assert(#shell_rows == 1, "only a shell paired to a different network box can be deployed")
 local shell = assert(shell_rows[1], "the commissioned shell is on the panel")
 local preview = ui_controls.record(assert(shell.repair, "the shell previews its nearest empty light"))
 assert(

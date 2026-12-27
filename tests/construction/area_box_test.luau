@@ -1,14 +1,14 @@
 local power_window = require("@helpers/power_window")
 local ui_controls = require("@helpers/ui_controls")
 
--- One open box on a wall, and what a card and a battery make of it.
+-- One open box on a wall, and what its fitted parts make of it.
 --
 -- | card | battery | closes into |
 -- |---|---|---|
 -- | yes | no | access point |
 -- | no | yes | area power control |
 -- | yes | yes | area power and network |
--- | no | no | nothing: it says why |
+-- | no | no | mains-only area power control |
 --
 -- Prying a finished box open puts its own parts back in the engineer's
 -- reach, so swapping one and closing the cover asks the table again
@@ -93,12 +93,19 @@ local function drop()
 end
 
 -- ---------------------------------------------------------------
--- 1. NOTHING FITTED: it will not close, and says what it wants.
+-- 1. NOTHING FITTED: it closes into the mains-only controller, with no
+--    backup cell. Its lock still controls the cover.
 -- ---------------------------------------------------------------
 hold(1, 2, "crowbar")
 local said = use(2, 1, "area_box")
-assert(standing(2) == "area_box", "an empty box stays open")
-assert(said:find("needs a network card, a battery or both", 1, true), "and says why: " .. said)
+assert(standing(2) == "apc_no_cell", "no fitted parts make the mains-only controller")
+assert(t.count_items("battery") == 0, "and it has no backup cell")
+said = use(2, 1, "apc_no_cell")
+assert(standing(2) == "apc_no_cell" and said:find("The cover is locked.", 1, true), "its cover stays locked: " .. said)
+t.use_item(p, assert(t.target_at(p, 2, 1, "apc_no_cell")), "secondary")
+t.run_ticks(5)
+use(2, 1, "apc_no_cell")
+assert(standing(2) == "area_box", "after unlocking, the empty cover opens")
 drop()
 
 -- ---------------------------------------------------------------
@@ -262,3 +269,86 @@ assert(line.mode == "input" and line.reserve, "with its line set: " .. line.mode
 ui_controls.toggle(p, "link_lock")
 t.tick()
 assert(has(overlays(1), "apcov_locked"), "and keyed as it was")
+
+-- ---------------------------------------------------------------
+-- 8. THE MAINS-ONLY FORM has no cell to remove, is fed from the generator,
+--    and keeps its key and cable-line choices through an empty opening.
+-- ---------------------------------------------------------------
+t.world(
+    [==[(
+    name: "mains-only area box",
+    legend: {
+        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+        'G': (composition: (components: [(component: "station_base")]), fixture: Some(Generator)),
+        'o': (composition: (components: [(component: "station_base")]), fixture: Some(Outlet)),
+    },
+    levels: [
+        (
+            rows: ["######", "#o...#", "#...G#", "######"],
+            structures: [
+                (2, 2, "player_spawn"),
+                (2, 1, "apc_no_cell", {
+                    "mount": "north",
+                    "lock_access": "station.engineering",
+                    "l1": "bidirectional",
+                    "l2": "input",
+                    "l3": "ignore",
+                }),
+            ],
+            items: [(2, 2, "id_engineering"), (3, 2, "crowbar")],
+            conduits: [
+                (x: 1, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 2, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 2, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 3, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 4, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 4, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 2, y: 1, conduit: "power", channel: "l3", kind: "cable", facing: 15),
+            ],
+        ),
+    ],
+)]==],
+    0
+)
+p = t.join()
+t.run_seconds(6)
+assert(standing(2) == "apc_no_cell", "the no-cell form is a real APC")
+local main_store = assert(t.store_at(2, 1))
+assert(main_store.capacity_j == 0, "it has no local storage")
+assert(main_store.fed, "it runs on the mains")
+assert(assert(t.outlet_at(1, 1)).powered, "the APC supplies its room without a battery")
+assert(t.count_items("battery") == 0, "it has no backup battery")
+local function channel_modes(): string
+    local channels = assert(t.ports_at(2, 1, "power")).channels
+    return assert(channels["l1"]).mode .. "/" .. assert(channels["l2"]).mode .. "/" .. assert(channels["l3"]).mode
+end
+local saved_modes = channel_modes()
+assert(saved_modes == "bidirectional/input/ignore", "map lines are applied: " .. saved_modes)
+toggle_lock(2, "apc_no_cell")
+assert(has(overlays(2), "apcov_locked"), "an unauthorized actor cannot throw its keyed lock")
+hold(2, 2, "id_engineering")
+toggle_lock(2, "apc_no_cell")
+drop()
+hold(3, 2, "crowbar")
+use(2, 1, "apc_no_cell")
+assert(standing(2) == "area_box", "the empty cover opens")
+use(2, 1, "area_box")
+assert(standing(2) == "apc_no_cell", "and closes with no parts fitted")
+assert(t.hands(p).held == "crowbar", "the cover uses no parts")
+t.run_seconds(6)
+assert(assert(t.store_at(2, 1)).fed, "the reclosed form still runs on the mains")
+assert(assert(t.outlet_at(1, 1)).powered, "the reclosed APC supplies its room outlet")
+assert(channel_modes() == saved_modes, "its lines survive the opening")
+drop()
+toggle_lock(2, "apc_no_cell")
+assert(has(overlays(2), "apcov_locked"), "its engineering key survives the opening")
+hold(2, 2, "id_engineering")
+toggle_lock(2, "apc_no_cell")
+assert(has(overlays(2), "apcov_unlocked"), "the saved key still unlocks it")
+local generator = assert(t.structure_at(4, 2))
+assert(generator.id == "generator" and t.destroy(generator.entity) == nil, "the mains can be disconnected")
+t.run_seconds(6)
+main_store = assert(t.store_at(2, 1))
+assert(not main_store.fed and main_store.charge_j == 0, "it has no backup when the mains stop")
+assert(not assert(t.outlet_at(1, 1)).powered, "its room loses power with the mains")

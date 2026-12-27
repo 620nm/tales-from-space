@@ -41,7 +41,7 @@ local ai = t.join("ai")
 t.run_seconds(3)
 
 local core_id = t.body_id(ai)
-assert(body_stays_at(3, 1, core_id), "AI core is seated on the station uplink")
+assert(body_stays_at(3, 1, core_id), "AI core is seated on the primary access point")
 local online = station_data(ai)
 assert(online.online == true, "AI sees its live router")
 assert(online.cleared == nil, "the panel starts without a cleared fault")
@@ -63,7 +63,7 @@ assert(
 assert(repair.hand_action == nil, "a parked shell does not expose a hand action")
 assert(
     ui_controls.number(shell.x) == 4 and ui_controls.number(shell.y) == 1,
-    "relay commissions the shell on its own tile"
+    "the paired access point commissions the shell on its own tile"
 )
 local broken_light = assert(t.structure_at(5, 1), "the nearby light is present")
 assert(broken_light.state == "broken", "the nearby light starts broken")
@@ -89,7 +89,7 @@ assert(
 assert(pilot_repair.hand_action == nil, "an empty active hand cannot apply the light repair")
 assert(
     body_stays_at(3, 1, core_id),
-    "remote deployment leaves the AI core seated on its uplink"
+    "remote deployment leaves the AI core seated on its access point"
 )
 
 local replacer = assert(
@@ -206,7 +206,7 @@ assert(
         and ui_controls.number(recalled_light.z) == ui_controls.number(cleared_light.z),
     "recall preserves the cleared reading for the same network device"
 )
-assert(body_stays_at(3, 1, core_id), "recall keeps the AI core at the station uplink")
+assert(body_stays_at(3, 1, core_id), "recall keeps the AI core at the station access point")
 assert(t.body_id(ai) == core_id, "recall preserves the AI body's identity")
 local available = ui_controls.rows(recalled.shells)
 assert(#available == 1, "recall leaves one shell available")
@@ -237,10 +237,10 @@ t.run_seconds(2)
 t.ui_press(ai, "ai/patrol/" .. shell_id)
 t.run_ticks(2)
 assert(t.remote(ai) ~= nil, "the AI can redeploy a released shell")
-local relay = assert(t.structure_at(4, 1), "the paired relay is still installed")
-assert(t.destroy(relay.entity) == nil, "the relay is physically removed")
+local shell_access_point = assert(t.structure_at(4, 1), "the shell's paired access point is still installed")
+assert(t.destroy(shell_access_point.entity) == nil, "the shell's paired access point is physically removed")
 t.run_ticks(1)
-assert(t.remote(ai) == nil, "relay removal revokes the shell before further input")
+assert(t.remote(ai) == nil, "paired access point removal revokes the shell before further input")
 t.run_seconds(1)
 local detached = station_data(ai)
 assert(detached.pilot == nil, "the panel clears a lost pilot")
@@ -250,5 +250,5 @@ assert(t.destroy(broken_light.entity) == nil, "the repaired fixture is physicall
 t.run_seconds(2)
 local fixture_removed = station_data(ai)
 assert(fixture_removed.cleared == nil, "device loss removes the stale cleared row")
-assert(fixture_removed.online == true, "device loss leaves the AI uplink online")
+assert(fixture_removed.online == true, "device loss leaves the AI access point online")
 assert(body_stays_at(3, 1, core_id) and t.body_id(ai) == core_id, "device loss leaves the AI core in place")

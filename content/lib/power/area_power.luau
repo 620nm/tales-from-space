@@ -1,14 +1,14 @@
 -- The entry two wall boxes share: the one deciding what its room may draw,
 -- and the only thing bridging the backbone to a room's own branch
--- (docs/POWER.md). `structures/power/apc.luau` is that alone;
--- `structures/power/apn.luau` carries the room's network as well.
+-- (docs/POWER.md). `apc` and `apc_no_cell` have no room network;
+-- `structures/power/apn.luau` carries it as well.
 --
 -- The engine owns the store, the gates and the ports, because moving charge
 -- through a graph is per-tick arithmetic; `store` and `bridge` below make a
--- box one. `lib/power/area_power_panel.luau` owns the ladder: how full the
--- cell is when a room loses equipment, then lighting, then everything, and
--- when the alarm goes up. Which it does is the program in the box's `power`
--- slot, a file on the box's own store that a laptop reaches.
+-- box one. `lib/power/area_power_panel.luau` owns the ladder: how full a
+-- fitted cell is, or whether the mains-only form is fed, when a room loses
+-- equipment, then lighting, then everything. The program in the box's
+-- `power` slot decides the gates; a laptop reaches the file on the box.
 --
 -- A map may say which way each cable layer runs and which output layers the
 -- box keeps fed off its own cell in a blackout, and label it with the room
@@ -17,18 +17,19 @@
 --   (12, 5, "apn", { "l2": "input", "l1_reserve": true }),
 --   labels: [(12, 5, "The Commons")]
 local area_box = require("@lib/power/area_box")
+local requirement_words = require("@lib/access/requirement_words")
 
 local area_power = {}
 
 export type Entry = { [string]: any }
+export type Backing = "cell" | "passthrough"
 
-local function properties(remote_master: boolean): Entry
+local function properties(remote_master: boolean, has_parts: boolean): Entry
     local master: Entry = { read = { "panel", "script" }, write = { "script" } }
     if remote_master then
         master.remote = true
     end
-    return {
-        parts = { read = { "panel", "script" } },
+    local exposed: Entry = {
         ["store.charge_j"] = { read = { "panel", "script" } },
         ["store.capacity_j"] = { read = { "panel", "script" } },
         ["store.level"] = { read = { "panel", "script" } },
@@ -52,6 +53,10 @@ local function properties(remote_master: boolean): Entry
         ["ports.0.1.reserve"] = { read = { "panel", "script" }, write = { "script" } },
         ["ports.0.2.reserve"] = { read = { "panel", "script" }, write = { "script" } },
     }
+    if has_parts then
+        exposed.parts = { read = { "panel", "script" } }
+    end
+    return exposed
 end
 
 -- tg's overlay stack, bottom first (apc_appearance.dm:49-61): the cover
@@ -91,7 +96,16 @@ local function indicators(lock: Entry): { Entry }
 end
 
 -- `lock` is the lock lamp's indicator row: red while locked, green open.
-function area_power.entry(id: string, name: string, lock: Entry): Entry
+function area_power.entry(id: string, name: string, lock: Entry, backing: Backing?): Entry
+    local has_cell = backing ~= "passthrough"
+    local default_props: Entry = {
+        l1 = area_box.LINE_DEFAULTS.l1,
+        l2 = area_box.LINE_DEFAULTS.l2,
+        l3 = area_box.LINE_DEFAULTS.l3,
+    }
+    if has_cell then
+        default_props.power_cell_1 = "battery"
+    end
     return {
         id = id,
         occupancy = {},
@@ -102,15 +116,9 @@ function area_power.entry(id: string, name: string, lock: Entry): Entry
         script = id,
         mount = true,
         category = "power",
-        -- A mapped box runs off tg's plain battery (apc_main.dm:43 fits the
-        -- 2.5 MJ one; this station fits the plain one, battery.dm:17).
-        default_props = {
-            l1 = area_box.LINE_DEFAULTS.l1,
-            l2 = area_box.LINE_DEFAULTS.l2,
-            l3 = area_box.LINE_DEFAULTS.l3,
-            power_cell_1 = "battery",
-        },
-        properties = properties(id == "apn"),
+        -- A cell-backed box starts with the pack's plain battery.
+        default_props = default_props,
+        properties = properties(id == "apn", has_cell),
         actions = {
             area_box.open_action(),
             {
@@ -121,10 +129,9 @@ function area_power.entry(id: string, name: string, lock: Entry): Entry
                 held = { fact = "held.present", value = "false" },
             },
         },
-        -- THE FITTED CELL IS THE STORE: its charge, its capacity and its
-        -- rate are the box's. `report` hands the ladder its charge whenever
-        -- it moves.
-        store = { socket = "power_cell", report = true },
+        -- A fitted cell is the store; a mains-only box passes through the
+        -- backbone without a backup cell. Both report their settled supply.
+        store = if has_cell then { socket = "power_cell", report = true } else { passthrough = true, report = true },
         -- Gated: a master switch and one gate per load class
         -- (compositions.luau), which is what the ladder throws.
         bridge = { gates = true },
@@ -140,6 +147,46 @@ function area_power.entry(id: string, name: string, lock: Entry): Entry
                 .. "station's power and decides how much of it this room gets.",
         },
     }
+end
+
+-- The two networkless APC forms differ only in whether they carry a backup.
+function area_power.apc(id: string, backing: Backing): Entry
+    local name = if backing == "cell" then "area power control" else "APC (no battery)"
+    local entry = area_power.entry(id, name, {
+        source = "latch",
+        latch = "locked",
+        on = "apcov_locked",
+        off = "apcov_unlocked",
+    }, backing)
+    entry.name_label = "lunatic/tfs:entity." .. id .. ".name"
+    entry.sprite = "apc"
+    entry.appearance.mounted = {
+        north = "apc_n",
+        south = "apc_s",
+        east = "apc_e",
+        west = "apc_w",
+    }
+    entry.latches = { { id = "locked" } }
+    entry.default_props.locked = true
+    entry.placement = {
+        lock_access = {
+            field = area_box.LOCK_KEY,
+            kind = "choice",
+            default = "",
+            options = requirement_words.WORDS,
+            label = "lunatic/tfs:editor.prop.access",
+        },
+    }
+    entry.gestures = { "secondary" }
+    entry.interaction_labels = {
+        secondary = { label = "lunatic/tfs:ui.affordance.toggle_lock" },
+    }
+    entry.ui = { modules = { "files", "editor" }, opens_on_click = false }
+    if backing == "cell" then
+        entry.seats = { parts = { layout = "list", cap = 1 } }
+        entry.parts = { seat = "parts", slots = { "power_cell" } }
+    end
+    return entry
 end
 
 return area_power

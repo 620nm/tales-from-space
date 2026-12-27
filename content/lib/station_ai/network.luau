@@ -1,6 +1,7 @@
 -- A fresh directory is also the authority for one console action. Never
 -- resolve a client address by scanning the world or following a cached link.
 local camera_network = require("@lib/security/camera_network")
+local hosts = require("@lib/station_ai/hosts")
 local instruments = require("@lib/station_ai/instruments")
 
 local network = {}
@@ -47,8 +48,7 @@ local function host(core: Handle): Handle?
     if tile == nil then
         return nil
     end
-    local uplinks = sim.query.range(tile, 0, { prototype = "station_ai_uplink" })
-    return if #uplinks == 1 then uplinks[1] else nil
+    return hosts.sole_box(tile)
 end
 
 local function online(link: LinkState?): boolean
@@ -84,7 +84,8 @@ local function insert(directory: Directory, target: Handle, cameras: { [string]:
     if instruction ~= nil then
         table.insert(directory.repairs, node)
     end
-    if target.prototype == "cyborg_relay" then
+    -- The console and a shell need two distinct endpoints for remote control.
+    if link.mac ~= directory.mac and hosts.is_network_box(target.prototype) then
         table.insert(directory.relays, target)
     end
 end
