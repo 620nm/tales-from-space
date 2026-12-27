@@ -64,4 +64,72 @@ function rig.draw(player: number, peer: number?): ()
     assert(not assert(conduit_matter.gas(6, 4, "l3", 0)).tholin_slurry, "the feed has no vapor phase")
 end
 
+local function solids(id: string): number
+    local row = assert(t.vessel_at(7, 4, "pyrolyzer")).contents[id]
+    return if row then row.solid or 0 else 0
+end
+
+local function pellets(): number
+    local count = 0
+    for _, id in t.items_at(7, 4, 0) do
+        if id == "resin_pellet" then
+            count += 1
+        end
+    end
+    return count
+end
+
+-- Run the same feed to the coke limit, service it with the rig's beaker
+-- and restart with the separator still on.
+function rig.maintain(tech: number): ()
+    local function click(y: number, proto: string): SpecObservedTarget
+        local target = assert(t.target_at(tech, 7, y, proto), "can reach " .. proto)
+        t.click(tech, 7, y, target)
+        t.run_seconds(0.6)
+        return target
+    end
+
+    local function display(): controls.Record
+        return controls.record(controls.state(tech).data)
+    end
+
+    click(4, "pyrolyzer")
+    controls.toggle(tech, "on")
+    for _ = 1, 40 do
+        t.run_seconds(10)
+        if display().status == "drawer_full" then
+            break
+        end
+    end
+    local soot = solids("carbon")
+    local resin = solids("polymer_resin") + 0.1 * pellets()
+    assert(display().status == "drawer_full" and math.abs(soot - 5) < 1e-5, `cutout with {soot} mol carbon`)
+    assert(math.abs(resin - 2.5) < 1e-5, `{resin} mol resin including the first press`)
+    assert(display().hot_spot_k == 75, "heat at the cutout")
+
+    controls.toggle(tech, "on")
+    t.run_seconds(2)
+    for _ = 1, 3 do
+        controls.script_action(tech, "take_pellets")
+        t.run_seconds(0.8)
+    end
+    local count = pellets()
+    assert(count >= 24 and math.abs(0.1 * count + solids("polymer_resin") - resin) < 1e-6, `pressed {count} pellets`)
+    local cup = click(5, "beaker")
+    assert(t.hands(tech).held == "beaker")
+    click(4, "pyrolyzer")
+    assert(t.hands(tech).held == nil and assert(t.structure_at(7, 4)).state == "open_beaker")
+    if not t.ui_document(tech) then
+        click(4, "pyrolyzer")
+    end
+    controls.script_action(tech, "rake")
+    t.run_seconds(1)
+    local recovered = assert(t.contents(cup)).carbon or 0
+    assert(math.abs(recovered - soot) < 1e-6 and solids("carbon") == 0, `recovered {recovered} mol carbon in the beaker`)
+    assert(display().hot_spot_k == 0 and assert(t.holder_k(cup)) < 330)
+    controls.toggle(tech, "on")
+    t.run_seconds(20)
+    assert(solids("carbon") > 0.1 and solids("polymer_resin") > 0.1, "slurry continues from the same line")
+end
+
 return rig

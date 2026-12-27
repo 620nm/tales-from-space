@@ -189,9 +189,15 @@ for gas, ratio in yields do
     end
     assert(math.abs(total - ratio * resin) < 1e-4, `no {gas} lost in the separator`)
 end
+t.ui_close(tech)
+t.run_ticks(2)
 t.move(tech, "west")
 t.run_seconds(1)
 cabin()
+rig.maintain(tech)
+cabin()
+local treated = assert(t.vessel_at(8, 8, "stationary_tank")).contents
+assert(assert(treated.methane.gas) > assert(fuel.methane.gas) and not treated.hcn and not treated.ammonia, "fuel stays isolated")
 assert(#t.script_errors() == 0, "crew, machinery and filter operated without errors")
 
 -- The outside air is at higher pressure even after the whole production run.
