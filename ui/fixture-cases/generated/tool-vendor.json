@@ -467,6 +467,20 @@
               },
               {
                 "category": "Parts",
+                "item": "belt_lever_fitting",
+                "label": "Conveyor Lever Fitting",
+                "sprite": "belt_lever_stopped",
+                "stock": 6
+              },
+              {
+                "category": "Parts",
+                "item": "belt_button_fitting",
+                "label": "Conveyor Button Fitting",
+                "sprite": "airlock_button_off",
+                "stock": 6
+              },
+              {
+                "category": "Parts",
                 "item": "machine_board.area_control",
                 "label": "Machine Board (Area Control)",
                 "sprite": "board",

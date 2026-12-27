@@ -143,6 +143,14 @@ local BY_MATERIAL: { [string]: { BuildRecipe } } = {
             secs = 2.0,
         },
     },
+    belt_button_fitting = {
+        {
+            recipe = "belt_button",
+            sprite = "airlock_button_off",
+            cost = 1,
+            secs = 2.0,
+        },
+    },
     air_sensor_fitting = {
         {
             recipe = "air_sensor",

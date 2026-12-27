@@ -863,6 +863,10 @@ add_group("structure", "machines", "process", {
         flag_row("conveyance_reversed", "lunatic/tfs:editor.belt.reversed", GROUP_BEHAVIOR, false),
         number_row("conveyance_seconds_per_tile", "lunatic/tfs:editor.belt.pace", GROUP_BEHAVIOR, 0.2, 0.2, 20, 0.1),
     }),
+    entry("belt_lever", { "conveyor", "belt", "lever", "switch", "control" }, { "name", "one_way" }, {
+        flag_row("one_way", "lunatic/tfs:editor.belt.one_way", GROUP_BEHAVIOR, false),
+    }),
+    entry("belt_button", { "conveyor", "belt", "button", "switch", "control" }, { "name", "mount" }, nil),
     entry("crusher", { "crusher", "press", "hydraulic", "piston", "process" }, { "name" }, nil),
     entry("electrolyzer", { "electrolyzer", "electrolysis", "water", "hydrogen", "oxygen", "process", "atmos" }, { "name", "on", "inverted", "state" }, {
         choice_row("dir", PROP_DIR, GROUP_PLUMBING, SIDES, "east"),

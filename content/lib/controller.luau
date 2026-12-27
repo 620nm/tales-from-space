@@ -1,4 +1,5 @@
 -- Capability-scoped controller program slot: only joined, reachable members enter the guest.
+local belt = require("@lib/process/belt")
 local device_queue = require("@lib/device_queue")
 local controller_service = require("@lib/controller_service")
 local guest_plan = require("@lib/guest_plan")
@@ -27,6 +28,7 @@ type VentCommand = { op: "vent", mac: string, id: string } & (
     { on: false, target: unknown, direction: unknown }
     | { on: true, target: number, direction: "fill" | "drain" }
 )
+type BeltCommand = { op: "belt", mac: string, id: string, running: boolean, reversed: boolean? }
 type WatchCommand = {
     op: "watch",
     mac: string,
@@ -36,7 +38,7 @@ type WatchCommand = {
     seconds: number,
 }
 type ServiceCommand = controller_service.Command
-type DeviceCommand = DoorCommand | BoltCommand | EmergencyCommand | VentCommand | WatchCommand
+type DeviceCommand = DoorCommand | BoltCommand | EmergencyCommand | VentCommand | WatchCommand | BeltCommand
 type Command = DeviceCommand | ServiceCommand
 type PendingService = { host: Handle, active: ServiceCommand? }
 type Timer = { id: string, seconds: number }
@@ -70,6 +72,7 @@ type MemberRow = {
     door: DoorSnapshot?,
     vent: AtmosRead?,
     air: SenseRead?,
+    belt: belt.BeltSettings?,
 }
 local controller = {}
 -- Opaque task resources only; deadlines and guest state remain entity-owned.
@@ -131,7 +134,7 @@ local function members(host: Handle)
                     vent and "vent"
                     or (
                         state.class == "control_button" and "button"
-                        or (state.class == "sensor" and "sensor" or nil)
+                        or (state.class == "sensor" and "sensor" or (state.class == belt.CLASS and "belt" or nil))
                     )
                 )
             if kind then
@@ -146,6 +149,7 @@ local function members(host: Handle)
                     door = door,
                     vent = vent,
                     air = air,
+                    belt = if kind == "belt" then belt.settings(obj) else nil,
                 }
             end
         end
@@ -260,6 +264,7 @@ local COMMAND_FIELDS: { [string]: { [string]: boolean } } = {
     emergency = { mac = true, op = true, id = true, emergency = true },
     vent = { mac = true, op = true, id = true, on = true, direction = true, target = true },
     watch = { mac = true, op = true, id = true, target = true, comparison = true, seconds = true },
+    belt = { mac = true, op = true, id = true, running = true, reversed = true },
     -- The controller host originates an addressed service request. `to` is
     -- data and native link.send checks the live tree and advertisement again.
     service = {
@@ -362,6 +367,16 @@ local function valid(candidate: unknown, handles: { [string]: Handle }): boolean
                 or not guest_plan.finite(command.target, 0, 1000)
                 or (command.comparison ~= "at_least" and command.comparison ~= "below")
                 or not duration(command.seconds)
+            then
+                return false
+            end
+        elseif command.op == "belt" then
+            local link = if obj ~= nil then sim.link_state(obj) else nil
+            if
+                link == nil
+                or link.class ~= belt.CLASS
+                or type(command.running) ~= "boolean"
+                or (command.reversed ~= nil and type(command.reversed) ~= "boolean")
             then
                 return false
             end
@@ -648,6 +663,8 @@ function controller.device(ev: LinkMessageDonePayload, issue: OrderDoor?): ()
                 comparison = command.comparison,
                 timeout_seconds = command.seconds,
             })
+        elseif command.op == "belt" then
+            belt.order(obj, command.running, command.reversed == true)
         end
     end
 end

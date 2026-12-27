@@ -164,8 +164,10 @@ local parts = {
     -- shipped world must be able to mount the instrument its scripts
     -- read the air through (machines/tool_vendor.luau).
     "air_sensor_fitting",
-    -- tg sells belts by the crate.
+    -- Belts and what switches them: tg sells these by the crate.
     "belt_stack",
+    "belt_lever_fitting",
+    "belt_button_fitting",
 }
 -- The third shelf, and the only row here that is neither a tool nor
 -- something a frame is built out of: blank media. A disk is how work

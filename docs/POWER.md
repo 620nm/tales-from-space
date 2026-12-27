@@ -142,7 +142,14 @@ power while any of its tiles reaches an outlet and starts as soon as it does.
 What a control asked for outlasts a cut, and without gravity a belt moves
 nothing. Someone buckled in does not ride (`lib/seats.luau`).
 
-The numbers are `lib/process/belt.luau`; `tests/process/belt_run_test.luau`.
+A `belt_button` (on and off) or `belt_lever` (forward, stop, reverse) joins one
+belt within seven tiles, by a map link or by hand: the first press takes the
+nearest powered belt and a multitool moves on to the next. Up to 16 may work a
+belt and all show one position. A multitool's right click on the lever steps
+the pace from 0.2 to 20 s a tile, and a screwdriver makes that lever one-way. A
+controller program can switch a belt too
+([controllers](scripting/controllers.md)). Numbers and handlers are
+`lib/process/{belt,belt_controls}.luau`; `tests/process/belt_*_test.luau`.
 
 ## The multitool
 

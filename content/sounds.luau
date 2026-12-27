@@ -59,6 +59,10 @@ return {
     -- (tgstation/code/game/objects/items/devices/flashlight.dm:40-42,97).
     flashlight_on = { asset = "flashlight_on", volume = 0.4 },
     flashlight_off = { asset = "flashlight_off", volume = 0.4 },
+    -- A belt lever thrown to a running position and back (tg conveyor.dm:520,530,
+    -- volume 40).
+    lever_start = { asset = "lever_start", volume = 0.4 },
+    lever_stop = { asset = "lever_stop", volume = 0.4 },
     -- The crusher's ram meeting its bed, quieter than one blow for repeating.
     crusher_strike = { asset = "crusher_strike", volume = 0.6 },
     -- Liquids and sprays.

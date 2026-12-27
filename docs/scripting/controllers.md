@@ -10,10 +10,11 @@ sequencing and permission policy live in its own reference source.
 The guest receives `event`, `devices`, `directory` and persistent `mem`.
 `devices` lists only live, reachable direct members with their address, kind,
 class, coordinates, native door or vent readouts, and directional `air`
-sense samples. Kind is `door`, `vent`, `button` or `sensor`: doors and vents
+sense samples. Kind is `door`, `vent`, `button`, `sensor` or `belt`: doors and vents
 self-sense through `air` and need no sensing fittings, while a bare
 air-sensor endpoint arrives as `sensor`. A floor drain or scupper (class
-`drain`) is never listed. `directory` is a separate,
+`drain`) is never listed. A conveyor belt somebody joined to the host by hand
+carries `belt = { running, reversed, seconds }`. `directory` is a separate,
 bounded whole-tree list of advertised `{ mac, service, name }` rows, so a
 service behind another member remains discoverable without becoming a guest
 handle. An address identifies a member; the host does not resolve arbitrary
@@ -79,6 +80,7 @@ names `mac`, a bounded correlation `id`, and an operation:
 | `bolt` | `bolted` boolean |
 | `emergency` | `emergency` boolean |
 | `vent` | `on`; while on, `direction = "fill" \| "drain"`, `target` kPa |
+| `belt` | `running` boolean, optional `reversed` boolean; answers nothing |
 | `watch` | `target` kPa, `comparison = "at_least" \| "below"`, `seconds` |
 | `service` | `to` advertised MAC, `service`, portable `payload`, `request` boolean |
 

@@ -645,14 +645,28 @@ local SHELVES: { [string]: ShelfConfig } = {
                 category = "Parts",
                 amount = 6,
             },
-            -- tg sells belts by the crate of thirty and prints them on a
-            -- lathe; this station has neither shop.
+            -- tg sells belts by the crate of thirty with a lever and prints
+            -- both on a lathe; this station has neither shop.
             {
                 item = "belt_stack",
                 name = "Conveyor Belt Assembly",
                 sprite = "belt_stack",
                 category = "Parts",
                 amount = 3,
+            },
+            {
+                item = "belt_lever_fitting",
+                name = "Conveyor Lever Fitting",
+                sprite = "belt_lever_stopped",
+                category = "Parts",
+                amount = 6,
+            },
+            {
+                item = "belt_button_fitting",
+                name = "Conveyor Button Fitting",
+                sprite = "airlock_button_off",
+                category = "Parts",
+                amount = 6,
             },
             {
                 item = "machine_board.area_control",
