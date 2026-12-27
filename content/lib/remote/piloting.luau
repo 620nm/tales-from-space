@@ -103,6 +103,8 @@ local entering_by_actor: { [string]: boolean } = {}
 local pending_enters: { [number]: PendingEnter } = {}
 local pending_exits: { [number]: PendingExit } = {}
 local dirty_cockpits: { [string]: EntityRef } = {}
+-- The integrity and cargo each open cockpit last showed, by vehicle key.
+local shown_readings: { [string]: string } = {}
 
 local function notify(
     recipient: Handle,
@@ -315,6 +317,14 @@ local function build_view(vehicle: Handle, cfg: VehicleConfig): CockpitView
     }
 end
 
+local function readings_of(view: CockpitView): string
+    local parts = { tostring(view.integrity) }
+    for _, row in view.cargo do
+        parts[#parts + 1] = row.name
+    end
+    return table.concat(parts, "|")
+end
+
 local function open_or_update_cockpit(
     actor: Handle,
     vehicle: Handle,
@@ -323,12 +333,13 @@ local function open_or_update_cockpit(
     if not actor.alive or not vehicle.alive then
         return
     end
+    local view = build_view(vehicle, cfg)
     local refusal = ui.open({
         viewer = actor,
         owner = vehicle,
         channel = piloting.CHANNEL,
         presentation_key = "cockpit",
-        view = build_view(vehicle, cfg),
+        view = view,
         actions = COCKPIT_ACTIONS,
     })
     local key = tostring(vehicle)
@@ -336,6 +347,7 @@ local function open_or_update_cockpit(
         dirty_cockpits[key] = vehicle:ref()
     else
         dirty_cockpits[key] = nil
+        shown_readings[key] = readings_of(view)
     end
 end
 
@@ -488,6 +500,7 @@ local function ensure_global_handlers(): ()
         pending_enters = {}
         pending_exits = {}
         dirty_cockpits = {}
+        shown_readings = {}
     end)
     sim.handle("control.remote.ended", { kind = "react" }, on_remote_ended)
     sim.handle("player.rejoin.done", { kind = "react" }, on_player_rejoin)
@@ -616,12 +629,8 @@ end
 -- Clear cached camera and dirty-HUD tracking using captured keys after despawn.
 function piloting.cleanup_key(vehicle_key: string, camera_key: string?): ()
     dirty_cockpits[vehicle_key] = nil
+    shown_readings[vehicle_key] = nil
     if camera_key ~= nil and camera_key ~= "" then vehicle_by_camera[camera_key] = nil end
-end
-
--- Clear cached camera and dirty-HUD tracking for a live vehicle.
-function piloting.cleanup_vehicle(vehicle: Handle): ()
-    piloting.cleanup_key(tostring(vehicle), piloting.camera_key_of(vehicle))
 end
 
 -- Return the body currently seated in the vehicle's enclosure seat, if any.
@@ -686,12 +695,10 @@ function piloting.refresh(vehicle: Handle): ()
     open_or_update_cockpit(pilot, vehicle, cfg)
 end
 
--- Flush a cockpit update deferred while the seated pilot was disabled.
-function piloting.sync_dirty(vehicle: Handle): ()
+-- Send a cockpit update deferred while the seated pilot was disabled, or one for
+-- integrity or cargo that moved since the pilot was last shown them.
+function piloting.sync(vehicle: Handle): ()
     local key = tostring(vehicle)
-    if dirty_cockpits[key] == nil then
-        return
-    end
     local cfg = config_of(vehicle)
     if cfg == nil then
         dirty_cockpits[key] = nil
@@ -705,18 +712,9 @@ function piloting.sync_dirty(vehicle: Handle): ()
     if not actor_can_enter(pilot) then
         return
     end
-    dirty_cockpits[key] = nil
-    open_or_update_cockpit(pilot, vehicle, cfg)
-end
-
--- Open the cockpit document for a pilot already seated in `vehicle`.
-function piloting.open_cockpit(actor: Handle, vehicle: Handle): boolean
-    local cfg = config_of(vehicle)
-    if cfg == nil or piloting.pilot_of(vehicle) ~= actor then
-        return false
+    if dirty_cockpits[key] ~= nil or shown_readings[key] ~= readings_of(build_view(vehicle, cfg)) then
+        open_or_update_cockpit(pilot, vehicle, cfg)
     end
-    open_or_update_cockpit(actor, vehicle, cfg)
-    return true
 end
 
 -- Begin delayed boarding into `vehicle`'s enclosure seat and start remote control.
