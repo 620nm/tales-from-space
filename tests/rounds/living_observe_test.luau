@@ -229,8 +229,23 @@ assert(t.ready(reconnecting))
 t.preparation_steps(120 * t.tick_hz())
 assert(t.round_status().phase == "playing", "the cohort is admitted")
 assert(assert(t.body(reconnecting)).plan == "human", "the participant starts in their own body")
-t.run_seconds(3)
 local prior_id = t.body_id(reconnecting)
+local named_before_offline = #t.ledger_rows("mind_named")
+local refused_before_offline = #t.ledger_rows("ScriptEffectRefused")
+t.disconnect(reconnecting)
+t.run_seconds(3)
+assert(
+    #t.ledger_rows("ScriptEffectRefused") == refused_before_offline,
+    "the first living observation sweep does not refuse an offline participant"
+)
+reconnecting = t.connect(profile)
+t.run_ticks(4)
+assert(t.body_id(reconnecting) == prior_id, "the offline interval keeps the participant's body")
+assert(
+    #t.ledger_rows("mind_named") == named_before_offline,
+    "the offline interval resumes the existing Mind"
+)
+assert(note_key(reconnecting) == "lunatic/tfs:ghost.living", "reconnect offers the living observation panel")
 press(reconnecting)
 assert(assert(t.body(reconnecting)).plan == "room_observer", "living observation starts in Space Station")
 local observer_id = t.body_id(reconnecting)

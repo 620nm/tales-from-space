@@ -99,7 +99,7 @@ local function live(body: Handle): boolean
 end
 local function offer_live(mind: Mind, body: Handle, render: Render, opening: boolean): ()
     local player = mind.player
-    if player == nil then
+    if player == nil or player.mind ~= mind then
         return
     end
     local trip = read_trip(mind)
