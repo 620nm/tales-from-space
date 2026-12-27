@@ -60,16 +60,10 @@ local function placed_value(placed: MapValidationPlacement, key: string): unknow
 end
 
 local function placed_filters_valid(placed: MapValidationPlacement): boolean
-    local raw_jobs = placed_value(placed, "jobs")
-    if raw_jobs == nil then
-        raw_jobs = ""
-    end
-    local raw_roles = placed_value(placed, "roles")
-    if raw_roles == nil then
-        raw_roles = ""
-    end
-    return map_rules.parse_filter(raw_jobs, roles.job_filter_tokens) ~= nil
-        and map_rules.parse_filter(raw_roles) ~= nil
+    local jobs = placed_value(placed, "jobs")
+    local roles_filter = placed_value(placed, "roles")
+    return (jobs == nil or jobs == "" or map_rules.parse_filter(jobs, roles.job_filter_tokens) ~= nil)
+        and (roles_filter == nil or roles_filter == "" or map_rules.parse_filter(roles_filter) ~= nil)
 end
 
 -- The runtime marker weight (`map_markers` `weight`): absent is 1; a

@@ -86,8 +86,8 @@ local function live_again(player: Player, life: Life): ()
     observe.body_found(player)
 end
 
-local function life_of(mind: Mind): Life?
-    local player = mind.player
+local function life_of(mind: Mind, player: Player?): Life?
+    player = player or mind.player
     local life = if player then lives[player.key] else nil
     return if life and life.mind == mind then life else nil
 end
@@ -126,7 +126,7 @@ local function on_second(): ()
             continue
         end
         local body = player.body
-        local life = life_of(mind)
+        local life = life_of(mind, player)
         if not body then
             if life and (life.phase == "alive" or life.phase == "observing") then
                 -- Free Build's connection-scoped body is absent while its player is offline.

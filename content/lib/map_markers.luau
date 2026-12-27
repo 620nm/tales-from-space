@@ -10,7 +10,16 @@ local tile_key = require("@lib/tile_key")
 local map_markers = {}
 
 local MAX_WEIGHT = map_rules.MAX_WEIGHT
-local parse_filter = map_rules.parse_filter
+local EMPTY_FILTER: { string } = {}
+table.freeze(EMPTY_FILTER)
+
+local function marker_filter(marker: Handle, field: string, known: { [string]: boolean }?): { string }?
+    local value = sim.field.get(marker, field)
+    if value == nil or value == "" then
+        return EMPTY_FILTER
+    end
+    return map_rules.parse_filter(value, known)
+end
 
 local function matches(tokens: { string }?, value: unknown): boolean
     if tokens == nil or #tokens == 0 then
@@ -47,8 +56,7 @@ end
 -- Only markers on the asked instance (the round's join instance unless a
 -- spawn ask names one) answer. A marker on a seam map or a spec twin never
 -- does, and no instance yet means no answer at all.
-local function on_join(marker: Handle, join: MapInstance?): boolean
-    local at = marker.tile
+local function on_join(at: TileAddress?, join: MapInstance?): boolean
     return join ~= nil and at ~= nil and at.instance == join
 end
 
@@ -59,14 +67,17 @@ local function choose(
     eligible: (Handle) -> boolean,
     stream: string
 ): TileAddress?
-    local candidates: { { marker: Handle, weight: number } } = {}
+    local candidates: { { tile: TileAddress, weight: number } } = {}
     local total = 0
     local join = sim.join_instance()
     for _, marker in sim.query.all(definition) do
         local marker_weight = weight(marker)
-        if marker_weight > 0 and on_join(marker, join) and eligible(marker) then
-            total += marker_weight
-            candidates[#candidates + 1] = { marker = marker, weight = marker_weight }
+        if marker_weight > 0 then
+            local at = marker.tile
+            if at ~= nil and on_join(at, join) and eligible(marker) then
+                total += marker_weight
+                candidates[#candidates + 1] = { tile = at, weight = marker_weight }
+            end
         end
     end
     if total <= 0 then
@@ -76,11 +87,11 @@ local function choose(
     local pick = sim.random(stream) * total
     for _, candidate in candidates do
         if pick < candidate.weight then
-            return candidate.marker.tile
+            return candidate.tile
         end
         pick -= candidate.weight
     end
-    return candidates[#candidates].marker.tile
+    return candidates[#candidates].tile
 end
 
 -- Whether the mapper marked this spawn as the general fallback:
@@ -138,11 +149,8 @@ local function station_ai_host(job: string?, join: MapInstance?): StationAiHost
     local hubs: { [string]: HubTile } = {}
     local count = 0
     for _, hub in hosts.boxes("fitted") do
-        if not on_join(hub, join) then
-            continue
-        end
         local at = hub.tile
-        if at == nil then
+        if at == nil or not on_join(at, join) then
             continue
         end
         local key = tile_key.of(at)
@@ -166,17 +174,13 @@ local function station_ai_host(job: string?, join: MapInstance?): StationAiHost
     local selected_key: string? = nil
     for _, marker in sim.query.all("player_spawn") do
         local at = marker.tile
-        if at == nil or not on_join(marker, join) then
+        if at == nil or not on_join(at, join) then
             continue
         end
         if weight(marker) <= 0 then
             continue
         end
-        local raw_jobs = sim.field.get(marker, JOBS_FIELD)
-        if raw_jobs == nil then
-            raw_jobs = ""
-        end
-        local marker_jobs = parse_filter(raw_jobs, roles.job_filter_tokens)
+        local marker_jobs = marker_filter(marker, JOBS_FIELD, roles.job_filter_tokens)
         if marker_jobs == nil or #marker_jobs == 0 or not matches(marker_jobs, "ai") then
             continue
         end
@@ -266,7 +270,7 @@ local function pick_player_spawn(
         local marker_weight = weight(marker)
         local at = marker.tile
         local arriving = sim.field.get(marker, ARRIVALS_FIELD) == true
-        local answers = if arriving then deck ~= nil and at ~= nil and deck(at) else on_join(marker, join)
+        local answers = if arriving then deck ~= nil and at ~= nil and deck(at) else on_join(at, join)
         if marker_weight <= 0 or not answers then
             continue
         end
@@ -279,16 +283,8 @@ local function pick_player_spawn(
         if arriving and (occupied or not breathing.is_fit(at)) then
             continue
         end
-        local raw_jobs = sim.field.get(marker, JOBS_FIELD)
-        if raw_jobs == nil then
-            raw_jobs = ""
-        end
-        local raw_roles = sim.field.get(marker, ROLES_FIELD)
-        if raw_roles == nil then
-            raw_roles = ""
-        end
-        local marker_jobs = parse_filter(raw_jobs, roles.job_filter_tokens)
-        local marker_roles = parse_filter(raw_roles)
+        local marker_jobs = marker_filter(marker, JOBS_FIELD, roles.job_filter_tokens)
+        local marker_roles = marker_filter(marker, ROLES_FIELD, nil)
         if marker_jobs == nil or marker_roles == nil then
             continue
         end
