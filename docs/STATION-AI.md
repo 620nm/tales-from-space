@@ -17,14 +17,11 @@ shell, a working light and a broken one.
 2. Use **Deploy** on the available Cyborg. The main scene and hands now
    belong to the shell. Minimize the console to clear space. On a larger
    station, check **Nearest repair** beside each available shell.
-   Each Deploy button shows the shell ID. When the distances differ,
-   **closest to a repair** marks the shortest listed distance, including
-   ties. This counts tiles along the longer axis on the same deck.
-   Check for obstacles and hazards as you go.
-   The pilot sees the shell ID, repair, distance and required supplies.
-   You can still pilot the shell freely. The suggestion follows the
-   same device as you move. It ends on recovery, loss of the device,
-   a change of deck or recall. Deploy again to pick up a new suggestion.
+   **Deploy** shows the shell ID. When distances differ, **closest to a
+   repair** marks the shortest distance, including ties, along the longer
+   axis on this deck. Watch for obstacles. The pilot sees the ID, repair,
+   distance and supplies. The suggestion follows the device until recovery,
+   device loss, a deck change or recall. Redeploy to get another suggestion.
 3. Pick up the light replacer on the floor with an empty hand. Stand beside
    the faulty fixture and use the held tool on it. Click a visible end
    of the fitting. The gap in a broken tube can select the floor. A charged
@@ -59,12 +56,17 @@ repair calls, the shell remains available for manual patrols. Check
 
 ## Console and authority
 
-The console refreshes each second. **Network** pages through the online
-nodes on the core access point's connected device tree. The AI can see locked devices
-in its inventory. Select a row for its address, route, readings and
-available operations. The server checks the selected device again for
-each command. An address grants no access to a separate tree, disconnected
-hardware or a replacement at the same address.
+The console refreshes each second. **Network** lists online nodes in the
+core's tree, including locked devices. Select a row for its address, route,
+readings and operations. Each command rechecks the device. An address grants
+no access to another tree, disconnected hardware or a replacement.
+
+**Cyborg coverage.** Cyan rails point to the nearest online hub on your deck
+and tree. Dashed lines show other hubs in reach. Only visible hubs get lines.
+With no alternative, the rails turn yellow and pulse every 1.4 seconds over
+the last five tiles. Static grows from 10% to 50% of pixels, refreshing at
+12 Hz. Reduced motion holds both effects steady. Leaving coverage returns
+you to the core. A foreign hub cannot restore **Deploy**.
 
 * **Alerts** lists new failures and hazards first. Page through them
   when several occur at once. A dangerous air sample beside a door
@@ -108,11 +110,9 @@ hardware or a replacement at the same address.
   operations and local-only data stay at the device. Use the shell for
   local work under its ordinary reach, access and movement rules.
 
-Shell input uses the engine's remote-control path. A session must still
-occupy the original core on its access point tile. Both endpoint addresses and
-entities must stay online in one tree. A severed link, replaced network
-card, incapacitated operator or lost remote body ends control. The core
-and shell keep separate inventories and local views.
+The operator stays on the original core access point. Losing the operator,
+shell, either original box, network card or route between them ends control.
+The core and shell keep separate inventories and views.
 
 ## Commission a map
 

@@ -49,6 +49,7 @@ for _, map in {
     "programmable_airlock.ron",
     "relay_workshop.ron",
     "stairwell.ron",
+    "station_ai_cyborg_coverage.ron",
     "tank_row.ron",
 } do
     t.world_file(map, 7)
