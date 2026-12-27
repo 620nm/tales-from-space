@@ -120,8 +120,10 @@ end
 local function pipe_sprite(kind: string): string
     if kind == "radiator_pipe" then
         return "radiator_pipe"
-    elseif kind == "adapter" then
-        return "pipe_adapter_loose"
+    elseif kind == "spine" then
+        return "deck_spine"
+    elseif kind == "hatch" then
+        return "deck_hatch"
     end
     return "pipe"
 end
@@ -215,7 +217,7 @@ local function handle_use(ev: InteractionUsePayload): boolean
             end
         end
     end
-    -- The pipe run directly hit under an open deck, named by its layer.
+    -- The conduit target under an open deck; grouped fittings use pipe/l1.
     if target ~= nil and target.kind == "conduit" and target.instance ~= nil then
         local conduit = sim.conduit.read(at, target.instance)
         if conduit ~= nil and conduit.conduit == "pipe" then

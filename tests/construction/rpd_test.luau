@@ -1,7 +1,7 @@
 local clock = require("@helpers/clock")
 local composition = require("@helpers/composition")
-
 local conduit_channels = require("@helpers/conduit_channels")
+local rpd = require("@helpers/rpd")
 
 -- The rapid pipe dispenser: three questions, one window, and a fitting
 -- that goes down and fastens in one motion.
@@ -42,47 +42,7 @@ end
 -- each dial streams its 0-based choice index under `live["dial." .. key]`.
 local MODE, RECIPE, LAYER, FACING, PAINT = "mode", "recipe", "layer", "facing", "paint"
 
-local function dial_spec(p: number, key: string): ui_controls.Record
-    local data = ui_controls.record(ui_controls.state(p).data)
-    for _, dial in ipairs(ui_controls.rows(data.dials)) do
-        if dial.key == key then
-            return dial
-        end
-    end
-    error("no dial named " .. key)
-end
-
-local function set(p: number, key: string, index: string | number)
-    ui_controls.press(p, "/dial/" .. key .. "/" .. tostring(index))
-    t.tick()
-end
-
--- What one dial currently reads, mapped from its streamed live index.
-local function shows(p: number, key: string): string?
-    local state = ui_controls.state(p)
-    local live = ui_controls.record(assert(state.live, "dial window streams live properties"))
-    local prop = ui_controls.record(assert(live["dial." .. key], "missing live dial " .. key))
-    local selected = ui_controls.text(prop.value)
-    for _, opt in ipairs(ui_controls.rows(dial_spec(p, key).options)) do
-        if opt.value == selected then
-            return ui_controls.text(opt.label)
-        end
-    end
-    return nil
-end
-
--- Which button on a dial's row wears that word. Looked up rather than
--- counted on purpose: the fitting roster GROWS every time a new device
--- lands, and a spec that hardcoded "recipe 11 is the connector" would
--- break on somebody else's content file.
-local function pick(p: number, key: string, label: string): string
-    for _, opt in ipairs(ui_controls.rows(dial_spec(p, key).options)) do
-        if opt.label == label then
-            return ui_controls.text(opt.value)
-        end
-    end
-    error("no " .. key .. " button labeled " .. label)
-end
+local dial_spec, set, shows, pick = rpd.dial_spec, rpd.set, rpd.shows, rpd.pick
 
 -- ---------------------------------------------------------------
 -- A strip of open subfloor with a wall at each end. Everything an
@@ -734,7 +694,7 @@ assert(conduit_channels.at(4, 3, "pipe") == "l2", "the layer-2 run beneath the l
 -- ---------------------------------------------------------------
 -- COVERED FLOORS. Over-tile atmospherics fixtures install through the
 -- RPD on tiled and reinforced floors alike; subfloor conduits and
--- pipe-layer adapters remain refused until the deck is opened.
+-- fittings remain refused until the deck is opened.
 -- ---------------------------------------------------------------
 t.world(
     [==[(
@@ -790,7 +750,8 @@ end
 -- Subfloor recipes stay unavailable on both tiled and reinforced floors.
 local SUBFLOOR_LABELS: { [string]: boolean } = {
     ["Pipe"] = true,
-    ["Multi-Deck Adapter"] = true,
+    ["Deck Spine (Up)"] = true,
+    ["Deck Hatch (Down)"] = true,
     ["Layer Adapter"] = true,
     ["Color Adapter"] = true,
     ["Junction"] = true,
@@ -807,13 +768,15 @@ for _, opt in ui_controls.rows(dial_spec(fl, RECIPE).options) do
         work(fl)
         assert(t.structure_at(2, 1) == nil, label .. " does not install on tiled floor")
         assert(conduit_channels.at(2, 1, "pipe") == "", label .. " lays no pipe under tiled floor")
+        assert(conduit_channels.at(2, 1, "power") == "", label .. " lays no power under tiled floor")
         composition.click_deck(fl, 2, 2)
         work(fl)
         assert(t.structure_at(2, 2) == nil, label .. " does not install on reinforced floor")
         assert(conduit_channels.at(2, 2, "pipe") == "", label .. " lays no pipe under reinforced floor")
+        assert(conduit_channels.at(2, 2, "power") == "", label .. " lays no power under reinforced floor")
     end
 end
-assert(checked_subfloor == 6, "all six subfloor recipes were checked")
+assert(checked_subfloor == 7, "all seven subfloor recipes were checked")
 
 -- Over-tile atmospherics install on both tiled and reinforced floors.
 set(fl, RECIPE, pick(fl, RECIPE, "Air Vent"))

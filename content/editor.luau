@@ -2,6 +2,8 @@
 -- previews and parameterizes. Contract: docs/mapping/editor-declarations.md
 -- in the engine checkout.
 local requirement_words = require("@lib/access/requirement_words")
+local layout = require("@lib/editor/layout")
+local programs = require("@lib/editor/programs")
 local belt = require("@lib/process/belt")
 local roles = require("@lib/crew/roles")
 
@@ -51,65 +53,6 @@ type DirectionalWindowSpec = { id: string, sprite: string, variant_of: string?, 
 type EntrySpec = { id: string, keywords: { string }, summary: { string }?, properties: { PropRow }?, mirror: string?, variant_of: string? }
 type ComposedOp = { op: string, dx: number, dy: number, dz: number?, preset: string }
 type ComposedToolDecl = { id: string, label: string, section: string?, category: string?, ops: { ComposedOp } }
-type PaletteSectionDecl = {
-    key: string,
-    label: string,
-    icon: string?,
-    categories: { string }?,
-    lenses: { string }?,
-    bands: { string }?,
-}
-type PaletteLayoutDecl = {
-    sections: { PaletteSectionDecl },
-    homes: { [string]: string },
-    conduit_sections: { [string]: string }?,
-}
-type StrataFilterDecl = { layers: { string }?, conduits: { string }?, placed: { string }?, decals: boolean? }
-type ViewPresetDecl = { key: string, label: string, lens: string, show: StrataFilterDecl?, dim: { string }? }
-type SampleAirReading = { kpa: number, breathKpa: number, tempK: number, hazard: string }
-type SampleDoorFlags = { open: boolean, bolted: boolean, emergency: boolean, moving: boolean }
-type SampleDeviceRow = {
-    mac: string,
-    kind: string,
-    class: string,
-    door: SampleDoorFlags?,
-    air: { n: SampleAirReading, s: SampleAirReading }?,
-}
-type SampleDirectoryRow = { service: string, mac: string, kind: string }
-type ControllerSampleEvent = {
-    kind: string,
-    origin: string?,
-    mac: string?,
-    sequence: number?,
-    engineering: boolean?,
-    id: string?,
-    operation: string?,
-    success: boolean?,
-    service: string?,
-    request_id: string?,
-    payload: { kind: string }?,
-}
-type ControllerCycleMem = {
-    id: string,
-    phase: string,
-    vent: string,
-    close: string,
-    open: string,
-    inward: boolean,
-    mode: string,
-}
-type ControllerSampleMem = { cy: ControllerCycleMem?, fax: { sequence: number, pending: number }? }
-type ControllerSampleEnv = {
-    event: ControllerSampleEvent,
-    devices: { SampleDeviceRow },
-    directory: { SampleDirectoryRow },
-    mem: ControllerSampleMem?,
-}
-type ControllerSample = { label: string, env: ControllerSampleEnv }
-type CarrySampleEnv = { content: string, channel: string, source: string, pass: number, mem: { relayed: number }? }
-type CarrySample = { label: string, env: CarrySampleEnv }
-type ProgramEnvDoc = { name: string, doc: string }
-
 local GROUP_ACCESS = "lunatic/tfs:editor.group.access"
 local GROUP_APPEARANCE = "lunatic/tfs:editor.group.appearance"
 local GROUP_BEHAVIOR = "lunatic/tfs:editor.group.behavior"
@@ -982,237 +925,10 @@ add_proto({
 
 local composed_tools: { ComposedToolDecl } = {}
 
-local palette_layout: PaletteLayoutDecl = {
-    sections = {
-        {
-            key = "build",
-            label = "lunatic/tfs:editor.section.build",
-            icon = "wall",
-            categories = { "floors", "walls", "windows", "doors", "frames", "stairs" },
-            bands = { "open_air", "terrain" },
-        },
-        {
-            key = "natural",
-            label = "lunatic/tfs:editor.section.natural",
-            icon = "terrain_silicate_rough_flat_1",
-            categories = { "ground/level", "ground/shape", "ground/material", "ground/cover", "ground/liquid", "terrain", "natural" },
-            bands = { "subterrain", "terrain" },
-        },
-        {
-            key = "piping",
-            label = "lunatic/tfs:editor.section.piping",
-            icon = "vent_off",
-            categories = {
-                "pipe/standard",
-                "pipe/adapter",
-                "pipe/radiator_pipe",
-                "atmospheres",
-                "supplies",
-                "matter_blends",
-                "controls",
-                "room",
-                "drainage",
-                "inline",
-                "storage",
-            },
-            lenses = { "subfloor", "blend" },
-        },
-        {
-            key = "power",
-            label = "lunatic/tfs:editor.section.power",
-            icon = "apc",
-            categories = { "power/cable", "power/hub", "distribution", "generation", "links" },
-            lenses = { "subfloor", "device_links" },
-        },
-        {
-            key = "machines",
-            label = "lunatic/tfs:editor.section.machines",
-            icon = "chem_dispenser",
-            categories = { "medical", "chemistry", "process", "computers", "vendors", "office", "fabrication", "comms", "kitchen" },
-        },
-        {
-            key = "furniture",
-            label = "lunatic/tfs:editor.section.furniture",
-            icon = "locker",
-            categories = { "tables", "seating", "beds", "storage" },
-        },
-        {
-            key = "equipment",
-            label = "lunatic/tfs:editor.section.equipment",
-            icon = "toolbox",
-            categories = {
-                "tools",
-                "wearables",
-                "medical",
-                "security",
-                "fittings",
-                "machine components",
-                "parts",
-                "containers",
-                "food",
-                "weapons",
-            },
-        },
-        {
-            key = "mobs",
-            label = "lunatic/tfs:editor.section.mobs",
-            icon = "android",
-            categories = { "robotics", "mobs" },
-        },
-        {
-            key = "markers",
-            label = "lunatic/tfs:editor.section.markers",
-            icon = "marker_player_spawn",
-            categories = { "spawns" },
-        },
-        {
-            key = "decor",
-            label = "lunatic/tfs:editor.section.decor",
-            icon = "nfpa_704_placard",
-            categories = { "decals", "signs", "posters", "lighting" },
-        },
-    },
-    homes = {
-        compositions = "build",
-        terrain = "natural",
-        matter_blends = "piping",
-        conduits = "power",
-        decals = "decor",
-        structures = "build",
-        machines = "machines",
-        items = "equipment",
-        mobs = "mobs",
-    },
-    conduit_sections = {
-        power = "power",
-        pipe = "piping",
-    },
-}
-
-local views: { ViewPresetDecl } = {
-    { key = "piping", label = "lunatic/tfs:editor.view.piping", lens = "subfloor", show = { conduits = { "pipe" } }, dim = { "placed", "decals" } },
-    { key = "power", label = "lunatic/tfs:editor.view.power", lens = "subfloor", show = { conduits = { "power" } }, dim = { "placed", "decals" } },
-    { key = "links", label = "lunatic/tfs:editor.view.links", lens = "device_links", dim = { "decals", "item" } },
-    { key = "atmosphere", label = "lunatic/tfs:editor.view.atmosphere", lens = "blend", dim = { "placed", "decals" } },
-}
-
-local SAMPLE_AIRLOCK_DEVICES: { SampleDeviceRow } = {
-    {
-        mac = "02-00-00-00-00-01",
-        kind = "door",
-        class = "atmos",
-        door = { open = false, bolted = false, emergency = false, moving = false },
-        air = {
-            n = { kpa = 101.3, breathKpa = 21.3, tempK = 293.15, hazard = "none" },
-            s = { kpa = 101.3, breathKpa = 21.3, tempK = 293.15, hazard = "none" },
-        },
-    },
-    {
-        mac = "02-00-00-00-00-02",
-        kind = "door",
-        class = "atmos",
-        door = { open = false, bolted = false, emergency = false, moving = false },
-        air = {
-            n = { kpa = 101.3, breathKpa = 21.3, tempK = 293.15, hazard = "none" },
-            s = { kpa = 0.0, breathKpa = 0.0, tempK = 2.7, hazard = "none" },
-        },
-    },
-    { mac = "02-00-00-00-00-03", kind = "vent", class = "atmos" },
-    { mac = "02-00-00-00-00-04", kind = "button", class = "control_button" },
-    { mac = "02-00-00-00-00-05", kind = "button", class = "control_button" },
-}
-
-local SAMPLE_DIRECTORY: { SampleDirectoryRow } = {
-    { service = "fax.print", mac = "02-00-00-00-00-10", kind = "fax" },
-    { service = "fax.send", mac = "02-00-00-00-00-10", kind = "fax" },
-    { service = "fax.send", mac = "02-00-00-00-00-11", kind = "fax" },
-    { service = "turbine.control", mac = "02-00-00-00-00-12", kind = "turbine" },
-}
-
-local controller_samples: { ControllerSample } = {
-    {
-        label = "lunatic/tfs:editor.program.sample.controller.boot",
-        env = { event = { kind = "boot", origin = "map" }, devices = SAMPLE_AIRLOCK_DEVICES, directory = SAMPLE_DIRECTORY },
-    },
-    {
-        label = "lunatic/tfs:editor.program.sample.controller.button",
-        env = {
-            event = { kind = "button", mac = "02-00-00-00-00-04", sequence = 1, engineering = true },
-            devices = SAMPLE_AIRLOCK_DEVICES,
-            directory = SAMPLE_DIRECTORY,
-        },
-    },
-    {
-        label = "lunatic/tfs:editor.program.sample.controller.door_closed",
-        env = {
-            event = { kind = "door", mac = "02-00-00-00-00-02", id = "1:close", operation = "close", success = true },
-            devices = SAMPLE_AIRLOCK_DEVICES,
-            directory = SAMPLE_DIRECTORY,
-            mem = {
-                cy = {
-                    id = "1",
-                    phase = "close",
-                    vent = "02-00-00-00-00-03",
-                    close = "02-00-00-00-00-02",
-                    open = "02-00-00-00-00-01",
-                    inward = true,
-                    mode = "pump",
-                },
-            },
-        },
-    },
-    {
-        label = "lunatic/tfs:editor.program.sample.controller.service_reply",
-        env = {
-            event = { kind = "service", service = "fax.print", request_id = "fax:1", payload = { kind = "fax.printed" } },
-            devices = SAMPLE_AIRLOCK_DEVICES,
-            directory = SAMPLE_DIRECTORY,
-            mem = { fax = { sequence = 1, pending = 1 } },
-        },
-    },
-}
-
-local controller_env_docs: { ProgramEnvDoc } = {
-    { name = "event", doc = "lunatic/tfs:editor.program.env.controller.event" },
-    { name = "devices", doc = "lunatic/tfs:editor.program.env.controller.devices" },
-    { name = "directory", doc = "lunatic/tfs:editor.program.env.controller.directory" },
-    { name = "mem", doc = "lunatic/tfs:editor.program.env.controller.mem" },
-}
-
-local carry_samples: { CarrySample } = {
-    {
-        label = "lunatic/tfs:editor.program.sample.carry.common",
-        env = { content = "All decks report nominal pressure.", channel = "Common", source = "Chief Engineer", pass = 1 },
-    },
-    {
-        label = "lunatic/tfs:editor.program.sample.carry.engineering",
-        env = { content = "Distribution line pressure low in aft corridor.", channel = "Wrench", source = "Station Engineer", pass = 1 },
-    },
-    {
-        label = "lunatic/tfs:editor.program.sample.carry.relay_hop",
-        env = { content = "Check in on north wing bulkhead.", channel = "Watchline", source = "Security Officer", pass = 2, mem = { relayed = 1 } },
-    },
-}
-
-local carry_env_docs: { ProgramEnvDoc } = {
-    { name = "content", doc = "lunatic/tfs:editor.program.env.carry.content" },
-    { name = "channel", doc = "lunatic/tfs:editor.program.env.carry.channel" },
-    { name = "source", doc = "lunatic/tfs:editor.program.env.carry.source" },
-    { name = "pass", doc = "lunatic/tfs:editor.program.env.carry.pass" },
-    { name = "mem", doc = "lunatic/tfs:editor.program.env.carry.mem" },
-}
-
-local programs = {
-    slots = {
-        controller = { samples = controller_samples, env = controller_env_docs },
-        carry = { samples = carry_samples, env = carry_env_docs },
-    },
-}
-
 return {
     version = 1,
     pack = "lunatic/tfs",
-    revision = "18",
+    revision = "19",
     part_families = {
         {
             kind = "structure",
@@ -1226,10 +942,10 @@ return {
     },
     tools = { "select", "paint", "fill", "erase", "clone", "link", "area" },
     lenses = { "surface", "subfloor", "ceiling", "blend", "device_links" },
-    palette_layout = palette_layout,
+    palette_layout = layout.palette_layout,
     prototypes = prototypes,
     composed_tools = composed_tools,
-    views = views,
+    views = layout.views,
     programs = programs,
     -- A column hinted with a ground role draws as bare rock in the editor.
     ground_roles = { rock = { sprite = "terrain_silicate_rough_flat_1" } },

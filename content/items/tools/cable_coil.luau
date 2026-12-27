@@ -27,24 +27,12 @@ local pipe_layer_cycle = require("@lib/pipe_layer_cycle")
 -- mechanism -- tg's own names for them are "Red/Yellow/Blue Power
 -- Line" (__DEFINES/power.dm:5,8,11), and its coil recolors itself to
 -- match whichever layer you picked (cable.dm:596,602,608).
---
--- THE HUBS. tg's coil also lays a multi-z cable hub (cable.dm:585,
--- 620-628; power/multiz.dm:1-12), the one fitting that joins the hub
--- stacked directly above or below it. One channel per hub -- a divergence
--- from tg's all-layer hub -- so each line has its own, and a hub costs one
--- length like any other piece. tg picks it from the radial menu; here the
--- same dial carries it after the three lines.
+-- The zero-based dial starts on yellow (1) and cycles to blue, then red.
 local LINES = {
     { channel = "l1", kind = "cable", name = "the red power line" },
     { channel = "l2", kind = "cable", name = "the yellow power line" },
     { channel = "l3", kind = "cable", name = "the blue power line" },
-    { channel = "l1", kind = "hub", name = "the red multi-level cable hub" },
-    { channel = "l2", kind = "hub", name = "the yellow multi-level cable hub" },
-    { channel = "l3", kind = "hub", name = "the blue multi-level cable hub" },
 }
--- Dial index to the next one: yellow, blue, red, then the hubs in the
--- same order, then round again.
-local NEXT_SETTING: { [number]: number } = { [1] = 2, [2] = 0, [0] = 4, [4] = 5, [5] = 3, [3] = 1 }
 
 local content = {
     id = "cable_coil",
@@ -57,10 +45,9 @@ local content = {
     sprite = "coil",
     inhand_sprite = { "held_coil_l", "held_coil_r" },
     stack = 30,
-    -- Six settings, minted on the second: tg's coil defaults to
-    -- CABLE_LAYER_2 (cable.dm:513), which is the line the shipped
-    -- station runs its backbone on.
-    modes = 6,
+    -- Three cable settings; tg's coil defaults to CABLE_LAYER_2
+    -- (cable.dm:513), the line the shipped station runs its backbone on.
+    modes = 3,
     mode = 1,
     gestures = pipe_layer_cycle.GESTURES,
     -- tg's "Use it in hand to change the layer you are placing on"
@@ -80,8 +67,11 @@ if sim ~= nil then
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
     script_definition:handle("interaction.use", { kind = "replace", route = "self" }, function(ev)
         local self, user = ev.subject, ev.actor
-        local dial = assert(sim.mode.read(self))
-        local next_index = assert(NEXT_SETTING[dial.index])
+        local dial = sim.mode.read(self)
+        if dial == nil or dial.count <= 0 then
+            return { replaced = false }
+        end
+        local next_index = (dial.index + 1) % dial.count
         sim.mode.set({ entity = self, mode = next_index })
         sim.message.send({
             recipient = user,

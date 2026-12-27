@@ -2,7 +2,8 @@
 -- description, art, two-rod refund, and one-way smoothing are
 -- code/game/objects/structures/lattice.dm:107-142; rod construction
 -- and floor tiling are code/game/turfs/open/_open.dm:606-652.
--- Removal declares dependent power-cable loss; replacement keeps supported runs.
+-- Removing the support takes its cables and any fitting they belong to.
+-- Replacing the support with station base preserves the runs.
 return {
     id = "catwalk",
     entity_class = "installed",

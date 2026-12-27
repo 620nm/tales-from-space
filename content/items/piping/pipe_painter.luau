@@ -18,12 +18,8 @@ local pipe_paints = require("@lib/pipe_paints")
 -- TfS white paint cannot leave one of those three selectors behind.
 local COLORS = pipe_paints.colors
 
--- The kinds of length that carry a color of their own and so take no
--- stripe, the way the color adapter takes none: tg fixes
--- radiator pipe at `#404040` in `Initialize`
--- (heat_exchange/he_pipes.dm:15). The multi-deck adapter is unpainted
--- too (`paintable = FALSE`, pipes/multiz.dm:17).
-local FIXED_COLOR = { radiator_pipe = true, adapter = true }
+-- Radiator pipe has its own color; the vertical fitting carries no paint.
+local FIXED_COLOR = { radiator_pipe = true, spine = true, hatch = true }
 
 local content = {
     id = "pipe_painter",
@@ -84,7 +80,7 @@ if sim ~= nil then
         if FIXED_COLOR[conduit.kind] then
             sim.message.send({
                 recipient = user,
-                message = sim.msg("lunatic/tfs:items.pipe_painter.that_pipe_has_a_color", {}),
+                message = sim.msg("lunatic/tfs:items.pipe_painter.no_paint", {}),
             })
             return true
         end

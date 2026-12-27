@@ -82,18 +82,44 @@ local function shapes(prefix: string, channels: {string}, cable: boolean)
     return result
 end
 
--- One picture for every shape of a kind, per channel: an adapter is a
--- fixture, not a run that bends with its neighbors.
-local function uniform_shapes(sprite_of: (string) -> string, channels: {string})
-    local result: {[string]: {[number]: string}} = {}
-    for _, channel in ipairs(channels) do
-        local channel_shapes: {[number]: string} = {}
-        for mask = 0, 15 do
-            channel_shapes[mask] = sprite_of(channel)
-        end
-        result[channel] = channel_shapes
+-- The pipe housing owns the brush and click target for both networks.
+-- A live mouth shows only the runs connected on that side of this deck.
+local function deck_fitting(id: string, channels: {string}, lane: string)
+    local up = id == "spine"
+    local pipe = lane == "pipe"
+    local sprite = "deck_" .. id
+    local hardware = sprite .. (if up then "_strap" else "_hinges")
+    local runs: {[string]: {[number]: string}} = {}
+    for index, channel in channels do
+        local prefix = sprite .. "_" .. lane .. "_" .. tostring(index) .. "_"
+        runs[channel] = { [1] = prefix .. "n", [2] = prefix .. "s", [4] = prefix .. "e", [8] = prefix .. "w" }
     end
-    return result
+    return {
+        id = id,
+        paintable = false,
+        connectivity = 15,
+        allowed_channels = channels,
+        connects_to_kinds = { if pipe then "standard" else "cable", "spine", "hatch" },
+        cross_level_adapter = true,
+        endpoint = {
+            group = "deck",
+            side = if up then "above" else "below",
+            housing = if pipe then {
+                material_component = "station_base",
+                back = sprite .. "_housing",
+                front = {
+                    [1] = hardware,
+                    [2] = if up then hardware else hardware .. "_s",
+                    [4] = hardware,
+                    [8] = hardware,
+                },
+                preview = sprite,
+                facing = 2,
+            } else nil,
+        },
+        shapes = { [0] = sprite },
+        shapes_by_channel = runs,
+    }
 end
 
 -- The mouth caps tg draws over a device's ports, joined or not
@@ -488,32 +514,26 @@ local composition_declaration: { [string]: any } = {
     conduits = {
         { id = "power", label = "power cable",
             name_label = "power cable",
-            kind_labels = { cable = "power cable", hub = "cable hub" },
+            kind_labels = { cable = "power cable", spine = "deck spine (up)", hatch = "deck hatch (down)" },
             channel_labels = { l1 = "layer 1", l2 = "layer 2", l3 = "layer 3" },
             layer = "power", channels = power_channels, channel_preferences = { "l2", "l1", "l3" },
             solver = "energy", placement = supported, continuing = supported,
             -- What a panel switches whole (lib/load_classes.luau).
             load_classes = load_classes.power, default_load_class = load_classes.power_default,
-            kinds = { { id = "cable", paintable = true, allowed_channels = power_channels, connects_to_kinds = { "cable", "hub" }, connectivity = 15, shapes = {}, shapes_by_channel = shapes("cable", power_channels, true) },
-                -- tg's multi-z cable hub (power/multiz.dm:1-12): the one run member
-                -- that joins the hub stacked directly above or below it. Laterally
-                -- it is cable; one channel per hub, a divergence from tg's all-layer hub.
-                { id = "hub", paintable = false, allowed_channels = power_channels, connects_to_kinds = { "hub", "cable" }, cross_level_adapter = true,
-                    connectivity = 15, shapes = {}, shapes_by_channel = uniform_shapes(function(_channel: string) return "cable_hub" end, power_channels) } } },
+            kinds = { { id = "cable", paintable = true, allowed_channels = power_channels, connects_to_kinds = { "cable", "spine", "hatch" }, connectivity = 15, shapes = {}, shapes_by_channel = shapes("cable", power_channels, true) },
+                deck_fitting("spine", power_channels, "cable"),
+                deck_fitting("hatch", power_channels, "cable") } },
         { id = "pipe", label = "pipe",
             name_label = "pipe",
-            kind_labels = { standard = "pipe", adapter = "pipe adapter", radiator_pipe = "radiator pipe" },
+            kind_labels = { standard = "pipe", spine = "deck spine (up)", hatch = "deck hatch (down)", radiator_pipe = "radiator pipe" },
             channel_labels = { l1 = "layer 1", l2 = "layer 2", l3 = "layer 3", l4 = "layer 4", l5 = "layer 5" },
             paint_labels = pipe_paint_labels,
             layer = "pipe", channels = pipe_channels, channel_preferences = { "l3", "l2", "l4", "l1", "l5" },
             solver = "matter", paints = paints, port_shapes = port_shapes(pipe_channels),
             channel_paints = channel_paints,
-            kinds = { { id = "standard", paintable = true, allowed_channels = pipe_channels, connects_to_kinds = { "standard", "adapter" }, connectivity = 15, shapes = {}, shapes_by_channel = shapes("pipe", pipe_channels, false) },
-                -- tg's multi-deck pipe adapter (pipes/multiz.dm:2-60, `paintable = FALSE`):
-                -- joins the adapter stacked directly above or below it. Laterally it
-                -- joins every side like pipe, where tg's mouths only its `dir` (multiz.dm:8-9).
-                { id = "adapter", paintable = false, allowed_channels = pipe_channels, connects_to_kinds = { "adapter", "standard" }, cross_level_adapter = true,
-                    connectivity = 15, shapes = {}, shapes_by_channel = uniform_shapes(function(channel: string) return "pipe_adapter_" .. channel end, pipe_channels) },
+            kinds = { { id = "standard", paintable = true, allowed_channels = pipe_channels, connects_to_kinds = { "standard", "spine", "hatch" }, connectivity = 15, shapes = {}, shapes_by_channel = shapes("pipe", pipe_channels, false) },
+                deck_fitting("spine", pipe_channels, "pipe"),
+                deck_fitting("hatch", pipe_channels, "pipe"),
                 { id = "radiator_pipe", paintable = false, allowed_channels = { "l2", "l3", "l4" }, connects_to_kinds = { "radiator_pipe" },
                     color = "#404040", connectivity = 15, shapes = {},
                     conducts = {
@@ -576,7 +596,7 @@ local composition_declaration: { [string]: any } = {
             components = { { component = "reinforced_lead_glass_floor" } } },
     },
     transitions = {
-        { id = "remove_catwalk", remove_components = { "catwalk" }, remove_unsupported_conduits = { "power" } },
+        { id = "remove_catwalk", remove_components = { "catwalk" }, remove_unsupported_conduits = { "power", "pipe" } },
     },
 }
 

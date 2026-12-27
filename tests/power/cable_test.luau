@@ -94,6 +94,15 @@ assert(t.ledger_has("ModeSet"), "which line you chose is on the record too")
 t.use_self(p)
 t.run_ticks(2)
 assert(said(p, "You set the coil to the red power line."), "blue -> red")
+t.use_self(p)
+t.run_ticks(2)
+assert(said(p, "You set the coil to the yellow power line."), "red -> yellow")
+
+-- Leave this coil on red for the crossing checks below.
+t.use_self(p)
+t.run_ticks(2)
+t.use_self(p)
+t.run_ticks(2)
 
 -- The red line goes down THROUGH the yellow one. Both are on the
 -- tile, and neither noticed the other.

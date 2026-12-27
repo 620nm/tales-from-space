@@ -44,8 +44,9 @@ enclosure comes from a level above or the map's top-plane `roof` cap
 (`docs/turfs/levels.md`). Catwalk
 support is integrated. A power cable requires supporting ground, station base,
 catwalk, or glass floor; lattice alone does not permit it. Explicit catwalk
-removal declares removal of power cables that lose support. Pipes have no
-corresponding support requirement and remain installed. Piping fixtures fasten
+removal takes out power cables that lose support, including the whole
+[vertical fitting](POWER.md#between-levels) when a cable belongs to one.
+Ordinary pipes remain installed. Piping fixtures fasten
 onto station base or catwalk, refuse bare lattice or open space, and remain
 installed if the catwalk beneath them is removed. Lattice and catwalk smooth
 with each other and flow into adjacent floor and base tiles, joining them by
@@ -59,6 +60,12 @@ its heat-exchange coefficient from `0.1` in dry air to `0.7` at `0.10 m³`
 (100 L) of tile liquid (`content/lib/thermal.luau`). Pipe paints preserve the
 existing same-color and omni connectivity rules. Maps and exports store
 authored conduit identities.
+
+A Spine or Hatch has one click target for the housing, live conduits and
+hardware. On exposed station base, click the fitting with a floor tile to
+run the usual half-second plating step. The new floor hides every part,
+including the overhang. Pry off the floor with a crowbar to expose the same
+eight runs. Rods use the base's reinforcement step through the same target.
 
 Thermal profiles retain the existing capacities, conductivities, and
 emissivities. The last installed component declaring a profile supplies it;

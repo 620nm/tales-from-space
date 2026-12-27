@@ -1,6 +1,7 @@
 local clock = require("@helpers/clock")
 local composition = require("@helpers/composition")
 local conduit_channels = require("@helpers/conduit_channels")
+local deck = require("@helpers/deck_adapter")
 local ui_controls = require("@helpers/ui_controls")
 local vessel = require("@helpers/vessel")
 local wire_tile = require("@helpers/wire_tile")
@@ -68,12 +69,7 @@ local BRIDGE = [==[(
             rows: ["#####", "#.c.#", "#...#", "#####"],
             structures: [(2, 2, "player_spawn")],
             items: [(1, 2, "%s")],
-            conduits: [
-                (x: 2, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 2, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 2, y: 1, conduit: "power", channel: "l3", kind: "cable", facing: 15),
-                (x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
-            ],
+            conduits: [%s],
         ),
     ],
     roof: [
@@ -85,8 +81,12 @@ local BRIDGE = [==[(
     environment: (gravity_m_s2: Exact(9.80665)),
 )]==]
 
+local independent = deck.run("power", 2, 1, "l1", "cable", 15)
+    .. deck.run("power", 2, 1, "l2", "cable", 15)
+    .. deck.run("power", 2, 1, "l3", "cable", 15)
+    .. deck.run("pipe", 2, 1, "l3", "standard", 15)
 for _, item in { "wirecutters", "floor_tile" } do
-    t.world(string.format(BRIDGE, item), 7)
+    t.world(string.format(BRIDGE, item, independent), 7)
     player = t.join()
     t.tick()
     local catwalk = assert(t.component_instance(2, 1, "catwalk"))
@@ -129,6 +129,19 @@ for _, item in { "wirecutters", "floor_tile" } do
         assert(#t.ledger_rows("ConduitRemoved") == 0, "a supported replacement removes no conduits")
     end
 end
+
+-- A shared fitting cannot leave pipe stubs behind when its cables lose support.
+t.world(string.format(BRIDGE, "wirecutters", deck.runs(2, 1, "spine", 2)), 7)
+player = t.join()
+t.tick()
+t.click(player, 1, 2, assert(t.target_at(player, 1, 2, "wirecutters")))
+t.run_ticks(2)
+t.click_component(player, 2, 1, assert(t.component_instance(2, 1, "catwalk")))
+t.run_ticks(2)
+assert(composition.bare(2, 1, "space"), "the catwalk is gone")
+assert(conduit_channels.at(2, 1, "power") == "", "the fitting loses all three cables")
+assert(conduit_channels.at(2, 1, "pipe") == "", "the fitting loses all five pipes")
+assert(#t.ledger_rows("ConduitRemoved") == #deck.members, "each member of the fitting is accounted for")
 
 -- Piping fixtures fasten onto catwalks (via wrench or RPD) and stack across pipe
 -- layers while keeping Space unsealed; bare Space and lattice still refuse them.

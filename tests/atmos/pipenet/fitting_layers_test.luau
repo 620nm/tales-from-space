@@ -18,6 +18,15 @@ local function has_shift_layer_hint(player: number, target: SpecObservedTarget):
     return false
 end
 
+local function has_layer_control_hint(player: number, target: SpecObservedTarget): boolean
+    for _, hint in t.action_hints(player, target) do
+        if hint.id == "set_layer" or hint.id == "shift_set_layer" then
+            return true
+        end
+    end
+    return false
+end
+
 local function said(player: number, line: string): boolean
     for _, msg in t.messages(player) do
         if msg == line then
@@ -232,7 +241,8 @@ assert(
 )
 
 -- ---------------------------------------------------------------------------
--- 3. Shift+RMB hover option on all 5 existing Z-cycled layer items
+-- 3. Shift+RMB hover option on the 4 remaining layer-controlled items;
+--    the shared vertical fittings have no layer selector
 -- ---------------------------------------------------------------------------
 t.world(
     [==[(
@@ -252,9 +262,10 @@ t.world(
             structures: [(3, 2, "player_spawn")],
             items: [
                 (2, 1, "pipe"),
-                (3, 1, "pipe_adapter"),
+                (3, 1, "deck_spine"),
                 (4, 1, "radiator_pipe"),
                 (2, 2, "pipe_meter"),
+                (3, 2, "deck_hatch"),
                 (4, 2, "cable_coil"),
             ],
         ),
@@ -274,7 +285,6 @@ t.tick()
 
 local CASES: { { x: number, y: number, id: string, msg: string } } = {
     { x = 2, y = 1, id = "pipe", msg = "Pipe layer set to 4." },
-    { x = 3, y = 1, id = "pipe_adapter", msg = "Pipe layer set to 4." },
     { x = 4, y = 1, id = "radiator_pipe", msg = "Pipe layer set to 4." },
     { x = 2, y = 2, id = "pipe_meter", msg = "Meter layer set to 4. Drop it before fastening." },
     { x = 4, y = 2, id = "cable_coil", msg = "You set the coil to the blue power line." },
@@ -287,6 +297,14 @@ for _, case in CASES do
     t.use_item(pi, target, "shift_secondary")
     t.tick()
     assert(said(pi, case.msg), case.id .. " cycles layer on Shift+RMB (expected: " .. case.msg .. ")")
+end
+
+for _, case in {
+    { x = 3, y = 1, id = "deck_spine" },
+    { x = 3, y = 2, id = "deck_hatch" },
+} do
+    local target = assert(t.target_at(pi, case.x, case.y, case.id), "expected " .. case.id)
+    assert(not has_layer_control_hint(pi, target), case.id .. " has no layer selector")
 end
 
 -- ---------------------------------------------------------------------------

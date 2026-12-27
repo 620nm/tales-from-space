@@ -1,30 +1,87 @@
-// What joins levels: the multi-level cable hub, the multi-deck pipe adapter
-// and stairs. One family of `tfs/assets/sprites.ron`'s roster; baked in
-// file-name order.
-//
-// tg draws the hub from `structures.dmi` "cablerelay-on"
-// (power/multiz.dm:1-12) and the adapter from `multiz.dmi`
-// "adapter-<piping layer>" (pipes/multiz.dm:2-60). Both are one picture per
-// kind: a fixture does not bend with its neighbors, so every connection
-// shape of the kind names the same sprite (`content/compositions.luau`).
+// What joins levels: stairs, and the two ends of one vertical conduit
+// fitting. For the fitting, only the editor swatch
+// and loose item use a complete south-facing frame. Installed fittings
+// draw the shared housing, connected pipes and cables, then the hardware.
+// Frames are south, north, west, east. The bottom 32 pixels seat on the tile.
 (
     sheets: [
-        ("pipe_structures", "obj/pipes_n_cables/structures.dmi"),
-        ("pipe_multiz", "obj/pipes_n_cables/multiz.dmi"),
-        ("pipe_item", "obj/pipes_n_cables/pipe_item.dmi"),
+        ("spine", "art/subfloor/spine.aseprite"),
+        ("hatch", "art/subfloor/hatch.aseprite"),
         ("stairs", "obj/stairs.dmi"),
     ],
     sprites: [
-        // The loose fitting, by the machine's own `pipe_state` ("multiz",
-        // pipes/multiz.dm:17; construction.dm:17,216).
-        ("pipe_adapter_loose", Dmi("@pipe_item", "multiz", 0)),
-        ("cable_hub", Dmi("@pipe_structures", "cablerelay-on", 0)),
-        // Frame 0 is BYOND's south, the dir the machine is built facing.
-        ("pipe_adapter_l1", Dmi("@pipe_multiz", "adapter-1", 0)),
-        ("pipe_adapter_l2", Dmi("@pipe_multiz", "adapter-2", 0)),
-        ("pipe_adapter_l3", Dmi("@pipe_multiz", "adapter-3", 0)),
-        ("pipe_adapter_l4", Dmi("@pipe_multiz", "adapter-4", 0)),
-        ("pipe_adapter_l5", Dmi("@pipe_multiz", "adapter-5", 0)),
+        ("deck_spine", Anchored(Ase("@spine", "spine-s"), Base)),
+        ("deck_spine_housing", Anchored(AseLayer("@spine", "housing", 1), Base)),
+        ("deck_spine_strap", Anchored(AseLayer("@spine", "strap", 1), Base)),
+        ("deck_spine_pipe_1_s", Anchored(AseLayer("@spine", "pipe_1", 1), Base)),
+        ("deck_spine_pipe_1_n", Anchored(AseLayer("@spine", "pipe_1", 2), Base)),
+        ("deck_spine_pipe_1_w", Anchored(AseLayer("@spine", "pipe_1", 3), Base)),
+        ("deck_spine_pipe_1_e", Anchored(AseLayer("@spine", "pipe_1", 4), Base)),
+        ("deck_spine_pipe_2_s", Anchored(AseLayer("@spine", "pipe_2", 1), Base)),
+        ("deck_spine_pipe_2_n", Anchored(AseLayer("@spine", "pipe_2", 2), Base)),
+        ("deck_spine_pipe_2_w", Anchored(AseLayer("@spine", "pipe_2", 3), Base)),
+        ("deck_spine_pipe_2_e", Anchored(AseLayer("@spine", "pipe_2", 4), Base)),
+        ("deck_spine_pipe_3_s", Anchored(AseLayer("@spine", "pipe_3", 1), Base)),
+        ("deck_spine_pipe_3_n", Anchored(AseLayer("@spine", "pipe_3", 2), Base)),
+        ("deck_spine_pipe_3_w", Anchored(AseLayer("@spine", "pipe_3", 3), Base)),
+        ("deck_spine_pipe_3_e", Anchored(AseLayer("@spine", "pipe_3", 4), Base)),
+        ("deck_spine_pipe_4_s", Anchored(AseLayer("@spine", "pipe_4", 1), Base)),
+        ("deck_spine_pipe_4_n", Anchored(AseLayer("@spine", "pipe_4", 2), Base)),
+        ("deck_spine_pipe_4_w", Anchored(AseLayer("@spine", "pipe_4", 3), Base)),
+        ("deck_spine_pipe_4_e", Anchored(AseLayer("@spine", "pipe_4", 4), Base)),
+        ("deck_spine_pipe_5_s", Anchored(AseLayer("@spine", "pipe_5", 1), Base)),
+        ("deck_spine_pipe_5_n", Anchored(AseLayer("@spine", "pipe_5", 2), Base)),
+        ("deck_spine_pipe_5_w", Anchored(AseLayer("@spine", "pipe_5", 3), Base)),
+        ("deck_spine_pipe_5_e", Anchored(AseLayer("@spine", "pipe_5", 4), Base)),
+        ("deck_spine_cable_1_s", Anchored(AseLayer("@spine", "cable_1", 1), Base)),
+        ("deck_spine_cable_1_n", Anchored(AseLayer("@spine", "cable_1", 2), Base)),
+        ("deck_spine_cable_1_w", Anchored(AseLayer("@spine", "cable_1", 3), Base)),
+        ("deck_spine_cable_1_e", Anchored(AseLayer("@spine", "cable_1", 4), Base)),
+        ("deck_spine_cable_2_s", Anchored(AseLayer("@spine", "cable_2", 1), Base)),
+        ("deck_spine_cable_2_n", Anchored(AseLayer("@spine", "cable_2", 2), Base)),
+        ("deck_spine_cable_2_w", Anchored(AseLayer("@spine", "cable_2", 3), Base)),
+        ("deck_spine_cable_2_e", Anchored(AseLayer("@spine", "cable_2", 4), Base)),
+        ("deck_spine_cable_3_s", Anchored(AseLayer("@spine", "cable_3", 1), Base)),
+        ("deck_spine_cable_3_n", Anchored(AseLayer("@spine", "cable_3", 2), Base)),
+        ("deck_spine_cable_3_w", Anchored(AseLayer("@spine", "cable_3", 3), Base)),
+        ("deck_spine_cable_3_e", Anchored(AseLayer("@spine", "cable_3", 4), Base)),
+
+        ("deck_hatch", Anchored(Ase("@hatch", "hatch-s"), Base)),
+        ("deck_hatch_housing", Anchored(AseLayer("@hatch", "housing", 1), Base)),
+        ("deck_hatch_hinges_s", Anchored(AseLayer("@hatch", "hinges", 1), Base)),
+        ("deck_hatch_hinges", Anchored(AseLayer("@hatch", "hinges", 2), Base)),
+        ("deck_hatch_pipe_1_s", Anchored(AseLayer("@hatch", "pipe_1", 1), Base)),
+        ("deck_hatch_pipe_1_n", Anchored(AseLayer("@hatch", "pipe_1", 2), Base)),
+        ("deck_hatch_pipe_1_w", Anchored(AseLayer("@hatch", "pipe_1", 3), Base)),
+        ("deck_hatch_pipe_1_e", Anchored(AseLayer("@hatch", "pipe_1", 4), Base)),
+        ("deck_hatch_pipe_2_s", Anchored(AseLayer("@hatch", "pipe_2", 1), Base)),
+        ("deck_hatch_pipe_2_n", Anchored(AseLayer("@hatch", "pipe_2", 2), Base)),
+        ("deck_hatch_pipe_2_w", Anchored(AseLayer("@hatch", "pipe_2", 3), Base)),
+        ("deck_hatch_pipe_2_e", Anchored(AseLayer("@hatch", "pipe_2", 4), Base)),
+        ("deck_hatch_pipe_3_s", Anchored(AseLayer("@hatch", "pipe_3", 1), Base)),
+        ("deck_hatch_pipe_3_n", Anchored(AseLayer("@hatch", "pipe_3", 2), Base)),
+        ("deck_hatch_pipe_3_w", Anchored(AseLayer("@hatch", "pipe_3", 3), Base)),
+        ("deck_hatch_pipe_3_e", Anchored(AseLayer("@hatch", "pipe_3", 4), Base)),
+        ("deck_hatch_pipe_4_s", Anchored(AseLayer("@hatch", "pipe_4", 1), Base)),
+        ("deck_hatch_pipe_4_n", Anchored(AseLayer("@hatch", "pipe_4", 2), Base)),
+        ("deck_hatch_pipe_4_w", Anchored(AseLayer("@hatch", "pipe_4", 3), Base)),
+        ("deck_hatch_pipe_4_e", Anchored(AseLayer("@hatch", "pipe_4", 4), Base)),
+        ("deck_hatch_pipe_5_s", Anchored(AseLayer("@hatch", "pipe_5", 1), Base)),
+        ("deck_hatch_pipe_5_n", Anchored(AseLayer("@hatch", "pipe_5", 2), Base)),
+        ("deck_hatch_pipe_5_w", Anchored(AseLayer("@hatch", "pipe_5", 3), Base)),
+        ("deck_hatch_pipe_5_e", Anchored(AseLayer("@hatch", "pipe_5", 4), Base)),
+        ("deck_hatch_cable_1_s", Anchored(AseLayer("@hatch", "cable_1", 1), Base)),
+        ("deck_hatch_cable_1_n", Anchored(AseLayer("@hatch", "cable_1", 2), Base)),
+        ("deck_hatch_cable_1_w", Anchored(AseLayer("@hatch", "cable_1", 3), Base)),
+        ("deck_hatch_cable_1_e", Anchored(AseLayer("@hatch", "cable_1", 4), Base)),
+        ("deck_hatch_cable_2_s", Anchored(AseLayer("@hatch", "cable_2", 1), Base)),
+        ("deck_hatch_cable_2_n", Anchored(AseLayer("@hatch", "cable_2", 2), Base)),
+        ("deck_hatch_cable_2_w", Anchored(AseLayer("@hatch", "cable_2", 3), Base)),
+        ("deck_hatch_cable_2_e", Anchored(AseLayer("@hatch", "cable_2", 4), Base)),
+        ("deck_hatch_cable_3_s", Anchored(AseLayer("@hatch", "cable_3", 1), Base)),
+        ("deck_hatch_cable_3_n", Anchored(AseLayer("@hatch", "cable_3", 2), Base)),
+        ("deck_hatch_cable_3_w", Anchored(AseLayer("@hatch", "cable_3", 3), Base)),
+        ("deck_hatch_cable_3_e", Anchored(AseLayer("@hatch", "cable_3", 4), Base)),
     ],
     groups: [
         // One picture per way up: `/obj/structure/stairs` draws "stairs" in its

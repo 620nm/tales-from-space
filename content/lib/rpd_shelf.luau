@@ -1,8 +1,7 @@
 -- The shelf, in tg's own order and words (`GLOB.atmos_pipe_recipes`,
 -- code/_globalvars/lists/pipe_recipes.dm), as far as this pack has
--- entries for it. `structure` names what stands up; the one row without
--- one is pipe itself, which is not a structure at all but a length in
--- the grid under the deck.
+-- entries for it. `structure` names what stands up. Pipe runs and the
+-- two deck fittings use `conduit_kind` for placement below the floor.
 export type Recipe = {
     label: string,
     item: string,
@@ -17,14 +16,22 @@ export type Recipe = {
 
 local RECIPES: { Recipe } = {
     { label = "Pipe", item = "pipe", icon = "pipe", group = "Pipes", conduit_kind = "standard" },
-    -- tg's "Multi-Deck Adapter" (pipe_recipes.dm:7): laid in the run like
-    -- pipe, one per piping layer, and unpainted (multiz.dm:17).
     {
-        label = "Multi-Deck Adapter",
-        item = "pipe_adapter",
-        icon = "pipe_adapter_loose",
+        label = "Deck Spine (Up)",
+        item = "deck_spine",
+        icon = "deck_spine",
         group = "Pipes",
-        conduit_kind = "adapter",
+        conduit_kind = "spine",
+        fixed_layer = true,
+        paints = false,
+    },
+    {
+        label = "Deck Hatch (Down)",
+        item = "deck_hatch",
+        icon = "deck_hatch",
+        group = "Pipes",
+        conduit_kind = "hatch",
+        fixed_layer = true,
         paints = false,
     },
     {

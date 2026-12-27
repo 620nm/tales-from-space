@@ -55,14 +55,22 @@ The reaction chamber (`chem_heater`) is no pipe device: a corded structure drawi
 
 ## Between levels
 
-Cable never joins across levels on its own, whatever lies between (glass,
-a hole). The `power` kind `hub` (tg's multi-z cable hub, `power/multiz.dm:1-12`)
-joins only a hub on the same channel directly above or below it; the pipe kind
-`adapter` (tg's "Multi-Deck Adapter", `pipes/multiz.dm:2-60`) does the same for
-gas. One channel per hub, unlike tg's all-layer hub; the adapter joins every
-lateral side, unlike tg's one-mouth adapter. The coil's dial lays a hub
-after its three lines; the dispenser and RPD dispense the adapter
-(`tests/levels/vertical_links_test.luau`).
+Place a **Deck Spine (Up)** on the lower deck and a **Deck Hatch (Down)**
+at the same coordinates one deck above. One pair carries all three power
+lines and all five pipe layers. Each channel joins only its counterpart.
+A reversed pair, two Spines or two Hatches leave the decks separate.
+Ordinary cables and pipes never join vertically, even through an opening.
+
+The pipe dispenser sells both fittings. Install one by hand on an open deck
+with the incoming line on your side, or choose its mouth on the RPD compass.
+Auto faces the builder, defaulting south without a shared cardinal edge.
+The two mouths can face different directions. The fitting takes no paint or
+layer setting. Any occupied channel blocks installation. The cable coil
+cycles through yellow, blue and red.
+
+Use a wrench on any part to lift the whole fitting and recover one item.
+A floor tile used directly on the fitting covers it. See [deck covers](TURFS.md)
+and the power and gas checks in `tests/levels/vertical_links_test.luau`.
 
 ## Floor outlet covers and LSPU
 

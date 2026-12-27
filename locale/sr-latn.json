@@ -62,7 +62,7 @@
   "lunatic/tfs:ui.affordance.insert_disk": "Umetni disketu",
   "lunatic/tfs:ui.affordance.insert_id": "Umetni identifikacionu karticu",
   "lunatic/tfs:ui.affordance.take": "Uzmi",
-  "lunatic/tfs:ui.affordance.unfasten_pipe": "Odvoji cev",
+  "lunatic/tfs:ui.affordance.unfasten_pipe": "Odvoji",
   "lunatic/tfs:ui.key.shift": "Šift",
   "lunatic/tfs:ui.key.ctrl": "Kontrol",
   "lunatic/tfs:ui.key.alt": "Alt",

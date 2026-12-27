@@ -1,7 +1,23 @@
 local physical_profiles = require("@lib/physical_profiles")
 local action_rules = require("@lib/action_rules")
-local RETURN_ITEMS: { [string]: string } =
-    { standard = "pipe", radiator_pipe = "radiator_pipe", adapter = "pipe_adapter" }
+type Removal = { item: string, start: string, done: string }
+local PIPE_START = "lunatic/tfs:items.wrench.you_start_unwrenching_the_pipe"
+local PIPE_DONE = "lunatic/tfs:items.wrench.the_pipe_comes_free"
+local REMOVALS: { [string]: Removal } = {
+    standard = { item = "pipe", start = PIPE_START, done = PIPE_DONE },
+    radiator_pipe = { item = "radiator_pipe", start = PIPE_START, done = PIPE_DONE },
+    spine = {
+        item = "deck_spine",
+        start = "lunatic/tfs:items.wrench.loosen_spine",
+        done = "lunatic/tfs:items.wrench.remove_spine",
+    },
+    hatch = {
+        item = "deck_hatch",
+        start = "lunatic/tfs:items.wrench.loosen_hatch",
+        done = "lunatic/tfs:items.wrench.remove_hatch",
+    },
+}
+table.freeze(REMOVALS)
 
 -- Anchors and unanchors. A girder bolts to the deck under it (4 s,
 -- tg's rate) and comes loose the same way -- and a loose girder is one
@@ -16,9 +32,10 @@ local RETURN_ITEMS: { [string]: string } =
 -- line.
 --
 -- ONE PULL, ONE LENGTH -- the wirecutters' rule, for the same reason.
--- The client alpha-tests the actual stacked pipe art and appends the
--- selected layer to this handler. The server validates that exact length
--- before dispatch and again when applying the cut.
+-- The client alpha-tests the actual conduit art and names the clicked run;
+-- a Spine or Hatch click resolves to canonical pipe/l1, so one pull returns
+-- one fitting. The server validates that exact target before dispatch and
+-- again when applying the cut.
 --
 -- Structures claim a click before this handler ever runs, so a wrench on a
 -- girder still bolts the girder; this only sees tiles nothing else
@@ -148,13 +165,13 @@ if sim ~= nil then
         if conduit == nil or conduit.conduit ~= "pipe" or not sim.conduit_accessible(x, y, instance) then
             return { replaced = false }
         end
-        local returned_item = RETURN_ITEMS[conduit.kind]
-        if returned_item == nil then
+        local removal = REMOVALS[conduit.kind]
+        if removal == nil then
             return { replaced = false }
         end
         sim.message.send({
             recipient = user,
-            message = sim.msg("lunatic/tfs:items.wrench.you_start_unwrenching_the_pipe", {}),
+            message = sim.msg(removal.start, {}),
         })
         sim.spawn_task(user, function()
             if sim.do_after(user, 1.0, {}) == "interrupted" then
@@ -171,11 +188,11 @@ if sim ~= nil then
             sim.conduit.remove({
                 at = at,
                 instance = instance,
-                return_item = returned_item,
+                return_item = removal.item,
             })
             sim.message.send({
                 recipient = user,
-                message = sim.msg("lunatic/tfs:items.wrench.the_pipe_comes_free", {}),
+                message = sim.msg(removal.done, {}),
             })
         end)
         return true

@@ -4,6 +4,7 @@ local dial_panel = require("@lib/dial_panel")
 local item_actions = require("@lib/item_actions")
 local pipe_paints = require("@lib/pipe_paints")
 local rpd_shelf = require("@lib/rpd_shelf")
+local deck_adapter = require("@lib/atmos/deck_adapter")
 
 -- The rapid pipe dispenser: the whole atmospherics kit in one hand.
 --
@@ -19,9 +20,9 @@ local rpd_shelf = require("@lib/rpd_shelf")
 -- are more than a cycling key can carry, so this device wears a window
 -- (`lib/dial_panel.luau`) the way tg's does. Press the in-hand key
 -- to open it; every dial below renders its options (with Facing as a 3x3
--- compass rose whose center Auto button aligns with adjacent runs while
--- preferring the technician's facing on ties and open tiles), and the
--- caption on each row is also a button that steps to the next position.
+-- compass rose whose Auto aligns ordinary fixtures to nearby runs and
+-- points a Deck Spine or Hatch toward the technician), and the caption on
+-- each row is also a button that steps to the next position.
 --
 -- WHAT IS NOT HERE, and deliberately:
 --
@@ -30,15 +31,15 @@ local rpd_shelf = require("@lib/rpd_shelf")
 --   restrict.
 -- * Flipped trinaries remain explicit recipes rather than a separate
 --   handedness toggle on the compass.
--- * tg's multi-layer build, which lays the same run on several layers
---   at once. One layer, one length: the dial names it.
--- * A color on a DEVICE. Only the run under the deck carries one today
---   (pipes/paint.rs). The LAYER dial, by contrast, reaches everything
+-- * tg's multi-layer build, which lays ordinary runs on several layers
+--   at once. Ordinary runs still use one layer; a Deck Spine or Hatch is
+--   one shared vertical fitting and ignores the layer and paint dials.
+-- * A color on a DEVICE. Only ordinary runs under the deck carry one today
+--   (pipes/paint.rs). The LAYER dial reaches every layer-selectable item
 --   this shelf dispenses: tg programs the fitting it is about to wrench
 --   down (RPD.dm:569) and every `/obj/item/pipe` carries a
 --   `piping_layer`, so the optional fitting mode on `sim.structure.fit` carries
---   the dial's position onto the part. Only multi-layer devices
---   (layer adapter and bidirectional vent) ignore it.
+--   the dial's position onto the part. Fixed-layer recipes ignore it.
 
 -- tg's destroy mode accepts `/obj/item/pipe` and pipe meters, not an
 -- arbitrary wrench or sandwich which happened to be on the same turf.
@@ -55,14 +56,15 @@ end
 -- The painter and the map editor read the same content-owned roster.
 local COLORS = pipe_paints.colors
 
--- The five piping layers as bitmasks, the same list the length of pipe
--- carries (items/pipe.luau; PIPING_LAYER_MIN..MAX,
--- __DEFINES/atmospherics/atmos_piping.dm:78-80).
+-- The five pipe channels as bitmasks, the same list an ordinary length of
+-- pipe carries (items/pipe.luau; PIPING_LAYER_MIN..MAX,
+-- __DEFINES/atmospherics/atmos_piping.dm:78-80). Shared vertical fittings
+-- always enter through l1; their conduit kind carries all eight lanes.
 local CHANNELS = { "l1", "l2", "l3", "l4", "l5" }
 
--- Facing compass: index 0 (`Auto`) passes `nil` so the engine aligns to
--- adjacent runs with the technician's facing breaking ties; 1..4 force a
--- specific cardinal direction.
+-- Facing compass: index 0 (`Auto`) passes `nil`; ordinary fixtures align
+-- to adjacent runs, while shared vertical fittings face the technician.
+-- Indices 1..4 force a cardinal direction for either path.
 local FACING_OPTIONS: { string } = { "Auto", "North", "East", "South", "West" }
 table.freeze(FACING_OPTIONS)
 local FACING_SLOTS: { dial_panel.CompassSlot } = { "center", "n", "e", "s", "w" }
@@ -105,21 +107,24 @@ end
 -- Pipe is subfloor infrastructure: you lay it where the deck is open
 -- and put the floor back over it. The engine refuses a covered deck
 -- silently, so this says why first — a refusal with no explanation
--- reads as a dropped click.
+-- reads as a dropped click. A Deck Spine or Hatch goes through the shared
+-- fitting helper because its one placement carries all eight lanes.
 local function lay_run(
     self: Handle,
     recipe: Recipe,
     user: Handle,
-    x: number,
-    y: number,
     at: TileAddress
 )
-    local channel = channel_of(self)
     local kind = recipe.conduit_kind
     if kind == nil then
         return
     end
-    if not sim.conduit_installable(x, y, "pipe", channel, kind) then
+    local shared_vertical = kind == "spine" or kind == "hatch"
+    local channel = if shared_vertical then "l1" else channel_of(self)
+    local installable = if shared_vertical
+        then deck_adapter.installable(at, kind)
+        else sim.conduit_installable(at, "pipe", channel, kind)
+    if not installable then
         sim.message.send({
             recipient = user,
             message = sim.msg("lunatic/tfs:lib.pipe.install_refused", {}),
@@ -132,23 +137,30 @@ local function lay_run(
         if sim.do_after(user, 0.4, {}) == "interrupted" then
             return
         end
-        channel = channel_of(self)
-        if not sim.conduit_installable(x, y, "pipe", channel, kind) then
+        channel = if shared_vertical then "l1" else channel_of(self)
+        installable = if shared_vertical
+            then deck_adapter.installable(at, kind)
+            else sim.conduit_installable(at, "pipe", channel, kind)
+        if not installable then
             sim.message.send({
                 recipient = user,
                 message = sim.msg("lunatic/tfs:lib.pipe.install_refused", {}),
             })
             return
         end
-        local paint = if recipe.paints ~= false then paint_of(self).name else nil
-        sim.conduit.place({
-            at = at,
-            conduit = "pipe",
-            channel = channel,
-            kind = kind,
-            facing = 15,
-            paint = paint,
-        })
+        if shared_vertical then
+            deck_adapter.place(at, kind, deck_adapter.facing(user, at, facing_of(self)), nil)
+        else
+            local paint = if recipe.paints ~= false then paint_of(self).name else nil
+            sim.conduit.place({
+                at = at,
+                conduit = "pipe",
+                channel = channel,
+                kind = kind,
+                facing = 15,
+                paint = paint,
+            })
+        end
         sim.sound.play({ sound = "ratchet", at = at })
     end)
 end
@@ -487,7 +499,7 @@ if sim ~= nil then
         local recipe = recipe_of(self)
         local structure = recipe.structure
         if not structure then
-            lay_run(self, recipe, user, x, y, ev.at)
+            lay_run(self, recipe, user, ev.at)
             return true
         end
         -- Dispense and connect, tg's two defaults in one motion. Every

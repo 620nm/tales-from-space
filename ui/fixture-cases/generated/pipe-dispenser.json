@@ -173,9 +173,16 @@
               },
               {
                 "category": "Pipes",
-                "item": "pipe_adapter",
-                "label": "Multi-Deck Adapter",
-                "sprite": "pipe_adapter_loose",
+                "item": "deck_spine",
+                "label": "Deck Spine (Up)",
+                "sprite": "deck_spine",
+                "stock": 999
+              },
+              {
+                "category": "Pipes",
+                "item": "deck_hatch",
+                "label": "Deck Hatch (Down)",
+                "sprite": "deck_hatch",
                 "stock": 999
               },
               {
