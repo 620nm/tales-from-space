@@ -22,6 +22,7 @@ t.world(
                 (2, 2, "shuttle_seat", { "dir": "east" }),
                 (1, 2, "shuttle_seat"),
                 (4, 2, "locker", "open"),
+                (1, 3, "crate"),
                 (4, 1, "utility_outlet_port"),
                 (4, 1, "iv_drip"),
                 (4, 1, "security_camera", { "mount": "north" }),
@@ -98,6 +99,16 @@ assert(table.find(layers, "shuttle_seat_up_e") == nil, table.concat(layers, " ")
 -- ---- the hold -------------------------------------------------------
 walk(rider, "east")
 stands_at(rider, 2, 2, "a buckled rider does not walk")
+walk(rider, "west")
+assert(t.seen(medic, rider).facing == "east", "nor turns in the seat")
+local function climb_crate(): ()
+    t.messages(rider)
+    t.use_item(rider, assert(t.target_at(rider, 1, 3, "crate")), "alt_primary")
+    t.run_seconds(4)
+end
+climb_crate()
+stands_at(rider, 2, 2, "nor climbs out")
+assert(table.concat(t.messages(rider), " "):find("strapped down", 1, true) ~= nil, "and is told why")
 assert(row("buckle") == nil, "a taken seat offers nothing")
 t.pull(medic, 2, 2, t.body_target(medic, rider))
 t.run_ticks(2)
@@ -163,10 +174,12 @@ t.drag(rider, 2, 1, t.body_target(rider, rider), 2, 2, assert(t.target_at(rider,
 t.run_ticks(3)
 assert(seat_state() == "occupied")
 t.staff_edit({ Move = { target = t.body_id(rider), pos = { x = 3, y = 3, z = 0 } } })
-t.run_seconds(1.5)
+t.run_ticks(3)
 stands_at(rider, 3, 3, "carried off")
 assert(seat_state() == "empty", "the seat lets go by itself")
 walk(rider, "west")
 stands_at(rider, 2, 3, "and so does the hold")
+climb_crate()
+stands_at(rider, 1, 3, "a free rider climbs the same crate")
 
 assert(#t.script_errors() == 0, "no script errors")

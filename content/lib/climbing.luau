@@ -59,6 +59,9 @@ local function refusal_reason(actor: Handle): string?
     if body.controllable ~= true then
         return "body_not_controllable"
     end
+    if actor.fastened_to ~= nil then
+        return "body_fastened"
+    end
     return nil
 end
 

@@ -96,6 +96,7 @@ native_edges = [
     "documents.operation",
     "entity_field.command",
     "control.steering",
+    "body.fasten",
     "bookkeeping.damage",
     "sound.command",
     "construction.command",

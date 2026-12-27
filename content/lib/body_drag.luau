@@ -174,14 +174,14 @@ local RESTING_PLACES: { [string]: RestingPlace } = {
 
 -- A seat holds one, wherever the next body comes from.
 local function seat_taken(onto: Handle): boolean
-    return onto.prototype == "shuttle_seat" and seats.occupant(onto) ~= nil
+    return onto.fastened_body ~= nil
 end
 
 -- Set `body` on `onto` now: settled at once on its tile, else after the move.
 local function set_on(place: RestingPlace, actor: Handle, body: Handle, onto: Handle): ()
     local at = onto.tile
     -- Somebody may have buckled the body in while the actor waited.
-    if at == nil or seat_taken(onto) or seats.holding(body) ~= nil then
+    if at == nil or seat_taken(onto) or body.fastened_to ~= nil then
         return
     end
     if same_tile(body.tile, at) then
@@ -321,7 +321,7 @@ local function entry_context_ready(actor: Handle, body: Handle, receiver: Handle
         or receiver.alive ~= true
         or receiver.state ~= "open"
         or sim.body.read(body) == nil
-        or seats.holding(body) ~= nil
+        or body.fastened_to ~= nil
     then
         return false
     end
@@ -402,7 +402,7 @@ function body_drag.on_drag(ev: InteractionDragPayload): { replaced: boolean }
     end
 
     -- Buckled in, a body goes nowhere until somebody lets it out.
-    if seats.holding(ev.subject) ~= nil then
+    if ev.subject.fastened_to ~= nil then
         sim.message.send({
             recipient = ev.actor,
             message = sim.msg("lunatic/tfs:lib.seats.strapped_in", { body = ev.subject.name or "" }),
@@ -448,7 +448,7 @@ function body_drag.on_transfer_done(ev: EntityTransferDonePayload): ()
         return
     end
     local place = RESTING_PLACES[onto.prototype or ""]
-    if place ~= nil and not seat_taken(onto) and seats.holding(body) == nil then
+    if place ~= nil and not seat_taken(onto) and body.fastened_to == nil then
         place.settle(matched.actor, body, onto)
     end
 end

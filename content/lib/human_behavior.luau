@@ -17,7 +17,6 @@ local host_illness = require("@lib/medical/host_illness")
 local join_board = require("@lib/crew/join_board")
 local map_boot = require("@lib/map_boot")
 local piloting = require("@lib/remote/piloting")
-local seats = require("@lib/seats")
 local strip = require("@lib/strip")
 local surgery = require("@lib/medical/surgery")
 local wading = require("@lib/wading")
@@ -69,9 +68,7 @@ local function on_move_cross_done(ev: MoveCrossDonePayload): ()
     map_boot.on_cross_done(ev)
     wading.on_cross_done(ev)
     -- A walk refused at a ledge becomes the climb onto it.
-    if seats.holding(ev.mover) == nil then
-        climbing.on_cross_done(ev)
-    end
+    climbing.on_cross_done(ev)
 end
 
 local function on_land_done(ev: MotionLandDonePayload): ()
@@ -132,12 +129,11 @@ local function on_body_spawn_done(ev: BodySpawnDonePayload): ()
     breathing.schedule(ev.body)
 end
 
--- Nobody tows a body out of a seat it is buckled into.
 local function on_entity_pull(ev: EntityPullPayload): { canceled: boolean }
     if ev.canceled then
         return { canceled = true }
     end
-    return { canceled = not can_pull(ev.actor) or seats.holding(ev.target) ~= nil }
+    return { canceled = not can_pull(ev.actor) }
 end
 
 local function on_mob_life(ev: MobLifePayload): ()
@@ -282,8 +278,6 @@ function human_behavior.install(prototype_id: string): ()
     script_definition:handle("entity.spawn.done", { kind = "react" }, afterlife.on_body)
     script_definition:handle("move.cross", { kind = "contribute" }, on_move_cross)
     script_definition:handle("move.cross", { kind = "veto" }, climbing.on_cross_veto)
-    script_definition:handle("move.cross", { kind = "veto" }, seats.on_cross_veto)
-    script_definition:handle("entity.location.changed", { kind = "react" }, seats.on_moved)
     script_definition:handle("move.ledge_bump", { kind = "react", route = "bump" }, climbing.on_ledge_bump)
     script_definition:handle("move.cross.done", { kind = "react" }, on_move_cross_done)
     script_definition:handle("motion.land.done", { kind = "react", route = "land" }, on_land_done)

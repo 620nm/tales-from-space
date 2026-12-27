@@ -259,7 +259,6 @@ if sim ~= nil then
     local piloting = require("@lib/remote/piloting")
     local body_drag = require("@lib/body_drag")
     local climbing = require("@lib/climbing")
-    local seats = require("@lib/seats")
     local connected_clients = require("@lib/connected_clients")
     local fall = require("@lib/fall")
     local map_boot = require("@lib/map_boot")
@@ -303,9 +302,7 @@ if sim ~= nil then
 
     local function on_move_cross_done(ev: MoveCrossDonePayload): ()
         map_boot.on_cross_done(ev)
-        if seats.holding(ev.mover) == nil then
-            climbing.on_cross_done(ev)
-        end
+        climbing.on_cross_done(ev)
     end
 
     local function on_interaction_act(
@@ -465,8 +462,6 @@ if sim ~= nil then
     local function install_behavior(def: Definition): ()
         def:handle("move.cross", { kind = "contribute" }, on_move_cross)
         def:handle("move.cross", { kind = "veto" }, climbing.on_cross_veto)
-        def:handle("move.cross", { kind = "veto" }, seats.on_cross_veto)
-        def:handle("entity.location.changed", { kind = "react" }, seats.on_moved)
         def:handle("move.ledge_bump", { kind = "react", route = "bump" }, climbing.on_ledge_bump)
         def:handle("move.cross.done", { kind = "react" }, on_move_cross_done)
         def:handle("motion.land.done", { kind = "react", route = "land" }, map_boot.on_land_done)

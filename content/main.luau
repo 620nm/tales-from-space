@@ -108,6 +108,7 @@ local climb_refusals = {
     "not_applied",
     "body_not_controllable",
     "body_observer",
+    "body_fastened",
 }
 for _, reason in climb_refusals do
     sim.define("message", "lunatic/tfs:lib.climbing.refused." .. reason, { placeholders = {} })
