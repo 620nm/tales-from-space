@@ -199,9 +199,9 @@ function camera_network.sync_camera(camera: Handle): ()
     local panel_open = current_state == "panel_open"
     local deactivated = camera_network.is_deactivated(camera)
     local watchers = if mac ~= nil then (watcher_counts[mac] or 0) else 0
-    local desired = if not powered
-        then "unpowered"
-        elseif panel_open then "panel_open"
+    local desired = if panel_open
+        then "panel_open"
+        elseif not powered then "unpowered"
         elseif deactivated then "offline"
         elseif watchers > 0 then "in_use"
         else "online"
