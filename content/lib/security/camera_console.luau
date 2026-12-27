@@ -304,9 +304,10 @@ local function prune_stale_panes(
     end
 end
 
--- The engine shuts a window out of reach, never one on a dark machine.
-local function close_if_dark(watch: Watch, reader: Handle): ()
-    if watch.console.alive and not sim.is_powered(watch.console) then
+-- Nothing refreshes the window of a dropped reader again, so it would keep its
+-- last picture. The engine shuts one out of reach, never one on a dark machine.
+local function close_window(watch: Watch, reader: Handle): ()
+    if watch.console.alive then
         ui.close_all({ owner = watch.console, viewer = reader, channel = watch.channel })
     end
 end
@@ -343,7 +344,7 @@ local function prune(watch: Watch, close_unauthorized: boolean): boolean
         else
             drop_reader(watch, key)
             if close_unauthorized then
-                close_if_dark(watch, reader)
+                close_window(watch, reader)
             end
         end
     end
@@ -402,6 +403,7 @@ local function push_refresh(console: Handle): ()
         })
         if refused ~= nil then
             drop_reader(watch, reader_key)
+            close_window(watch, session.viewer)
         end
     end
     drop_watch_if_empty(console, key)
@@ -536,7 +538,7 @@ function camera_console.on_ui_update_done(ev: UiUpdateDonePayload): ()
         return
     end
     drop_reader(watch, reader_key)
-    close_if_dark(watch, session.viewer) -- a console going dark refuses the update
+    close_window(watch, session.viewer)
     drop_watch_if_empty(watch.console, console_key)
 end
 
