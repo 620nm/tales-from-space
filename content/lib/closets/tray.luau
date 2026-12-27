@@ -6,29 +6,19 @@
 -- gathers from both tiles.
 
 local data = require("@lib/closets/data")
+local tile_steps = require("@lib/tile_steps")
 
 local tray = {}
-
-local STEP: { [string]: { x: number, y: number } } = {
-	north = { x = 0, y = -1 },
-	south = { x = 0, y = 1 },
-	east = { x = 1, y = 0 },
-	west = { x = -1, y = 0 },
-}
 
 -- The tile `container`'s tray slides out onto, or nil for a closet with no
 -- tray or a facing tile off its map.
 function tray.tile(container: Handle): TileAddress?
 	local family = data.family_of(container.prototype)
-	local step = if family ~= nil and family.tray ~= nil then STEP[family.tray] else nil
-	if step == nil then
-		return nil
-	end
 	local at = container.tile
-	if at == nil then
+	if family == nil or family.tray == nil or at == nil then
 		return nil
 	end
-	return sim.map_tile(at, at.x + step.x, at.y + step.y, at.z)
+	return tile_steps.toward(at, family.tray)
 end
 
 -- `container.open.done`: each item and body the open left on the closet's

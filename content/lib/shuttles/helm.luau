@@ -9,6 +9,7 @@ local actor_context = require("@lib/closets/actor_context")
 local berths = require("@lib/shuttles/berths")
 local dispatch = require("@lib/shuttles/dispatch")
 local landing_site = require("@lib/shuttles/landing_site")
+local tile_steps = require("@lib/tile_steps")
 local timings = require("@lib/shuttles/timings")
 
 local helm = {}
@@ -51,18 +52,8 @@ local TAKEN_SECONDS = 5
 local CAMERA = "helm"
 local NEAR = 1 / 128 -- Poses keep steps of 1/256.
 
--- Unit steps of the held direction, seen from the cabin with the bow north.
-local DIRECTIONS: { [string]: { x: number, y: number } } = {
-    north = { x = 0, y = -1 },
-    south = { x = 0, y = 1 },
-    east = { x = 1, y = 0 },
-    west = { x = -1, y = 0 },
-    northeast = { x = 1, y = -1 },
-    northwest = { x = -1, y = -1 },
-    southeast = { x = 1, y = 1 },
-    southwest = { x = -1, y = 1 },
-}
-table.freeze(DIRECTIONS)
+-- The held direction, seen from the cabin with the bow north.
+local DIRECTIONS = tile_steps.STEPS
 local SIDES = table.freeze({ DIRECTIONS.north, DIRECTIONS.east, DIRECTIONS.south, DIRECTIONS.west })
 -- How far from a ship inside a wide building its outside picture may be taken.
 local PICTURE_TILES = 12

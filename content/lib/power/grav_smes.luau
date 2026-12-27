@@ -1,4 +1,4 @@
-local ignition = require("@lib/ignition")
+local tile_steps = require("@lib/tile_steps")
 local ui_label = require("@lib/ui_label")
 
 -- The gravity battery's assembly rules: where the eight parts must stand
@@ -102,9 +102,6 @@ local function part_at(tile: TileAddress, prototype: string): Handle?
     return nil
 end
 
--- Nil past the map's edge, which a part drifting in open space can reach.
-local tile_beside = ignition.tile_beside
-
 -- The center a standing part implies: the tile it would stand beside.
 local function implied_center(part: Handle): TileAddress?
     local tile = part.tile
@@ -115,7 +112,7 @@ local function implied_center(part: Handle): TileAddress?
     local facing = part.facing or "north"
     for _, spec in PARTS do
         if spec.prototype == proto and spec.facing == facing then
-            return tile_beside(tile, -spec.dx, -spec.dy)
+            return tile_steps.beside(tile, -spec.dx, -spec.dy)
         end
     end
     return nil
@@ -137,7 +134,7 @@ local function inspect(part: Handle): Inspection
         return result
     end
     for _, spec in PARTS do
-        local at = tile_beside(center, spec.dx, spec.dy)
+        local at = tile_steps.beside(center, spec.dx, spec.dy)
         local found = if at ~= nil then part_at(at, spec.prototype) else nil
         if found == nil and at ~= nil and spec.prototype == RING and part_at(at, PACKED_RING) ~= nil then
             result.refusal = MESSAGE .. "loose." .. spec.position
@@ -166,7 +163,7 @@ type RingFit = {
 }
 
 local function bolted_emitter_beside(tile: TileAddress, dx: number, dy: number): boolean
-    local at = tile_beside(tile, dx, dy)
+    local at = tile_steps.beside(tile, dx, dy)
     local emitter = if at ~= nil then part_at(at, EMITTER) else nil
     return emitter ~= nil and emitter.state == ANCHORED
 end

@@ -1,7 +1,7 @@
 -- What a weightless body may push off, decided by the pack. Both modes bind
 -- this mode-scoped transform with `brace.install`; the engine holds no brace
 -- rule of its own and asks at most once per body, tile and step cadence.
-local ignition = require("@lib/ignition")
+local tile_steps = require("@lib/tile_steps")
 
 local brace = {}
 
@@ -62,7 +62,7 @@ function brace.toward(ev: MoveBracePayload): { toward: { string } }
     local open: { [string]: boolean } = {}
     for dy = -1, 1 do
         for dx = -1, 1 do
-            local tile = ignition.tile_beside(ev.at, dx, dy)
+            local tile = tile_steps.beside(ev.at, dx, dy)
             local solid = if tile ~= nil then sim.solid_at(tile, "walk") else nil
             if solid ~= nil then
                 open_from(ev.actor, solid, dx, dy, open)

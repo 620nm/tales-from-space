@@ -1,5 +1,5 @@
 local assembly = require("@lib/assembly")
-local ignition = require("@lib/ignition")
+local tile_steps = require("@lib/tile_steps")
 local ui_label = require("@lib/ui_label")
 
 -- The steam turbine's three sections and its console: what each section
@@ -73,12 +73,6 @@ function turbine.message_keys(): { string }
 end
 
 local SUFFIX: { [string]: string } = { north = "n", south = "s", east = "e", west = "w" }
-local STEP: { [string]: { number } } = {
-    north = { 0, -1 },
-    south = { 0, 1 },
-    east = { 1, 0 },
-    west = { -1, 0 },
-}
 local REVERSE: { [string]: string } =
     { north = "south", south = "north", east = "west", west = "east" }
 
@@ -216,8 +210,8 @@ local function beside(tile: TileAddress?, facing: string, sign: number): TileAdd
     if tile == nil then
         return nil
     end
-    local step = STEP[facing]
-    return ignition.tile_beside(tile, step[1] * sign, step[2] * sign)
+    local step = tile_steps.STEPS[facing]
+    return tile_steps.beside(tile, step.x * sign, step.y * sign)
 end
 
 local function section_at(tile: TileAddress?, prototype: string): Handle?

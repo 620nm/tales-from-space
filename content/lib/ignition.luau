@@ -278,12 +278,6 @@ local function burnable(reading: MatterRead, check: BurnCheck): boolean
     return (oxygen.liquid or 0) >= MIN_LOX_MOL and holds_any(reading, LOX_FUELS, check)
 end
 
--- Nil past the map's edge.
-local function tile_beside(center: TileAddress, dx: number, dy: number): TileAddress?
-    return sim.map_tile(center, center.x + dx, center.y + dy, center.z)
-end
-ignition.tile_beside = tile_beside
-
 local function cell_key(at: TileAddress): string
     return at.x .. ":" .. at.y .. ":" .. at.z
 end

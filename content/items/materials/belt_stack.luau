@@ -5,6 +5,7 @@
 local action_rules = require("@lib/action_rules")
 local belt = require("@lib/process/belt")
 local physical_profiles = require("@lib/physical_profiles")
+local tile_steps = require("@lib/tile_steps")
 
 local content = {
     id = "belt_stack",
@@ -29,14 +30,6 @@ content.actions = {
 
 type Compass = "north" | "south" | "east" | "west"
 
-local STEP: { [string]: { x: number, y: number } } = {
-    north = { x = 0, y = -1 },
-    south = { x = 0, y = 1 },
-    east = { x = 1, y = 0 },
-    west = { x = -1, y = 0 },
-}
-table.freeze(STEP)
-
 -- The way from `at` to a builder standing off it. tg answers a diagonal with
 -- a bent piece; a belt here bends by itself, so a corner reads as the column.
 local function toward(actor: Handle, at: TileAddress): Compass?
@@ -58,8 +51,7 @@ local function lay(ev: InteractionUsePayload): boolean | { [string]: any }
     if target ~= nil and target.prototype == belt.ID then
         local own = target.tile
         facing = target.facing or "north"
-        local step = STEP[facing]
-        at = if own ~= nil then sim.map_tile(own, own.x + step.x, own.y + step.y, own.z) else nil
+        at = if own ~= nil then tile_steps.toward(own, facing) else nil
     elseif target ~= nil and target.tile == nil then
         return { replaced = false }
     elseif at ~= nil then
