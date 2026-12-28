@@ -31,6 +31,9 @@ local crew_outfits = require("@lib/crew/outfits")
 local cadaver_stock = {}
 
 local CHAMBER = "cadaver_chamber"
+local STOCKED_VARIANT = "cadaver_chamber.cadaver"
+cadaver_stock.CHAMBER = CHAMBER
+cadaver_stock.STOCKED_VARIANT = STOCKED_VARIANT
 local PLAN = "human"
 local STREAM = "cadaver_stock"
 -- `bodycount = 3` (mapping_helpers.dm:982).
@@ -57,11 +60,29 @@ local function closed_chambers(instance: MapInstance): { Handle }
     local closed: { Handle } = {}
     for _, chamber in sim.query.all(CHAMBER) do
         local at = chamber.tile
-        if at ~= nil and at.instance == instance and chamber.state == closet_data.closed_state then
+        if
+            at ~= nil
+            and at.instance == instance
+            and chamber.prototype == CHAMBER
+            and chamber.state == closet_data.closed_state
+            and #(chamber.contents or {}) == 0
+        then
             closed[#closed + 1] = chamber
         end
     end
     return closed
+end
+
+-- Spawns one dead human into an empty, closed chamber (for the stocked
+-- `cadaver_chamber.cadaver` variant's initializer).
+function cadaver_stock.stock_one(chamber: Handle): ()
+    if
+        chamber.alive == true
+        and chamber.state == closet_data.closed_state
+        and #(chamber.contents or {}) == 0
+    then
+        sim.body.spawn({ plan = PLAN, into = chamber })
+    end
 end
 
 -- Spawns `instance`'s dead into its closed chambers; another instance's
@@ -106,7 +127,7 @@ end
 -- spawns into one, so the answer keeps no book of its own.
 local function on_spawned(ev: EntitySpawnDonePayload): ()
     local chamber = ev.into
-    if chamber == nil or chamber.prototype ~= CHAMBER then
+    if chamber == nil or (chamber.base or chamber.prototype) ~= CHAMBER then
         return
     end
     local body = ev.entity

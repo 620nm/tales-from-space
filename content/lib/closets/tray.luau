@@ -10,15 +10,25 @@ local tile_steps = require("@lib/tile_steps")
 
 local tray = {}
 
+-- The direction `container`'s tray slides out, honoring its facing and
+-- falling back to its family's canonical direction (`"south"`).
+function tray.direction(container: Handle): string?
+	local family = data.family_of(container.prototype)
+	if family == nil or family.tray == nil then
+		return nil
+	end
+	return container.facing or family.tray
+end
+
 -- The tile `container`'s tray slides out onto, or nil for a closet with no
 -- tray or a facing tile off its map.
 function tray.tile(container: Handle): TileAddress?
-	local family = data.family_of(container.prototype)
+	local direction = tray.direction(container)
 	local at = container.tile
-	if family == nil or family.tray == nil or at == nil then
+	if direction == nil or at == nil then
 		return nil
 	end
-	return tile_steps.toward(at, family.tray)
+	return tile_steps.toward(at, direction)
 end
 
 -- `container.open.done`: each item and body the open left on the closet's
@@ -29,8 +39,8 @@ function tray.slide_out(ev: ContainerOpenDonePayload): ()
 	if ev.result ~= "done" or container == nil then
 		return
 	end
-	local family = data.family_of(container.prototype)
-	if family == nil or family.tray == nil then
+	local direction = tray.direction(container)
+	if direction == nil then
 		return
 	end
 	for _, candidate in sim.query.range(assert(container.tile), 0, {}) do
@@ -38,7 +48,7 @@ function tray.slide_out(ev: ContainerOpenDonePayload): ()
 			and data.family_of(candidate.prototype) == nil
 			and (candidate.kind == "item" or sim.body.read(candidate) ~= nil)
 		then
-			sim.entity.step({ entity = candidate, direction = family.tray })
+			sim.entity.step({ entity = candidate, direction = direction })
 		end
 	end
 end

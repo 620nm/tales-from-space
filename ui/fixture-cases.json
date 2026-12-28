@@ -3,6 +3,7 @@
   "sweep": {
     "skip": {
       "cadaver_chamber": "its files open only through an open, running laptop",
+      "cadaver_chamber.cadaver": "its files open only through an open, running laptop",
       "firelock": "its program opens through a held laptop in access/firelock_test.luau",
       "firelock.heavy": "its program opens through a held laptop in access/firelock_test.luau",
       "firelock_edge": "its program opens through a held laptop in access/firelock_test.luau",

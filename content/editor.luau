@@ -851,7 +851,14 @@ add_group("structure", "furniture", "storage", {
 
 -- Machines: medical fixtures, process plants, computers, vendors, and comms.
 add_group("structure", "machines", "medical", {
-    entry("cadaver_chamber", { "cadaver", "morgue", "tray", "medical", "storage", "body" }, { "name", "access", "state" }, { access_row("") }),
+    entry("cadaver_chamber", { "cadaver", "morgue", "tray", "medical", "storage", "body" }, { "name", "dir", "access" }, {
+        dir_row(DIR_WORDS, GROUP_APPEARANCE),
+        access_row(""),
+    }),
+    entry("cadaver_chamber.cadaver", { "cadaver", "morgue", "tray", "medical", "storage", "body", "corpse", "stocked", "testing" }, { "name", "dir", "access" }, {
+        dir_row(DIR_WORDS, GROUP_APPEARANCE),
+        access_row(""),
+    }),
     entry("optable", { "operating", "table", "surgery", "medical", "bed" }, { "name" }, nil),
     entry("iv_drip", { "iv", "drip", "medical", "infusion", "blood" }, { "name", "state" }, nil),
 })

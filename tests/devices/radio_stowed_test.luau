@@ -43,6 +43,7 @@ t.world(
             rows: [
                 "##############",
                 "#............#",
+                "#............#",
                 "#Gao.........#",
                 "##############",
             ],
@@ -58,17 +59,18 @@ t.world(
                 (8, 1, "player_spawn", { "jobs": "medic" }),
                 (12, 1, "player_spawn", { "jobs": "captain" }),
                 (2, 1, "cadaver_chamber"),
-                (2, 2, "apn"),
+                (2, 3, "apn"),
             ],
             conduits: [
-                (x: 1, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 2, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 2, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 3, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 1, y: 3, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 2, y: 3, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 2, y: 3, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 3, y: 3, conduit: "power", channel: "l1", kind: "cable", facing: 15),
             ],
         ),
     ],
     roof: [
+        "..............",
         "..............",
         "..............",
         "..............",
@@ -105,6 +107,8 @@ assert(chamber ~= nil, "one targetable chamber")
 t.click(speaker, 2, 1, chamber)
 t.tick()
 assert(assert(t.structure_at(2, 1)).state == "open", "the chamber opens")
+t.move(patient, "south")
+t.run_ticks(4)
 t.move(patient, "west")
 t.run_ticks(4)
 t.rest(patient)

@@ -6,6 +6,7 @@
 -- Every open, whoever makes it, raises `container.open.done` here, and that
 -- slides the contents out onto the tray's tile (`lib/closets/tray.luau`).
 local breakout = require("@lib/closets/breakout")
+local cadaver_stock = require("@lib/cadaver_stock")
 local chamber_watch = require("@lib/closets/chamber_watch")
 local closing = require("@lib/closets/closing")
 local data = require("@lib/closets/data")
@@ -15,17 +16,29 @@ local tray = require("@lib/closets/tray")
 local content = { id = "cadaver_chamber" }
 
 if sim ~= nil then
+    local function on_initialize(ev: EntityInitializeDonePayload): ()
+        local chamber = ev.entity
+        if ev.origin ~= "restored" and chamber.prototype == cadaver_stock.STOCKED_VARIANT then
+            cadaver_stock.stock_one(chamber)
+            return
+        end
+        if chamber.state ~= data.open_state and #(chamber.contents or {}) > 0 then
+            chamber_watch.start(chamber)
+        end
+    end
+
     sim.define("entity_field", chamber_watch.FAULT, { schema = "bool", replicate = "server" })
     local watch_timer = sim.define("timer", chamber_watch.WATCH_TIMER, { scope = "entity" })
     watch_timer:handle("timer.fire", { kind = "react" }, chamber_watch.on_timer_fire)
     local prune_timer = sim.define("timer", chamber_watch.PRUNE_TIMER, { scope = "round" })
     prune_timer:handle("timer.fire", { kind = "react" }, chamber_watch.on_timer_fire)
     local behavior = sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
+    behavior:handle("entity.initialize.done", { kind = "react" }, on_initialize)
     -- The engine's `acts` gate rejects world clicks before this fixture handler.
     behavior:handle("interaction.use", { kind = "replace", route = "interact" }, function(ev)
         local chamber: Handle = ev.subject
         if chamber.state == data.open_state and ev.implement ~= nil then
-            local landing = chamber.tile
+            local landing = tray.tile(chamber) or chamber.tile
             if landing ~= nil then
                 sim.entity.transfer({ entity = ev.implement, to = landing, reason = "place" })
             end

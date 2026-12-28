@@ -31,7 +31,7 @@ local function preserved(body): boolean
     return has(assert(assert(t.sockets(body)).brain.conditions), "preserved")
 end
 
--- Opens the chamber, walks `body` onto it, lies it down and shuts it.
+-- Opens the chamber, walks `body` onto its extended drawer, lies it down and shuts it.
 local function shut_in(closer, body, chamber)
     t.click(closer, 2, 1, chamber)
     t.tick()
@@ -50,6 +50,7 @@ end
 t.world(
     [==[(
     name: "dark cadaver bench",
+    environment: (gravity_m_s2: Exact(9.80665)),
     legend: {
         ' ': (composition: (substrate: Named("space"))),
         '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
@@ -60,13 +61,15 @@ t.world(
             rows: [
                 "#######",
                 "#.....#",
+                "#.....#",
                 "#######",
             ],
             items: [],
-            structures: [(1, 1, "player_spawn", { "jobs": "medic" }), (3, 1, "player_spawn", { "jobs": "assistant" }), (2, 1, "cadaver_chamber")],
+            structures: [(1, 1, "player_spawn", { "jobs": "medic" }), (3, 2, "player_spawn", { "jobs": "assistant" }), (2, 1, "cadaver_chamber")],
         ),
     ],
     roof: [
+        ".......",
         ".......",
         ".......",
         ".......",
@@ -107,6 +110,10 @@ assert(
     assert(t.organ_damage(dark_patient, "brain")) > dark_brain,
     "and an unpowered chamber preserves nothing"
 )
+assert(
+    assert(assert(t.body(dark_patient)).properties.core_temperature_k) > 285.0,
+    "and an unpowered chamber cools nothing"
+)
 
 -- ---- 2. WIRED: THE BODY LAMP AND THE BEEP ---------------------------
 -- The plant, the controller and the socket behind the rank, two cells
@@ -114,6 +121,7 @@ assert(
 t.world(
     [==[(
     name: "wired cadaver bench",
+    environment: (gravity_m_s2: Exact(9.80665)),
     legend: {
         ' ': (composition: (substrate: Named("space"))),
         '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
@@ -127,20 +135,22 @@ t.world(
             rows: [
                 "#######",
                 "#.....#",
+                "#.....#",
                 "#Gao..#",
                 "#######",
             ],
             items: [],
-            structures: [(1, 1, "player_spawn", { "jobs": "medic" }), (3, 1, "player_spawn", { "jobs": "assistant" }), (4, 1, "player_spawn", { "jobs": "engineer" }), (2, 1, "cadaver_chamber"), (2, 2, "apn")],
+            structures: [(1, 1, "player_spawn", { "jobs": "medic" }), (3, 2, "player_spawn", { "jobs": "assistant" }), (4, 2, "player_spawn", { "jobs": "engineer" }), (2, 1, "cadaver_chamber"), (2, 3, "apn")],
             conduits: [
-                (x: 1, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 2, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 2, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 3, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 1, y: 3, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 2, y: 3, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 2, y: 3, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 3, y: 3, conduit: "power", channel: "l1", kind: "cable", facing: 15),
             ],
         ),
     ],
     roof: [
+        ".......",
         ".......",
         ".......",
         ".......",
@@ -198,21 +208,21 @@ assert(
     "a corpse is not an emergency, so the beeping stops"
 )
 
--- ---- 3. PRESERVATION ------------------------------------------------
+-- ---- 3. COOLING AND PRESERVATION ------------------------------------
 -- tg keeps an internal gas mixture and cools it toward T0C-60 at 4°/s
 -- while the tray is in, equalizing with the room while it is out
--- (morgue.dm:278-298). The pack holds a `heals = false` organ condition
--- instead (lib/closets/chamber_watch.luau), so the modeled thing is the
--- preservation and not the temperature, and tg's open/shut half is kept.
--- Measured on the BRAIN and not the heart: dying stops the heart by driving
--- it to `max_health` (content/bodies/human.luau), so a corpse's heart has no
--- room left to decay. The brain is the organ still on a clock, and a
--- defibrillator refuses one decayed to failure (content/items/surgery/
--- defib.luau), so this chamber preserves the window to bring its occupant back.
+-- (morgue.dm:278-298). The pack cools contained bodies toward 213.15 K
+-- (-60 C) at 4 K/s (rejecting extracted heat into the room's air) AND
+-- holds a `heals = false` organ condition (`lib/closets/chamber_watch.luau`),
+-- preserving both temperature and the window to bring its occupant back.
 local held = t.organ_damage(patient, "brain")
 assert(held ~= nil, "the corpse still has its brain in it")
 t.run_seconds(600)
 assert(t.organ_damage(patient, "brain") == held, "nothing shut in a live chamber goes off at all")
+assert(
+    assert(assert(t.body(patient)).properties.core_temperature_k) < 220.0,
+    "a powered shut chamber cools its corpse toward -60 C"
+)
 
 -- Open it and the same corpse is in the room again, slid out onto the tray's
 -- tile. A click on a lit chamber steps the lamp back first.
@@ -223,18 +233,26 @@ local corpse_name = assert(t.bodies_at(2, 2)[1]).name
 t.run_seconds(600)
 local out = t.organ_damage(patient, "brain")
 assert(assert(out) > held, "a corpse in an open chamber goes off like any other")
+assert(
+    assert(assert(t.body(patient)).properties.core_temperature_k) > 270.0,
+    "and warms back up toward room temperature on the open drawer"
+)
 
 -- ...and shutting it stops it again, where it stopped.
 t.click(attendant, 2, 1, chamber)
 t.run_ticks(WATCH_TICKS)
 assert(assert(t.structure_at(2, 1)).state == "closed_bodies", "it shuts on the corpse")
-assert(#t.bodies_at(2, 1) == 0, "a lit chamber hides the corpse")
-assert(t.target_at(attendant, 2, 1, "name:" .. corpse_name) == nil, "and leaves nothing to click")
+assert(#t.bodies_at(2, 1) == 0 and #t.bodies_at(2, 2) == 0, "a lit chamber hides the corpse")
+assert(t.target_at(attendant, 2, 2, "name:" .. corpse_name) == nil, "and leaves nothing to click")
 local reshut = t.organ_damage(patient, "brain")
 t.run_seconds(600)
 assert(
     t.organ_damage(patient, "brain") == reshut,
     "and shutting it holds the corpse exactly where it was"
+)
+assert(
+    assert(assert(t.body(patient)).properties.core_temperature_k) < 220.0,
+    "and cools it back down toward -60 C"
 )
 
 -- ---- 4. WHAT A WATCH MUST GIVE BACK ---------------------------------
@@ -284,12 +302,24 @@ assert(shared.state == "closed" and shared.sprite == "morgue1_s", "the living ke
 assert(preserved(second), "the corpse beside them is held")
 assert(not preserved(patient), "and they are not")
 
--- A power cut under a lit, holding chamber drops the lamp and the hold.
+-- A power cut under a lit, holding chamber drops the lamp and the hold;
+-- first remove only the generator to verify real metered draw on the battery.
 t.set_health(patient, { burn = 200 })
 t.run_ticks(WATCH_TICKS)
 assert(assert(t.structure_at(2, 1)).state == "closed_bodies", "two corpses light it")
 assert(preserved(patient) and preserved(second), "and both are held")
-power.cut({ { 1, 2 } }, { { 2, 2 } })
+power.remove({ { 1, 3 } }, {})
+power.pass()
+local before_j = assert(t.store_at(2, 3)).charge_j
+power.pass()
+local after_j = assert(t.store_at(2, 3)).charge_j
+assert(
+    after_j < before_j,
+    "the chamber draws power from the area controller's battery: "
+        .. tostring(before_j) .. " -> " .. tostring(after_j)
+)
+t.set_store_charge(2, 3, 0.0)
+power.pass()
 t.run_seconds(2)
 local unlit = assert(t.structure_at(2, 1))
 assert(unlit.state == "closed" and unlit.sprite == "morgue1_s", "the cut drops the lamp")
@@ -297,4 +327,8 @@ assert(not preserved(patient) and not preserved(second), "and lets go of both")
 local cut = assert(t.organ_damage(second, "brain"))
 t.run_seconds(600)
 assert(assert(t.organ_damage(second, "brain")) > cut, "so they go off again")
+assert(
+    assert(assert(t.body(second)).properties.core_temperature_k) > 270.0,
+    "and warm back up toward room temperature after the cut"
+)
 assert(#t.script_errors() == 0, "the watch runs cleanly")

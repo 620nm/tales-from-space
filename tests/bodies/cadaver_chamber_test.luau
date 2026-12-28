@@ -17,6 +17,7 @@ local clock = require("@helpers/clock")
 t.world(
     [==[(
     name: "cadaver chamber bench",
+    environment: (gravity_m_s2: Exact(9.80665)),
     legend: {
         ' ': (composition: (substrate: Named("space"))),
         '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
@@ -30,27 +31,29 @@ t.world(
             rows: [
                 "#######",
                 "#.....#",
+                "#.....#",
                 "#Gao..#",
                 "#######",
             ],
-            items: [(2, 1, "headset")],
+            items: [(2, 2, "headset")],
             structures: [
                 (1, 1, "player_spawn", { "jobs": "medic" }),
                 (3, 1, "player_spawn", { "jobs": "assistant" }),
                 (4, 1, "player_spawn", { "jobs": "engineer" }),
                 (5, 1, "player_spawn", { "jobs": "security" }),
                 (2, 1, "cadaver_chamber"),
-                (2, 2, "apn"),
+                (2, 3, "apn"),
             ],
             conduits: [
-                (x: 1, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 2, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 2, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 3, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 1, y: 3, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 2, y: 3, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 2, y: 3, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 3, y: 3, conduit: "power", channel: "l1", kind: "cable", facing: 15),
             ],
         ),
     ],
     roof: [
+        ".......",
         ".......",
         ".......",
         ".......",
@@ -74,9 +77,11 @@ local function preserved(body): boolean
 end
 
 local function enter_and_lie(body: number, steps: number): ()
+    t.move(body, "south")
+    t.run_ticks(5)
     for _ = 1, steps do
         t.move(body, "west")
-        t.run_ticks(4)
+        t.run_ticks(5)
     end
     t.rest(body)
     t.run_ticks(2)
@@ -98,6 +103,7 @@ local chamber = t.target_at(attendant, 2, 1, "cadaver_chamber")
 assert(chamber ~= nil, "one targetable chamber")
 local shut = assert(t.structure_at(2, 1))
 assert(shut.state == "closed" and shut.sprite == "morgue1_s", "it starts shut, wearing the empty face")
+assert(t.target_at(attendant, 2, 2, "cadaver_chamber") == nil, "no drawer extends while shut")
 
 t.move(attendant, "east")
 t.run_ticks(3)
@@ -110,22 +116,25 @@ t.tick()
 local open = assert(t.structure_at(2, 1))
 assert(open.state == "open" and open.sprite == "morgue0_s", "opening selects the authored state and art")
 assert(has(t.sounds(attendant), "morgue_clank"), "the slab is heard")
+local drawer = assert(t.target_at(attendant, 2, 2, "cadaver_chamber"), "opening extends the drawer south")
 
--- Open it is walkable; a body lies down where it stands.
-t.move(patient, "west")
-t.run_ticks(4)
+-- The steel cabinet remains solid while open; the extended drawer is walkable.
+t.move(attendant, "east")
+t.run_ticks(3)
+ax, ay = t.pos(attendant)
+assert(ax == 1 and ay == 1, "the open cabinet remains solid")
+enter_and_lie(patient, 1)
 px, py = t.pos(patient)
-assert(px == 2 and py == 1, "an open chamber can be walked onto")
-t.rest(patient)
-t.run_ticks(2)
+assert(px == 2 and py == 2, "the extended drawer can be walked onto")
 t.sounds(attendant)
-t.click(attendant, 2, 1, chamber)
+t.click(attendant, 2, 2, drawer)
 t.tick()
-assert(assert(t.structure_at(2, 1)).state == "closed", "it shuts again")
+assert(assert(t.structure_at(2, 1)).state == "closed", "clicking the drawer shuts the chamber")
+assert(t.target_at(attendant, 2, 2, "cadaver_chamber") == nil, "closing retracts the drawer")
 assert(has(t.sounds(attendant), "morgue_clank"), "and is heard doing it")
-assert(#t.items_at(2, 1) == 0, "the dropped thing is concealed")
-assert(#t.bodies_at(2, 1) == 0, "and so is the body")
-assert(t.target_at(attendant, 2, 1, "headset") == nil, "there is no item left on that tile to click")
+assert(#t.items_at(2, 2) == 0 and #t.items_at(2, 1) == 0, "the dropped thing is concealed")
+assert(#t.bodies_at(2, 2) == 0 and #t.bodies_at(2, 1) == 0, "and so is the body")
+assert(t.target_at(attendant, 2, 2, "headset") == nil, "there is no item left on the tray tile to click")
 assert(t.body_id(patient) ~= nil, "the body still exists; it simply has no tile")
 
 -- Somebody going keeps the plain shut face: no lamp takes their push away.
@@ -143,31 +152,18 @@ t.run_ticks(3)
 assert(assert(t.structure_at(2, 1)).state == "open", "the push from inside opened it")
 -- tg's `open()` puts what it held on the tray's turf (morgue.dm:141-144).
 px, py = t.pos(patient)
-assert(px == 2 and py == 2, "and slid the patient out onto the tile it faces")
+assert(px == 2 and py == 2, "and slid the patient out onto the drawer tile")
 assert(has(t.items_at(2, 2), "headset"), "everything else came out with them")
-assert(#t.items_at(2, 1) == 0, "leaving the slab bare")
+assert(#t.items_at(2, 1) == 0, "leaving the cabinet bare")
 
--- A standing body on the slab is refused, and says so. The push cost a lying
--- step, which the wait pays off.
+-- Step clear of the drawer, and shut it on the dropped thing alone: the close
+-- takes it back off the tray's tile (`close()`, morgue.dm:149-169), and the lit state.
 t.rest(patient, false)
-t.run_seconds(1)
-t.move(patient, "north")
-t.run_ticks(4)
-px, py = t.pos(patient)
-assert(px == 2 and py == 1, "the patient climbs back onto the slab")
-t.messages(attendant)
-t.click(attendant, 2, 1, chamber)
-t.tick()
-assert(assert(t.structure_at(2, 1)).state == "open", "a standing body keeps it open")
-assert(#t.messages(attendant) > 0, "and the closer is told why")
-
--- Off the slab, and shut it on the dropped thing alone: the close takes it
--- back off the tray's tile (`close()`, morgue.dm:149-169), and the lit state.
 t.run_seconds(1)
 t.move(patient, "east")
 t.run_ticks(4)
 px, py = t.pos(patient)
-assert(px == 3 and py == 1, "the patient steps clear")
+assert(px == 3 and py == 2, "the patient steps clear")
 t.click(attendant, 2, 1, chamber)
 t.run_ticks(WATCH_TICKS)
 local lit = assert(t.structure_at(2, 1))
@@ -186,11 +182,18 @@ assert(#t.ledger_rows("container_closed") == 2, "every close is attributed")
 assert(t.ledger_has("ContainerClosed", "cadaver chamber"), "the row names the thing")
 assert(#t.script_errors() == 0, "the chamber's handlers run cleanly")
 
+-- Placing a held item on an open chamber sets it on the extended drawer tile.
+t.click(attendant, 2, 2, assert(t.target_at(attendant, 2, 2, "headset")))
+t.run_ticks(2)
+assert(t.hands(attendant).held == "headset", "the attendant picks up the headset")
+t.click(attendant, 2, 1, chamber)
+t.run_ticks(2)
+assert(t.hands(attendant).held == nil, "and places it down")
+assert(has(t.items_at(2, 2), "headset"), "onto the extended drawer tile")
+assert(#t.items_at(2, 1) == 0, "not into the solid cabinet")
+
 -- Somebody standing on the tray's tile is slid in by the close, as tg's
--- `close()` takes any living mob there (morgue.dm:157-167); only one standing
--- on the slab itself refuses it.
-t.move(patient, "south")
-t.run_ticks(4)
+-- `close()` takes any living mob there (morgue.dm:157-167).
 t.move(patient, "west")
 t.run_ticks(4)
 px, py = t.pos(patient)
@@ -327,9 +330,8 @@ assert(assert(t.structure_at(2, 1)).state == "closed_bodies", "and the lamp ligh
 assert(#t.script_errors() == 0, "the stuff runs cleanly")
 
 -- ---- a chamber facing a wall ------------------------------------------
--- Nothing steps into a wall, so what it held stays on the chamber's own tile;
--- tg's `forceMove` puts it on the tray's turf whatever stands there
--- (morgue.dm:141-144). Unwired: the lamps are not the claim.
+-- Its drawer cannot extend into a wall, so opening is refused and the
+-- closer is told why.
 t.world(
     [==[(
     name: "cadaver chamber against a wall",
@@ -344,7 +346,6 @@ t.world(
                 "#...#",
                 "#####",
             ],
-            items: [(2, 1, "headset")],
             structures: [(1, 1, "player_spawn", { "jobs": "medic" }), (2, 1, "cadaver_chamber")],
         ),
     ],
@@ -360,16 +361,94 @@ t.world(
 local keeper = t.join("medic")
 t.tick()
 local walled = assert(t.target_at(keeper, 2, 1, "cadaver_chamber"))
-t.click(keeper, 2, 1, walled)
-t.tick()
-t.click(keeper, 2, 1, walled)
-t.tick()
-assert(assert(t.structure_at(2, 1)).state == "closed", "it shuts on the headset")
-assert(#t.items_at(2, 1) == 0, "which is inside")
+t.messages(keeper)
 t.click(keeper, 2, 1, walled)
 t.run_ticks(2)
-assert(assert(t.structure_at(2, 1)).state == "open", "it opens again")
-assert(has(t.items_at(2, 1), "headset"), "and the wall keeps the headset on the slab")
+assert(assert(t.structure_at(2, 1)).state == "closed", "a wall blocks the drawer from opening")
+assert(#t.messages(keeper) > 0, "and the closer is told why")
+assert(t.target_at(keeper, 2, 2, "cadaver_chamber") == nil, "no drawer extends into the wall")
 assert(#t.script_errors() == 0, "the walled chamber runs cleanly")
 
-print("cadaver chamber: obstacle, tray, lamps, three-body preservation, changed-body release, stuff, wall")
+-- ---- an aimed chamber (dir = east) ------------------------------------
+t.world(
+    [==[(
+    name: "cadaver chamber facing east",
+    environment: (gravity_m_s2: Exact(9.80665)),
+    legend: {
+        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+        'G': (composition: (components: [(component: "station_base"), (component: "floor_tiles")]), fixture: Some(Generator)),
+        'o': (composition: (components: [(component: "station_base"), (component: "floor_tiles")]), fixture: Some(Outlet)),
+    },
+    levels: [
+        (
+            rows: [
+                "#######",
+                "#.....#",
+                "#.....#",
+                "#G.o..#",
+                "#######",
+            ],
+            items: [(3, 1, "headset")],
+            structures: [
+                (2, 2, "player_spawn", { "jobs": "medic" }),
+                (3, 2, "player_spawn", { "jobs": "assistant" }),
+                (2, 1, "cadaver_chamber", { "dir": "east" }),
+                (2, 3, "apn"),
+            ],
+            conduits: [
+                (x: 1, y: 3, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 2, y: 3, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 2, y: 3, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 3, y: 3, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            ],
+        ),
+    ],
+    roof: [
+        ".......",
+        ".......",
+        ".......",
+        ".......",
+        ".......",
+    ],
+)]==],
+    7
+)
+
+local east_attendant = t.join("medic")
+local east_patient = t.join("assistant")
+t.tick()
+local east_chamber = assert(t.target_at(east_attendant, 2, 1, "cadaver_chamber"))
+local east_shut = assert(t.structure_at(2, 1))
+assert(east_shut.state == "closed" and east_shut.sprite == "morgue1_e", "east chamber wears morgue1_e")
+t.click(east_attendant, 2, 1, east_chamber)
+t.tick()
+local east_open = assert(t.structure_at(2, 1))
+assert(east_open.state == "open" and east_open.sprite == "morgue0_e", "opening shows morgue0_e")
+local east_drawer = assert(t.target_at(east_attendant, 3, 1, "cadaver_chamber"), "drawer extends east")
+t.move(east_patient, "north")
+t.run_ticks(4)
+t.rest(east_patient)
+t.run_ticks(2)
+t.click(east_attendant, 3, 1, east_drawer)
+t.tick()
+assert(assert(t.structure_at(2, 1)).state == "closed", "clicking the east drawer closes it")
+assert(#t.bodies_at(3, 1) == 0 and #t.items_at(3, 1) == 0, "east drawer conceals its contents")
+t.move(east_patient, "east")
+t.run_ticks(3)
+assert(assert(t.structure_at(2, 1)).state == "open", "push from inside opens east chamber")
+local ex, ey = t.pos(east_patient)
+assert(ex == 3 and ey == 1, "and slides the patient onto the east drawer tile")
+assert(has(t.items_at(3, 1), "headset"), "with the headset")
+t.set_health(east_patient, { brute = 400 })
+t.tick()
+t.click(east_attendant, 2, 1, east_chamber)
+t.run_ticks(WATCH_TICKS)
+local east_lit = assert(t.structure_at(2, 1))
+assert(
+    east_lit.state == "closed_bodies" and east_lit.sprite == "morgue2_e",
+    "east corpse lights morgue2_e"
+)
+assert(#t.script_errors() == 0, "the east chamber runs cleanly")
+
+print("cadaver chamber: obstacle, drawer, facings, lamps, three-body preservation, changed-body release, stuff, wall")

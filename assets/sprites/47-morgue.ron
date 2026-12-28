@@ -1,11 +1,12 @@
-// The morgue, off tg's general structures sheet (icons/obj/structures.dmi,
-// code/game/objects/structures/morgue.dm).
+// The morgue cabinet and its sliding tray, off tg's general structures sheet
+// (icons/obj/structures.dmi, code/game/objects/structures/morgue.dm).
 //
-// One facing of the four the sheet ships, because a cadaver chamber is a
-// container and takes no aimed `dir`. `morgue1` is the shut, empty face the
-// file names as its base, `morgue0` the open one, and the other two are what
+// Four directional facings (`_s`, `_n`, `_e`, `_w`) matching the chamber's
+// `facings` list: `morgue1` is the shut, empty cabinet face the file names as
+// its base, `morgue0` the open one, and the other two are what
 // `update_icon_state` swaps to for what is inside (morgue.dm:384-403):
-// `morgue3` is things and nobody, `morgue2` a corpse.
+// `morgue3` is things and nobody, `morgue2` a corpse. `morguet` is the
+// sliding steel tray extended onto the faced tile while open (morgue.dm:616).
 //
 // One family of `tfs/assets/sprites.ron`'s roster. Every .ron in this
 // directory is baked, in FILE-NAME order and then entry order, so the
@@ -15,10 +16,13 @@
     sheets: [
         ("structures", "obj/structures.dmi"),
     ],
-    sprites: [
-        ("morgue0_s", Dmi("@structures", "morgue0", 0)),
-        ("morgue1_s", Dmi("@structures", "morgue1", 0)),
-        ("morgue2_s", Dmi("@structures", "morgue2", 0)),
-        ("morgue3_s", Dmi("@structures", "morgue3", 0)),
+    groups: [
+        (sheet: "structures", sprites: [
+            Directions("morgue0", "morgue0"),
+            Directions("morgue1", "morgue1"),
+            Directions("morgue2", "morgue2"),
+            Directions("morgue3", "morgue3"),
+            Directions("morguet", "morguet"),
+        ]),
     ],
 )

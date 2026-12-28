@@ -127,8 +127,7 @@ multiplier).
 `content/bodies/android.luau` uses robotic limbs (`robotic = true`, `pool_mod = 0.8`)
 and `organ_cybernetic_brain` with no blood, breathing, or heat, and latches
 `deceased = 1` on death until `reboot_brain` clears it.
-Powered shut `cadaver_chamber` (`chamber_watch.luau`) and `freezer`
-(`freezer_watch.luau`) hold `preserved` on seated corpse and loose organs.
+Powered shut `cadaver_chamber` (`chamber_watch.luau`) cools contained bodies toward 213.15 K (-60 C) and, like `freezer` (`freezer_watch.luau`), holds `preserved` on seated corpse organs (`freezer_watch` also holds loose organs).
 
 **Lungs are a vessel**: `volume_ml = 6000` (**not ported** — tg's lungs have
 no volume) with `bellows.tidal_ml = 1990`, tg's `BREATH_VOLUME` verbatim.

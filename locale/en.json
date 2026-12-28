@@ -322,6 +322,7 @@
   "lunatic/tfs:entity.bucket.name": "bucket",
   "lunatic/tfs:entity.burner.name": "burner",
   "lunatic/tfs:entity.cable_coil.name": "cable coil",
+  "lunatic/tfs:entity.cadaver_chamber.cadaver.name": "stocked cadaver chamber",
   "lunatic/tfs:entity.cadaver_chamber.name": "cadaver chamber",
   "lunatic/tfs:entity.canister.name": "canister",
   "lunatic/tfs:entity.capacitor.name": "capacitor",

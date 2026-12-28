@@ -325,6 +325,19 @@ local function begin_lay(ev: InteractionDragPayload, place: RestingPlace, subjec
     return true
 end
 
+local function adjacent_to_entity(tile: TileAddress?, entity: Handle): boolean
+    local footprint = entity.footprint
+    if footprint ~= nil then
+        for _, cell in footprint do
+            if adjacent_tiles(tile, cell) then
+                return true
+            end
+        end
+        return false
+    end
+    return adjacent_tiles(tile, entity.tile)
+end
+
 -- A tow can be one step short of the door when both ends are within the
 -- actor's reach. Say so before the click can trade the tow for the closet.
 local function entry_reach(actor: Handle, body: Handle, receiver: Handle): "out" | "short" | "ready"
@@ -333,11 +346,10 @@ local function entry_reach(actor: Handle, body: Handle, receiver: Handle): "out"
     if not adjacent_tiles(actor_tile, body_tile) then
         return "out"
     end
-    local receiver_tile = receiver.tile
-    if not adjacent_tiles(actor_tile, receiver_tile) then
+    if not adjacent_to_entity(actor_tile, receiver) then
         return "out"
     end
-    return if adjacent_tiles(body_tile, receiver_tile) then "ready" else "short"
+    return if adjacent_to_entity(body_tile, receiver) then "ready" else "short"
 end
 
 local function entry_context_ready(actor: Handle, body: Handle, receiver: Handle): boolean

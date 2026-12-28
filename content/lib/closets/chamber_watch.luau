@@ -1,16 +1,19 @@
 -- What a shut cadaver chamber does about its contents, one pass a second from
 -- its close until it opens or goes: the lamp (`morgue.dm:391-410`), the alarm
--- (`:241,281-283`) and the corpses' held organs (`:278-298`, modeled as the
--- preservation rather than the temperature). The chamber runs on its cord, so
--- power loss drops all three. The program in its `chamber` slot chooses the lamp
--- and the alarm (`reference/scripts/cadaver_chamber.luau`); how often the alarm
--- sounds, what is preserved and the rule below are not its to change.
+-- (`:241,281-283`), cooling contained bodies toward -60 C at 4 K/s
+-- (`:245-248,294-298`, rejecting extracted heat into the room's air), and the
+-- corpses' held organs (`preserved` condition). The chamber runs on its cord,
+-- so power loss drops all four. The program in its `chamber` slot chooses the
+-- lamp and the alarm (`reference/scripts/cadaver_chamber.luau`); how often the
+-- alarm sounds, cooling, what is preserved and the rule below are not its to
+-- change.
 --
 -- A lamp is a scripted state, and the engine treats only the exact `closed`
 -- state as holding an occupant: resist, room air, speech and the occupant's
 -- view all stop in any other. So a chamber holding anyone animate stays
 -- `closed`, and no lamp shows for them.
 
+local body_heat = require("@lib/medical/body_heat")
 local data = require("@lib/closets/data")
 local guest_plan = require("@lib/guest_plan")
 local preserved_organ = require("@lib/medical/preserved_organ")
@@ -27,8 +30,14 @@ local ALERT_SOUND = "cadaver_alert"
 local ALARM_SECONDS = 60.0
 local PASS_SECONDS = 1.0
 local PRUNE_SECONDS = 5.0
+-- tg's cooling target and rate (`morgue.dm:245-248,294-298`).
+local COOL_TARGET_K = 273.15 - 60.0
+local COOL_RATE_K_PER_S = 4.0
+local MOLAR_EPSILON = 1e-12
 
 type ChamberAnswer = { lamp: string, alert: boolean }
+
+type CooledBody = { entity: Handle, core_k: number }
 
 type ChamberWatch = {
 	key: string,
@@ -46,6 +55,7 @@ type ChamberContents = {
 	living: boolean,
 	dead_count: number,
 	organs: { Handle },
+	bodies: { CooledBody },
 }
 
 local ANSWER_FIELDS: { [string]: boolean } = { lamp = true, alert = true }
@@ -68,19 +78,60 @@ local function has_watches(): boolean
 end
 
 local function read_contents(chamber: Handle): ChamberContents
-	local reading: ChamberContents = { items = false, living = false, dead_count = 0, organs = {} }
+	local reading: ChamberContents = {
+		items = false,
+		living = false,
+		dead_count = 0,
+		organs = {},
+		bodies = {},
+	}
 	for _, held in chamber.contents or {} do
 		local body = sim.body.read(held)
 		if body == nil then
 			reading.items = true
-		elseif body.animate == true then
-			reading.living = true
 		else
-			reading.dead_count += 1
-			preserved_organ.collect_corpse_organs(held, reading.organs)
+			local core_k = body.properties.core_temperature_k
+			if core_k ~= nil then
+				reading.bodies[#reading.bodies + 1] = { entity = held, core_k = core_k }
+			end
+			if body.animate == true then
+				reading.living = true
+			else
+				reading.dead_count += 1
+				preserved_organ.collect_corpse_organs(held, reading.organs)
+			end
 		end
 	end
 	return reading
+end
+
+-- Cools contained bodies toward COOL_TARGET_K at COOL_RATE_K_PER_S and rejects
+-- the extracted heat into the room's air when air is present.
+local function cool_bodies(chamber: Handle, bodies: { CooledBody }): ()
+	local max_drop = COOL_RATE_K_PER_S * PASS_SECONDS
+	local removed_j = 0
+	for _, entry in bodies do
+		if entry.core_k > COOL_TARGET_K then
+			local drop = entry.core_k - COOL_TARGET_K
+			if drop > max_drop then
+				drop = max_drop
+			end
+			sim.body.set_temperature({
+				body = entry.entity,
+				kelvin = entry.core_k - drop,
+			})
+			removed_j += drop * body_heat.CAPACITY_J_PER_K
+		end
+	end
+	if removed_j > 0 then
+		local at = chamber.tile
+		if at ~= nil then
+			local room = sim.matter_read(at.matter)
+			if room ~= nil and room.moles > MOLAR_EPSILON then
+				sim.matter.add_energy({ owner = at.matter, joules = removed_j })
+			end
+		end
+	end
 end
 
 -- The stock answer, for a chamber whose program gave none.
@@ -149,6 +200,7 @@ local function pass(watch: ChamberWatch): boolean
 	preserved_organ.reconcile(watch.key, watch.held, wanted)
 	local lamp, alert = data.closed_state, false
 	if powered then
+		cool_bodies(chamber, reading.bodies)
 		local answer = answer_for(watch, reading)
 		lamp, alert = lamp_state(answer, reading), answer.alert
 	end
