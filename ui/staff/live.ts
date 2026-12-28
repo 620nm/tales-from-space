@@ -99,8 +99,9 @@ function payloadFields(payload: Record<string, unknown>): Partial<StaffEntity> {
 
 function reviewTarget(session: StaffSession): StaffEntity | null {
   const pending = pendingReviewTarget(session);
+  if (!pending) return null;
   const selected = selectedEntity(session);
-  return pending && selected && !selected.readOnly && sameReference(pending.ref, selected.ref) ? pending : null;
+  return selected && !selected.readOnly && sameReference(pending.ref, selected.ref) ? pending : null;
 }
 
 function sameReference(left: StaffEntity["ref"], right: StaffEntity["ref"]): boolean {

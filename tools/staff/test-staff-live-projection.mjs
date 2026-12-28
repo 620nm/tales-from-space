@@ -11,8 +11,11 @@ const { build } = await import(pathToFileURL(resolve(engine, "pack-ui/node_modul
 const output = await build({
   stdin: {
     contents: [
+      "export { resetStaffLocal } from './staff/actions';",
       "export { readStaff } from './staff/model';",
-      "export { selectedEntity } from './staff/live';",
+      "export { liveOverlay, liveWorkspace, selectedEntity } from './staff/live';",
+      "export { rememberReviewTarget } from './staff/live/review';",
+      "export { liveState } from './staff/live/state';",
       "export { propertyDraftJson } from './staff/shared/property-values';",
     ].join("\n"),
     resolveDir: fileURLToPath(new URL("../../ui", import.meta.url)),
@@ -24,7 +27,16 @@ const output = await build({
   platform: "node",
   write: false,
 });
-const { readStaff, selectedEntity, propertyDraftJson } = await import(
+const {
+  liveOverlay,
+  liveWorkspace,
+  liveState,
+  readStaff,
+  rememberReviewTarget,
+  resetStaffLocal,
+  selectedEntity,
+  propertyDraftJson,
+} = await import(
   `data:text/javascript;base64,${Buffer.from(output.outputFiles[0].text).toString("base64")}`,
 );
 
@@ -33,6 +45,60 @@ const source = JSON.parse(await readFile(new URL("../../ui/staff/fixtures/staff-
 function cloneView() {
   return structuredClone(source.view);
 }
+
+function countEntityFinds(session) {
+  let finds = 0;
+  const entities = session.entities;
+  session.entities = new Proxy(entities, {
+    get(target, property, receiver) {
+      if (property === "find") {
+        return (...args) => {
+          finds += 1;
+          return Array.prototype.find.call(target, ...args);
+        };
+      }
+      return Reflect.get(target, property, receiver);
+    },
+  });
+  return {
+    get count() { return finds; },
+    reset() { finds = 0; },
+  };
+}
+
+test("empty live review skips a second selected entity projection", () => {
+  const session = readStaff(cloneView());
+  assert(session);
+  resetStaffLocal();
+  liveState(session).review = null;
+
+  const finds = countEntityFinds(session);
+  assert.equal(liveWorkspace(session).id, "staff/live/layout");
+  assert.equal(finds.count, 2);
+  assert.equal(liveOverlay(session), null);
+  assert.equal(finds.count, 2);
+});
+
+test("pending live review stays scoped to its exact selected reference", () => {
+  const session = readStaff(cloneView());
+  assert(session);
+  resetStaffLocal();
+  const target = selectedEntity(session);
+  assert(target);
+  rememberReviewTarget(session, target);
+  liveState(session).review = { verb: "delete", target: { ...target.ref } };
+
+  const finds = countEntityFinds(session);
+  assert.equal(liveOverlay(session)?.id, "staff/review/scrim");
+  assert.equal(finds.count, 1);
+
+  assert(session.entities[1]);
+  assert(session.inspector);
+  session.inspector.target = { ...session.entities[1].ref };
+  finds.reset();
+  assert.equal(liveOverlay(session), null);
+  assert.equal(finds.count, 1);
+});
 
 test("native selected payload keeps identity, profile card and capability array", () => {
   const view = cloneView();
