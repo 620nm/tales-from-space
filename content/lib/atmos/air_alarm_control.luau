@@ -32,6 +32,7 @@ type Survey = {
     link: LinkState?,
     reach: network.Reach?,
     fixtures: { network.FixtureAir }?,
+    has_firelock: boolean,
     read: MatterRead?, -- the alarm's own tile
     samples: { readings.Sample },
     worst: readings.Judgment,
@@ -202,6 +203,7 @@ local function survey(
         link = nil,
         reach = nil,
         fixtures = nil,
+        has_firelock = false,
         read = nil,
         samples = {},
         worst = readings.calm(),
@@ -239,8 +241,8 @@ local function survey(
             local previous_link = if previous ~= nil then previous.link else nil
             local previous_reach = if previous ~= nil then previous.reach else nil
             local previous_fixtures = if previous ~= nil then previous.fixtures else nil
-            -- The cap and membership check prove the prior route was complete
-            -- and reached this online endpoint. The two senders are unmonitored.
+            -- The cap and membership check prove this same-parent route is
+            -- complete. Reuse it for fixtures and this alarm's firelock queue.
             if
                 previous ~= nil
                 and previous.powered
@@ -256,9 +258,11 @@ local function survey(
                 and table.find(previous_reach, alarm) ~= nil
             then
                 fixtures = previous_fixtures
+                out.reach = previous_reach
+                out.has_firelock = previous.has_firelock
             else
                 out.reach = reach or sim.query.link_reach(alarm)
-                fixtures = network.air_beside(alarm, link, out.reach)
+                fixtures, out.has_firelock = network.air_beside(alarm, link, out.reach)
             end
             out.fixtures = fixtures
             for _, air in fixtures do
@@ -308,7 +312,9 @@ local function tell(
         return
     end
     -- Recheck even on a quiet sweep, e.g. a firelock has just regained power.
-    firelocks.queue(now.link, now.reach)
+    if now.has_firelock then
+        firelocks.queue(now.link, now.reach)
+    end
     local manual = status.manual_alarm == true
     local program = sim.disl.slot_program(alarm, network.PROGRAM_SLOT)
     local signature = readings.signature(now.samples, manual)

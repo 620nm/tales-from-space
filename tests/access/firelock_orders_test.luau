@@ -65,6 +65,27 @@ local engineer = t.join("engineer")
 local assistant = t.join("assistant")
 t.run_seconds(5)
 
+-- Each alarm requests the leaf recheck before it records its own order. The
+-- later alarm's request must remain between the two order writes.
+local alarm_orders: { number } = {}
+for _, row in t.ledger_rows("entity_field_set") do
+    if row.key == "lunatic/tfs:air_alarm_firelocks" then
+        alarm_orders[#alarm_orders + 1] = row.seq
+    end
+end
+local requeued_between = false
+for _, row in t.ledger_rows("timer_scheduled") do
+    if
+        row.timer == "lunatic/tfs:firelock_recheck"
+        and #alarm_orders >= 2
+        and alarm_orders[1] < row.seq
+        and row.seq < alarm_orders[2]
+    then
+        requeued_between = true
+    end
+end
+assert(#alarm_orders >= 2 and requeued_between, "each alarm requeues the leaf before recording its order")
+
 local function door(): SpecDoorState
     return assert(t.door_at(6, 1))
 end

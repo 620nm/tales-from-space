@@ -202,7 +202,8 @@ function atmos.detail(target: Handle, link: LinkState): { Reading }
                 )
             end
         end
-        for _, fixture in air_alarm_network.air_beside(target, link) do
+        local fixtures = air_alarm_network.air_beside(target, link)
+        for _, fixture in fixtures do
             local fixture_tile = fixture.entity.tile
             if fixture_tile ~= nil then
                 out[#out + 1] = coordinate_reading(

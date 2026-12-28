@@ -13,9 +13,12 @@ type ConfiguredSides = { [string]: string }
 firelock_alarm_networks.ORDER = "lunatic/tfs:air_alarm_firelocks"
 firelock_alarm_networks.SIDES = "lunatic/tfs:firelock_network_sides"
 
-function firelock_alarm_networks.is_leaf(member: Handle): boolean
-    local id = member.base or member.prototype
+function firelock_alarm_networks.is_leaf_prototype(id: string?): boolean
     return id == "firelock" or id == "firelock_edge"
+end
+
+function firelock_alarm_networks.is_leaf(member: Handle): boolean
+    return firelock_alarm_networks.is_leaf_prototype(member.base or member.prototype)
 end
 
 -- Index by the fitted slot, independent of contents order and missing cards.

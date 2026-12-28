@@ -8,6 +8,7 @@
 -- nodes with this alarm's parent. A reach can be shared inside one synchronous
 -- handler phase; no handle here outlives its handler.
 local firelocks = require("@lib/access/firelock_alarm")
+local firelock_networks = require("@lib/access/firelock_alarm_networks")
 local modes = require("@lib/atmos/air_alarm_modes")
 local netmsg = require("@lib/netmsg")
 local program_slot = require("@lib/program_slot")
@@ -60,20 +61,26 @@ type Sibling = { entity: Handle, prototype: string, link: LinkState }
 
 -- The direct online siblings with a wanted prototype. When `peers` is passed,
 -- direct alarm peers append there during this same reach walk.
+-- A survey also detects any firelock in reach, including indirect ones.
+-- The delayed room check decides which leaves actually belong to this hub.
 local function siblings(
     alarm: Handle,
     parent: string?,
     wanted: { [string]: boolean },
     reach: Reach?,
     peers: { Handle }?
-): { Sibling }
+): ({ Sibling }, boolean)
     local out: { Sibling } = {}
+    local has_leaf = false
     if parent == nil then
-        return out
+        return out, false
     end
     local nodes = reach or sim.query.link_reach(alarm)
     for _, node in nodes do
         local prototype = node.base or node.prototype
+        if peers == nil and not has_leaf and firelock_networks.is_leaf_prototype(prototype) then
+            has_leaf = true
+        end
         local collect_peer = prototype == air_alarm_network.PROTOTYPE and peers ~= nil
         if prototype ~= nil and (wanted[prototype] or collect_peer) then
             local link = sim.link_state(node)
@@ -86,7 +93,7 @@ local function siblings(
             end
         end
     end
-    return out
+    return out, has_leaf
 end
 
 export type FixtureAir = { entity: Handle, mac: string, class: string, read: MatterRead }
@@ -96,9 +103,10 @@ function air_alarm_network.air_beside(
     alarm: Handle,
     link: LinkState,
     reach: Reach?
-): { FixtureAir }
+): ({ FixtureAir }, boolean)
     local out: { FixtureAir } = {}
-    for _, sibling in siblings(alarm, link.parent, MONITORED, reach, nil) do
+    local monitored, has_leaf = siblings(alarm, link.parent, MONITORED, reach, nil)
+    for _, sibling in monitored do
         local tile = sibling.entity.tile
         local read = if tile ~= nil then sim.matter_read(tile.matter) else nil
         if read ~= nil then
@@ -110,7 +118,7 @@ function air_alarm_network.air_beside(
             }
         end
     end
-    return out
+    return out, has_leaf
 end
 
 -- Writes `mode` to driven siblings; returns their count and direct alarm peers.
