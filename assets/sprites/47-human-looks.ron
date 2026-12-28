@@ -52,14 +52,17 @@
         ]),
 
         // The hair: tgstation's first 48 hairstyles in
-        // `code/datums/sprite_accessories/hair.dm`, minus five.
+        // `code/datums/sprite_accessories/hair.dm`, minus six.
         //
-        // Three of the five set `natural_spawn = FALSE` and so are
-        // outside tg's own random roll (hair.dm:123, :137, :183). The
-        // other two, `Boddicker` and `Buzzcut`, are left out here and
-        // not there: the back of each is forty-one pixels of one flat
-        // gray, which the atlas lint reads as an unbaked grayscale
-        // config and is right to (`no_sprite_is_a_bare_color_mask`).
+        // Three of the six set `natural_spawn = FALSE` and so are
+        // outside tg's own random roll (hair.dm:123, :137, :183).
+        // `Boddicker` and `Buzzcut` are left out here and not there:
+        // the back of each is forty-one pixels of one flat gray, which
+        // the atlas lint reads as an unbaked grayscale config and is
+        // right to (`no_sprite_is_a_bare_color_mask`).
+        // `Afro (Three Quarters)` (hair.dm:129-131) is excluded because
+        // its notched-out novelty silhouette reads as a broken afro
+        // sprite.
         //
         // The head of the file, then, rather than a filter of it:
         // `natural_spawn` DEFAULTS to true (_sprite_accessory.dm:47-49)
@@ -74,7 +77,6 @@
             Directions("hair_afro", "hair_afro"),
             Directions("hair_afro2", "hair_afro2"),
             Directions("hair_afro_over_eyes", "hair_afro_over_eyes"),
-            Directions("hair_afro_three_quarters", "hair_afro_three_quarters"),
             Directions("hair_allthefuzz", "hair_allthefuzz"),
             Directions("hair_ahoge", "hair_antenna"),
             Directions("hair_anime_protagonist", "hair_anime_protag"),

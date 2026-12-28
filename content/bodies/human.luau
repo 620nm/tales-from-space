@@ -587,13 +587,15 @@ local content = {
                 },
             },
 
-            -- `bald` plus 42 styles: tgstation's first 48 hairstyles in
-            -- `hair.dm`, minus five. Three of those set
+            -- `bald` plus 41 styles: tgstation's first 48 hairstyles in
+            -- `hair.dm`, minus six. Three of those set
             -- `natural_spawn = FALSE` and are outside the roll tg's own
-            -- randomizer makes (hair.dm:123, :137, :183); the other two,
-            -- `Boddicker` and `Buzzcut`, bake north frames that are one
-            -- flat gray the atlas lint refuses
-            -- (assets/sprites/47-human-looks.ron).
+            -- randomizer makes (hair.dm:123, :137, :183); `Boddicker` and
+            -- `Buzzcut` bake north frames that are one flat gray the atlas
+            -- lint refuses (assets/sprites/47-human-looks.ron); and
+            -- `Afro (Three Quarters)` (hair.dm:129-131) is excluded because
+            -- its notched-out novelty silhouette reads as a broken afro
+            -- sprite.
             --
             -- So this is the HEAD of the file, not a filter of it.
             -- `natural_spawn` DEFAULTS to true
@@ -613,7 +615,6 @@ local content = {
                     { id = "afro", sprite = "hair_afro" },
                     { id = "afro2", sprite = "hair_afro2" },
                     { id = "afro_over_eyes", sprite = "hair_afro_over_eyes" },
-                    { id = "afro_three_quarters", sprite = "hair_afro_three_quarters" },
                     { id = "allthefuzz", sprite = "hair_allthefuzz" },
                     { id = "ahoge", sprite = "hair_ahoge" },
                     { id = "anime_protagonist", sprite = "hair_anime_protagonist" },
