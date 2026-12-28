@@ -128,11 +128,17 @@ local function on_second(): ()
         local body = player.body
         local life = life_of(mind)
         if not body then
-            if life and life.phase == "alive" then
-                die(player, life, nil, nil)
-            elseif life and life.phase == "observing" then
-                life.phase = "dead"
-                show(player, life, false)
+            if life and (life.phase == "alive" or life.phase == "observing") then
+                -- Free Build's connection-scoped body is absent while its player is offline.
+                if new_life ~= "board" and player.mind ~= mind then
+                    continue
+                end
+                if life.phase == "alive" then
+                    die(player, life, nil, nil)
+                else
+                    life.phase = "dead"
+                    show(player, life, false)
+                end
             end
         elseif not life then
             lives[player.key] = { mind = mind, phase = "alive", at = body.tile, moved = false }

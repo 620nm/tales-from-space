@@ -136,21 +136,33 @@ alive_on_foot(victim)
 -- Whoever leaves dead and comes back begins anew: every connection to this mode
 -- gets a body.
 local PROFILE = string.rep("a", 64)
+local function reconnect_free_build(player: number): number
+    local refused = #t.ledger_rows("script_effect_refused")
+    disconnect_across_second(player)
+    assert(#t.ledger_rows("script_effect_refused") == refused, "no refused effects while disconnected")
+    local reconnected = t.connect(PROFILE)
+    live_on_reconnect(reconnected)
+    assert(#t.ledger_rows("script_effect_refused") == refused, "no refused effects on reconnect")
+    return reconnected
+end
+
 local returning = t.connect(PROFILE)
 t.run_seconds(1)
 live_on_reconnect(returning)
 local live_body_before_disconnect = t.body_id(returning)
-disconnect_across_second(returning)
-returning = t.connect(PROFILE)
-live_on_reconnect(returning)
+returning = reconnect_free_build(returning)
 assert(t.body_id(returning) ~= live_body_before_disconnect, "the live reconnect gets a replacement body")
 
 -- Death still means a new life in Free Build, on the first reconnect frame.
 gib(caller, returning)
-disconnect_across_second(returning)
-returning = t.connect(PROFILE)
-live_on_reconnect(returning)
+returning = reconnect_free_build(returning)
 alive_on_foot(returning)
+
+-- In Free Build, a dead observer's next connection begins with a new life.
+gib(caller, returning)
+press(returning, "observe")
+assert(assert(t.body(returning)).plan == "observer", "the dead can observe in Free Build")
+returning = reconnect_free_build(returning)
 assert(#t.script_errors() == 0)
 
 -- The station: a new life begins at the job board, which waits until it is asked

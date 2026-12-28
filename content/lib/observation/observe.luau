@@ -552,20 +552,20 @@ local function offer_ghost(player: Player, mind: Mind, is_staff: boolean, read: 
     if is_staff or get_left(mind) ~= nil then
         return
     end
-    if read ~= nil and read.plan == living_observe.PLAN and not read.animate then
-        set_ghost(player, nil, false)
-        ui.close_participant({ participant = player, channel = GHOST })
-        return
-    end
+    local retired_living = read ~= nil and read.plan == living_observe.PLAN and not read.animate
     local observer = read ~= nil and read.plan == observe.PLAN
     local dead = read ~= nil and not read.animate and not observer
-    local over = (state == "out" and not observer) or (state == "offered" and not dead)
+    local over = retired_living or (state == "out" and not observer) or (state == "offered" and not dead)
     if over then
         set_ghost(player, nil, false)
-        ui.close_participant({ participant = player, channel = GHOST })
+        if player.mind == mind then
+            ui.close_participant({ participant = player, channel = GHOST })
+        end
     elseif state == nil and dead and ghost_left(player) then
         set_ghost(player, "offered", false)
-        offer_on(GHOST, player, "leave", nil, true)
+        if player.mind == mind then
+            offer_on(GHOST, player, "leave", nil, true)
+        end
     end
 end
 
