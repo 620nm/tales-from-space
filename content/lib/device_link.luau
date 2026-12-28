@@ -29,8 +29,9 @@ local device_link = {}
 device_link.LOCK = "locked"
 
 -- Whether `box`'s own lock is shut: its network lock, else its latch.
-function device_link.locked(box: Handle): boolean
-    local link = sim.link_state(box)
+-- A supplied link must be this box's reading from the same handler.
+function device_link.locked(box: Handle, sampled: LinkState?): boolean
+    local link = sampled or sim.link_state(box)
     if link ~= nil and link.locked ~= nil then
         return link.locked
     end

@@ -195,9 +195,9 @@ local function survey(
     alarm: Handle,
     set: limits.LimitSet,
     reach: network.Reach?,
-    previous: Survey?
+    previous: Survey?,
+    link: LinkState?
 ): Survey
-    local link = sim.link_state(alarm)
     local out: Survey = {
         powered = sim.is_powered(alarm),
         link = nil,
@@ -353,7 +353,7 @@ local function facts_of(
     now: Survey
 ): panel.PanelFacts
     return {
-        locked = device_link.locked(alarm),
+        locked = device_link.locked(alarm, now.link),
         online = now.link ~= nil,
         mode = status.mode,
         danger = status.danger,
@@ -427,7 +427,7 @@ local function pass(alarm: Handle, aloud: boolean, previous: Survey?): Survey
     local status, existed = read_status(alarm)
     local overrides = read_overrides(alarm)
     local set = limits.set_of(overrides, status.preset)
-    local now = survey(alarm, set, nil, previous)
+    local now = survey(alarm, set, nil, previous, sim.link_state(alarm))
     settle(alarm, status, now, not existed)
     if aloud then
         if now.powered then
@@ -442,19 +442,21 @@ local function pass(alarm: Handle, aloud: boolean, previous: Survey?): Survey
 end
 
 -- A fresh look at `alarm` for a window about to open on it.
-local function look(alarm: Handle): panel.PanelFacts
+local function look(alarm: Handle): (panel.PanelFacts, boolean)
     local status, existed = read_status(alarm)
     local overrides = read_overrides(alarm)
     local set = limits.set_of(overrides, status.preset)
-    local now = survey(alarm, set, nil, nil)
+    local link = sim.link_state(alarm)
+    local now = survey(alarm, set, nil, nil, link)
     settle(alarm, status, now, not existed)
-    return facts_of(alarm, status, overrides, set, now)
+    return facts_of(alarm, status, overrides, set, now), link ~= nil
 end
 
 -- What another file's window on `alarm` shows and may do. The caller checks the
 -- lock before it opens one, and hears each later redraw through `watch`.
 function air_alarm_control.window(alarm: Handle): ({ [string]: any }, { [string]: number })
-    local view, acts = panel.build(look(alarm))
+    local facts = look(alarm)
+    local view, acts = panel.build(facts)
     readers[tostring(alarm)] = true
     return view, acts
 end
@@ -476,7 +478,7 @@ local function open_panel(ev: InteractionUsePayload): boolean
         return false
     end
     local alarm = ev.subject
-    local facts = look(alarm)
+    local facts, link_present = look(alarm)
     local view, acts = panel.build(facts)
     ui.open({
         viewer = ev.actor,
@@ -487,7 +489,7 @@ local function open_panel(ev: InteractionUsePayload): boolean
         include_native = if facts.locked then nil else HAND_MODULES,
     })
     readers[tostring(alarm)] = true
-    if held == nil and sim.link_state(alarm) == nil then
+    if held == nil and not link_present then
         sim.message.send({
             recipient = ev.actor,
             message = sim.msg("lunatic/tfs:lib.device_link.no_card", {}),
@@ -529,7 +531,10 @@ end
 function air_alarm_control.use(ev: InteractionUsePayload): UseResult
     if ev.gesture == "secondary" then
         return toggle_lock(ev)
-    elseif media_drive.insert(ev, device_link.locked(ev.subject)) or open_panel(ev) then
+    elseif
+        (ev.implement ~= nil and media_drive.insert(ev, device_link.locked(ev.subject)))
+        or open_panel(ev)
+    then
         return true
     end
     return { replaced = false }
@@ -606,7 +611,7 @@ local function finish_control(
     reach: network.Reach?
 ): ()
     local set = limits.set_of(overrides, status.preset)
-    local now = survey(alarm, set, reach, nil)
+    local now = survey(alarm, set, reach, nil, sim.link_state(alarm))
     settle(alarm, status, now, true)
     refresh(alarm, facts_of(alarm, status, overrides, set, now))
 end
