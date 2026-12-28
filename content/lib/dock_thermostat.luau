@@ -51,6 +51,7 @@ local tasks: { [string]: Task } = {}
 local SCALE_KEYS = { "parts.scale" }
 local ON_KEYS = { "on" }
 local POWERED_KEYS = { "dock.powered" }
+local POWERED_SCALE_KEYS = { "dock.powered", "parts.scale" }
 
 local function scale_knob(
     scales: { [string]: ScaleLaw }?,
@@ -178,17 +179,13 @@ end
 -- One `CADENCE_SECS` step of `machine`'s thermostat on the matter in `body`,
 -- with no power check. A caller may supply its current reading to avoid a
 -- second matter read. Answers the electric work it took, J.
-local function heat(
+local function heat_from_reading(
     machine: Handle,
     body: Handle,
     opts: ThermostatOpts,
-    reading: MatterRead?
+    read: MatterRead,
+    scales: { [string]: ScaleLaw }?
 ): number
-    local read = if reading ~= nil then reading else sim.matter_read(body)
-    if read == nil or read.moles <= MOLAR_EPSILON or read.heat_capacity_j_per_k <= 0 then
-        return 0
-    end
-    local scales = read_scales(machine, opts.has_parts)
     local coeff = scale_knob(scales, "coeff", opts.coeff)
     local scaled_max = scale_knob(scales, "max_k", opts.max_k)
     local target = math.clamp(target_k(machine, opts), TCMB_K, math.max(scaled_max, TCMB_K))
@@ -207,6 +204,19 @@ local function heat(
         return cool(machine, body, read.temp_k, -wanted_j, most_j)
     end
     return 0
+end
+
+local function heat(
+    machine: Handle,
+    body: Handle,
+    opts: ThermostatOpts,
+    reading: MatterRead?
+): number
+    local read = if reading ~= nil then reading else sim.matter_read(body)
+    if read == nil or read.moles <= MOLAR_EPSILON or read.heat_capacity_j_per_k <= 0 then
+        return 0
+    end
+    return heat_from_reading(machine, body, opts, read, read_scales(machine, opts.has_parts))
 end
 dock_thermostat.heat = heat
 
@@ -232,15 +242,43 @@ local function draw(machine: Handle, watts: number): ()
     end
 end
 
-local function heat_step(machine: Handle, opts: ThermostatOpts, spent: { number })
-    if not is_powered(machine) then
+local function heat_step(
+    machine: Handle,
+    opts: ThermostatOpts,
+    spent: { number },
+    scale_was_needed: boolean
+): boolean
+    local read_power_and_scale = scale_was_needed and opts.has_parts == true
+    local properties = if read_power_and_scale then sim.property.read(machine, POWERED_SCALE_KEYS) else nil
+    local powered_row = if properties ~= nil then properties["dock.powered"] :: { value: boolean }? else nil
+    local powered = if read_power_and_scale
+        then powered_row ~= nil and powered_row.value == true
+        else is_powered(machine)
+    if not powered then
         table.clear(spent)
         draw(machine, 0)
-        return
+        return false
     end
     local vessel = sim.seat.contents(machine, SEAT)[1]
-    local work_j = if vessel ~= nil and vessel.alive then heat(machine, vessel, opts) else 0
+    local work_j = 0
+    local scale_needed_next = false
+    if vessel ~= nil and vessel.alive then
+        local reading = sim.matter_read(vessel)
+        if reading ~= nil and reading.moles > MOLAR_EPSILON and reading.heat_capacity_j_per_k > 0 then
+            if read_power_and_scale then
+                local scale_row = if properties ~= nil
+                    then properties["parts.scale"] :: { value: { [string]: ScaleLaw }? }?
+                    else nil
+                local scales = if scale_row ~= nil then scale_row.value else nil
+                work_j = heat_from_reading(machine, vessel, opts, reading, scales)
+            else
+                work_j = heat(machine, vessel, opts, reading)
+            end
+            scale_needed_next = opts.has_parts == true
+        end
+    end
     draw(machine, dock_thermostat.billed_w(spent, work_j))
+    return scale_needed_next
 end
 
 local function stop_loop(machine: Handle)
@@ -267,12 +305,13 @@ local function start_loop(machine: Handle, opts: ThermostatOpts)
     local task: Task
     task = sim.spawn_task(machine, function()
         local spent: { number } = {}
+        local scale_was_needed = false
         while true do
             sim.sleep(next_pass_wait())
             if not machine.alive or not is_on(machine, opts) then
                 break
             end
-            heat_step(machine, opts, spent)
+            scale_was_needed = heat_step(machine, opts, spent, scale_was_needed)
         end
         if tasks[key] == task then
             tasks[key] = nil
