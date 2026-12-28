@@ -22,7 +22,7 @@ type Circle = {
     radius: number,
     text: string,
     seed: number?,
-    spoken: { [number]: string },
+    spoken: { [number]: string }?,
 }
 
 local radio = {}
@@ -97,6 +97,9 @@ local function nearest(circles: { Circle }, x: number, y: number): (Circle?, num
         local f = math.sqrt(dx * dx + dy * dy) / circle.radius
         if f < best_f then
             best, best_f = circle, f
+            if f == 0 then
+                break
+            end
         end
     end
     return best, best_f
@@ -141,7 +144,7 @@ local function garble_seeded(seed: number, text: string, f: number): string
         return text
     end
     local g = (f - CLEAR_FRACTION) / (1 - CLEAR_FRACTION)
-    local out = {}
+    local out = table.create(#text) :: { string }
     for i = 1, #text do
         local c = string.sub(text, i, i)
         if c ~= " " and mix32(seed + i * 2654435761) % 4096 / 4096 < g then
@@ -230,7 +233,7 @@ function radio.deliver(ev: SpeechRadioPayload): { listeners: { SpeechListenerRow
             band = {}
             bands[channel] = band
         end
-        band[#band + 1] = { x = x, y = y, radius = radius, text = text, spoken = {} }
+        band[#band + 1] = { x = x, y = y, radius = radius, text = text }
     end
     circle(ev.channel, 0, 0, LOCAL_RADIUS, ev.text)
     for _, source in ev.sources do
@@ -243,9 +246,8 @@ function radio.deliver(ev: SpeechRadioPayload): { listeners: { SpeechListenerRow
         )
     end
 
-    -- One djb2 per CIRCLE and one garble per distinct fraction of it --
-    -- listeners cluster on few of them -- so a crowd costs rows, not
-    -- hashes (the fuel argument on `garble_seeded`).
+    -- Only fading signals need a hash or a cache. Listeners at the same
+    -- fraction of one circle share the same garbled words.
     local answered: { SpeechListenerRow } = {}
     for index, row in ev.listeners do
         -- A LIVING listener may have no tile at all: a body shut in
@@ -261,12 +263,21 @@ function radio.deliver(ev: SpeechRadioPayload): { listeners: { SpeechListenerRow
             local reach, f = nearest(band, row.offset_x, row.offset_y)
             if reach ~= nil and f <= 1 then
                 heard = true
-                text = reach.spoken[f]
-                if text == nil then
-                    local seed = reach.seed or djb2(reach.text)
-                    reach.seed = seed
-                    text = garble_seeded(seed, reach.text, f)
-                    reach.spoken[f] = text
+                if f <= CLEAR_FRACTION then
+                    text = reach.text
+                else
+                    local spoken: { [number]: string } = reach.spoken or {}
+                    if reach.spoken == nil then
+                        reach.spoken = spoken
+                    end
+                    local garbled = spoken[f]
+                    if garbled == nil then
+                        local seed = reach.seed or djb2(reach.text)
+                        reach.seed = seed
+                        garbled = garble_seeded(seed, reach.text, f)
+                        spoken[f] = garbled
+                    end
+                    text = garbled
                 end
             end
         end
