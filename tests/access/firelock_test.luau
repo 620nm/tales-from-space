@@ -1,5 +1,6 @@
 -- A powered air alarm closes its hub's firelocks on a real hazard, then
 -- opens them when a separate scrubber restores the isolated sensor chamber.
+local laptop = require("@helpers/laptop")
 local power = require("@helpers/power")
 local scrubber_window = require("@helpers/scrubber_window")
 local ui_controls = require("@helpers/ui_controls")
@@ -78,7 +79,7 @@ t.world(
             (13, 2, "blast_door", { "open": true }),
             (5, 2, "firelock"),
         ],
-        items: [(6, 2, "crowbar")],
+        items: [(6, 2, "crowbar"), (8, 2, "laptop"), (10, 2, "laptop")],
         links: [
             (8, 1, 1, 1),
             (8, 1, 5, 1),
@@ -136,6 +137,29 @@ assert(visible_layer(rider, FULL_X, "firelock", "firelock_open"), "the standard 
 assert(visible_layer(rider, HEAVY_X, "firelock.heavy", "firelock_heavy_open"), "heavy paint is distinct")
 assert(visible_layer(passer, EDGE_X, "firelock_edge", "firelock_edge_open_e"), "the edge faces east")
 assert(t.target_at(rescuer, EDGE_X, HALL_Y, "firelock_edge"), "sight spans the open hallway")
+
+-- These panels require a held laptop. The fixture sweep uses a bare hand.
+local function inspect(player: number, x: number, id: string): ()
+    local panel = assert(laptop.connect(player, x, HALL_Y, id), id .. " accepts the laptop")
+    local slots = ui_controls.rows(panel.program_slots)
+    assert(#slots == 1 and slots[1].id == "firelock" and slots[1].file == "firelock.disl", id .. " runs the stock program")
+    local sides: { string } = {}
+    for _, reading in ui_controls.rows(panel.readouts) do
+        if reading.subject ~= nil then
+            local subject = ui_controls.record(reading.subject)
+            local slot = ui_controls.record(subject.interface)
+            assert(subject.sprite == "network_card", "the contact shows the fitted card")
+            sides[#sides + 1] = ui_controls.text(slot.name)
+        end
+    end
+    assert(#sides == 2 and sides[1] == "Side A" and sides[2] == "Side B", id .. " shows both named sockets")
+    laptop.close(player)
+end
+laptop.ready(rider, 8, HALL_Y)
+inspect(rider, FULL_X, "firelock")
+inspect(rider, HEAVY_X, "firelock.heavy")
+laptop.ready(passer, 10, HALL_Y)
+inspect(passer, EDGE_X, "firelock_edge")
 
 -- Stand on the whole-tile leaf so a close at rest has one visible consequence.
 t.move(rider, "east")

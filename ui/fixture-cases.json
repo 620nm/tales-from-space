@@ -3,6 +3,9 @@
   "sweep": {
     "skip": {
       "cadaver_chamber": "its files open only through an open, running laptop",
+      "firelock": "its program opens through a held laptop in access/firelock_test.luau",
+      "firelock.heavy": "its program opens through a held laptop in access/firelock_test.luau",
+      "firelock_edge": "its program opens through a held laptop in access/firelock_test.luau",
       "light": "its page opens only through an open, running laptop",
       "access_point": "its interface opens only through an open, running laptop, which the generator viewer cannot hold",
       "laptop": "world primary picks it up"
