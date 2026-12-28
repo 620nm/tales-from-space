@@ -1,6 +1,6 @@
 -- A room with one ten-tile conveyor belt: east along row 2 from x = 2, round
 -- the corner at (9, 2) and south to (9, 4), so what rides it is set down at
--- (9, 5). The only outlet stands three tiles from its far end, well out of
+-- (9, 5). The only outlet stands five tiles from its far end, well out of
 -- reach of its near one.
 local power = require("@helpers/power")
 
@@ -13,8 +13,8 @@ belt_bench.RIDE_SECONDS = 2.6
 -- How long a charged box takes to look at its cell and open its gates again.
 belt_bench.BOX_SETTLES = 6.0
 
-local GENERATOR = { 11, 5 }
-local BOX = { 12, 5 }
+local GENERATOR = { 13, 5 }
+local BOX = { 14, 5 }
 
 local BELTS = [==[
                 (2, 2, "conveyor_belt", { "dir": "east" }),
@@ -58,38 +58,38 @@ function belt_bench.world(extras: Extras): number
     levels: [
         (
             rows: [
-                "##############",
-                "#............#",
-                "#............#",
-                "#............#",
-                "#...........o#",
-                "#..........G.#",
-                "##############",
+                "################",
+                "#..............#",
+                "#..............#",
+                "#..............#",
+                "#.............o#",
+                "#............G.#",
+                "################",
             ],
             structures: [
                 (1, 4, "player_spawn"),
-                (12, 5, "apn"),
+                (14, 5, "apn"),
 ]==] .. BELTS .. (extras.structures or "") .. [==[
             ],
             items: []==] .. (extras.items or "") .. [==[],
             links: []==] .. (extras.links or "") .. [==[],
             conduits: [
-                (x: 11, y: 5, conduit: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 12, y: 5, conduit: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 12, y: 5, conduit: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 12, y: 4, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 13, y: 5, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 14, y: 5, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 14, y: 5, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 14, y: 4, conduit: "power", channel: "l1", kind: "cable", facing: 15),
 ]==] .. (extras.conduits or "") .. [==[
             ],
         ),
     ],
     roof: [
-        "..............",
-        "..............",
-        "..............",
-        "..............",
-        "..............",
-        "..............",
-        "..............",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
     ],
 )]==],
         0

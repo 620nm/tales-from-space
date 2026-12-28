@@ -42,7 +42,7 @@ local core_id = t.body_id(ai)
 assert(body_stays_at(3, 1, core_id), "the AI core starts at the operator access point")
 assert(station_data(ai).online == true, "the operator access point has its online network")
 assert(online_device_at(ai, 4, 1), "the paired relay is online in the operator network")
-assert(online_device_at(ai, 10, 1), "the distant access point is online in the operator network")
+assert(online_device_at(ai, 16, 1), "the distant access point is online in the operator network")
 
 t.ui_press(ai, "ai/tab/alerts")
 t.run_ticks(2)
@@ -58,30 +58,30 @@ t.ui_press(ai, "ai/tab/network")
 t.run_ticks(2)
 assert(body_stays_at(4, 1, shell_body_id), "the shell starts at its paired relay")
 
-for _ = 1, 9 do
+for _ = 1, 15 do
     t.remote_move(ai, "east")
     t.run_seconds(0.5)
 end
 
-assert(body_stays_at(13, 1, shell_body_id), "the shell moves beyond the operator and paired relay radii")
+assert(body_stays_at(19, 1, shell_body_id), "the shell moves beyond the operator and paired relay radii")
 assert(t.remote(ai) ~= nil, "the same-tree access point keeps remote control active")
 assert(body_stays_at(3, 1, core_id), "handoff leaves the operator core at its original access point")
 assert(station_data(ai).online == true, "the original operator network remains online during handoff")
-assert(online_device_at(ai, 10, 1), "the same-tree handoff access point remains online")
+assert(online_device_at(ai, 16, 1), "the same-tree handoff access point remains online")
 
-for _ = 1, 2 do
+for _ = 1, 7 do
     t.remote_move(ai, "east")
     t.run_seconds(0.5)
 end
 
-assert(body_stays_at(15, 1, shell_body_id), "the same-tree range includes its last tile")
+assert(body_stays_at(26, 1, shell_body_id), "the same-tree range includes its last tile")
 assert(t.remote(ai) ~= nil, "control continues at the edge of the last compatible access point")
-local foreign = assert(t.structure_at(16, 2), "the neighboring tree has a hub beside the shell")
+local foreign = assert(t.structure_at(27, 2), "the neighboring tree has a hub beside the shell")
 assert(foreign.sprite == "area_power_network", "the foreign hub has a live link lamp")
-assert(not online_device_at(ai, 16, 2), "the neighboring tree is outside the core's directory")
+assert(not online_device_at(ai, 27, 2), "the neighboring tree is outside the core's directory")
 t.remote_move(ai, "east")
 t.run_seconds(0.5)
-assert(body_stays_at(16, 1, shell_body_id), "the shell has left the last compatible access point")
+assert(body_stays_at(27, 1, shell_body_id), "the shell has left the last compatible access point")
 assert(t.remote(ai) == nil, "foreign network coverage cannot keep the shell under AI control")
 assert(t.body_id(ai) == core_id, "lost same-tree coverage returns the player to the operator core")
 assert(body_stays_at(3, 1, core_id), "the operator core stays at its original access point")

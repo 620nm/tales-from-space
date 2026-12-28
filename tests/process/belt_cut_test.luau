@@ -11,7 +11,7 @@ local LONE_LEVER = { x = 11, y = 1 }
 
 -- A second outlet, by the near end, on a branch of the same cable.
 local cables = {}
-for x = 2, 11 do
+for x = 2, 13 do
     cables[#cables + 1] =
         `                (x: {x}, y: 4, conduit: "power", channel: "l1", kind: "cable", facing: 15),\n`
 end

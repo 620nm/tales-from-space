@@ -585,6 +585,11 @@ local ORGAN_MAP = [==[ (
             "#..........#",
             "#..........#",
             "#..........#",
+            "#..........#",
+            "#..........#",
+            "#..........#",
+            "#..........#",
+            "#..........#",
             "############",
         ],
         structures: [
@@ -604,6 +609,11 @@ local ORGAN_MAP = [==[ (
         ],
     )],
     roof: [
+        "............",
+        "............",
+        "............",
+        "............",
+        "............",
         "............",
         "............",
         "............",
@@ -691,13 +701,13 @@ local fails_before = #t.ledger_rows("ComponentFailed")
 t.run_seconds(120.0)
 assert(#t.ledger_rows("ComponentFailed") == fails_before, "preserved loose heart does not fail")
 
--- Pull the powered freezer south beyond its 6-tile cord ((4,9) is 7 tiles from (4,2)).
+-- Pull the powered freezer south beyond its 10-tile cord ((4,14) is 12 tiles from (4,2)).
 mark = max_seq()
 walk_tech(3, 5)
 walk_tech(4, 5)
 t.pull(tech, 4, 4, organ_freezer)
 t.tick()
-for _ = 1, 5 do
+for _ = 1, 10 do
     t.move(tech, "south")
     t.run_ticks(6)
 end
@@ -707,14 +717,14 @@ local dropped_rows = preserved_events(mark)
 assert(#dropped_rows == 1 and dropped_rows[1].socket == "heart" and dropped_rows[1].held == false,
     "losing power releases preserved condition on loose heart")
 
--- Pull back into cord range ((4,7) is 5 tiles from (4,2)): preservation resumes.
+-- Pull back into cord range ((4,11) is 9 tiles from (4,2)): preservation resumes.
 mark = max_seq()
-walk_tech(3, 10)
-walk_tech(3, 8)
-walk_tech(4, 8)
-t.pull(tech, 4, 9, organ_freezer)
+walk_tech(3, 15)
+walk_tech(3, 13)
+walk_tech(4, 13)
+t.pull(tech, 4, 14, organ_freezer)
 t.tick()
-for _ = 1, 2 do
+for _ = 1, 3 do
     t.move(tech, "north")
     t.run_ticks(6)
 end
@@ -726,7 +736,7 @@ assert(#restored_rows == 1 and restored_rows[1].socket == "heart" and restored_r
 
 -- Open the freezer: preservation releases immediately.
 mark = max_seq()
-t.click(tech, 4, 7, organ_freezer)
+t.click(tech, 4, 11, organ_freezer)
 t.tick()
 local opened_rows = preserved_events(mark)
 assert(#opened_rows == 1 and opened_rows[1].socket == "heart" and opened_rows[1].held == false,

@@ -33,12 +33,12 @@ t.world(
     levels: [
         (
             rows: [
-                "##############",
-                "#Ga..........#",
-                "#..o.........#",
-                "#............#",
-                "#............#",
-                "##############",
+                "###################",
+                "#Ga...............#",
+                "#..o..............#",
+                "#.................#",
+                "#.................#",
+                "###################",
             ],
             conduits: [
                 (x: 1, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
@@ -65,12 +65,12 @@ t.world(
         ),
     ],
     roof: [
-        "..............",
-        "..............",
-        "..............",
-        "..............",
-        "..............",
-        "..............",
+        "...................",
+        "...................",
+        "...................",
+        "...................",
+        "...................",
+        "...................",
     ],
 )]==],
     0
@@ -537,8 +537,8 @@ assert(
     "re-downloading from steam_core re-authorizes laptop"
 )
 
--- Walking outside the AP's 5-tile radius takes the laptop off-network.
-walk("east", 8)
+-- Walking outside the AP's 10-tile radius takes the laptop off-network.
+walk("east", 12)
 t.run_seconds(0.8)
 assert(
     eventually(function()
