@@ -113,6 +113,9 @@ function firelock_profile.create(id: FirelockId): { [string]: unknown }
             },
             autoclose = "hold",
             close_over_bodies = if edge then nil else true,
+            close_over_doors = if edge then nil else true,
+            open_visual_layer = if edge then nil else "below_open_door",
+            closed_visual_layer = if edge then nil else "closed_firedoor",
         },
         paints = if edge then { paint("standard", "firelock_edge", nil) } else {
             paint("standard", "firelock", "glass"),

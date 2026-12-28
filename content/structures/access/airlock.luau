@@ -65,6 +65,8 @@ return {
             sound = "airlock_close",
         },
         autoclose = { after_seconds = 3 },
+        open_visual_layer = "fixture",
+        closed_visual_layer = "closed_door",
     },
     -- tg's two door latches (the engine's docs/construction/doors.md §Latches): bolts
     -- hold the leaf where it is and need power and a still leaf to

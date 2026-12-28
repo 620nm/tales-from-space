@@ -448,6 +448,9 @@ local composition_declaration: { [string]: any } = {
         -- `standing`, so whatever stands or lies near one draws over it from
         -- any row.
         { id = "floor_fixture", parent = "world" },
+        -- Open firelocks and similar shutters drop below ordinary fixtures
+        -- (tg BELOW_OPEN_DOOR_LAYER, code/__DEFINES/layers.dm:232).
+        { id = "below_open_door", parent = "world" },
         { id = "fixture", parent = "world" },
         -- Closets, crates and freezers draw under items: tg seats an open
         -- closet at BELOW_OBJ_LAYER (`closets.dm:249`, `layers.dm:239`).
@@ -461,6 +464,11 @@ local composition_declaration: { [string]: any } = {
         -- layers.dm:239-244, portable_atmospherics.dm:10); the uniform
         -- rule for the whole class is this station's own.
         { id = "large_object", parent = "world" },
+        -- Closed doors draw over large objects; closed firelocks draw over
+        -- closed doors regardless of placement order (tg CLOSED_DOOR_LAYER,
+        -- CLOSED_FIREDOOR_LAYER, code/__DEFINES/layers.dm:241-243).
+        { id = "closed_door", parent = "world" },
+        { id = "closed_firedoor", parent = "world" },
         { id = "lying_mob", parent = "world" },
         { id = "standing_mob", parent = "world" },
         -- Foreground tile-edge structures (south/east/west windows and windoors)
@@ -477,10 +485,13 @@ local composition_declaration: { [string]: any } = {
     -- Upright occupants sort north-to-south across this contiguous band so
     -- tall Base-anchored fixtures overhang entities on the tile behind them.
     standing = {
+        "below_open_door",
         "fixture",
         "low_object",
         "item",
         "large_object",
+        "closed_door",
+        "closed_firedoor",
         "lying_mob",
         "standing_mob",
         "above_mob",

@@ -263,3 +263,171 @@ t.run_seconds(8)
 assert(tracer(6) > 0.01 and tracer(10) > 0.01, "gas spreads through the raised doors")
 assert(operations() == open_operations, "repeated clear reports do not issue another open")
 assert(#t.ledger_rows("disl_fault") == 0 and #t.script_errors() == 0, "the alarm and firelock programs run cleanly")
+
+-- Firelocks sharing a doorway tile with an airlock close over both shut and
+-- open airlocks, draw beneath the airlock while open and above it while shut
+-- regardless of placement order, and remain clickable/pryable on either order.
+local function drawn_beneath(
+    viewer: number,
+    x: number,
+    y: number,
+    lower: string,
+    upper: string
+): boolean
+    local low: number?, high: number? = nil, nil
+    for index, name in t.drawn_at(viewer, x, y) do
+        if name == lower and low == nil then
+            low = index
+        elseif name == upper then
+            high = index
+        end
+    end
+    return low ~= nil and high ~= nil and low < high
+end
+
+local function drawn_stack(viewer: number, x: number, y: number): string
+    return table.concat(t.drawn_at(viewer, x, y), " < ")
+end
+
+local ORDER_AF_X, ORDER_FA_X, OPEN_AIRLOCK_X = 5, 7, 9
+local SHARED_Y = 2
+
+t.world(
+    [==[(
+    name: "Firelocks sharing tiles with airlocks",
+    legend: {
+        '.': (composition: (components: [(component: "station_base")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+        'g': (composition: (components: [(component: "station_base")]), fixture: Some(Generator)),
+        'o': (composition: (components: [(component: "station_base")]), fixture: Some(Outlet)),
+    },
+    levels: [(
+        rows: [
+            "############",
+            "#..#.g.....#",
+            "#.o#.......#",
+            "#g.#.......#",
+            "############",
+        ],
+        structures: [
+            (7, 3, "player_spawn", { "jobs": "captain" }),
+            (1, 1, "air_alarm", { "device_link_1": "network_card", "mount": "north" }),
+            (2, 3, "apc"),
+            (4, 1, "apn"),
+            (5, 2, "airlock"),
+            (5, 2, "firelock"),
+            (7, 2, "firelock"),
+            (7, 2, "airlock"),
+            (9, 2, "airlock", { "open": true, "bolted": true }),
+            (9, 2, "firelock"),
+        ],
+        items: [(7, 3, "crowbar")],
+        links: [
+            (4, 1, 1, 1),
+            (4, 1, 5, 2, (child: Some((kind: Structure, index: 1, interface: 0)))),
+            (4, 1, 7, 2, (child: Some((kind: Structure, index: 0, interface: 0)))),
+            (4, 1, 9, 2, (child: Some((kind: Structure, index: 1, interface: 0)))),
+        ],
+        conduits: [
+            (x: 1, y: 3, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+            (x: 2, y: 3, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+            (x: 2, y: 3, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            (x: 2, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            (x: 2, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            (x: 5, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+            (x: 4, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+            (x: 4, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            (x: 5, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            (x: 6, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            (x: 7, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            (x: 8, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            (x: 9, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            (x: 5, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            (x: 7, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            (x: 9, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+        ],
+    )],
+    roof: [
+        "............",
+        "............",
+        "............",
+        "............",
+        "............",
+    ],
+)]==],
+    0
+)
+t.set_environment({ sink_k = 293.15, insolation = 0 })
+t.set_round_flag("lunatic/tfs:breathing", false)
+local inspector = t.join("captain")
+t.run_seconds(6)
+
+assert(alarm_danger() == "none", "shared-tile sensor chamber starts clear")
+assert(door(ORDER_AF_X, SHARED_Y).powered and door(ORDER_AF_X, SHARED_Y).open, "firelock after airlock starts open")
+assert(door(ORDER_FA_X, SHARED_Y).powered and not door(ORDER_FA_X, SHARED_Y).open, "airlock after firelock starts shut")
+assert(
+    door(OPEN_AIRLOCK_X, SHARED_Y).powered and door(OPEN_AIRLOCK_X, SHARED_Y).open,
+    "firelock over open airlock starts open"
+)
+for _, x in { ORDER_AF_X, ORDER_FA_X, OPEN_AIRLOCK_X } do
+    assert(
+        drawn_beneath(inspector, x, SHARED_Y, "firelock", "airlock"),
+        "open firelock draws beneath airlock at x=" .. x .. ": " .. drawn_stack(inspector, x, SHARED_Y)
+    )
+end
+
+local shared_before = operations()
+assert(t.foul_room(ALARM_X, CHAMBER_Y, "plasma", 1.0), "inject plasma into shared-tile sensor chamber")
+t.run_seconds(10)
+assert(alarm_danger() == "hazard", "shared-tile alarm detects plasma hazard")
+assert(
+    operations() == shared_before + 3,
+    "firelocks close over both shut and open airlocks in either placement order"
+)
+assert(
+    not door(ORDER_AF_X, SHARED_Y).open and door(ORDER_AF_X, SHARED_Y).latches.alarm,
+    "firelock placed after shut airlock closes and latches"
+)
+assert(
+    not door(OPEN_AIRLOCK_X, SHARED_Y).open and door(OPEN_AIRLOCK_X, SHARED_Y).latches.alarm,
+    "firelock sharing tile with open airlock closes and latches"
+)
+for _, x in { ORDER_AF_X, ORDER_FA_X, OPEN_AIRLOCK_X } do
+    assert(
+        drawn_beneath(inspector, x, SHARED_Y, "airlock", "firelock"),
+        "closed firelock draws above airlock at x=" .. x .. ": " .. drawn_stack(inspector, x, SHARED_Y)
+    )
+    assert(visible_layer(inspector, x, "firelock", "firelock_closed"), "closed firelock sprite shows at x=" .. x)
+    assert(visible_layer(inspector, x, "firelock", "firelock_alarm"), "alarm lamp shows over airlock at x=" .. x)
+end
+
+-- Pry the closed firelock in BOTH placement orders: primary click when the
+-- airlock was placed after the firelock, and secondary pry when the firelock
+-- was placed after the airlock.
+t.click(inspector, 7, 3, assert(t.target_at(inspector, 7, 3, "crowbar")))
+t.run_ticks(2)
+local before_pry = operations()
+t.click(inspector, ORDER_FA_X, SHARED_Y, assert(t.target_at(inspector, ORDER_FA_X, SHARED_Y, "firelock")))
+t.run_seconds(2)
+assert(
+    operations() == before_pry + 1,
+    "clicking the firelock with a crowbar pries it open even when an airlock was placed after it"
+)
+assert(
+    drawn_beneath(inspector, ORDER_FA_X, SHARED_Y, "firelock", "airlock"),
+    "pried-open firelock drops back beneath the closed airlock: " .. drawn_stack(inspector, ORDER_FA_X, SHARED_Y)
+)
+assert(not door(ORDER_FA_X, SHARED_Y).open, "prying the firelock leaves the underlying airlock closed")
+
+t.move(inspector, "west")
+t.run_ticks(4)
+assert(t.pos(inspector) == 6, "inspector steps west while remaining in reach of both doors")
+t.use_item(inspector, assert(t.target_at(inspector, ORDER_AF_X, SHARED_Y, "firelock")), "secondary")
+t.run_seconds(2)
+assert(operations() == before_pry + 2, "secondary pry opens the firelock placed after the airlock")
+assert(door(ORDER_AF_X, SHARED_Y).open, "the firelock placed after the airlock is open")
+assert(
+    drawn_beneath(inspector, ORDER_AF_X, SHARED_Y, "firelock", "airlock"),
+    "reopened firelock drops back beneath the airlock: " .. drawn_stack(inspector, ORDER_AF_X, SHARED_Y)
+)
+assert(#t.ledger_rows("disl_fault") == 0 and #t.script_errors() == 0, "shared-tile firelock bench runs cleanly")
