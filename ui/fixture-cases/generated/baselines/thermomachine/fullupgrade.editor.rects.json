@@ -99,7 +99,7 @@
       "x": 9,
       "y": 43,
       "w": 299,
-      "h": 791
+      "h": 727
     },
     "trusted/editor/stack/action/delete": {
       "x": 151.203125,
@@ -229,13 +229,13 @@
     },
     "trusted/editor/stack/group-heading/2": {
       "x": 9,
-      "y": 640,
+      "y": 576,
       "w": 299,
       "h": 15
     },
     "trusted/editor/stack/group-heading/3": {
       "x": 9,
-      "y": 785,
+      "y": 721,
       "w": 299,
       "h": 15
     },
@@ -249,17 +249,17 @@
       "x": 9,
       "y": 403,
       "w": 299,
-      "h": 223
+      "h": 159
     },
     "trusted/editor/stack/group/2": {
       "x": 9,
-      "y": 632,
+      "y": 568,
       "w": 299,
       "h": 139
     },
     "trusted/editor/stack/group/3": {
       "x": 9,
-      "y": 777,
+      "y": 713,
       "w": 299,
       "h": 57
     },
@@ -273,7 +273,7 @@
       "x": 9,
       "y": 432,
       "w": 299,
-      "h": 194
+      "h": 130
     },
     "trusted/editor/stack/pin": {
       "x": 258.59375,
@@ -283,37 +283,37 @@
     },
     "trusted/editor/stack/prop-action/14be4b45f18e0d8c/on/write-toggle-true": {
       "x": 109,
-      "y": 806,
+      "y": 742,
       "w": 41.40625,
       "h": 28
     },
     "trusted/editor/stack/prop-action/14be4b45f18e0d8c/pipe/write-dir-": {
       "x": 165.671875,
-      "y": 687,
+      "y": 623,
       "w": 54.671875,
       "h": 24
     },
     "trusted/editor/stack/prop-action/14be4b45f18e0d8c/pipe/write-dir-east": {
       "x": 222.328125,
-      "y": 687,
+      "y": 623,
       "w": 54.671875,
       "h": 24
     },
     "trusted/editor/stack/prop-action/14be4b45f18e0d8c/pipe/write-dir-north": {
       "x": 165.671875,
-      "y": 661,
+      "y": 597,
       "w": 54.671875,
       "h": 24
     },
     "trusted/editor/stack/prop-action/14be4b45f18e0d8c/pipe/write-dir-south": {
       "x": 165.671875,
-      "y": 713,
+      "y": 649,
       "w": 54.671875,
       "h": 24
     },
     "trusted/editor/stack/prop-action/14be4b45f18e0d8c/pipe/write-dir-west": {
       "x": 109,
-      "y": 687,
+      "y": 623,
       "w": 54.671875,
       "h": 24
     },
@@ -349,31 +349,31 @@
     },
     "trusted/editor/stack/prop-compass/14be4b45f18e0d8c/pipe": {
       "x": 109,
-      "y": 661,
+      "y": 597,
       "w": 168,
       "h": 76
     },
     "trusted/editor/stack/prop-compass/14be4b45f18e0d8c/pipe/spacer-ne": {
       "x": 222.328125,
-      "y": 661,
+      "y": 597,
       "w": 54.671875,
       "h": 24
     },
     "trusted/editor/stack/prop-compass/14be4b45f18e0d8c/pipe/spacer-nw": {
       "x": 109,
-      "y": 661,
+      "y": 597,
       "w": 54.671875,
       "h": 24
     },
     "trusted/editor/stack/prop-compass/14be4b45f18e0d8c/pipe/spacer-se": {
       "x": 222.328125,
-      "y": 713,
+      "y": 649,
       "w": 54.671875,
       "h": 24
     },
     "trusted/editor/stack/prop-compass/14be4b45f18e0d8c/pipe/spacer-sw": {
       "x": 109,
-      "y": 713,
+      "y": 649,
       "w": 54.671875,
       "h": 24
     },
@@ -391,19 +391,19 @@
     },
     "trusted/editor/stack/prop-head/14be4b45f18e0d8c/bin_1": {
       "x": 9,
-      "y": 432,
-      "w": 299,
-      "h": 13
+      "y": 439,
+      "w": 92,
+      "h": 14
     },
     "trusted/editor/stack/prop-head/14be4b45f18e0d8c/bin_2": {
       "x": 9,
-      "y": 482,
-      "w": 299,
-      "h": 13
+      "y": 473,
+      "w": 92,
+      "h": 14
     },
     "trusted/editor/stack/prop-head/14be4b45f18e0d8c/channel": {
       "x": 9,
-      "y": 743,
+      "y": 679,
       "w": 92,
       "h": 28
     },
@@ -415,15 +415,15 @@
     },
     "trusted/editor/stack/prop-head/14be4b45f18e0d8c/laser_1": {
       "x": 9,
-      "y": 532,
-      "w": 299,
-      "h": 13
+      "y": 507,
+      "w": 92,
+      "h": 14
     },
     "trusted/editor/stack/prop-head/14be4b45f18e0d8c/laser_2": {
       "x": 9,
-      "y": 582,
-      "w": 299,
-      "h": 13
+      "y": 541,
+      "w": 92,
+      "h": 14
     },
     "trusted/editor/stack/prop-head/14be4b45f18e0d8c/name": {
       "x": 9,
@@ -433,13 +433,13 @@
     },
     "trusted/editor/stack/prop-head/14be4b45f18e0d8c/on": {
       "x": 9,
-      "y": 813,
+      "y": 749,
       "w": 92,
       "h": 14
     },
     "trusted/editor/stack/prop-head/14be4b45f18e0d8c/pipe": {
       "x": 9,
-      "y": 692,
+      "y": 628,
       "w": 92,
       "h": 14
     },
@@ -457,19 +457,19 @@
     },
     "trusted/editor/stack/prop-label/14be4b45f18e0d8c/bin_1": {
       "x": 9,
-      "y": 432,
-      "w": 33,
-      "h": 13
+      "y": 439,
+      "w": 36,
+      "h": 14
     },
     "trusted/editor/stack/prop-label/14be4b45f18e0d8c/bin_2": {
       "x": 9,
-      "y": 482,
-      "w": 33,
-      "h": 13
+      "y": 473,
+      "w": 36,
+      "h": 14
     },
     "trusted/editor/stack/prop-label/14be4b45f18e0d8c/channel": {
       "x": 9,
-      "y": 743,
+      "y": 679,
       "w": 92,
       "h": 28
     },
@@ -481,15 +481,15 @@
     },
     "trusted/editor/stack/prop-label/14be4b45f18e0d8c/laser_1": {
       "x": 9,
-      "y": 532,
-      "w": 46.203125,
-      "h": 13
+      "y": 507,
+      "w": 50.40625,
+      "h": 14
     },
     "trusted/editor/stack/prop-label/14be4b45f18e0d8c/laser_2": {
       "x": 9,
-      "y": 582,
-      "w": 46.203125,
-      "h": 13
+      "y": 541,
+      "w": 50.40625,
+      "h": 14
     },
     "trusted/editor/stack/prop-label/14be4b45f18e0d8c/name": {
       "x": 9,
@@ -499,13 +499,13 @@
     },
     "trusted/editor/stack/prop-label/14be4b45f18e0d8c/on": {
       "x": 9,
-      "y": 813,
+      "y": 749,
       "w": 50.40625,
       "h": 14
     },
     "trusted/editor/stack/prop-label/14be4b45f18e0d8c/pipe": {
       "x": 9,
-      "y": 692,
+      "y": 628,
       "w": 64.796875,
       "h": 14
     },
@@ -531,17 +531,17 @@
       "x": 9,
       "y": 432,
       "w": 299,
-      "h": 44
+      "h": 28
     },
     "trusted/editor/stack/prop-row/14be4b45f18e0d8c/bin_2": {
       "x": 9,
-      "y": 482,
+      "y": 466,
       "w": 299,
-      "h": 44
+      "h": 28
     },
     "trusted/editor/stack/prop-row/14be4b45f18e0d8c/channel": {
       "x": 9,
-      "y": 743,
+      "y": 679,
       "w": 299,
       "h": 28
     },
@@ -553,15 +553,15 @@
     },
     "trusted/editor/stack/prop-row/14be4b45f18e0d8c/laser_1": {
       "x": 9,
-      "y": 532,
+      "y": 500,
       "w": 299,
-      "h": 44
+      "h": 28
     },
     "trusted/editor/stack/prop-row/14be4b45f18e0d8c/laser_2": {
       "x": 9,
-      "y": 582,
+      "y": 534,
       "w": 299,
-      "h": 44
+      "h": 28
     },
     "trusted/editor/stack/prop-row/14be4b45f18e0d8c/name": {
       "x": 9,
@@ -571,13 +571,13 @@
     },
     "trusted/editor/stack/prop-row/14be4b45f18e0d8c/on": {
       "x": 9,
-      "y": 806,
+      "y": 742,
       "w": 299,
       "h": 28
     },
     "trusted/editor/stack/prop-row/14be4b45f18e0d8c/pipe": {
       "x": 9,
-      "y": 661,
+      "y": 597,
       "w": 299,
       "h": 76
     },
@@ -600,20 +600,20 @@
       "h": 13
     },
     "trusted/editor/stack/prop-value/14be4b45f18e0d8c/bin_1": {
-      "x": 9,
-      "y": 448,
-      "w": 299,
+      "x": 109,
+      "y": 432,
+      "w": 199,
       "h": 28
     },
     "trusted/editor/stack/prop-value/14be4b45f18e0d8c/bin_2": {
-      "x": 9,
-      "y": 498,
-      "w": 299,
+      "x": 109,
+      "y": 466,
+      "w": 199,
       "h": 28
     },
     "trusted/editor/stack/prop-value/14be4b45f18e0d8c/channel": {
       "x": 109,
-      "y": 743,
+      "y": 679,
       "w": 199,
       "h": 28
     },
@@ -624,15 +624,15 @@
       "h": 26
     },
     "trusted/editor/stack/prop-value/14be4b45f18e0d8c/laser_1": {
-      "x": 9,
-      "y": 548,
-      "w": 299,
+      "x": 109,
+      "y": 500,
+      "w": 199,
       "h": 28
     },
     "trusted/editor/stack/prop-value/14be4b45f18e0d8c/laser_2": {
-      "x": 9,
-      "y": 598,
-      "w": 299,
+      "x": 109,
+      "y": 534,
+      "w": 199,
       "h": 28
     },
     "trusted/editor/stack/prop-value/14be4b45f18e0d8c/name": {
@@ -643,13 +643,13 @@
     },
     "trusted/editor/stack/prop-value/14be4b45f18e0d8c/on": {
       "x": 109,
-      "y": 806,
+      "y": 742,
       "w": 199,
       "h": 28
     },
     "trusted/editor/stack/prop-value/14be4b45f18e0d8c/pipe": {
       "x": 109,
-      "y": 661,
+      "y": 597,
       "w": 199,
       "h": 76
     },
@@ -666,9 +666,9 @@
       "h": 58
     },
     "trusted/editor/stack/prop/14be4b45f18e0d8c/bin_1": {
-      "x": 9,
-      "y": 448,
-      "w": 299,
+      "x": 109,
+      "y": 432,
+      "w": 199,
       "h": 28
     },
     "trusted/editor/stack/prop/14be4b45f18e0d8c/bin_1/0": {
@@ -696,9 +696,9 @@
       "h": 0
     },
     "trusted/editor/stack/prop/14be4b45f18e0d8c/bin_2": {
-      "x": 9,
-      "y": 498,
-      "w": 299,
+      "x": 109,
+      "y": 466,
+      "w": 199,
       "h": 28
     },
     "trusted/editor/stack/prop/14be4b45f18e0d8c/bin_2/0": {
@@ -727,7 +727,7 @@
     },
     "trusted/editor/stack/prop/14be4b45f18e0d8c/channel": {
       "x": 109,
-      "y": 743,
+      "y": 679,
       "w": 199,
       "h": 28
     },
@@ -768,9 +768,9 @@
       "h": 26
     },
     "trusted/editor/stack/prop/14be4b45f18e0d8c/laser_1": {
-      "x": 9,
-      "y": 548,
-      "w": 299,
+      "x": 109,
+      "y": 500,
+      "w": 199,
       "h": 28
     },
     "trusted/editor/stack/prop/14be4b45f18e0d8c/laser_1/0": {
@@ -798,9 +798,9 @@
       "h": 0
     },
     "trusted/editor/stack/prop/14be4b45f18e0d8c/laser_2": {
-      "x": 9,
-      "y": 598,
-      "w": 299,
+      "x": 109,
+      "y": 534,
+      "w": 199,
       "h": 28
     },
     "trusted/editor/stack/prop/14be4b45f18e0d8c/laser_2/0": {
@@ -867,7 +867,7 @@
       "x": 9,
       "y": 202,
       "w": 299,
-      "h": 632
+      "h": 568
     },
     "trusted/editor/stack/title": {
       "x": 17,

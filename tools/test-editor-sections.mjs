@@ -295,6 +295,7 @@ test("firelocks expose both device sockets and their stock editable program", { 
       role: "endpoint",
       class: "firelock",
       socketed: true,
+      socket: "device_link",
       auto_join: "never",
       interfaces: [
         { name: "Side A", slot: "device_link_1" },
