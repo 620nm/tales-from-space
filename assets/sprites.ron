@@ -267,6 +267,20 @@
         ("light_empty_s", 14),
         ("light_burned_n", 14),
         ("light_burned_s", 14),
+        // Shifted camera.dmi cardinal art sits centered on the N/S edge,
+        // 11px from tile center (assets/sprites/73-network.ron).
+        ("security_camera_n", 11),
+        ("security_camera_s", 11),
+        ("security_camera_on_n", 11),
+        ("security_camera_on_s", 11),
+        ("security_camera_in_use_n", 11),
+        ("security_camera_in_use_s", 11),
+        ("security_camera_off_n", 11),
+        ("security_camera_off_s", 11),
+        ("security_camera_panel_n", 11),
+        ("security_camera_panel_s", 11),
+        ("security_camera_emp_n", 11),
+        ("security_camera_emp_s", 11),
     ],
     emissive: [
         // The electrolyzer's screen and status lamps
