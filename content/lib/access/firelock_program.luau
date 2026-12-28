@@ -76,36 +76,39 @@ function firelock_program.decide(
     end
     local stock_program = stock ~= nil and program == stock
 
-    local guest_networks: { GuestNetwork } = {}
-    local env: { [string]: unknown } = { networks = guest_networks }
-    if not stock_program then
+    local env: { [string]: unknown }
+    if stock_program then
+        env = { networks = networks }
+    else
+        local guest_networks: { GuestNetwork } = {}
+        env = { networks = guest_networks }
         local machine_memory = memory_for(leaf)
         if machine_memory == nil then
             return "hold"
         end
         env.mem = machine_memory
-    end
 
-    for index, network in networks do
-        local row: GuestNetwork = {
-            id = network.id,
-            name = network.name,
-            status = network.status,
-            alarms = network.alarms,
-            parent = network.parent,
-            mem = nil,
-        }
-        if not stock_program and cards ~= nil then
-            local card = cards[index]
-            if card ~= nil then
-                local card_memory = memory_for(card)
-                if card_memory == nil then
-                    return "hold"
+        for index, network in networks do
+            local row: GuestNetwork = {
+                id = network.id,
+                name = network.name,
+                status = network.status,
+                alarms = network.alarms,
+                parent = network.parent,
+                mem = nil,
+            }
+            if cards ~= nil then
+                local card = cards[index]
+                if card ~= nil then
+                    local card_memory = memory_for(card)
+                    if card_memory == nil then
+                        return "hold"
+                    end
+                    row.mem = card_memory
                 end
-                row.mem = card_memory
             end
+            guest_networks[#guest_networks + 1] = row
         end
-        guest_networks[#guest_networks + 1] = row
     end
 
     local outcome = program_slot.run(leaf, SLOT, env)
