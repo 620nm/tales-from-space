@@ -698,18 +698,17 @@ function observe.on_timer_fire(ev: TimerFirePayload): ()
         local read = if body ~= nil then sim.body.read(body) else nil
         offer_ghost(player, mind, is_staff, read)
         hint = living_second(hint, mind, player, body, read, is_staff)
-        -- A ghost whose body lives again goes back to it, never drifts on.
-        local revived = mind.prior
-        if ghosting(mind) and current_observing(player, body, read)
-            and revived ~= nil and steppable(revived)
-        then
-            come_back(player)
+        if not current_observing(player, body, read) then
+            continue
         end
-        if current_observing(player, body, read) and not is_staff and not ghosting(mind) then
+        -- Only ghosts and revoked observers need a return check.
+        -- A seat request leaves the current ride intact until the handler returns.
+        local ghost = ghosting(mind)
+        if ghost or not is_staff then
             local prior = mind.prior
             if prior ~= nil and steppable(prior) then
                 come_back(player)
-            else
+            elseif not ghost then
                 retire(player, assert(player.body))
             end
         end
