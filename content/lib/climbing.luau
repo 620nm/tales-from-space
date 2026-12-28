@@ -96,7 +96,12 @@ end
 -- on one level rises onto one: a stair or a level move between levels owns
 -- its own rise, so it lands on a step freely.
 local function rises_onto_ledge(mover: Handle, from: TileAddress, to: TileAddress): boolean
-    if from.z ~= to.z or step_height_m(to) <= step_height_m(from) then
+    if from.z ~= to.z then
+        return false
+    end
+    -- Step heights are positive. A flat destination cannot be a rise.
+    local destination_height_m = step_height_m(to)
+    if destination_height_m == 0 or destination_height_m <= step_height_m(from) then
         return false
     end
     return wading.support_at(mover, from) == nil
