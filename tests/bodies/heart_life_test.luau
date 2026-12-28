@@ -14,7 +14,7 @@ local ARENA = [==[(
     legend: { ' ': (composition: (substrate: Named("space"))), '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])), '#': (composition: (components: [(component: "station_base"), (component: "wall")])) },
     levels: [
         (
-            rows: [ "######", "#....#", "#....#", "######" ],
+            rows: [ "######", "#....#", "#....#", "#....#", "######" ],
             items: [ (1, 1, "hemostat"), (1, 1, "defib"), (1, 1, "toolbox"), (2, 1, "eva_suit") ],
             structures: [
                 (1, 1, "player_spawn", { "jobs": "medic" }),
@@ -25,6 +25,7 @@ local ARENA = [==[(
         ),
     ],
     roof: [
+        "......",
         "......",
         "......",
         "......",
