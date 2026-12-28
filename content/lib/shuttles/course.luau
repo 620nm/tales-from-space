@@ -131,14 +131,23 @@ function course.cross(hull: berths.Hull, ship: berths.Frame, pad: berths.Frame, 
     sim.maps.set_drift({ instance = guest, x = x, y = y, ease_seconds = seconds / 4 })
 end
 
+-- A ship starting in the air needs this pose committed before its first drive.
+function course.approach(ship: berths.Frame, pad: berths.Frame): ()
+    lay(ship, pad, LANDING_ASTERN, LANDING_LEVELS)
+end
+
+function course.descend(ship: berths.Frame, seconds: number): ()
+    local flight_map = ship.gate.instance
+    fly(flight_map, seconds, LANDING)
+    sim.maps.set_drift({ instance = flight_map, x = 0, y = 0, ease_seconds = seconds / 2 })
+end
+
 -- From far astern of `pad` down to it. A ship that has just taken off is out of
 -- sight at both ends of the step between the two paths. One that flew home from
 -- elsewhere is there already.
 function course.landing(ship: berths.Frame, pad: berths.Frame): ()
-    lay(ship, pad, LANDING_ASTERN, LANDING_LEVELS)
-    local flight_map = ship.gate.instance
-    fly(flight_map, timings.LANDING_SECONDS, LANDING)
-    sim.maps.set_drift({ instance = flight_map, x = 0, y = 0, ease_seconds = timings.LANDING_SECONDS / 2 })
+    course.approach(ship, pad)
+    course.descend(ship, timings.LANDING_SECONDS)
 end
 
 -- One rise and fall over a berth that will not take the ship.

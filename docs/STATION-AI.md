@@ -116,17 +116,17 @@ The core and shell keep separate inventories and views.
 
 ## Commission a map
 
-Use the [marker rules](MAP-MARKERS.md) for the job and the engine's
-`docs/devices/mapping.md` for edges. Connect two powered boxes to a powered
-`network_router`. Fit each with a network card. Either box can be an `access_point` or an `apn`.
-Mark the first tile with a `player_spawn` for job `ai`. Place one unoccupied
-`android_shell` on the second tile at round start. Use one network box per
-tile. The shell stays paired to its starting box as it moves. Both boxes
-can also serve ordinary devices.
+To offer **Station AI** in the lobby, on the late-join board or in **Playtest**,
+mark one core tile with a positive-weight [`player_spawn`](MAP-MARKERS.md)
+for `jobs = "ai"`. That tile needs exactly one `access_point` or `apn` fitted
+with a `network_card`. Even a lone box needs this marker. General and fallback
+spawns cannot seat the core.
 
-Attach access points, area power nodes and their devices to this tree
-as appropriate. A separate router isolates its devices. The workshop
-illustrates the authored links, electrical supply and placements.
+For a Cyborg, connect the core box and a second fitted box to a powered
+`network_router`. Power both boxes and place one unoccupied `android_shell`
+on the second box's own tile at round start. It stays paired to that box as it
+moves. Both boxes can serve ordinary devices. A separate router isolates its
+devices. See the workshop and the engine's `docs/devices/mapping.md` for links.
 For a damaged light, put `"broken"`, `"burned"` or `"empty"` before its properties.
 
 ## Local play

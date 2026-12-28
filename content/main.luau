@@ -282,6 +282,7 @@ disinfection_sweep:handle("sweep.page", { kind = "react" }, disinfection.on_swee
 -- each one SAYS is in `locale/<tag>.json` beside every other word this
 -- pack has; declared here because the shift's keys are the pack's own
 -- vocabulary whether or not a language renders them.
+sim.define("message", "lunatic/tfs:departure_notice", { placeholders = {} })
 sim.define("message", "lunatic/tfs:shift_warning", { placeholders = { "minutes" } })
 sim.define("message", "lunatic/tfs:shift_final_minute", { placeholders = {} })
 sim.define("message", "lunatic/tfs:shift_over", { placeholders = {} })
@@ -290,6 +291,8 @@ local shift_warning_timer = sim.define("timer", shift.WARNING_TIMER, {
     keyed = true,
     payload_schema = "minutes:int",
 })
+local flight_timer = sim.define("timer", shift.FLIGHT_TIMER, { scope = "round", keyed = true })
+flight_timer:handle("timer.fire", { kind = "react" }, shift.on_timer_fire)
 local shift_end_timer = sim.define("timer", shift.END_TIMER, { scope = "round" })
 shift_warning_timer:handle("timer.fire", { kind = "react" }, shift.on_timer_fire)
 shift_end_timer:handle("timer.fire", { kind = "react" }, shift.on_timer_fire)

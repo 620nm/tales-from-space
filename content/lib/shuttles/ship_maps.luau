@@ -1,5 +1,5 @@
--- The maps ships fly on: one for each service, new for every trip. The map file
--- is maps/ship_flight.ron.
+-- Each service flies on its own map. The opening arrivals service retains its
+-- map for the empty return. The map file is maps/ship_flight.ron.
 local ship_maps = {}
 
 -- The durable name of a service's flight map ends in its letter.

@@ -245,19 +245,21 @@ function issueNotice(view: LobbyView): UiNode | null {
   return text("preparation/issue", label, ["lobby-notice"]);
 }
 
+type EditChoices = (edit: (current: RoleChoices) => CharacterDraft) => Command | undefined;
+
 function rankRows(
-  view: LobbyView,
+  editChoices: EditChoices,
   rankedList: string[],
   names: ReadonlyMap<string, string>,
   disabled: boolean,
 ): UiNode[] {
   function edit(index: number, step: -1 | 0 | 1): Command | undefined {
-    return changeDraft(view, (current) => {
-      const next = rankedOf(current);
+    return editChoices((current) => {
+      const next = current.ranked;
       const to = index + step;
       if (step === 0) next.splice(index, 1);
       else if (to >= 0 && to < next.length) [next[index], next[to]] = [next[to], next[index]];
-      return withChoices(current.name, next, fallbackOf(current));
+      return withChoices(current.name, next, current.fallback);
     });
   }
   return rankedList.map((job, index) => {
@@ -279,26 +281,34 @@ function characterEditor(view: LobbyView, crew: CrewScreen | null, local: Charac
   const prep = preparationOf(view);
   const draft = draftOf(view);
   const visible = local ?? draft;
-  const rankedList = rankedOf(visible);
-  const fallbackChosen = fallbackOf(visible);
   const open = !!prep?.can_edit && !prep.ready && !starting(view);
   const editable = open && !awaitingDraft(view, visible);
   const locked = !editable || followOnLocked(view);
-  const ranked = new Map<string, string>();
-  for (const job of rankedList) ranked.set(job, job);
-  const addChoices = [{ value: "", text: S.tfs("ui.lobby.rank_add") }];
+  const offered = new Map<string, string>();
+  for (const role of crew?.roles ?? []) offered.set(role.id, role.name);
   const fallback = crew?.fallback ?? FALLBACK_ROLE;
-  let fallbackName: string | undefined;
-  for (const role of crew?.roles ?? []) {
-    if (role.id === fallback) fallbackName ??= role.name;
-    if (ranked.has(role.id)) ranked.set(role.id, role.name);
-    else addChoices.push({ value: role.id, text: role.name });
+  const fallbackName = offered.get(fallback);
+  // A saved or previously accepted draft may name jobs absent on this map.
+  // Render and edit the same filtered list so row positions stay aligned.
+  function choicesFor(current: CharacterDraft): RoleChoices {
+    return {
+      name: current.name,
+      ranked: [...new Set(rankedOf(current).filter((job) => offered.has(job)))],
+      fallback: fallbackName !== undefined && fallbackOf(current),
+    };
+  }
+  const editChoices: EditChoices = (edit) => changeDraft(view, (current) => edit(choicesFor(current)));
+  const { ranked: rankedList, fallback: fallbackChosen } = choicesFor(visible);
+  const ranked = new Set(rankedList);
+  const addChoices = [{ value: "", text: S.tfs("ui.lobby.rank_add") }];
+  for (const [value, text] of offered) {
+    if (!ranked.has(value)) addChoices.push({ value, text });
   }
   const fallbackValue = fallbackChosen ? fallback : "__lobby__";
-  const fallbackChoices = [
-    { value: "__lobby__", text: S.tfs("ui.lobby.fallback_lobby") },
-    { value: fallback, text: S.tfs("ui.lobby.fallback_job", { job: fallbackName ?? fallback }) },
-  ];
+  const fallbackChoices = [{ value: "__lobby__", text: S.tfs("ui.lobby.fallback_lobby") }];
+  if (fallbackName !== undefined) {
+    fallbackChoices.push({ value: fallback, text: S.tfs("ui.lobby.fallback_job", { job: fallbackName }) });
+  }
   return column("preparation/editor", some(
     text("preparation/editor/title", S.tfs("ui.lobby.preparation.character"), ["lobby-section-title"]),
     text("preparation/editor/hint", S.tfs("ui.lobby.preparation.hint"), ["hint"]),
@@ -306,7 +316,7 @@ function characterEditor(view: LobbyView, crew: CrewScreen | null, local: Charac
       text("preparation/name-label", S.tfs("ui.lobby.preparation.name"), ["lobby-field-label"]),
       entry("preparation/name", visible.name, (value) => value === visible.name
         ? undefined
-        : changeDraft(view, (current) => withChoices(value, rankedOf(current), fallbackOf(current))), {
+        : editChoices((current) => withChoices(value, current.ranked, current.fallback)), {
         label: S.tfs("ui.lobby.preparation.name"),
         disabled: !open || preparationPending(view),
         cls: ["lobby-name-entry"],
@@ -318,23 +328,23 @@ function characterEditor(view: LobbyView, crew: CrewScreen | null, local: Charac
         : S.tfs("ui.lobby.preparation.name_empty"), ["hint"])
       : null,
     text("preparation/ranked-title", S.tfs("ui.lobby.preparation.ranked"), ["lobby-section-title"]),
-    column("preparation/ranked", rankRows(view, rankedList, ranked, locked), { cls: ["lobby-ranked"] }),
-    rankedList.length
-      ? null
-      : text("preparation/ranked-empty", S.tfs("ui.lobby.preparation.ranked_empty"), ["hint"]),
+    column("preparation/ranked", rankRows(editChoices, rankedList, offered, locked), { cls: ["lobby-ranked"] }),
+    rankedList.length ? null : text("preparation/ranked-empty", offered.size
+      ? S.tfs("ui.lobby.preparation.ranked_empty")
+      : crew ? S.tfs("ui.crew.empty") : S.tfs("ui.crew.waiting"), ["hint"]),
     row("preparation/add-row", [
       text("preparation/add-label", S.tfs("ui.lobby.rank_add"), ["lobby-field-label"]),
       select("preparation/add", "", addChoices, (value) => {
-        if (!value || ranked.has(value)) return undefined;
-        return changeDraft(view, (current) =>
-          withChoices(current.name, [...rankedOf(current), value], fallbackOf(current)));
-      }, { label: S.tfs("ui.lobby.rank_add"), disabled: locked, cls: ["lobby-add-select"] }),
+        if (!offered.has(value) || ranked.has(value)) return undefined;
+        return editChoices((current) => withChoices(current.name, [...current.ranked, value], current.fallback));
+      }, { label: S.tfs("ui.lobby.rank_add"), disabled: locked || addChoices.length === 1, cls: ["lobby-add-select"] }),
     ], { cls: ["lobby-field"] }),
     text("preparation/fallback-title", S.tfs("ui.lobby.preparation.fallback"), ["lobby-section-title"]),
     row("preparation/fallback-row", [
-      select("preparation/fallback", fallbackValue, fallbackChoices, (value) =>
-        changeDraft(view, (current) => withChoices(current.name, rankedOf(current), value !== "__lobby__")),
-      { label: S.tfs("ui.lobby.preparation.fallback"), disabled: locked, cls: ["lobby-fallback-select"] }),
+      select("preparation/fallback", fallbackValue, fallbackChoices, (value) => {
+        if (fallbackName === undefined || (value !== "__lobby__" && value !== fallback)) return undefined;
+        return editChoices((current) => withChoices(current.name, current.ranked, value === fallback));
+      }, { label: S.tfs("ui.lobby.preparation.fallback"), disabled: locked || !fallbackName, cls: ["lobby-fallback-select"] }),
     ], { cls: ["lobby-field"] }),
     issueNotice(view),
     preparationPending(view)
@@ -361,6 +371,7 @@ let restoreRound: number | null = null;
 let restoreSeen = 0;
 let restoreSends = 0;
 let restoreAwaiting = false;
+let restoreOffer: RoleChoices | null = null;
 let lastWritten = "";
 let writeSends = 0;
 let lastDeliveryResumeSeq = 0;
@@ -373,6 +384,7 @@ export function resetDraftSync(): void {
   restoreSeen = 0;
   restoreSends = 0;
   restoreAwaiting = false;
+  restoreOffer = null;
   lastWritten = "";
   writeSends = 0;
   lastDeliveryResumeSeq = 0;
@@ -422,6 +434,16 @@ const emptyChoices = (draft: RoleChoices): boolean =>
 
 const emptyDraft = (draft: CharacterDraft): boolean =>
   !draft.name && !rankedOf(draft).length && !fallbackOf(draft);
+
+function roleChoices(draft: CharacterDraft): RoleChoices {
+  return { name: draft.name, ranked: rankedOf(draft), fallback: fallbackOf(draft) };
+}
+
+function sameChoices(left: RoleChoices | null, right: RoleChoices): boolean {
+  return left !== null && left.name === right.name && left.fallback === right.fallback
+    && left.ranked.length === right.ranked.length
+    && left.ranked.every((job, index) => job === right.ranked[index]);
+}
 
 /** The server's trim (Rust `str::trim`), not JavaScript's: the two
  *  differ at U+FEFF, which JS strips and the server keeps, and at
@@ -494,7 +516,7 @@ function restorableDraft(view: LobbyView, crew: CrewScreen | null): CharacterDra
   const ranked = [...new Set(stored.ranked.filter((job) => known.has(job)))];
   if (ranked.length > limits.choices_max_array_len) return null;
   if (ranked.some((job) => utf8Bytes(job) > limits.choices_max_string_bytes)) return null;
-  const candidate = withChoices(name, ranked, stored.fallback && known.has(FALLBACK_ROLE));
+  const candidate = withChoices(name, ranked, stored.fallback && known.has(crew.fallback));
   if (utf8Bytes(JSON.stringify(candidate.choices)) > limits.choices_max_bytes) return null;
   return candidate;
 }
@@ -540,21 +562,18 @@ export function draftOnView(
   const stored = normalDraft(record.value);
   const current = draftOf(view);
   if (prep.revision > 0) {
-    const currentRanked = rankedOf(current);
-    const currentFallback = fallbackOf(current);
+    const accepted = roleChoices(current);
+    // Revision one can acknowledge a restore filtered for this map. Keep
+    // the original preferences until the player submits a different draft.
+    const saved = stored && prep.round === restoreRound && prep.revision === 1 && sameChoices(restoreOffer, accepted)
+      ? { ...stored, name: accepted.name }
+      : accepted;
+    if ((record.value as { version?: unknown } | null)?.version === 2 && sameChoices(stored, saved)) return undefined;
     const value = {
       version: 2,
-      draft: withChoices(current.name, currentRanked, currentFallback),
+      draft: withChoices(saved.name, saved.ranked, saved.fallback),
     };
     const encoded = JSON.stringify(value);
-    if (
-      (record.value as { version?: unknown } | null)?.version === 2
-      && stored
-      && stored.name === current.name
-      && stored.fallback === currentFallback
-      && stored.ranked.length === currentRanked.length
-      && stored.ranked.every((job, index) => job === currentRanked[index])
-    ) return undefined;
     if (encoded !== lastWritten) { lastWritten = encoded; writeSends = 0; }
     if (writeSends >= SEND_CAP) return undefined;
     writeSends++;
@@ -562,6 +581,7 @@ export function draftOnView(
   }
   if (prep.round !== restoreRound) {
     restoreRound = prep.round; restoreSeen = 0; restoreSends = 0; restoreAwaiting = false;
+    restoreOffer = null;
   }
   if (restoreAwaiting && preparationPending(view)) restoreSeen++;
   restoreAwaiting = false;
@@ -573,6 +593,7 @@ export function draftOnView(
   if (!candidate) return undefined;
   restoreSends++;
   restoreAwaiting = true;
+  restoreOffer = roleChoices(candidate);
   return preparationCommand(view, candidate);
 }
 

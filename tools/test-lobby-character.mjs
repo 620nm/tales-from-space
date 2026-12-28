@@ -18,6 +18,7 @@ const result = await build({
       "export { default as ui } from './main';",
       "export { begin, event } from './view';",
       "export { documents } from './documents';",
+      "export { crewPanels, joinOnView } from './lobby';",
       "export {",
       "  DEFAULT_DRAFT_LIMITS,",
       "  draftLimitsOf,",
@@ -38,7 +39,7 @@ const result = await build({
   write: false,
 });
 const {
-  begin, event, documents,
+  begin, event, documents, crewPanels, joinOnView,
   DEFAULT_DRAFT_LIMITS,
   draftLimitsOf,
   draftNameFits,
@@ -251,6 +252,73 @@ test("preparation parses the real crew roster once and preserves role order and 
   assert.equal(tree.find((node) => node.id === "preparation/ranked/captain/down")?.disabled, true);
 });
 
+test("the board filters unavailable ranked jobs and fallback on restore, display and edit", () => {
+  resetDraftSync();
+  const draft = { name: "Ada", choices: { ranked: ["ai", "engineer", "captain"], fallback: true } };
+  const view = lobbyView({ recordDraft: draft });
+  view.documents["9"].state.data.roles = [
+    { id: "engineer", name: "Engineer", taken: 0, cap: 2 },
+    { id: "captain", name: "Captain", taken: 0, cap: 1 },
+  ];
+  assert.deepEqual(draftOnView(view)?.draft.choices, { ranked: ["engineer", "captain"], fallback: false });
+
+  view.state.preparation.draft = draft;
+  view.state.preparation.revision++;
+  begin();
+  const tree = preparationPanels(view).flatMap(flatten);
+  assert.ok(!tree.some((node) => node.id === "preparation/ranked/ai"));
+  assert.deepEqual(optionRows(tree, "preparation/fallback").map((row) => row.value), ["__lobby__"]);
+  assert.equal(tree.find((node) => node.id === "preparation/fallback")?.disabled, true);
+  assert.equal(event({ id: "preparation/add", type: "change", value: "ai" }, view).action, undefined);
+  assert.deepEqual(event({ id: "preparation/ranked/engineer/remove" }, view).action?.draft, {
+    name: "Ada", choices: { ranked: ["captain"], fallback: false },
+  });
+  resetDraftSync();
+});
+
+test("late join retries only while the updated board still offers the role", () => {
+  const view = structuredClone(lobbyFixture.view);
+  const doc = view.documents["1"];
+  doc.state.data.roles.push({ id: "ai", name: "Station AI", taken: 0, cap: 1 });
+  begin();
+  crewPanels(view);
+  assert.equal(event({ id: "job/ai" }, view).action?.payload.value, "ai");
+  doc.state.data.roles.pop();
+  doc.generation++;
+  assert.equal(joinOnView(view), undefined);
+  assert.equal(event({ id: "job/assistant" }, view).action?.payload.value, "assistant");
+  doc.generation++;
+  assert.equal(joinOnView(view)?.payload.value, "assistant");
+  doc.generation++;
+  assert.equal(joinOnView(view), undefined);
+});
+
+test("restoring on a restricted map preserves preferences for the next map until an edit", () => {
+  resetDraftSync();
+  const draft = { name: "Ada", choices: { ranked: ["ai", "engineer"], fallback: true } };
+  const view = lobbyView({ recordDraft: draft });
+  const prep = view.state.preparation;
+  const roles = view.documents["9"].state.data.roles;
+  const assistant = roles.shift();
+  const offer = draftOnView(view);
+  assert.deepEqual(offer?.draft.choices, { ranked: ["engineer"], fallback: false });
+  prep.draft = offer.draft;
+  prep.revision++;
+  assert.equal(draftOnView(view), undefined, "accepting the filtered restore does not rewrite device preferences");
+  prep.ready = true;
+  assert.equal(draftOnView(view), undefined, "ready leaves the restored preferences intact");
+  prep.ready = false;
+  prep.draft = { name: "", choices: {} };
+  prep.revision = 0;
+  prep.round = ++view.state.round.round;
+  roles.push(assistant, { id: "ai", name: "Station AI", taken: 0, cap: 1 });
+  assert.deepEqual(draftOnView(view)?.draft, draft, "the next map can offer AI and Assistant again");
+  prep.draft = { name: "Ada", choices: { ranked: ["assistant"], fallback: false } };
+  prep.revision = 1;
+  assert.deepEqual(draftOnView(view)?.value?.draft, prep.draft, "a different first draft still saves");
+  resetDraftSync();
+});
+
 test("ranking controls read once at render and reread the active draft for each edit", () => {
   const jobs = Array.from({ length: 64 }, (_, i) => "job" + i);
   let reads = 0;
@@ -261,6 +329,7 @@ test("ranking controls read once at render and reread the active draft for each 
     },
   });
   const view = lobbyView({ draft: { name: "Ada", choices: { ranked, fallback: true } } });
+  view.documents["9"].state.data.roles = [...jobs, "later"].map((id) => ({ id, name: id, taken: 0 }));
   begin();
   preparationPanels(view);
   assert.equal(reads, jobs.length);

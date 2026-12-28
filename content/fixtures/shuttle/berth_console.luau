@@ -64,6 +64,10 @@ if sim ~= nil then
                 tries = "int",
                 seal_looks = "int",
                 cross_seconds = "float?",
+                shift_tick = "int?",
+                launch_tick = "int?",
+                land_tick = "int?",
+                staging = "bool?",
                 crushed = { kind = "list", item = "entity", max_len = doors.MAX_CRUSHED },
                 sender = "str?",
                 sender_name = "str?",
@@ -95,6 +99,7 @@ if sim ~= nil then
     local came_loose = sim.define("timer", loose.TIMER, { scope = "entity", keyed = true })
     came_loose:handle("timer.fire", { kind = "react" }, loose.fire)
     sim.handle("maps.region.displaced", { kind = "react" }, crush.displaced)
+    sim.handle("entity.location.changed", { kind = "react" }, dispatch.location_changed)
     -- No other file may answer `map.edge`: two answers would leave none.
     sim.handle("map.edge", { kind = "transform", route = "lifecycle" }, overboard.answer)
     sim.handle("map.edge.done", { kind = "react", route = "land" }, overboard.gone)

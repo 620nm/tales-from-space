@@ -38,7 +38,7 @@ name and `choices` (`{ ranked, fallback }`), opting into the Assistant fallback
 (`content/lib/crew/roles.luau`) when the ranked list cannot be assigned. The
 engine validates only the draft's name and bounded JSON `choices` shape;
 `content/lib/preparation.luau` reads role capacities from `roles.list`, shuffles
-the cohort once, runs preference passes in rank order, assigns opted-in fallback
+the cohort once, reserves available arrivals harnesses for human jobs, runs preference passes in rank order, assigns opted-in fallback
 afterward, and returns `{ kit, tag }` rows on `round.allocate`. An unassignable
 cohort waits for changed choices (`no_assignments`) instead of starting empty.
 `round.spawn` stages each admitted player's `ev.tag` on `join_board` and
@@ -102,16 +102,17 @@ which `modlist.toml` approves (the engine's `docs/rounds/lifecycle.md`).
 
 ## Free Build's gear
 
-Nobody claims a crew role in `free_build`, so `rules.kit = "engineer"` names
+For an ordinary Free Build connection, `rules.kit = "engineer"` names
 `content/kits/engineer.luau` and issues the Station Engineer kit — jumpsuit, ID,
-stocked toolbelt, metal and tiles — to every body that spawns, with no role
+stocked toolbelt, metal and tiles — to the builder, with no role
 claim on the Mind. Both modes declare `rules.body = "human"`; without a plan on
 the mode or kit there is nothing to seat.
 
 ## The shift
 
-Both modes declare the same `rules.shift` table (one hour) and bind the same
-two `content/lib/shift.luau` handlers: [The shift](gamemodes/shift.md).
+Both modes use [the shift clock](gamemodes/shift.md). Space Station starts
+the hour at the first crew spawn and schedules [passenger flights](SHUTTLES.md)
+on maps with equipped berths.
 
 ## Skies
 
@@ -127,11 +128,14 @@ given. On a running `--playtest` server, `POST /maps/playtest` uses the
 server's booted mode (`space_station` by default, or `--mode <id>`) unless
 `--playtest-mode <id>` overrides it. At most one mode may claim `playtest`.
 
-Posted rounds bypass preparation and begin `playing` at once. Both modes answer
-`round.playtest_assign` via `content/lib/rounds/playtest_entry.luau`: `free_build`
-assigns a generated crew name and relies on `rules.kit = "engineer"`, while
-`space_station` assigns `{ name, kit = "assistant", tag = "assistant" }` so
-mode-routed `player.join.done` records `lunatic/tfs:joined_job` (`admission_record.luau`).
+The editor offers the roles the map supports. Both modes check the selected
+role against the [spawn markers](MAP-MARKERS.md) at validation and admission.
+`round.playtest_assign` issues a generated name and the chosen kit and tag to
+the poster. The AI uses its fitted host even on maps with passenger shuttles.
+
+Posted rounds skip preparation. Without a selection, Free Build issues its
+default kit and Space Station assigns Assistant. Both modes track assigned
+roles through `player.join.done` and support the Station AI console.
 
 ## Both files are evaluated twice
 

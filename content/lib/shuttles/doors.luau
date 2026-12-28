@@ -3,6 +3,7 @@
 -- whether or when a ship flies: dispatch.luau shuts them just before the launch,
 -- on whoever is in the way.
 local door_crush = require("@lib/door_crush")
+local observe = require("@lib/observation/observe")
 local berths = require("@lib/shuttles/berths")
 local crush = require("@lib/shuttles/crush")
 local timings = require("@lib/shuttles/timings")
@@ -99,6 +100,21 @@ function doors.secure(leaves: { Leaf }): number?
         end
     end
     return wait
+end
+
+-- The last rider has left the hull as soon as they reach this station tile.
+-- Wait for them to clear it before closing this door alone.
+function doors.after_exit(route: berths.Route, flight: berths.Flight): number?
+    local leaf = gangway(berths.pad(route, flight, "apron"))
+    if not leaf then
+        return nil
+    end
+    for _, body in sim.query.range(leaf.cells[1], 0, { kind = "body" }) do
+        if not sim.tag.has({ entity = body, tag = observe.BODY_TAG }) then
+            return timings.BOLT_SECONDS
+        end
+    end
+    return doors.secure({ leaf })
 end
 
 -- Whom the doors have crushed since the last departure, and who ordered it.

@@ -1,23 +1,7 @@
--- WHEN A SHIFT ENDS, in one place.
---
--- The engine knows no round length. On `round.start`, the active mode
--- schedules round-scoped long timers for its warning marks and its closing
--- deadline, and replaces the world only after content has said
--- `sim.round.finish`. The hour is this pack's opinion, and it is the same
--- opinion under every mode, so it lives here rather than once per
--- `gamemodes/` file.
---
--- A mode declares the numbers in `rules.shift` and binds `shift.on_start` and
--- `shift.on_end` to `round.start` and `round.end`; `content/main.luau`
--- declares the round-scoped timers and binds `shift.on_timer_fire` to
--- `timer.fire`. Everything else -- what counts as a legal declaration, when
--- each warning goes out, and which sentence it is -- is below.
---
--- NOTHING HERE MAY RAISE. A handler that throws is disabled for the
--- rest of the shift, so one runtime error before the last second would
--- be a round that never ends. The arithmetic is over numbers `validate`
--- already accepted, and no call below reads round-scoped vars -- which stop
--- being legal the moment `round.end` returns.
+-- Shift deadlines use simulation time from the first crew spawn in Space
+-- Station and from round start in Free Build. The same round timers carry
+-- both the closing deadline and the warnings across short operator limits.
+local timings = require("@lib/shuttles/timings")
 
 export type Rules = {
     shift_minutes: number,
@@ -38,10 +22,20 @@ local FINAL_MINUTE = "lunatic/tfs:shift_final_minute"
 local OVER = "lunatic/tfs:shift_over"
 
 local WARNING_TIMER = "lunatic/tfs:shift_warning_timer"
+local FLIGHT_TIMER = "lunatic/tfs:shift_flight"
 local END_TIMER = "lunatic/tfs:shift_end"
 
 shift.WARNING_TIMER = WARNING_TIMER
 shift.END_TIMER = END_TIMER
+shift.FLIGHT_TIMER = FLIGHT_TIMER
+
+-- Lead time for staging, closing the doors and flying. The berth owns
+-- the precise move deadlines, including the final tick of each flight.
+local INBOUND = "departures_inbound"
+local OUTBOUND = "departures_outbound"
+local DEPARTURE_NOTICE = "lunatic/tfs:departure_notice"
+type FlightHandler = (string) -> ()
+local flight_handler: FlightHandler? = nil
 
 local MINUTE = 60
 local MAX_MINUTES = 1440
@@ -51,7 +45,7 @@ local MAX_MINUTES = 1440
 -- `MAX_ROUND_END_GRACE_SECS`).
 local MAX_GRACE = 120
 
--- Pure mode rules of the active round, set on `round.start` and cleared on
+-- Pure mode rules of the active round, set when the shift starts and cleared on
 -- `round.end`. Holds no round handles or mutable world state.
 local active_rules: Rules? = nil
 
@@ -170,12 +164,17 @@ local function arm_timer(timer: string, key: string?, payload: { minutes: number
     return true
 end
 
--- Schedules the shift's warning marks and closing deadline on `round.start`.
-function shift.on_start(rules: Rules): ()
+-- Schedules the shift's warning marks and closing deadline from this tick.
+function shift.on_start(rules: Rules, flights: FlightHandler?): ()
     active_rules = rules
+    flight_handler = flights
     left_after = {}
     local total = rules.shift_minutes * MINUTE
     arm_timer(END_TIMER, nil, nil, total)
+    if flights then
+        arm_timer(FLIGHT_TIMER, INBOUND, nil, timings.DEPARTURES_DOCK_SECONDS - 20)
+        arm_timer(FLIGHT_TIMER, OUTBOUND, nil, timings.DEPARTURES_LEAVE_SECONDS - 10)
+    end
     for _, mark in rules.warnings do
         arm_timer(WARNING_TIMER, tostring(mark), { minutes = mark // MINUTE }, total - mark)
     end
@@ -194,6 +193,11 @@ end
 function shift.cancel(rules: Rules): ()
     left_after = {}
     sim.timer.cancel({ scope = "round", id = END_TIMER })
+    if flight_handler then
+        sim.timer.cancel({ scope = "round", id = FLIGHT_TIMER, key = INBOUND })
+        sim.timer.cancel({ scope = "round", id = FLIGHT_TIMER, key = OUTBOUND })
+        flight_handler = nil
+    end
     for _, mark in rules.warnings do
         sim.timer.cancel({ scope = "round", id = WARNING_TIMER, key = tostring(mark) })
     end
@@ -220,6 +224,13 @@ function shift.on_timer_fire(ev: TimerFirePayload): ()
         sim.round.finish({ grace_seconds = rules.grace_seconds })
         return
     end
+    if ev.timer == FLIGHT_TIMER then
+        local handler = flight_handler
+        if handler and ev.key then
+            handler(ev.key)
+        end
+        return
+    end
     if ev.timer ~= WARNING_TIMER then
         return
     end
@@ -230,7 +241,9 @@ function shift.on_timer_fire(ev: TimerFirePayload): ()
     end
     -- "in one minute" is its own sentence, not a plural with a
     -- one in it (docs/LOCALIZATION.md §5).
-    if minutes == 1 then
+    if flight_handler and minutes == 10 then
+        shift.announce(rules, sim.msg(DEPARTURE_NOTICE, {}))
+    elseif minutes == 1 then
         shift.announce(rules, sim.msg(FINAL_MINUTE, {}))
     else
         shift.announce(rules, sim.msg(WARNING, { minutes = minutes }))

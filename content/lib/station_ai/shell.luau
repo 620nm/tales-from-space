@@ -211,16 +211,18 @@ local function commission(
     end
 end
 
-local function on_round_start(): ()
-    local boxes = hosts.boxes("fitted")
+local function commission_boxes(instance: MapInstance?): ()
+    local boxes: { Handle } = {}
     local boxes_per_tile: { [string]: number } = {}
     local paired_ids: { [string]: boolean } = {}
-    for _, box in boxes do
+    for _, box in hosts.boxes("fitted") do
         local tile = box.tile
-        if tile ~= nil then
-            local key = tile_key.of(tile)
-            boxes_per_tile[key] = (boxes_per_tile[key] or 0) + 1
+        if tile == nil or (instance ~= nil and tile.instance ~= instance) then
+            continue
         end
+        boxes[#boxes + 1] = box
+        local key = tile_key.of(tile)
+        boxes_per_tile[key] = (boxes_per_tile[key] or 0) + 1
         local id = text_field(box, PAIR_ID_FIELD)
         if id ~= nil then
             paired_ids[id] = true
@@ -246,7 +248,22 @@ function shell.register(): ()
         schema = { kind = "str", max_bytes = MAX_PLAYER_KEY_BYTES },
         replicate = "server",
     })
-    sim.handle("round.start", { kind = "react" }, on_round_start)
+    sim.handle("round.start", { kind = "react" }, function()
+        commission_boxes(nil)
+    end)
+    -- A map posted after round start has its own relays and parked shells.
+    sim.handle("player.join.done", { kind = "react" }, function(ev: PlayerJoinDonePayload)
+        if ev.result ~= "done" or ev.tag ~= "ai" or ev.body == nil then
+            return
+        end
+        local at = ev.body.tile
+        if at ~= nil then
+            local instance = at.instance
+            if instance ~= sim.join_instance() then
+                commission_boxes(instance)
+            end
+        end
+    end)
 end
 
 -- The tile distance on this deck promises no walkable route.

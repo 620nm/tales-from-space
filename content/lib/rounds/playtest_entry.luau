@@ -1,11 +1,13 @@
--- Playtest entry: who a participant drops in as when a playtest round
--- seats them. The pack attaches the Mind; this file owns the entry
--- answer — the name, and the role where the mode wants one. Both modes
--- bind it; an ordinary round never fires it.
+-- A playtester enters under a generated name with the selected crew role
+-- or the mode's default. Both modes use the same crew roster and spawn rules.
 local crew_names = require("@lib/crew/names")
+local join_board = require("@lib/crew/join_board")
 local map_markers = require("@lib/map_markers")
+local roles = require("@lib/crew/roles")
 
 local playtest_entry = {}
+
+type Entry = { assignments: { PlaytestAssignment } }
 
 local STREAM = "playtest_entry.name"
 local NO_SPAWN_POINT = "lunatic/tfs:lib.playtest_entry.no_spawn_point"
@@ -26,9 +28,10 @@ end
 
 local function on_join(ev: ParticipantJoinDonePayload): ()
     local player = ev.participant
-    local was_attempted = attempted[player.key] == true
-    attempted[player.key] = nil
-    if not was_attempted or player.body ~= nil or not map_markers.take_spawn_refusal(player.key) then
+    local key = player.key
+    local was_attempted = attempted[key] == true
+    attempted[key] = nil
+    if not was_attempted or player.body ~= nil or not map_markers.take_spawn_refusal(key) then
         return
     end
     local mind = player.mind
@@ -37,28 +40,29 @@ local function on_join(ev: ParticipantJoinDonePayload): ()
     end
 end
 
--- Binds the assign handler on `behavior`. `role_id` is the role a
--- playtester takes in this mode, or nil to drop in untagged under the
--- mode's own outfit. The name is always a generated crew name: a
--- playtest has no draft to honor.
-function playtest_entry.install(behavior: Definition, role_id: string?): ()
-    behavior:handle(
-        "round.playtest_assign",
-        { kind = "transform", route = "lifecycle" },
-        function(ev: RoundPlaytestAssignPayload): { assignments: { PlaytestAssignment } }
-            attempted[ev.participant.key] = true
-            return {
-                assignments = {
-                    {
-                        participant = ev.participant,
-                        name = generated_name(),
-                        kit = role_id,
-                        tag = role_id,
-                    },
-                },
-            }
+-- With no selection, a nil default uses the mode's outfit without a job.
+-- round.spawn checks the markers on the instance the player is entering.
+function playtest_entry.install(behavior: Definition, default_job: string?): ()
+    local function assign(ev: RoundPlaytestAssignPayload): Entry
+        local job = ev.playtest_role or default_job
+        if job ~= nil and roles.by_id[job] == nil then
+            return { assignments = {} }
         end
-    )
+        -- Posted maps share the round's one AI console.
+        if job == "ai" and join_board.role_full_for(job, ev.participant.mind) then
+            return { assignments = {} }
+        end
+        local assignment: PlaytestAssignment = {
+            participant = ev.participant,
+            name = generated_name(),
+            kit = job,
+            tag = job,
+        }
+        attempted[ev.participant.key] = true
+        return { assignments = { assignment } }
+    end
+
+    behavior:handle("round.playtest_assign", { kind = "transform", route = "lifecycle" }, assign)
     behavior:handle("participant.join.done", { kind = "react" }, on_join)
 end
 

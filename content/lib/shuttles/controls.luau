@@ -7,6 +7,7 @@ local helm = require("@lib/shuttles/helm")
 local holes = require("@lib/shuttles/holes")
 local jolt = require("@lib/shuttles/jolt")
 local keeper = require("@lib/shuttles/keeper")
+local passengers = require("@lib/shuttles/passengers")
 local set_down = require("@lib/shuttles/set_down")
 local ship_maps = require("@lib/shuttles/ship_maps")
 local warning = require("@lib/shuttles/warning")
@@ -24,6 +25,7 @@ controls.LABELS = table.freeze({
     "flying_up", "flying_down", "surface", "terminal", "blocked", "loading", "unloading",
     "waiting", "stalled", "unsafe", "power", "loaded", "returning",
     "landed_a", "landed_b", "landed_c", "clear_pad", "access_denied",
+    "scheduled_a", "scheduled_b", "scheduled_terminal",
     "no_sky", "no_aloft", "blocked_site", "blocked_ground", "blocked_ship", "blocked_busy", "turn_back",
     "diverted", "helm", "steer", "stopped_ship", "stopped_wall", "stopped_roof", "stopped_edge", "stopped_power",
     "resting", "landing", "landed_spot", "unkept", "homeward", "in_way_a", "in_way_b", "in_way_c",
@@ -68,6 +70,10 @@ local function compass(x: number, y: number): string
     return if math.abs(y) >= math.abs(x) then up else side
 end
 
+local function scheduled_stop(route: berths.Route, flight: berths.Flight): string
+    return if flight.target == "terminal" then "scheduled_terminal" else "scheduled_" .. route.letter
+end
+
 -- A notice runs at the receiving console. Only nearby viewers see the line.
 function controls.timer(ev: TimerFirePayload): ()
     if ev.key == warning.START or ev.key == warning.PULSE then
@@ -100,6 +106,9 @@ function controls.timer(ev: TimerFirePayload): ()
     elseif ev.key == dispatch.DOORS then
         dispatch.doors(ev)
         return
+    elseif ev.key == dispatch.GANGWAY then
+        dispatch.gangway(ev)
+        return
     elseif ev.key == dispatch.CALL then
         dispatch.call(ev)
         return
@@ -117,6 +126,9 @@ function controls.timer(ev: TimerFirePayload): ()
     elseif ev.key == dispatch.SKY then
         dispatch.sky(ev)
         return
+    elseif ev.key == dispatch.EMPTY then
+        dispatch.empty(ev)
+        return
     elseif ev.key ~= dispatch.NOTICE then
         dispatch.fire(ev)
         return
@@ -128,7 +140,8 @@ function controls.timer(ev: TimerFirePayload): ()
         return
     end
     local place = if flight.target == "spot" then "spot" else route.letter
-    sim.message.broadcast({ at = tile, radius = 7, message = sim.msg(STATUS .. "landed_" .. place, {}) })
+    local line = if passengers.scheduled(route) then scheduled_stop(route, flight) else "landed_" .. place
+    sim.message.broadcast({ at = tile, radius = 7, message = sim.msg(STATUS .. line, {}) })
 end
 
 local function status(route: berths.Route, flight: berths.Flight): Message
@@ -149,6 +162,8 @@ local function status(route: berths.Route, flight: berths.Flight): Message
         return sim.msg(STATUS .. phase .. (if flight.target == "apron" then "_down" else "_up"), {})
     elseif phase == "ready" and flight.target == "spot" then
         phase = "resting"
+    elseif phase == "ready" and passengers.scheduled(route) then
+        phase = scheduled_stop(route, flight)
     elseif phase == "ready" then
         phase = if flight.hold then "waiting" elseif flight.target == "apron" then "surface" else "terminal"
     end
@@ -199,7 +214,8 @@ function controls.use(ev: InteractionUsePayload): boolean | { refused: string }
     end
     -- In flight the cabin panel is the helm. A refused landing comes first: there
     -- a press sends the ship to its other berth.
-    if ev.subject.prototype == helm.PROTOTYPE and (flight.phase == "flying" or flight.phase == dispatch.HELM) then
+    if not passengers.scheduled(route) and ev.subject.prototype == helm.PROTOTYPE
+        and (flight.phase == "flying" or flight.phase == dispatch.HELM) then
         helm.take(ev.subject, route, flight, ev.actor)
         return true
     end
@@ -248,10 +264,10 @@ function controls.examine(ev: ExamineLinesPayload): { lines: { ExamineLineRow } 
     if why and table.find(controls.LABELS, why) then
         lines[#lines + 1] = { key = STATUS .. "stopped", message = sim.msg(STATUS .. why, {}) }
     end
-    if flight.phase == "flying" then
+    if flight.phase == "flying" and not passengers.scheduled(route) then
         lines[#lines + 1] = { key = STATUS .. "steer", message = sim.msg(STATUS .. "steer", {}) }
     end
-    if flight.phase == "blocked" and flight.at == "transit" then
+    if flight.phase == "blocked" and flight.at == "transit" and not passengers.scheduled(route) then
         lines[#lines + 1] = { key = STATUS .. "turn_back", message = sim.msg(STATUS .. "turn_back", {}) }
     end
     if flight.hold then

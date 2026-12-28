@@ -118,13 +118,14 @@ export function joinOnView(
     return undefined;
   }
   if (crew.doc.generation <= pendingJoin.generation) return undefined;
-  if (pendingJoin.retried) {
+  const requested = pendingJoin.role;
+  if (pendingJoin.retried || !crew.roles.some((role) => role.id === requested)) {
     pendingJoin = null;
     return undefined;
   }
   pendingJoin.retried = true;
   pendingJoin.generation = crew.doc.generation;
-  return scriptAction(crew.doc, "join", pendingJoin.role);
+  return scriptAction(crew.doc, "join", requested);
 }
 
 function lobbyStage(card: UiNode): UiNode {

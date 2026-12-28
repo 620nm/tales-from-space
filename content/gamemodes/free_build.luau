@@ -1,7 +1,9 @@
+local admission_record = require("@lib/crew/admission_record")
 local afterlife = require("@lib/rounds/afterlife")
 local brace = require("@lib/brace")
 local dead_chat = require("@lib/rounds/dead_chat")
 local death_view = require("@lib/rounds/death_view")
+local join_board = require("@lib/crew/join_board")
 local level_crossing = require("@lib/level_crossing")
 local map_boot = require("@lib/map_boot")
 local map_markers = require("@lib/map_markers")
@@ -9,6 +11,7 @@ local observe = require("@lib/observation/observe")
 local playtest_entry = require("@lib/rounds/playtest_entry")
 local respawn = require("@lib/rounds/respawn")
 local shift = require("@lib/shift")
+local station_ai = require("@lib/station_ai/console")
 local vending = require("@lib/vending")
 
 -- Development construction playground: a connection owns one disposable
@@ -42,11 +45,8 @@ local content = {
         body = "human",
         line_routing = dead_chat.line_routing,
         shift = shift_rules,
-        -- Nobody picks a job here, so the sandbox body is issued the
-        -- Station Engineer's standard kit — jumpsuit, ID, stocked
-        -- toolbelt, metal and tiles. It is the gear, not the job: no
-        -- slot is taken and the crew manifest is unchanged. Somebody
-        -- who spawns to build should already be holding the tools.
+        -- Builders receive the Station Engineer's tools without a role
+        -- claim. A job selected for Playtest supplies its own kit.
         kit = "engineer",
         -- The space choices are cold vacuum or microgravity; a sandbox
         -- that came out sunward some days and not others would make every
@@ -76,6 +76,7 @@ if sim ~= nil then
         prototype = content.id,
     })
 
+    admission_record.install(behavior)
     map_boot.install(behavior)
     level_crossing.install(behavior)
     brace.install(behavior)
@@ -85,12 +86,15 @@ if sim ~= nil then
     death_view.install(behavior)
     -- The mode's own body and kit, as whoever connects gets them.
     afterlife.install(behavior, { plan = content.rules.body, kit = content.rules.kit, role = "builder" })
-    respawn.install(behavior, "uncontrollable")
-    -- A playtester drops in jobless: the mode's kit above issues
-    -- the engineer kit, which is the gear, not the job.
+    respawn.install(behavior, "uncontrollable", function()
+        return map_markers.can_respawn("builder")
+    end)
+    -- Track selected jobs without opening the crew screen.
+    join_board.install_roles(behavior)
+    station_ai.install_mode(behavior)
     playtest_entry.install(behavior, nil)
 
-    local function spawn_player(ev: RoundSpawnPayload)
+    local function spawn_player(ev: RoundSpawnPayload): { at: TileAddress? }
         return map_markers.player_spawn(ev, "builder")
     end
 
@@ -108,6 +112,7 @@ if sim ~= nil then
     behavior:handle("round.end", { kind = "react" }, function()
         vending.set_infinite_stock(false)
         shift.on_end(shift_rules)
+        join_board.on_round_end()
         map_markers.on_round_end()
     end)
 end

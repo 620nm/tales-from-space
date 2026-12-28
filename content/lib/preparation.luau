@@ -1,28 +1,44 @@
 -- Round preparation policy: one seeded order, then fair preference passes.
--- The native edge supplies only the positional candidates; `roles.list` owns
--- role availability and caps, and the allocator returns one row per candidate
--- (`docs/GAMEMODES.md`).
+-- The map supplies eligible jobs and, on a shuttle start, a shared supply
+-- of human seats. The allocator returns one row per candidate.
+local arrivals = require("@lib/shuttles/arrivals")
 local join_board = require("@lib/crew/join_board")
 local map_markers = require("@lib/map_markers")
 local roles = require("@lib/crew/roles")
 
 local preparation = {}
 
+type Capacity = { slots: { [string]: number }, harnesses: number? }
+
 local MAX_RANKED_CHOICES = 64
 local MAX_CHOICE_ID_BYTES = 64
 
-local function has_capacity(
-    known: { [string]: boolean },
-    remaining: { [string]: number },
-    key: string
-): boolean
-    return known[key] == true and (remaining[key] == nil or remaining[key] > 0)
+local function capacity(count: number): Capacity
+    local join = sim.join_instance()
+    local available = map_markers.available_roles(join)
+    local slots: { [string]: number } = {}
+    for _, spec in roles.list do
+        if available[spec.id] then
+            slots[spec.id] = spec.cap or count
+        end
+    end
+    return { slots = slots, harnesses = arrivals.cohort_capacity(join) }
 end
 
-local function use_capacity(remaining: { [string]: number }, key: string): ()
-    if remaining[key] ~= nil then
-        remaining[key] -= 1
+local function claim(remaining: Capacity, key: string): boolean
+    local slots = remaining.slots[key]
+    if slots == nil or slots <= 0 then
+        return false
     end
+    local harnesses = remaining.harnesses
+    if harnesses ~= nil and roles.by_id[key].body == "human" then
+        if harnesses <= 0 then
+            return false
+        end
+        remaining.harnesses = harnesses - 1
+    end
+    remaining.slots[key] = slots - 1
+    return true
 end
 
 local function shuffled_order(count: number): { number }
@@ -75,20 +91,13 @@ function preparation.allocate(ev: RoundAllocatePayload): { assignments: { Alloca
     local candidates = ev.candidates
     local assignments = table.create(#candidates) :: { AllocationAssignment }
     local ranked_by_candidate = table.create(#candidates) :: { { string } }
-    local known: { [string]: boolean } = {}
-    local remaining: { [string]: number } = {}
+    local remaining = capacity(#candidates)
     local max_rank = 0
 
     for index = 1, #candidates do
         local ranked = ranked_choices(candidates[index])
         ranked_by_candidate[index] = ranked
         max_rank = math.max(max_rank, #ranked)
-    end
-    for _, spec in roles.list do
-        known[spec.id] = true
-        if spec.cap ~= nil then
-            remaining[spec.id] = spec.cap
-        end
     end
 
     -- Shuffle once. Every rank pass keeps this same order, so a candidate's
@@ -109,9 +118,8 @@ function preparation.allocate(ev: RoundAllocatePayload): { assignments: { Alloca
             end
             local ranked = ranked_by_candidate[index]
             local key = ranked[rank]
-            if key ~= nil and has_capacity(known, remaining, key) then
+            if key ~= nil and claim(remaining, key) then
                 assignments[index] = { kit = key, tag = key }
-                use_capacity(remaining, key)
                 unassigned -= 1
             elseif rank < #ranked then
                 if next_first == 0 then
@@ -131,9 +139,8 @@ function preparation.allocate(ev: RoundAllocatePayload): { assignments: { Alloca
     if unassigned > 0 then
         for _, index in order do
             if assignments[index] == nil then
-                if fallback_consent(candidates[index]) and has_capacity(known, remaining, fallback) then
+                if fallback_consent(candidates[index]) and claim(remaining, fallback) then
                     assignments[index] = { kit = fallback, tag = fallback }
-                    use_capacity(remaining, fallback)
                 else
                     assignments[index] = {}
                 end

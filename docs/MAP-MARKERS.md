@@ -21,74 +21,95 @@ from player views.
 
 ## Player locations
 
-Each mode binds one `round.spawn` transform. `content/lib/map_markers.luau`
-filters the live `player_spawn` handles on the asked instance (`ev.map`'s
-when the ask names one, as a playtest handoff does; else the round's join
-instance), sums their usable weights, makes one seeded draw, and writes the
-selected tile to `ev.at`. The selection order is
-stable, so a fixed map and seed replay the same result.
+Each mode binds a `round.spawn` transform. `content/lib/map_markers.luau`
+uses the round's join map unless the request names another instance in
+`ev.map`, as a playtest handoff does. Only that map's ordinary
+`player_spawn` markers determine which jobs it supports. Admission follows
+every page of the live marker index. The AI host check looks at the fitted
+boxes on each marked tile, independent of the number elsewhere on the map.
 
-`weight` defaults to `1`. A value of `0` disables that point; the editor and
-placement schema cap it at `1,000,000`. An empty `jobs` or `roles` list means
-any value. Lists are comma separated, trimmed, lowercase tokens. A malformed
-list or an unknown job makes that marker ineligible, which keeps a typo from
-silently widening the spawn pool. The editor suggests the known jobs and
-roles as chips; a well-formed token it does not know renders with the row
-error style. The value still saves, but an unknown job makes the marker
-ineligible and an unknown role matches no spawn the modes supply — the
-style is the typo warning.
+| Property | How to use it |
+|---|---|
+| `jobs` | Enter job IDs such as `medic` or categories such as `medical`. An empty list admits any human job. |
+| `roles` | Use `crew` for Space Station, `builder` for Free Build, or leave empty for both. This filter applies even when the player chooses a specific job in Playtest. |
+| `weight` | Defaults to `1`. A value of `0` disables the point. The maximum is `1,000,000`. |
+| `fallback` | With no job filter, offers a last resort. All filters still apply. |
+| `arrivals` | Reserves the point for late boarding on the arrivals ship. |
 
-The Space Station mode supplies the default role `crew`; Free Build supplies
-`builder`. The current marker policy therefore supports both job filters and
-pack-owned role filters without putting game vocabulary in the engine.
+Lists take comma-separated lowercase tokens. Surrounding spaces are trimmed.
+An empty entry, a duplicate, a malformed token or an unknown job invalidates
+the marker. An unknown role matches neither mode. The editor highlights
+unknown tokens and still allows saving.
 
-The [station AI](STATION-AI.md) uses a sole access point or APN with a
-network card on the join map, including on late entry. With multiple boxes,
-select one with a positive-weight `player_spawn` for job `ai` on its tile.
-Conflicting marked hosts fail admission. Without a selected box the
-usual marker rules apply. A core away from a box has an offline console.
+For human spawns the order is exact job, category, general point, then
+general fallback. For example, `jobs = "engineering"` with `fallback = true`
+still admits only members of engineering. A high weight cannot override a
+better match. Within each tier the draw prefers unused, unoccupied tiles,
+then any unoccupied tiles, and stacks bodies only as a last resort. The
+draw skips unwalkable tiles. It uses a seeded stream in absolute X then Y
+order, newest marker first at matching coordinates.
 
-For example, a medical bay can use `jobs = "medic"` and `weight = 99`, while
-a bar seat can leave `jobs` empty and use `weight = 1`. The relative weights
-describe selection pressure among the candidates that pass the job and role
-filters; they do not promise a percentage while other candidates are present.
+Free Build offers respawn only when a walkable point admits a jobless
+builder. The check neither reserves a tile nor advances the random stream.
+Repairing a blocked point allows a retry.
 
-A marker with `fallback = true` never enters the unfiltered general tier and
-answers any joiner only when no filtered or general tier fits; a fallback
-marker with a malformed `jobs` or `roles` filter is rejected as unusable.
-Within a tier, draws prefer tiles neither given out this round nor stood
-on by a body, then unoccupied tiles, and stack only when every candidate
-is taken; a marker whose tile is not walkable never answers. If no
-candidate survives and no fallback is usable, admission fails closed and no
-body is created.
+### Station AI
 
-A marker with `arrivals = true` answers only somebody who joins a round in play
-from the crew screen, and only aboard the arrivals ship: at a berth, in the air
-on the ship's own map, or wherever else it is (`lib/shuttles/arrivals.luau`). It
-goes before every marker of the join map, its `jobs` and `roles` still count, and
-nobody arrives on an occupied tile, over a hole, or in air that nobody can breathe
-without a mask (`breathing.is_fit`). With no such ship in the round, or no such
-place aboard, the markers of the join map answer as above. The cohort and a playtest
-never get one, and it is never a fallback. The courier and the liner have
-four each, on their first seats: a marker on a bare tile is in the way of whoever
-closes a hole there; aboard the departures ship they answer nobody.
+Put a positive-weight `player_spawn` with `jobs = "ai"` on the same tile
+and level as one `access_point` or `apn` fitted with a `network_card`.
+Both boxes default to that card when `device_link_1` is omitted. Leave
+`fallback` and `arrivals` off. The mode's `roles` filter still applies.
+This explicit marker is required even on a map with just one network box.
+The `silicon` category alone cannot select a host. Two marked host tiles or
+two fitted boxes sharing the marked tile make the choice ambiguous and
+exclude the AI. These rules also apply to late entry and Playtest.
+See [Station AI](STATION-AI.md) for the console and network.
+
+### Arrivals
+
+With an [arrivals shuttle](SHUTTLES.md), each human admitted from the
+Space Station lobby starts harnessed in a separate free `shuttle_seat`.
+The ship's usable seats limit the initial human cohort. The AI starts at
+its host. Without that ship the lobby uses the join map's ordinary markers.
+Playtest uses the posted map's markers directly. Both harnesses and late
+boarding points need a deck under them (`station_base`, `catwalk` or `lattice`).
+The ground below a damaged hull cannot provide that support.
+
+The `arrivals = true` markers serve human late joiners from the crew screen.
+An eligible point aboard the arrivals ship takes priority over ordinary
+markers even in flight. The tile must be unoccupied, walkable and breathable
+without a mask (`breathing.is_fit`). When the ship or a suitable point is
+unavailable, the join map's ordinary markers apply. An arrivals marker
+cannot provide a general fallback or enable a job on its own.
 
 ## Map validation
 
-Both modes bind `map_markers.validate_map` to the engine's `map.validate`
-anchor (the engine's `docs/mapping/pack-validation.md`); the rule itself is
-the pure `content/lib/rounds/map_rules.luau`. A map must carry a `player_spawn` with
-`fallback = true`, without `arrivals`, and a usable `weight` (the runtime rule: absent is 1).
-Without one, the map is refused with `lib.map_markers.no_fallback_spawn`; when
-every fallback marker is weighted `0`, each is named at its `weight` instead.
+Both modes bind `map_markers.validate_map` to `map.validate`. The rules in
+`content/lib/rounds/map_rules.luau` and live admission share the filters in
+`content/lib/rounds/spawn_rules.luau`. Validation checks authored placements.
+At admission the live world must still support a body on the chosen tile.
+
+Ordinary validation and a playtest without a selected job require a
+positive-weight `player_spawn` with `fallback = true`, no `jobs` filter,
+a compatible `roles` filter and `arrivals` off. A missing fallback produces
+`lib.map_markers.no_fallback_spawn`. When every otherwise suitable fallback
+has weight zero, each diagnostic points to that marker's `weight`.
+
+The editor's **Playtest** picker gets `playtest_roles` in crew roster order.
+Each row has the job `id` and its catalog key in `label`. The list is available
+even when the general fallback check fails. Selecting a job sends its ID as
+`playtest_role`. The spawn check then requires only a marker eligible for
+that job. For example, a map with just a `jobs = "medic"` point can be
+playtested as a medic. An unknown or unavailable choice produces
+`lib.map_markers.no_role_spawn`.
+
 A [shuttle](SHUTTLE-ROUTES.md) `berth_console` that shares its state with another,
 or has no gate door or tank beside it, gets a warning, and the map still loads.
 
-The check runs on a server: Validate in an editor connected to one, a
-playtest, and a server boot on the map (desktop Playtest shows the refusal in
-its playtest-refused notice). The desktop editor's own Validate checks the map
-natively only and does not run it, so a map it passes may still be refused at
-Playtest. Saving never runs it.
+The editor's **Validate** and **Playtest** commands check the current document
+with the pack. Server boot checks the map too. See the engine's
+`docs/mapping/pack-validation.md` for the validation steps. Saving is
+always available.
 
 ## Threat locations
 

@@ -1,8 +1,10 @@
 # Shuttles
 
-Three services fly between the ground and an upper terminal. A ship is real all the way: walk about in it, steer it,
-build onto it, fall out of it, be killed under it. To put berths on a map, read
-[shuttle routes](SHUTTLE-ROUTES.md).
+Three services fly between the ground and an upper terminal. See
+[shuttle routes](SHUTTLE-ROUTES.md) to add berths to a map.
+
+In Space Station, A and B follow the [shift timetable](gamemodes/shift.md).
+In Free Build the controls work as follows.
 
 | Service | Console | What it does by itself |
 | --- | --- | --- |
@@ -60,9 +62,7 @@ across the edge of the hull is torn down. Whoever stands in a hole in the deck
 stays on the ground (`content/lib/shuttles/loose.luau`).
 
 Should a launch be refused all the same, the doors unlock and the ship tries again
-every few seconds. The console says why. Somebody who joins the crew late starts
-in the cabin of ship A, wherever it is, while a place there is free
-([map markers](MAP-MARKERS.md)).
+every few seconds. The console says why. See [map markers](MAP-MARKERS.md) for late arrivals.
 
 ## Under a landing ship
 

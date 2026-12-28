@@ -1,8 +1,10 @@
 local admission_record = require("@lib/crew/admission_record")
+local berths = require("@lib/shuttles/berths")
 local afterlife = require("@lib/rounds/afterlife")
 local brace = require("@lib/brace")
 local dead_chat = require("@lib/rounds/dead_chat")
 local death_view = require("@lib/rounds/death_view")
+local dispatch = require("@lib/shuttles/dispatch")
 local join_board = require("@lib/crew/join_board")
 local level_crossing = require("@lib/level_crossing")
 local map_boot = require("@lib/map_boot")
@@ -25,9 +27,7 @@ local vending = require("@lib/vending")
 -- numbers and binds the two handlers to the mode.
 local shift_rules = {
     shift_minutes = 60,
-    -- How long the world keeps ticking after `round.end` publishes, so
-    -- the closing line lands before the map is replaced.
-    grace_seconds = 30,
+    grace_seconds = 0,
     -- Seconds of shift REMAINING at each warning.
     warnings = { 600, 300, 60 },
     announcer = "Charter Command",
@@ -90,14 +90,13 @@ if sim ~= nil then
     respawn.install(behavior, "inanimate")
     join_board.install(behavior)
     station_ai.install_mode(behavior)
-    -- A playtester drops in as an assistant under a generated name:
-    -- a playtest has no draft or ranked jobs to honor.
+    -- A playtest without an explicit role uses the assistant kit.
     playtest_entry.install(behavior, "assistant")
 
     local function spawn_player(ev: RoundSpawnPayload)
-        local answer = map_markers.player_spawn(ev, "crew")
+        local answer = map_markers.player_spawn(ev, "crew", ev.map == nil)
         local player = if ev.mind ~= nil then ev.mind.player else nil
-        if answer.at ~= nil and player ~= nil and ev.tag ~= nil then
+        if ev.map == nil and answer.at ~= nil and player ~= nil and ev.tag ~= nil then
             join_board.stage_cohort_claim(player.key, ev.tag)
         end
         return answer
@@ -114,19 +113,31 @@ if sim ~= nil then
     behavior:handle("round.bootstrap", { kind = "react" }, function()
         vending.set_infinite_stock(false)
         map_markers.on_round_bootstrap()
+        dispatch.prepare_shift()
     end)
 
+    -- A posted playtest can begin before anyone arrives. A prepared
+    -- cohort publishes every successful admission on its first tick.
+    local awaiting_crew = false
     behavior:handle("round.start", { kind = "react" }, function()
         vending.set_infinite_stock(false)
-        shift.on_start(shift_rules)
+        dispatch.prepare_shift()
+        awaiting_crew = true
     end)
 
-    behavior:handle("clock.second", { kind = "react" }, function(ev)
-        local ai_minds = join_board.on_second(ev, "ai")
-        station_ai.on_second(ai_minds)
+    behavior:handle("player.join.done", { kind = "react" }, function(ev: PlayerJoinDonePayload)
+        if not awaiting_crew or ev.result ~= "done" or ev.body == nil then
+            return
+        end
+        awaiting_crew = false
+        local join = sim.join_instance()
+        local departures = join ~= nil and berths.scheduled_service(join, "departures")
+        shift.on_start(shift_rules, if departures then dispatch.shift_event else nil)
+        dispatch.start_shift(sim.tick())
     end)
 
     behavior:handle("round.end", { kind = "react" }, function()
+        awaiting_crew = false
         shift.on_end(shift_rules)
         join_board.on_round_end()
         map_markers.on_round_end()

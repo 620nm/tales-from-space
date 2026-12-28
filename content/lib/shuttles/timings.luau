@@ -50,6 +50,10 @@ timings.SHED_SECONDS = 0.25
 timings.BOLT_SECONDS = 0.25
 -- One pump stroke of the tanker.
 timings.STROKE_SECONDS = 1.5
+-- Station passengers count from the first spawn. Service A starts with the
+-- landing leg. B comes down and leaves on these two marks of the shift.
+timings.DEPARTURES_DOCK_SECONDS = 55 * 60
+timings.DEPARTURES_LEAVE_SECONDS = 58 * 60
 -- How often a scheduled ship looks for the first person in the round.
 timings.EXPECT_SECONDS = 1
 -- First departure of each scheduled service after that person is in.

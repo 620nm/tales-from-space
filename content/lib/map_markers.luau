@@ -4,37 +4,10 @@ local arrivals = require("@lib/shuttles/arrivals")
 local breathing = require("@lib/breathing")
 local map_rules = require("@lib/rounds/map_rules")
 local hosts = require("@lib/station_ai/hosts")
-local roles = require("@lib/crew/roles")
+local spawn_rules = require("@lib/rounds/spawn_rules")
 local tile_key = require("@lib/tile_key")
 
 local map_markers = {}
-
-local MAX_WEIGHT = map_rules.MAX_WEIGHT
-local EMPTY_FILTER: { string } = {}
-table.freeze(EMPTY_FILTER)
-
-local function marker_filter(marker: Handle, field: string, known: { [string]: boolean }?): { string }?
-    local value = sim.field.get(marker, field)
-    if value == nil or value == "" then
-        return EMPTY_FILTER
-    end
-    return map_rules.parse_filter(value, known)
-end
-
-local function matches(tokens: { string }?, value: unknown): boolean
-    if tokens == nil or #tokens == 0 then
-        return tokens ~= nil
-    end
-    if type(value) ~= "string" then
-        return false
-    end
-    for _, token in tokens do
-        if token == value then
-            return true
-        end
-    end
-    return false
-end
 
 local WEIGHT_FIELD = "lunatic/tfs:marker_weight"
 local JOBS_FIELD = "lunatic/tfs:marker_jobs"
@@ -43,14 +16,12 @@ local FALLBACK_FIELD = "lunatic/tfs:marker_fallback"
 local ARRIVALS_FIELD = "lunatic/tfs:marker_arrivals"
 
 local function weight(marker: Handle): number
-    local value = sim.field.get(marker, WEIGHT_FIELD)
-    if value == nil then
-        value = 1
-    end
-    if type(value) ~= "number" or value < 0 or value > MAX_WEIGHT then
-        return 0
-    end
-    return value
+    return spawn_rules.weight(sim.field.get(marker, WEIGHT_FIELD))
+end
+
+local function marker_jobs(marker: Handle, role: string): { string }?
+    local jobs = sim.field.get(marker, JOBS_FIELD)
+    return spawn_rules.jobs(jobs, sim.field.get(marker, ROLES_FIELD), role)
 end
 
 -- Only markers on the asked instance (the round's join instance unless a
@@ -94,15 +65,7 @@ local function choose(
     return candidates[#candidates].tile
 end
 
--- Whether the mapper marked this spawn as the general fallback:
--- the point a joiner lands on when nothing better fits.
-function map_markers.is_fallback(marker: Handle): boolean
-    return sim.field.get(marker, FALLBACK_FIELD) == true
-end
-
--- Asks that answered empty this round, by player key: the joiner
--- is bodiless because no marker fit and none was authored fallback,
--- which is the mapper's fact to hear, not silence.
+-- Empty spawn answers by player key, for playtest notices.
 local refused: { [string]: boolean } = {}
 
 -- Take (and clear) whether this player's spawn ask answered empty.
@@ -120,93 +83,106 @@ local used: { [string]: boolean } = {}
 function map_markers.on_round_bootstrap(): ()
     table.clear(used)
     table.clear(refused)
+    arrivals.reset_cohort()
 end
 
 function map_markers.reset_round_start_used(): ()
     table.clear(used)
+    arrivals.reset_cohort()
 end
 
 function map_markers.on_round_end(): ()
     table.clear(used)
     table.clear(refused)
+    arrivals.reset_cohort()
 end
 
--- One weighted draw among same-tier candidates: unused and unoccupied
--- tiles first, then unoccupied, then any candidate (stacking is the last
--- resort when every marker is taken). The chosen tile is marked used.
-type Candidate = { tile: TileAddress, weight: number, occupied: boolean }
+local function player_spawns(instance: MapInstance?, cursor: number?): EntityPageRead
+    return sim.query.entities({
+        prototype = "player_spawn",
+        instance = instance,
+        after = cursor,
+        limit = 256,
+    })
+end
 
-type StationAiHost = { network_present: boolean, tile: TileAddress? }
-type HubTile = { tile: TileAddress, count: number }
+-- Read all jobs together. Temporary obstructions are checked at the actual
+-- spawn, so a repaired tile can accept a retry on the same crew screen.
+local function live_roles(join: MapInstance?, role: string): ({ [string]: boolean }, TileAddress?)
+    local openings = spawn_rules.openings()
+    if join == nil then
+        return openings.available, nil
+    end
+    local tiles: { [string]: TileAddress } = {}
+    local cursor: number? = nil
+    repeat
+        local page = player_spawns(join, cursor)
+        for _, marker in page.entities do
+            if weight(marker) <= 0 or sim.field.get(marker, ARRIVALS_FIELD) == true then
+                continue
+            end
+            local at = marker.tile
+            local jobs = marker_jobs(marker, role)
+            if at == nil or jobs == nil then
+                continue
+            end
+            local key = tile_key.of(at)
+            local fallback = sim.field.get(marker, FALLBACK_FIELD) == true
+            spawn_rules.offer(openings, jobs, fallback, key)
+            local marked = openings.ai_markers
+            if marked and marked[key] and not tiles[key] then
+                tiles[key] = at
+                for _ in hosts.fitted_at(at) do
+                    spawn_rules.host(openings, key)
+                end
+            end
+        end
+        cursor = page.next_cursor
+    until cursor == nil
+    local selected = spawn_rules.ai_host(openings)
+    if selected == nil then
+        return openings.available, nil
+    end
+    openings.available.ai = true
+    return openings.available, tiles[selected]
+end
 
--- One network box is the host by construction. Multiple boxes need one
--- positive-weight, explicit `jobs = ai` marker on an unambiguous host tile.
-local function station_ai_host(job: string?, join: MapInstance?): StationAiHost
-    if job ~= "ai" then
-        return { network_present = false, tile = nil }
-    end
+function map_markers.available_roles(join: MapInstance?, role: string?): { [string]: boolean }
+    local available = live_roles(join, role or "crew")
+    return available
+end
 
-    local hubs: { [string]: HubTile } = {}
-    local count = 0
-    for _, hub in hosts.boxes("fitted") do
-        local at = hub.tile
-        if at == nil or not on_join(at, join) then
-            continue
-        end
-        local key = tile_key.of(at)
-        local current = hubs[key]
-        if current == nil then
-            hubs[key] = { tile = at, count = 1 }
-            count += 1
-        else
-            current.count += 1
-        end
-    end
-    if count == 0 then
-        return { network_present = false, tile = nil }
-    end
-    if count == 1 then
-        for _, hub in hubs do
-            return { network_present = true, tile = if hub.count == 1 then hub.tile else nil }
-        end
-    end
+function map_markers.role_available(job: string, join: MapInstance?, role: string?): boolean
+    return map_markers.available_roles(join, role)[job] == true
+end
 
-    local selected_key: string? = nil
-    for _, marker in sim.query.all("player_spawn") do
-        local at = marker.tile
-        if at == nil or not on_join(at, join) then
-            continue
-        end
-        if weight(marker) <= 0 then
-            continue
-        end
-        local marker_jobs = marker_filter(marker, JOBS_FIELD, roles.job_filter_tokens)
-        if marker_jobs == nil or #marker_jobs == 0 or not matches(marker_jobs, "ai") then
-            continue
-        end
-        local key = tile_key.of(at)
-        local hub = hubs[key]
-        if hub == nil then
-            continue
-        end
-        if hub.count ~= 1 then
-            return { network_present = true, tile = nil }
-        end
-        if selected_key ~= nil and selected_key ~= key then
-            return { network_present = true, tile = nil }
-        end
-        selected_key = key
+type Candidate = {
+    tile: TileAddress,
+    weight: number,
+    occupied: boolean,
+    x: number,
+    y: number,
+    order: number,
+}
+
+-- Pages arrive in birth order. Seeded draws use spatial order, newest first
+-- at the same coordinates, as in the engine's query_order.rs PassOrderKey.
+local function before(left: Candidate, right: Candidate): boolean
+    if left.x ~= right.x then
+        return left.x < right.x
     end
-    local selected = if selected_key ~= nil then hubs[selected_key] else nil
-    return if selected == nil then { network_present = false, tile = nil } else {
-        network_present = true,
-        tile = selected.tile,
-    }
+    if left.y ~= right.y then
+        return left.y < right.y
+    end
+    return left.order > right.order
 end
 
 -- Each draw consumes a private list. Compact its best tier into
 -- the prefix already visited, preserving the draw order and weights.
 local function draw(candidates: { Candidate }, stream: string): TileAddress?
+    if #candidates > 1 then
+        table.sort(candidates, before)
+    end
     local pool_total = 0
     local best = 0
     local count = 0
@@ -245,114 +221,106 @@ local function draw(candidates: { Candidate }, stream: string): TileAddress?
     return chosen
 end
 
--- Nil rejects a malformed filter. Zero permits an authored fallback only.
-local function job_tier(marker: Handle, job: string?, category: string?): number?
-    local jobs = marker_filter(marker, JOBS_FIELD, roles.job_filter_tokens)
-    if jobs == nil then
-        return nil
-    elseif #jobs == 0 then
-        return 1
-    elseif matches(jobs, job) then
-        return 3
-    elseif category ~= nil and matches(jobs, category) then
-        return 2
-    end
-    return 0
+-- Only a late joiner can board a ship currently on a different map.
+local function human_candidates(
+    job: string?,
+    role: string,
+    join: MapInstance?,
+    deck: arrivals.OnDeck?,
+    first_only: boolean?
+): { Candidate }
+    local best: { Candidate } = {}
+    local best_score = -1
+    local cursor: number? = nil
+    repeat
+        local page = player_spawns(if deck then nil else join, cursor)
+        for _, marker in page.entities do
+            local marker_weight = weight(marker)
+            if marker_weight <= 0 then
+                continue
+            end
+            local at = marker.tile
+            if at == nil then
+                continue
+            end
+            local arriving = sim.field.get(marker, ARRIVALS_FIELD) == true
+            local answers = if arriving then deck ~= nil and deck(at) else on_join(at, join)
+            if not answers then
+                continue
+            end
+            local jobs = marker_jobs(marker, role)
+            if jobs == nil then
+                continue
+            end
+            local rank = spawn_rules.rank(jobs, job, sim.field.get(marker, FALLBACK_FIELD) == true)
+            if rank == nil then
+                continue
+            end
+            local score = rank + (if arriving then 4 else 0)
+            if score < best_score then
+                continue
+            end
+            local state = sim.tile_state(at)
+            if state == nil or not state.walkable then
+                continue
+            end
+            local occupied = state.body_occupied
+            if arriving and (occupied or not breathing.is_fit(at)) then
+                continue
+            end
+            if score > best_score then
+                best_score = score
+                table.clear(best)
+            end
+            best[#best + 1] = {
+                tile = at,
+                weight = marker_weight,
+                occupied = occupied,
+                x = at.absolute_x,
+                y = at.absolute_y,
+                order = #best + 1,
+            }
+            if first_only then
+                return best
+            end
+        end
+        cursor = page.next_cursor
+    until cursor == nil
+    return best
 end
 
--- `deck` tells the tiles of the arrivals ship to somebody who joins late.
 local function pick_player_spawn(
     job: string?,
     default_role: string,
     join: MapInstance?,
     deck: arrivals.OnDeck?
 ): TileAddress?
-    local ai_host = station_ai_host(job, join)
-    if ai_host.network_present then
-        local host = ai_host.tile
+    if job == "ai" then
+        local _, host = live_roles(join, default_role)
         if host ~= nil then
             used[tile_key.of(host)] = true
         end
         return host
     end
-
-    local role: unknown = default_role
-    local category = if type(job) == "string" then roles.category_by_id[job] else nil
-    local best: { Candidate } = {}
-    local best_score = -1
-    local fallbacks: { Candidate } = {}
-    for _, marker in sim.query.all("player_spawn") do
-        local marker_weight = weight(marker)
-        local at = marker.tile
-        local arriving = sim.field.get(marker, ARRIVALS_FIELD) == true
-        local answers = if arriving then deck ~= nil and at ~= nil and deck(at) else on_join(at, join)
-        if marker_weight <= 0 or not answers then
-            continue
-        end
-        -- Once a place is available, a worse job match on the join map
-        -- cannot win or supply a fallback. Check arrivals for air first.
-        local tier: number? = nil
-        if not arriving and best_score >= 0 then
-            tier = job_tier(marker, job, category)
-            if tier == nil or tier == 0 or (role == default_role and tier < best_score) then
-                continue
-            end
-        end
-        local state = if at ~= nil then sim.tile_state(at) else nil
-        if at == nil or state == nil or not state.walkable then
-            continue
-        end
-        local occupied = state.body_occupied
-        -- With the ship full, or no air aboard, a place on the join map is better.
-        if arriving and (occupied or not breathing.is_fit(at)) then
-            continue
-        end
-        local rank = tier or job_tier(marker, job, category)
-        if rank == nil then
-            continue
-        end
-        local marker_roles = marker_filter(marker, ROLES_FIELD, nil)
-        if marker_roles == nil then
-            continue
-        end
-        if not arriving and (best_score < 0 or rank == 1) and map_markers.is_fallback(marker) then
-            if best_score < 0 then
-                fallbacks[#fallbacks + 1] = { tile = at, weight = marker_weight, occupied = occupied }
-            end
-            if rank == 1 then
-                continue
-            end
-        end
-        if rank == 0 or (#marker_roles > 0 and not matches(marker_roles, role)) then
-            continue
-        end
-        -- Only a non-default role outranks jobs.
-        local score = rank
-            + (if #marker_roles > 0 and role ~= default_role then 10 else 0)
-            + (if arriving then 20 else 0)
-        if score > best_score then
-            best_score = score
-            best = { { tile = at, weight = marker_weight, occupied = occupied } }
-        elseif score == best_score then
-            best[#best + 1] = { tile = at, weight = marker_weight, occupied = occupied }
-        end
-    end
-    local chosen = draw(best, "map_markers.player_spawn")
-    if chosen == nil then
-        chosen = draw(fallbacks, "map_markers.player_spawn")
-    end
-    return chosen
+    return draw(human_candidates(job, default_role, join, deck), "map_markers.player_spawn")
 end
 
--- Scored choice: a marker naming a non-default role outranks every
--- job tier (an antagonist is a role), then exact job, job category,
--- general; a late joiner's marker on the arrivals ship outranks them
--- all; the fallback-attributed marker answers only when no
--- tier fits. A marker whose filters do not parse never answers.
-function map_markers.player_spawn(ev: RoundSpawnPayload, default_role: string): { at: TileAddress? }
-    -- An ask naming its instance (a playtest handoff) is seated there.
+-- Reserve a seat only for the prepared cohort. A full ship refuses boarding.
+-- Maps without that service and playtest handoffs use their own markers.
+function map_markers.player_spawn(
+    ev: RoundSpawnPayload,
+    default_role: string,
+    cohort: boolean?
+): { at: TileAddress? }
     local join = if ev.map ~= nil then ev.map.instance else sim.join_instance()
-    local chosen = pick_player_spawn(ev.tag, default_role, join, nil)
+    local chosen: TileAddress? = nil
+    local has_ship = false
+    if cohort and ev.map == nil and ev.tag ~= "ai" then
+        chosen, has_ship = arrivals.cohort_seat(join, ev.mind)
+    end
+    if not has_ship then
+        chosen = pick_player_spawn(ev.tag, default_role, join, nil)
+    end
     if chosen == nil then
         if ev.mind ~= nil then
             local player = ev.mind.player
@@ -370,6 +338,11 @@ end
 -- wherever it is, else on the join map.
 function map_markers.late_player_spawn(job: string, default_role: string): TileAddress?
     return pick_player_spawn(job, default_role, sim.join_instance(), arrivals.deck())
+end
+
+-- A status probe must not draw from the spawn stream or reserve a tile.
+function map_markers.can_respawn(default_role: string): boolean
+    return #human_candidates(nil, default_role, sim.join_instance(), nil, true) > 0
 end
 
 -- Where somebody who died on the way starts over: on the join map, on foot.
@@ -402,15 +375,19 @@ end
 
 -- The mode's map rules (`map_rules`), their words keyed through `sim.msg`,
 -- after whatever an earlier rule has answered.
-function map_markers.validate_map(ev: MapValidatePayload): { diagnostics: { MapValidationDiagnostic }? }
+function map_markers.validate_map(ev: MapValidatePayload): {
+    diagnostics: { MapValidationDiagnostic },
+    playtest_roles: { PlaytestRole },
+}
     local function message(key: string): Message
         return sim.msg(key, {})
     end
-    local rows = map_rules.fallback_spawn_rows(ev, message) or table.clone(ev.diagnostics)
+    local options = map_rules.playtest_roles(ev)
+    local rows = map_rules.fallback_spawn_rows(ev, message, options) or table.clone(ev.diagnostics)
     for _, row in map_rules.berth_rows(ev, message) do
         rows[#rows + 1] = row
     end
-    return { diagnostics = rows }
+    return { diagnostics = rows, playtest_roles = options }
 end
 
 return map_markers

@@ -1,7 +1,7 @@
 -- Space Station admits a ready cohort together. Preparation is a lobby
 -- policy: drafts are editable until ready, the first ready player starts a
 -- 120-second countdown, and the station does not age while it waits.
-local MAP = [==[(
+local BAY = [==[(
     name: "preparation bay",
     legend: {
         ' ': (composition: (substrate: Named("space"))),
@@ -15,7 +15,7 @@ local MAP = [==[(
                 "#...#",
                 "#####",
             ],
-            structures: [(1, 1, "player_spawn"), (2, 1, "player_spawn"), (3, 1, "player_spawn")],
+            structures: [%s],
         ),
     ],
     roof: [
@@ -25,6 +25,7 @@ local MAP = [==[(
     ],
 )]==]
 
+local MAP = string.format(BAY, [==[(1, 1, "player_spawn"), (2, 1, "player_spawn"), (3, 1, "player_spawn")]==])
 local COUNTDOWN = 120
 
 -- Preparation pulses are host ticks: derive the count from the booted
@@ -138,9 +139,32 @@ assert(jobs.captain == 1, "the single captain slot is allocated once")
 assert(jobs.engineer == 1, "the second rank receives the remaining engineer slot")
 assert(jobs.assistant == 1, "the opted-in candidate receives assistant fallback")
 
+-- A draft from another map can name jobs the current board does not
+-- offer. Skip those ranks, including AI on an unmarked fitted host.
+local engineering_bay = string.format(BAY, [==[
+    (1, 1, "player_spawn", { "jobs": "engineering" }),
+    (3, 1, "access_point", { "device_link_1": "network_card" }),
+]==])
+t.world(engineering_bay, 29, "space_station")
+local next_rank = t.connect()
+local no_fallback = t.connect()
+t.prepare(next_rank, { name = "Next Rank", choices = { ranked = { "ai", "engineer" } } })
+t.prepare(no_fallback, { name = "No Fallback", choices = { ranked = { "captain" }, fallback = true } })
+t.ready(next_rank)
+t.ready(no_fallback)
+t.operator("start_now")
+t.run_ticks(1)
+assert(status().phase == "playing" and job_rows().engineer == 1, "the eligible second rank starts the round")
+assert(not pcall(t.body, no_fallback), "a missing fallback spawn leaves its candidate on the board")
+
 -- The silicon role has one cohort slot; the other consenting claimant falls
 -- through to assistant, and the selected kit supplies its own body plan.
-t.world(MAP, 29, "space_station")
+local ai_bay = string.format(BAY, [==[
+    (1, 1, "player_spawn"),
+    (3, 1, "player_spawn", { "jobs": "ai" }),
+    (3, 1, "access_point", { "device_link_1": "network_card" }),
+]==])
+t.world(ai_bay, 29, "space_station")
 local ai_a = t.connect()
 local ai_b = t.connect()
 t.prepare(ai_a, { name = "AI Candidate A", choices = { ranked = { "ai" }, fallback = true } })

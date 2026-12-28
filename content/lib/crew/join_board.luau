@@ -34,6 +34,7 @@ local replies: { [string]: number } = {}
 local cooldown_drops: { [string]: boolean } = {}
 local last_action_tick: { [string]: number } = {}
 local last_counts: { [string]: number }? = nil
+local last_available: { [string]: boolean }? = nil
 local cohort_claims: { [string]: string } = {}
 local mind_roles: { MindRoleEntry } = {}
 local mind_pending: { MindRoleEntry } = {}
@@ -85,8 +86,18 @@ local function is_playing(): boolean
     return round_playing
 end
 
-local function mind_has_body(mind: Mind, player: Player?): boolean
-    return (player ~= nil and player.body ~= nil) or mind.prior ~= nil
+local function is_core(body: Handle?): boolean
+    local read = if body ~= nil then sim.body.read(body) else nil
+    return read ~= nil and read.plan == roles.by_id.ai.body
+end
+
+local function mind_has_body(mind: Mind, player: Player?, role: string): boolean
+    local body = if player ~= nil then player.body else nil
+    -- Observing reserves the core. A Free Build respawn replaces it with a builder.
+    if role == "ai" then
+        return is_core(body) or is_core(mind.prior)
+    end
+    return body ~= nil or mind.prior ~= nil
 end
 
 function join_board.reset_cohort_claims(): ()
@@ -99,7 +110,8 @@ end
 
 local function current_counts(
     existing_minds: { Mind }?,
-    settled: { string }?
+    settled: { string }?,
+    exclude: Mind?
 ): { [string]: number }
     local counts: { [string]: number } = {}
     for _, spec in roles.list do
@@ -119,9 +131,9 @@ local function current_counts(
     local minds = existing_minds or sim.query.minds({ current = true })
     if #mind_pending == 0 then
         for _, mind in minds do
-            if mind_has_body(mind, mind.player) then
+            if mind ~= exclude then
                 local id = find_mind_role(mind_roles, mind)
-                if id ~= nil and counts[id] ~= nil then
+                if id ~= nil and counts[id] ~= nil and mind_has_body(mind, mind.player, id) then
                     counts[id] += 1
                 end
             end
@@ -131,6 +143,9 @@ local function current_counts(
     local counted: { [string]: boolean } = {}
     local players: { [number]: Player? } = {}
     for idx, mind in minds do
+        if mind == exclude then
+            continue
+        end
         local player = mind.player
         players[idx] = player
         local id = find_mind_role(mind_pending, mind)
@@ -142,10 +157,13 @@ local function current_counts(
         end
     end
     for idx, mind in minds do
+        if mind == exclude then
+            continue
+        end
         local player = players[idx]
-        if (player == nil or not counted[player.key]) and mind_has_body(mind, player) then
+        if player == nil or not counted[player.key] then
             local id = find_mind_role(mind_roles, mind)
-            if id ~= nil and counts[id] ~= nil then
+            if id ~= nil and counts[id] ~= nil and mind_has_body(mind, player, id) then
                 counts[id] += 1
             end
         end
@@ -153,7 +171,18 @@ local function current_counts(
     return counts
 end
 
-local function counts_equal(left: { [string]: number }?, right: { [string]: number }): boolean
+-- A playtester changing maps may keep their own slot. Other pending
+-- and occupied claims still count against the role cap.
+function join_board.role_full_for(role_id: string, mind: Mind?): boolean
+    local spec = roles.by_id[role_id]
+    if spec == nil or spec.cap == nil then
+        return false
+    end
+    local counts = current_counts(nil, nil, mind)
+    return counts[role_id] >= spec.cap
+end
+
+local function same_by_role<T>(left: { [string]: T }?, right: { [string]: T }): boolean
     if left == nil then
         return false
     end
@@ -165,10 +194,7 @@ local function counts_equal(left: { [string]: number }?, right: { [string]: numb
     return true
 end
 
-local function counts_are_zero(counts: { [string]: number }?): boolean
-    if counts == nil then
-        return false
-    end
+local function counts_are_zero(counts: { [string]: number }): boolean
     for _, spec in roles.list do
         if counts[spec.id] ~= 0 then
             return false
@@ -177,10 +203,16 @@ local function counts_are_zero(counts: { [string]: number }?): boolean
     return true
 end
 
-local function build_role_rows(counts: { [string]: number }): { CrewRoleRow }
+local function build_role_rows(
+    counts: { [string]: number },
+    available: { [string]: boolean }
+): { CrewRoleRow }
     local role_rows: { CrewRoleRow } = {}
-    for index, spec in roles.list do
-        role_rows[index] = {
+    for _, spec in roles.list do
+        if not available[spec.id] then
+            continue
+        end
+        role_rows[#role_rows + 1] = {
             id = spec.id,
             label = ui_label.pack(spec.label),
             taken = counts[spec.id] or 0,
@@ -196,7 +228,15 @@ local function build_view(
     counts: { [string]: number },
     shared_role_rows: { CrewRoleRow }?
 ): JsonObjectInput
-    local role_rows = shared_role_rows or build_role_rows(counts)
+    local role_rows = shared_role_rows
+    if role_rows == nil then
+        local available = map_markers.available_roles(sim.join_instance())
+        -- A private reply can see a change between two public snapshots.
+        if not same_by_role(last_available, available) then
+            last_available = nil
+        end
+        role_rows = build_role_rows(counts, available)
+    end
     local note = notes[key]
     return {
         kind = "crew",
@@ -237,7 +277,11 @@ local function send_screen(
     end
 end
 
-local function push_all(counts: { [string]: number }, existing_minds: { Mind }?): ()
+local function push_all(
+    counts: { [string]: number },
+    existing_minds: { Mind }?,
+    available: { [string]: boolean }?
+): ()
     last_counts = counts
     local minds = existing_minds or sim.query.minds({ current = true })
     local role_rows: { CrewRoleRow }? = nil
@@ -249,9 +293,30 @@ local function push_all(counts: { [string]: number }, existing_minds: { Mind }?)
         local key = player.key
         if participants[key] then
             if role_rows == nil then
-                role_rows = build_role_rows(counts)
+                local offered = available or map_markers.available_roles(sim.join_instance())
+                last_available = offered
+                role_rows = build_role_rows(counts, offered)
             end
             send_screen(player, key, counts, false, role_rows)
+        end
+    end
+end
+
+-- Only a connected participant without a body can see the board. Share
+-- one marker scan across everyone waiting, even when no claims remain.
+local function refresh_openings(counts: { [string]: number }, existing_minds: { Mind }?): ()
+    if next(participants) == nil then
+        return
+    end
+    local minds = existing_minds or sim.query.minds({ current = true })
+    for _, mind in minds do
+        local player = mind.player
+        if player and player.body == nil and player.mind == mind and participants[player.key] then
+            local available = map_markers.available_roles(sim.join_instance())
+            if not same_by_role(last_available, available) then
+                push_all(counts, minds, available)
+            end
+            return
         end
     end
 end
@@ -268,14 +333,16 @@ local function refresh_if_changed_with(
     if known_counts ~= nil then
         counts = known_counts
     else
-        local ok, current = pcall(current_counts, minds, settled)
+        local ok, current = pcall(current_counts, minds, settled, nil)
         if not ok then
             return
         end
         counts = current
     end
-    if not counts_equal(last_counts, counts) then
+    if not same_by_role(last_counts, counts) then
         push_all(counts, minds)
+    elseif minds and (settled == nil or #settled < #minds) then
+        refresh_openings(counts, minds)
     end
 end
 
@@ -303,6 +370,7 @@ end
 local function on_round_bootstrap(): ()
     round_playing = false
     last_counts = nil
+    last_available = nil
     table.clear(participants)
     table.clear(notes)
     table.clear(replies)
@@ -327,7 +395,7 @@ local function on_round_start(): ()
                 continue
             end
             local role_id = cohort_claims[player.key]
-            if role_id ~= nil and mind_has_body(mind, player) then
+            if role_id ~= nil and mind_has_body(mind, player, role_id) then
                 if append_distinct_cohort_roles then
                     unassigned = nil
                     mind_roles[#mind_roles + 1] = { mind = mind, role = role_id }
@@ -422,8 +490,11 @@ local function on_action(ev: UiActionPayload): ()
             return
         end
     end
-    -- C7: choose an unblocked spawn marker before claiming.
-    local tile = map_markers.late_player_spawn(role_id, "crew")
+    -- A stale or forged choice must still qualify on this map before
+    -- an arrivals deck can offer a place.
+    local tile = if map_markers.role_available(role_id, sim.join_instance())
+        then map_markers.late_player_spawn(role_id, "crew")
+        else nil
     if tile == nil then
         reply_player(player, "no_spawn_point", counts or current_counts())
         return
@@ -494,12 +565,14 @@ function join_board.on_second(_ev: ClockSecondPayload, tracked_role: string): { 
         return nil
     end
     -- A refused last claim can leave the published snapshot nonzero.
+    local published = last_counts
     if #mind_roles == 0
         and #mind_pending == 0
         and next(cohort_claims) == nil
         and next(cooldown_drops) == nil
-        and counts_are_zero(last_counts)
+        and published ~= nil and counts_are_zero(published)
     then
+        refresh_openings(published, nil)
         return {}
     end
     local minds = sim.query.minds({ current = true })
@@ -531,8 +604,11 @@ function join_board.on_second(_ev: ClockSecondPayload, tracked_role: string): { 
         next_index = index + 1
         local role_id = mind_roles[index].role
         if settled ~= nil or find_mind_role(mind_pending, mind) == nil then
-            if not mind_has_body(mind, mind.player) then
+            if not mind_has_body(mind, mind.player, role_id) then
                 table.remove(mind_roles, index)
+                if role_id == "ai" then
+                    crew_record.record_role(mind, nil)
+                end
                 next_index = index
                 continue
             end
@@ -576,11 +652,15 @@ function join_board.on_second(_ev: ClockSecondPayload, tracked_role: string): { 
     return holders
 end
 
+function join_board.install_roles(behavior: Definition): ()
+    behavior:handle("round.bootstrap", { kind = "react" }, on_round_bootstrap)
+    behavior:handle("round.start", { kind = "react" }, on_round_start)
+end
+
 function join_board.install(behavior: Definition): ()
     active = true
-    behavior:handle("round.bootstrap", { kind = "react" }, on_round_bootstrap)
+    join_board.install_roles(behavior)
     behavior:handle("participant.join.done", { kind = "react" }, on_participant_join)
-    behavior:handle("round.start", { kind = "react" }, on_round_start)
     behavior:handle("ui.action", { kind = "react" }, on_action)
 end
 

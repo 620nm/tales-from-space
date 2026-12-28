@@ -74,13 +74,10 @@ For the [Station AI role and Cyborg controls](docs/STATION-AI.md), use
 local launcher supports a human crew or a signed model player.
 `--playtest` instead has the host install and begin the map itself. The
 development launcher accepts `--map "$LUNATIC_MAP"` and plays it under
-`--playtest` by default; `--no-playtest` runs the pack's own start. For
-playtesting a map you are building, `free_build` is the drop-in mode: it
-seats each connection at a `player_spawn` at once with the engineer's kit,
-while `space_station` first opens preparation (name, ranked jobs, ready,
-countdown). A minimal playable map needs a sealed, floored room and one
-`player_spawn`; `tests/rounds/editor_playtest_test.luau` pins that contract
-for both modes.
+`--playtest` by default; `--no-playtest` runs the pack's own start. In the editor, choose **Playtest** and a role supported by the map.
+See [spawn markers](docs/MAP-MARKERS.md) for requirements. Standalone
+playtests default to Free Build and skip the lobby. Ordinary Space Station
+rounds collect names and ranked jobs before the countdown.
 
 ### Shuttles
 

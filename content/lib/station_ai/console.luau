@@ -309,6 +309,9 @@ function console.install_mode(behavior: Definition): ()
         playing = true
         console.on_second()
     end)
+    behavior:handle("clock.second", { kind = "react" }, function(ev: ClockSecondPayload)
+        console.on_second(join_board.on_second(ev, "ai"))
+    end)
     behavior:handle("player.join.done", { kind = "react" }, function(ev: PlayerJoinDonePayload)
         local body = ev.body
         local mind = if body ~= nil then body.mind else nil

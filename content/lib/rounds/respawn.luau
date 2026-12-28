@@ -49,7 +49,7 @@ function respawn.allows(policy: Policy, ev: RoundRespawnPayload): boolean
     return predicate(ev)
 end
 
-function respawn.install(behavior: Definition, policy: Policy): ()
+function respawn.install(behavior: Definition, policy: Policy, has_spawn: (() -> boolean)?): ()
     local predicate = POLICIES[policy]
     if predicate == nil then
         error("unknown respawn policy: " .. tostring(policy))
@@ -58,7 +58,8 @@ function respawn.install(behavior: Definition, policy: Policy): ()
         "round.respawn",
         { kind = "transform", route = "lifecycle" },
         function(ev: RoundRespawnPayload): { allowed: boolean }
-            return { allowed = predicate(ev) }
+            -- Native replacement removes the prior body before asking round.spawn.
+            return { allowed = predicate(ev) and (has_spawn == nil or has_spawn()) }
         end
     )
 end

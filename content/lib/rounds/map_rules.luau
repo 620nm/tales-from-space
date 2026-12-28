@@ -1,92 +1,98 @@
 -- Pure map rules a mode answers `map.validate` with. No `sim`: the caller
 -- supplies the keyed-message constructor, so specs load this as a pure
 -- content module.
+local hosts = require("@lib/station_ai/hosts")
 local roles = require("@lib/crew/roles")
+local spawn_rules = require("@lib/rounds/spawn_rules")
 
 local map_rules = {}
 
--- The largest marker weight the placement schema admits.
-map_rules.MAX_WEIGHT = 1000000
 local REFUSED: MapValidationSeverity = "error"
 map_rules.NO_FALLBACK_SPAWN = "lunatic/tfs:lib.map_markers.no_fallback_spawn"
 map_rules.UNWEIGHTED_FALLBACK = "lunatic/tfs:lib.map_markers.unweighted_fallback"
+map_rules.NO_ROLE_SPAWN = "lunatic/tfs:lib.map_markers.no_role_spawn"
 local DOUBTED: MapValidationSeverity = "warning"
 map_rules.SAME_BERTH = "lunatic/tfs:lib.map_markers.same_berth"
 map_rules.NO_GATE = "lunatic/tfs:lib.map_markers.no_gate"
 
-local function trim(value: string): string
-    return assert(value:match("^%s*(.-)%s*$"))
+local function mode_role(mode: string): string
+    return if mode == "free_build" then "builder" else "crew"
 end
 
--- A malformed list is unusable as a filter. Returning nil makes the whole
--- marker ineligible, so a typo cannot silently widen a spawn pool.
-function map_rules.parse_filter(value: unknown, known: { [string]: boolean }?): { string }?
-    if type(value) ~= "string" then
-        return nil
-    end
-    if value == "" then
-        return {}
-    end
-    local result: { string } = {}
-    local seen: { [string]: boolean } = {}
-    for raw in (value .. ","):gmatch("([^,]*),") do
-        local token = trim(raw)
-        if token == "" then
-            return nil
-        end
-        if not token:match("^[a-z0-9_]+$") then
-            return nil
-        end
-        if known ~= nil and not known[token] then
-            return nil
-        end
-        if seen[token] then
-            return nil
-        end
-        seen[token] = true
-        result[#result + 1] = token
-    end
-    return result
+local function key(placed: MapValidationPlacement, dx: number, dy: number): string
+    return `{placed.reference.level_index}:{placed.at.x + dx}:{placed.at.y + dy}`
 end
 
 -- A placed property's value by key, or nil when the placement omits it.
-local function placed_value(placed: MapValidationPlacement, key: string): unknown
+local function placed_value(placed: MapValidationPlacement, property: string): unknown
     for _, prop in placed.properties do
-        if prop.key == key then
+        if prop.key == property then
             return prop.value
         end
     end
     return nil
 end
 
-local function placed_filters_valid(placed: MapValidationPlacement): boolean
-    local jobs = placed_value(placed, "jobs")
-    local roles_filter = placed_value(placed, "roles")
-    return (jobs == nil or jobs == "" or map_rules.parse_filter(jobs, roles.job_filter_tokens) ~= nil)
-        and (roles_filter == nil or roles_filter == "" or map_rules.parse_filter(roles_filter) ~= nil)
+local function placed_jobs(placed: MapValidationPlacement, role: string): { string }?
+    return spawn_rules.jobs(placed_value(placed, "jobs"), placed_value(placed, "roles"), role)
 end
 
--- The runtime marker weight (`map_markers` `weight`): absent is 1; a
--- non-number or out-of-range value is 0, never chosen.
-local function placed_weight(placed: MapValidationPlacement): number
-    local value = placed_value(placed, "weight")
-    if value == nil then
-        return 1
+-- Placed network boxes have a single device_link socket. An omitted
+-- component fits its lowest tier, the network card.
+function map_rules.playtest_roles(ev: MapValidatePayload): { PlaytestRole }
+    local role = mode_role(ev.mode)
+    local openings = spawn_rules.openings()
+    for _, placed in ev.placements do
+        if placed.reference.kind ~= "structure" then
+            continue
+        end
+        if placed.id == "player_spawn" then
+            local weight = spawn_rules.weight(placed_value(placed, "weight"))
+            if weight <= 0 or placed_value(placed, "arrivals") == true then
+                continue
+            end
+            local jobs = placed_jobs(placed, role)
+            if jobs ~= nil then
+                local fallback = placed_value(placed, "fallback") == true
+                spawn_rules.offer(openings, jobs, fallback, key(placed, 0, 0))
+            end
+        elseif hosts.is_network_box(placed.id) then
+            local card = placed_value(placed, "device_link_1")
+            if card == nil or card == "network_card" then
+                spawn_rules.host(openings, key(placed, 0, 0))
+            end
+        end
     end
-    if type(value) ~= "number" or value < 0 or value > map_rules.MAX_WEIGHT then
-        return 0
+    openings.available.ai = spawn_rules.ai_host(openings) ~= nil
+    local options: { PlaytestRole } = {}
+    for _, spec in roles.list do
+        if openings.available[spec.id] then
+            options[#options + 1] = { id = spec.id, label = spec.label }
+        end
     end
-    return value
+    return options
 end
 
--- A map needs a player spawn marked as the general fallback with valid
--- filters and a positive weight, so no joiner is left without a body. Nil
--- when one exists (one for the arrivals ship is none); otherwise the prior rows plus a map-wide row, or one
--- row per fallback marker weighted 0, at its weight.
+-- A role-specific playtest needs only a spawn for that role. General
+-- validation needs a positive-weight fallback open to every ordinary job.
 function map_rules.fallback_spawn_rows(
     ev: MapValidatePayload,
-    message: (string) -> Message
+    message: (string) -> Message,
+    options: { PlaytestRole }?
 ): { MapValidationDiagnostic }?
+    local requested = ev.playtest_role
+    if requested ~= nil then
+        local choices = options or map_rules.playtest_roles(ev)
+        for _, option in choices do
+            if requested == option.id then
+                return nil
+            end
+        end
+        local rows = table.clone(ev.diagnostics)
+        rows[#rows + 1] = { severity = REFUSED, message = message(map_rules.NO_ROLE_SPAWN) }
+        return rows
+    end
+    local role = mode_role(ev.mode)
     local unweighted: { MapValidationDiagnostic } = {}
     for _, placed in ev.placements do
         if placed.reference.kind ~= "structure" or placed.id ~= "player_spawn" then
@@ -95,10 +101,11 @@ function map_rules.fallback_spawn_rows(
         if placed_value(placed, "fallback") ~= true or placed_value(placed, "arrivals") == true then
             continue
         end
-        if not placed_filters_valid(placed) then
+        local jobs = placed_jobs(placed, role)
+        if jobs == nil or #jobs > 0 then
             continue
         end
-        if placed_weight(placed) > 0 then
+        if spawn_rules.weight(placed_value(placed, "weight")) > 0 then
             return nil
         end
         unweighted[#unweighted + 1] = {
@@ -123,9 +130,6 @@ end
 -- warning each: the rest of the map plays.
 function map_rules.berth_rows(ev: MapValidatePayload, message: (string) -> Message): { MapValidationDiagnostic }
     local gates: { [string]: true } = {}
-    local function key(placed: MapValidationPlacement, dx: number, dy: number): string
-        return `{placed.reference.level_index}:{placed.at.x + dx}:{placed.at.y + dy}`
-    end
     for _, placed in ev.placements do
         if placed.id == "airlock" or placed.id == "stationary_tank" then
             gates[key(placed, 0, 0)] = true

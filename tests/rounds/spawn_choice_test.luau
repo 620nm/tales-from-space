@@ -1,7 +1,5 @@
--- Scored spawn choice: exact job beats category beats general, a
--- named role beats an unnamed one, an unused point beats a used
--- one, and the fallback-attributed marker answers only when
--- nothing better fits. Positions are what the bodies report.
+-- Spawn choice ranks eligible markers by job, category, general point,
+-- then bare fallback. The players' positions reveal the selected tier.
 local LEGEND = [[
     legend: {
         '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
@@ -21,6 +19,8 @@ local EXACT = string.format(
                 (3, 1, "player_spawn", { "jobs": "medical" }),
                 (4, 1, "player_spawn", { "jobs": "silicon" }),
                 (5, 1, "player_spawn", { "jobs": "ai" }),
+                (4, 1, "access_point", { "device_link_1": "network_card" }),
+                (5, 1, "access_point", { "device_link_1": "network_card" }),
             ],
         ),
     ],
@@ -40,14 +40,10 @@ x, y = t.pos(assistant)
 assert(x == 1 and y == 1, "with neither, the general marker answers")
 local station_ai = t.join("ai")
 x, y = t.pos(station_ai)
-assert(x == 5 and y == 1, "the AI's exact marker beats its silicon category marker")
+assert(x == 5 and y == 1, "only the explicitly marked host admits the AI")
 assert(assert(t.body(station_ai)).plan == "station_ai", "AI admission uses the role's body plan")
 
--- A role tag scores only when it is not the mode's default role:
--- roles=crew on a general marker does not outrank an exact-job
--- marker in the station round, where crew is everyone's role. A
--- non-default role (an antagonist) rides the same tier when
--- something stamps it.
+-- A mode role filters a marker without increasing its priority.
 local ROLED = string.format(
     [==[(
     name: "spawn choice role",
@@ -147,11 +143,8 @@ local unblocked = t.join()
 local ux, uy = t.pos(unblocked)
 assert(ux == 1 and uy == 1, "the clear marker answers when the weighted one is inside a wall")
 
--- Fallback last: a bare fallback marker never enters the general tier
--- (even at a million-to-one weight over a normal general marker), a job
--- nothing fits lands on the fallback-attributed marker, a fallback with
--- a malformed filter is rejected as unusable, and with no usable
--- fallback the join is refused outright.
+-- A bare fallback stays behind a normal general marker, even at a
+-- million-to-one weight. A filtered fallback still enforces both filters.
 local GENERAL_OVER_FALLBACK = string.format(
     [==[(
     name: "spawn choice general beats fallback",
@@ -184,6 +177,7 @@ local FALLBACK = string.format(
             structures: [
                 (2, 1, "player_spawn", { "jobs": "medic" }),
                 (3, 1, "player_spawn", { "jobs": "engineer", "fallback": true }),
+                (4, 1, "player_spawn", { "roles": "builder", "fallback": true }),
             ],
         ),
     ],
@@ -192,9 +186,11 @@ local FALLBACK = string.format(
 )
 
 t.world(FALLBACK, 0, "space_station")
-local security = t.join("security")
-x, y = t.pos(security)
-assert(x == 3 and y == 1, "no fit lands on the fallback marker, not a filtered one")
+local fallback_engineer = t.join("engineer")
+x, y = t.pos(fallback_engineer)
+assert(x == 3 and y == 1, "a filtered fallback admits its own job")
+local security_seated = pcall(t.join, "security")
+assert(not security_seated, "security cannot use either an engineer or a builder fallback")
 
 local MALFORMED_FALLBACK = string.format(
     [==[(

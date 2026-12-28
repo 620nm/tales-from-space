@@ -52,6 +52,12 @@ export type Flight = {
     seal_looks: number,
     -- How long the ship crosses to the start of its landing, once it has climbed.
     cross_seconds: number?,
+    -- Station passenger services count from the first spawn. A deadline belongs
+    -- to this leg alone. Staging puts the departures ship at its far berth.
+    shift_tick: number?,
+    launch_tick: number?,
+    land_tick: number?,
+    staging: boolean?,
     crushed: { EntityRef },
     -- The account key and name of whoever ordered the trip; neither when it
     -- was scheduled.
@@ -504,6 +510,14 @@ local function within(hull: Hull, frame: Frame, at: TileAddress): (number?, numb
     return across, along
 end
 
+-- A physical cell of this placement, excluding holes inside its outline.
+function berths.owns(placement: string, hull: Hull, frame: Frame, at: TileAddress): boolean
+    local across, along = within(hull, frame, at)
+    local up = at.z - frame.gate.z
+    return across ~= nil and along ~= nil and (up == 0 or up == 1)
+        and berths.cell(at.instance, placement, across, along, up) == at
+end
+
 function berths.under(hull: Hull, frame: Frame, at: TileAddress): boolean
     return at.z == frame.gate.z and within(hull, frame, at) ~= nil
 end
@@ -590,6 +604,8 @@ local function largest(letter: string): Hull
     end
     return found or LINER
 end
+
+berths.largest = largest
 
 function berths.ground_of(hull: Hull, frame: Frame): Ground
     local gate, x, y = frame.gate, frame.aft_x, frame.aft_y
@@ -774,6 +790,34 @@ function berths.commission(route: Route): Flight?
         end
     end
     return flight
+end
+
+-- Before admitting passengers, verify a unique console and a gangway at both
+-- ends. Commissioning reads the occupied pad from the ship, so check that door
+-- against the observed bow as well. Nothing is installed by this query.
+function berths.passenger_service(instance: MapInstance, placement: string): (Route?, Flight?)
+    local route, kept = berths.serving(instance, placement)
+    if not route or route.letter == "c" or console_at(instance, berths.destination(route, "apron")) ~= route.ground then
+        return nil, nil
+    end
+    local flight = berths.commission(route)
+    if not flight or not flight.apron or not flight.terminal or not flight.upper then
+        return nil, nil
+    end
+    route.upper = sim.resolve(flight.upper)
+    local berth = berths.dock(route, flight.at)
+    local door = if berth then survey(berth) else nil
+    local bow = berths.pad(route, flight, flight.at)
+    if not door or not bow or door.gate ~= bow.gate or berths.turns(door) ~= berths.turns(bow) then
+        return nil, nil
+    end
+    flight.serial = if kept then kept.serial else 0
+    return route, flight
+end
+
+function berths.scheduled_service(instance: MapInstance, placement: string): boolean
+    local route = berths.passenger_service(instance, placement)
+    return route ~= nil
 end
 
 -- A ship that has come down shows how its berth lies.

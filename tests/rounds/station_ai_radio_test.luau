@@ -15,6 +15,7 @@ local MAP = [==[(
             ],
             structures: [
                 (1, 1, "player_spawn", { "jobs": "ai" }),
+                (1, 1, "access_point", { "device_link_1": "network_card" }),
                 (7, 1, "player_spawn", { "jobs": "assistant" }),
                 (12, 1, "player_spawn", { "jobs": "captain" }),
             ],

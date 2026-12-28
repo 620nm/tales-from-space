@@ -1,6 +1,8 @@
 -- Playtest entry: the pack attaches each joiner to a Mind, then its
 -- playtest assignment answers who enters — no draft, Ready, countdown,
 -- or job board. Observed through the body and rows a player could cause.
+local ui_controls = require("@helpers/ui_controls")
+
 local ROOM = [==[(
     name: "playtest entry room",
     legend: {
@@ -10,7 +12,7 @@ local ROOM = [==[(
     levels: [
         (
             rows: ["#####", "#...#", "#####"],
-            structures: [(1, 1, "player_spawn")],
+            structures: [(1, 1, "player_spawn", { "fallback": true })],
         ),
     ],
     roof: [
@@ -20,16 +22,20 @@ local ROOM = [==[(
     ],
 )]==]
 
--- Free Build is the local playtest drop-in: the pack attaches a Mind,
--- then the mode's assignment seats the mapper — jobless, under a generated
--- name, at the spawn point. Without that assignment the Mind stays bodiless:
--- a playtest round runs no connection spawn of its own.
+local function bodiless(player: number): boolean
+    local ok, body = pcall(t.body, player)
+    return not ok or body == nil
+end
+
+-- Free Build without a selected job seats a builder under a generated
+-- name. A playtest round runs no connection spawn of its own.
 t.world(ROOM, 7, "free_build", { playtest = true })
 assert(t.round_status().phase == "playing", "the Free Build playtest plays at once")
 local builder = t.connect()
 t.run_ticks(10)
 local builder_body = assert(t.body(builder), "the assignment seats the mapper at connect")
 assert(builder_body.animate, "and the body stands")
+assert(t.worn(builder).id == "id_engineering", "an unassigned builder keeps the mode's kit")
 local bx, by = t.pos(builder)
 assert(bx == 1 and by == 1, "at the map's spawn point")
 assert(#t.ledger_rows("lunatic/tfs:joined_job") == 0, "jobless: the kit is gear, not a job")
@@ -90,10 +96,7 @@ t.world(MARKERLESS, 7, "space_station", { playtest = true })
 assert(t.round_status().phase == "playing", "the markerless playtest still plays")
 local unseated = t.connect()
 t.run_ticks(10)
-local seated = pcall(function()
-    return t.body(unseated)
-end)
-assert(not seated, "no marker, no body: the joiner stays bodiless")
+assert(bodiless(unseated), "no marker, no body: the joiner stays bodiless")
 assert(#t.ledger_rows("lunatic/tfs:joined_job") == 0, "and no job admission is rowed")
 local heard = table.concat(t.messages(unseated), " | ")
 assert(
@@ -112,7 +115,7 @@ local MEDIC_ONLY = [==[(
     levels: [
         (
             rows: ["#####", "#...#", "#####"],
-            structures: [(1, 1, "player_spawn", { "jobs": "medic" })],
+            structures: [(2, 1, "player_spawn", { "jobs": "medic", "roles": "builder" })],
         ),
     ],
     roof: [
@@ -125,19 +128,14 @@ local MEDIC_ONLY = [==[(
 t.world(MEDIC_ONLY, 7, "free_build", { playtest = true })
 local unfit = t.connect()
 t.run_ticks(10)
-local fit_seated = pcall(function()
-    return t.body(unfit)
-end)
-assert(not fit_seated, "no fitting marker and no fallback: bodiless")
+assert(bodiless(unfit), "no fitting marker and no fallback: bodiless")
 local fit_heard = table.concat(t.messages(unfit), " | ")
 assert(
     fit_heard:find("fits you", 1, true) ~= nil,
     "and the joiner is told why, in words: " .. fit_heard
 )
 
--- The fallback tier: the only marker names another job and role but
--- is authored fallback, so a playtester still lands on it — and so
--- does an ordinary Free Build joiner, through the same tier.
+-- Fallback markers still honor job and mode filters.
 local FOREIGN_MARKER = [==[(
     name: "playtest foreign marker",
     legend: {
@@ -160,14 +158,73 @@ local FOREIGN_MARKER = [==[(
 t.world(FOREIGN_MARKER, 7, "free_build")
 local ordinary = t.connect()
 t.run_ticks(10)
-assert(t.body(ordinary) ~= nil, "an ordinary round falls back too")
-x, y = t.pos(ordinary)
-assert(x == 2 and y == 1, "on the only marker the map has")
+assert(bodiless(ordinary), "a crew medic's fallback cannot seat a Free Build joiner")
 
 t.world(FOREIGN_MARKER, 7, "free_build", { playtest = true })
 local fallback_builder = t.connect()
 t.run_ticks(10)
-assert(t.body(fallback_builder) ~= nil, "the playtest fallback seats the builder anyway")
-x, y = t.pos(fallback_builder)
-assert(x == 2 and y == 1, "on the only marker the map has")
-assert(#t.ledger_rows("lunatic/tfs:joined_job") == 0, "jobless: the kit is gear, not a job")
+assert(bodiless(fallback_builder), "the same filters apply to an unassigned playtester")
+assert(#t.ledger_rows("lunatic/tfs:joined_job") == 0, "a refused builder takes no job")
+
+-- The editor posts a role for just its own session. A matching marker is
+-- enough to take that job, even on a map with no general fallback.
+t.world_file("relay_workshop.ron", 7, "free_build", { playtest = true })
+local mapper = t.connect()
+local neighbor = t.connect()
+t.run_ticks(10)
+local neighbor_body = t.body_id(neighbor)
+local medical = t.post_playtest(mapper, MEDIC_ONLY, "medic")
+assert(medical.accepted, `the medic can use the medic-only map: {medical.reason}`)
+local clinic = assert(medical.origin, "the posted clinic has an origin")
+x, y = t.pos(mapper)
+assert(x == clinic.x + 2 and y == clinic.y + 1, "the new body stands at the selected job's marker")
+assert(t.worn(mapper).id == "id_medical", "the selected job supplies the kit")
+local admissions = t.ledger_rows("lunatic/tfs:joined_job")
+assert(#admissions == 1 and ui_controls.record(admissions[1].fields).job == "medic", "medic admitted")
+assert(t.ui(mapper, "crew") == nil, "a selected job does not open a crew board in Free Build")
+
+local medic_body = t.body_id(mapper)
+local function refuses(map: string, job: string): ()
+    local refusal = t.post_playtest(mapper, map, job)
+    assert(not refusal.accepted and refusal.instance == nil, `no install for ineligible {job}`)
+    assert(t.body_id(mapper) == medic_body, "a refused selection keeps the current body")
+end
+refuses(MEDIC_ONLY, "assistant")
+refuses(FOREIGN_MARKER, "medic")
+refuses(ROOM, "unknown")
+refuses(ROOM, "ai")
+
+-- An AI needs the fixed core, its radio, and a working private console.
+local workshop_map = { file = "relay_workshop.ron" }
+local workshop = t.post_playtest(mapper, workshop_map, "ai")
+assert(workshop.accepted, `the workshop has a fitted AI host: {workshop.reason}`)
+local deck = assert(workshop.origin, "the posted workshop has an origin")
+x, y = t.pos(mapper)
+assert(x == deck.x + 3 and y == deck.y + 1, "the AI starts on the marked access point")
+assert(assert(t.body(mapper)).plan == "station_ai", "the AI controls its core")
+assert(t.worn(mapper).back == "radio_pack", "the core wears its radio")
+t.run_seconds(3)
+local duplicate = t.post_playtest(neighbor, workshop_map, "ai")
+assert(not duplicate.accepted, "a second playtester cannot take over the occupied console")
+t.ui_press(mapper, "ai/tab/cameras")
+t.run_ticks(2)
+local panel = ui_controls.record(t.ui(mapper, "station_ai"))
+local network = ui_controls.record(panel.data)
+assert(network.online == true and network.tab == "cameras", "the AI can use the workshop console")
+assert(t.body_id(neighbor) == neighbor_body, "the other connection keeps its body")
+assert(t.ui(neighbor, "station_ai") == nil, "the other connection has no AI console")
+
+-- The live map has the same workshop on its own plane. Only the posted
+-- map's Cyborg should appear on this console.
+local shells = ui_controls.rows(network.shells)
+assert(#shells == 1, "the posted workshop commissions only its own Cyborg")
+t.ui_press(mapper, "ai/deploy/" .. ui_controls.text(shells[1].id))
+t.run_ticks(2)
+assert(t.remote(mapper) ~= nil, "the playtester can pilot the posted shell")
+t.ui_press(mapper, "ai/recall")
+t.run_ticks(2)
+assert(t.remote(mapper) == nil, "the playtester can recall to the core")
+assert(t.post_playtest(mapper, workshop_map, "ai").accepted, "the current AI may repost as AI")
+assert(t.post_playtest(mapper, MEDIC_ONLY, "medic").accepted, "the mapper can change jobs again")
+t.run_seconds(1)
+assert(t.ui(mapper, "station_ai") == nil, "leaving the AI role closes the private console")

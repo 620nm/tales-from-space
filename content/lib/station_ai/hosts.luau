@@ -37,17 +37,23 @@ function hosts.boxes(scope: Scope): { Handle }
     return boxes
 end
 
-function hosts.sole_box(tile: TileAddress): Handle?
-    local sole: Handle? = nil
-    for _, box in sim.query.range(tile, 0, {}) do
-        if matches(box, "fitted") then
-            if sole ~= nil then
-                return nil
+-- Filter at the tile so neither other maps nor piles of unrelated items
+-- can push a host out of the bounded spatial result.
+function hosts.fitted_at(tile: TileAddress): { Handle }
+    local boxes: { Handle } = {}
+    for _, prototype in NETWORK_BOXES do
+        for _, box in sim.query.range(tile, 0, { prototype = prototype }) do
+            if matches(box, "fitted") then
+                boxes[#boxes + 1] = box
             end
-            sole = box
         end
     end
-    return sole
+    return boxes
+end
+
+function hosts.sole_box(tile: TileAddress): Handle?
+    local boxes = hosts.fitted_at(tile)
+    return if #boxes == 1 then boxes[1] else nil
 end
 
 return table.freeze(hosts)

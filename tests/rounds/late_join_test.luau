@@ -22,7 +22,12 @@ local MAP = [==[(
                 "#.....#",
                 "#######",
             ],
-            structures: [(1, 1, "player_spawn"), (2, 1, "player_spawn")],
+            structures: [
+                (1, 1, "player_spawn"),
+                (2, 1, "player_spawn"),
+                (5, 1, "player_spawn", { "jobs": "ai" }),
+                (5, 1, "access_point", { "device_link_1": "network_card" }),
+            ],
         ),
     ],
     roof: [
@@ -400,22 +405,31 @@ for _, session in { captain, joiner, medic_a, c1, c2, ai_a, ai_b } do
     assert(not contains_secret(t.ui(session, "crew")), "crew document never discloses server-only crew vars")
 end
 
--- Keep census timing independent of the admission cases above. One fitted access point
--- selects the AI's tile even if the tile can no longer seat the body.
+-- Keep census timing independent of the admission cases above. A marked,
+-- fitted access point can lose its floor between selection and admission.
 local FITTED_HOST = [==[(
     name: "crew re-claim",
     legend: {
         '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
     },
     levels: [(
-        rows: ["......", "......", "......"],
-        structures: [(1, 1, "player_spawn"), (5, 1, "access_point", { "device_link_1": "network_card" })],
+        rows: ["######", "......", "......"],
+        structures: [
+            (1, 1, "player_spawn", { "jobs": "captain" }),
+            (2, 1, "player_spawn", { "jobs": "ai" }),
+            (2, 1, "access_point", { "device_link_1": "network_card" }),
+            (0, 1, "player_spawn", { "jobs": "ai" }),
+            (0, 1, "area_box", { "mount": "north", "card": "network_card" }),
+        ],
     )],
     roof: ["......", "......", "......"],
 )]==]
 t.world(FITTED_HOST, 11, "space_station")
 local holder = t.connect()
 local observer = t.connect()
+assert(role_taken(observer, "assistant") == nil, "the draft board hides roles without a matching spawn")
+assert(role_taken(observer, "ai") == 0, "the draft board offers a marked fitted host")
 prepare_captain(holder)
 t.operator("start_now")
 t.run_ticks(1)
@@ -424,7 +438,7 @@ t.run_ticks(1)
 assert(note_key(observer) == "lunatic/tfs:ui.crew.full", "observer starts at the captain cap")
 
 -- A failed re-claim of the only held role must publish zero before the board goes idle.
-assert(t.set_composition(5, 1, "wall"), "block the AI seat at the fitted access point")
+assert(t.set_composition(2, 1, "wall"), "block the AI seat at the fitted access point")
 assert(
     t.staff_action(holder, "lunatic/tfs:body_gib", { target = t.body_id(holder) }).ok,
     "destroy the sole held-role body before its next census"
@@ -453,3 +467,29 @@ t.ui_press(holder, "job/captain")
 t.run_seconds(1)
 assert(assert(t.body(holder), "captain can renew the claim after idle").animate)
 assert(role_taken(observer, "captain") == 1, "successful renewal wakes and publishes the captain claim")
+
+-- The open board predates removal of the marked host. Eligibility must
+-- be checked again before a late join can claim that role.
+assert(t.set_composition(2, 1, "floor"))
+local waiting = t.connect()
+t.run_ticks(1)
+assert(role_taken(waiting, "ai") == 0, "another participant is watching the available AI slot")
+assert(t.destroy(assert(t.target_at(holder, 2, 1, "access_point"))) == nil)
+t.ui_press(observer, "job/ai")
+t.run_ticks(1)
+assert(not pcall(t.body, observer), "the stale AI button cannot seat a body")
+assert(note_key(observer) == "lunatic/tfs:ui.crew.no_spawn_point", "the missing AI host is reported")
+assert(role_taken(observer, "ai") == nil, "the refreshed board drops the AI role")
+assert(role_taken(observer, "assistant") == nil, "late join also hides jobs with no matching marker")
+t.run_seconds(1)
+assert(role_taken(waiting, "ai") == nil, "a waiting participant sees the lost host without a role count change")
+local refreshed = assert(t.ui_document(waiting, "crew"))
+t.run_seconds(2)
+assert(assert(t.ui_document(waiting, "crew")).generation == refreshed.generation, "unchanged openings stay quiet")
+
+-- Closing the spare box around its network card makes a new host.
+t.give(holder, "crowbar")
+t.click(holder, 0, 1, assert(t.target_at(holder, 0, 1, "area_box")))
+t.run_seconds(2)
+assert(t.target_at(holder, 0, 1, "access_point"), "the replacement host is fitted")
+assert(role_taken(waiting, "ai") == 0, "the newly available role returns without another join")

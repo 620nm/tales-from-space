@@ -87,9 +87,7 @@ assert(heard(watching, "The shift ends in one minute.") == 1, "one minute out, a
 t.run_seconds(59)
 assert(heard(watching, "The shift") == 0, "the last minute passes quietly")
 
--- The world keeps ticking through the grace the mode declared, and the
--- clock keeps publishing through it, so what matters is that the ending
--- is said ONCE rather than once a second.
+-- The spec harness keeps ticking after the end. The closing line is unique.
 t.run_seconds(1)
 local ending = t.messages(crew)
 local ghost_ending = t.messages(ghost)
@@ -107,14 +105,13 @@ assert(
 assert(count(ghost_ending, "The shift is over.") == 1, "and the dead spectator hears that too")
 assert(count(ending, "The shift ends") == 0, "no warning rides along with the ending")
 
--- One request, granted, for the grace the mode asked for. A second of
--- grace asking again would move no deadline, and the pack does not ask.
+-- The station turns over on the closing tick.
 local requests = t.ledger_rows("RoundEndRequested")
 assert(#requests == 1, "the shift is ended exactly once")
 assert(requests[1].applied == true, "and that request is the one that ended it")
-assert(requests[1].grace_seconds == 30, "30 seconds of requested grace")
+assert(requests[1].grace_seconds == 0, "no time beyond the hour")
 
--- The handler ran an hour and a grace without throwing. This is the
+-- The handler ran an hour without throwing. This is the
 -- assertion that keeps the ones above honest: a handler that raises is
 -- disabled for the rest of the shift, so "announced once" and "ended
 -- once" are also what a CRASHED handler looks like.
