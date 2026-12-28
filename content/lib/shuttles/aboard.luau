@@ -46,11 +46,17 @@ function aboard.carry(hull: berths.Hull, from: berths.Frame, to: berths.Frame): 
     bloodshed.carry(moved)
     local quarters = quarters_between(from, to)
     local reach = berths.reach(hull)
+    local middle = berths.middle(hull, to)
     for level = 0, 1 do
-        local middle = berths.middle(hull, to)
-        local center = if middle then sim.map_tile(middle, middle.x, middle.y, middle.z + level) else nil
+        local center = if level == 0 then middle
+            elseif middle then sim.map_tile(middle, middle.x, middle.y, middle.z + level)
+            else nil
         if center then
             for prototype, turn in TURNED do
+                -- A plane still clears its surfed tiles on a straight move.
+                if quarters == 0 and (turn == turn_leaf or turn == airlock_electronics.turn) then
+                    continue
+                end
                 for _, thing in sim.query.range(center, reach, { prototype = prototype }) do
                     local at = thing.tile
                     if at and berths.carry(hull, to, to, at) then
