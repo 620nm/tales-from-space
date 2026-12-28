@@ -25,7 +25,17 @@
         ("catwalk", "obj/smooth_structures/catwalk.dmi"),
         ("table", "obj/smooth_structures/table.dmi"),
         ("reinforced_table", "obj/smooth_structures/reinforced_table.dmi"),
-        ("wood_table", "obj/smooth_structures/wood_table.dmi"),
+        ("wood_table", "art/furniture/wood_table.aseprite"),
+        ("felt_table", "art/furniture/felt_table.aseprite"),
+        ("wood_floor", "art/turf/wood_floor.aseprite"),
+        ("carpet_red", "art/turf/carpets/carpet_red.aseprite"),
+        ("carpet_green", "art/turf/carpets/carpet_green.aseprite"),
+        ("carpet_blue", "art/turf/carpets/carpet_blue.aseprite"),
+        ("carpet_purple", "art/turf/carpets/carpet_purple.aseprite"),
+        ("carpet_orange", "art/turf/carpets/carpet_orange.aseprite"),
+        ("carpet_black", "art/turf/carpets/carpet_black.aseprite"),
+        ("carpet_pink", "art/turf/carpets/carpet_pink.aseprite"),
+        ("carpet_cyan", "art/turf/carpets/carpet_cyan.aseprite"),
         ("glass_floor", "turf/floors/glass.dmi"),
         ("reinforced_glass_floor", "turf/floors/reinf_glass.dmi"),
         ("lead_glass_floor", "art/turf/lead_glass_floor.aseprite"),
@@ -329,7 +339,67 @@
         (
             sheet: "wood_table",
             sprites: [
-                Junctions("wood_table", "wood_table"),
+                Junctions("wood_table", ""),
+            ],
+        ),
+        (
+            sheet: "felt_table",
+            sprites: [
+                Junctions("felt_table", ""),
+            ],
+        ),
+        (
+            sheet: "wood_floor",
+            sprites: [
+                Junctions("wood_floor", ""),
+            ],
+        ),
+        (
+            sheet: "carpet_red",
+            sprites: [
+                Junctions("carpet_red", ""),
+            ],
+        ),
+        (
+            sheet: "carpet_green",
+            sprites: [
+                Junctions("carpet_green", ""),
+            ],
+        ),
+        (
+            sheet: "carpet_blue",
+            sprites: [
+                Junctions("carpet_blue", ""),
+            ],
+        ),
+        (
+            sheet: "carpet_purple",
+            sprites: [
+                Junctions("carpet_purple", ""),
+            ],
+        ),
+        (
+            sheet: "carpet_orange",
+            sprites: [
+                Junctions("carpet_orange", ""),
+            ],
+        ),
+        (
+            sheet: "carpet_black",
+            sprites: [
+                Junctions("carpet_black", ""),
+            ],
+        ),
+        (
+            sheet: "carpet_pink",
+            sprites: [
+                Junctions("carpet_pink", ""),
+            ],
+        ),
+        (
+            sheet: "carpet_cyan",
+            sprites: [
+                Junctions("carpet_cyan", ""),
             ],
         ),
         // The two tg glass floors: one sheet and base state each

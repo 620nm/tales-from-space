@@ -828,9 +828,16 @@ add_group("structure", "piping", "storage", {
 add_group("structure", "furniture", "tables", {
     entry("table", { "table", "desk", "counter", "surface", "furniture" }, { "name" }, nil),
     entry("wood_table", { "table", "wood", "desk", "furniture" }, { "name" }, nil),
+    entry("felt_table", { "table", "felt", "gambling", "wood", "furniture" }, { "name" }, nil),
     entry("reinforced_table", { "table", "reinforced", "steel", "desk", "furniture" }, { "name", "state" }, nil),
     entry("table_frame", { "table", "frame", "construction", "furniture" }, { "name" }, nil),
     entry("rack", { "rack", "shelf", "storage", "furniture" }, { "name" }, nil),
+})
+
+add_group("structure", "furniture", "seating", {
+    entry("diner_booth", { "booth", "diner", "bench", "seat", "chair", "furniture" }, { "name", "dir", "state" }, { dir_row(DIR_WORDS, GROUP_APPEARANCE) }),
+    entry("stool", { "stool", "seat", "chair", "furniture" }, { "name", "dir", "state" }, { dir_row(DIR_WORDS, GROUP_APPEARANCE) }),
+    entry("bar_stool", { "stool", "bar", "seat", "chair", "furniture" }, { "name", "dir", "state" }, { dir_row(DIR_WORDS, GROUP_APPEARANCE) }),
 })
 
 add_group("structure", "furniture", "storage", {

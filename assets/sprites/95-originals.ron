@@ -34,6 +34,7 @@
         // A transparent maintenance grid drawn over the ordinary plating
         // foundation and the cable/pipe runs beneath it.
         ("open_floor", Ase("art/turf/open_floor.aseprite", "open_floor")),
+        ("carpet_deco", Ase("art/turf/carpets/carpet_deco.aseprite", "idle")),
 
         // The drifting mark the gas overlay wears when the air over a
         // tile is moving (protocol v46). It is an EFFECT, not a thing:

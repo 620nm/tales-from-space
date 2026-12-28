@@ -161,6 +161,24 @@ local RESTING_PLACES: { [string]: RestingPlace } = {
         always_waits = false,
         settle = seats.buckle,
     },
+    diner_booth = {
+        start = "lunatic/tfs:lib.seats.start",
+        start_target = "lunatic/tfs:lib.seats.start_target",
+        always_waits = false,
+        settle = seats.buckle,
+    },
+    stool = {
+        start = "lunatic/tfs:lib.seats.start",
+        start_target = "lunatic/tfs:lib.seats.start_target",
+        always_waits = false,
+        settle = seats.buckle,
+    },
+    bar_stool = {
+        start = "lunatic/tfs:lib.seats.start",
+        start_target = "lunatic/tfs:lib.seats.start_target",
+        always_waits = false,
+        settle = seats.buckle,
+    },
 }
 
 -- A seat holds one, wherever the next body comes from.

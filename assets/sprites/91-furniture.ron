@@ -19,6 +19,9 @@
         ("chairs", "obj/chairs.dmi"),
         ("structures", "obj/structures.dmi"),
         ("surgery_table", "obj/medical/surgery_table.dmi"),
+        ("diner_booth", "art/furniture/diner_booth.aseprite"),
+        ("stool", "art/furniture/stool.aseprite"),
+        ("bar_stool", "art/furniture/bar_stool.aseprite"),
     ],
     sprites: [
         ("table_frame", Dmi("@structures", "table_frame", 0)),
@@ -51,5 +54,19 @@
     ],
     groups: [
         (sheet: "chairs", sprites: [Directions("shuttle_seat", "shuttle_chair")]),
+        (sheet: "diner_booth", sprites: [
+            Directions("diner_booth_solo", "solo"),
+            Directions("diner_booth_join_right", "join_right"),
+            Directions("diner_booth_join_left", "join_left"),
+            Directions("diner_booth_join_both", "join_both"),
+        ]),
+        (sheet: "stool", sprites: [
+            Directions("stool", "upright"),
+            Directions("stool_knocked", "knocked"),
+        ]),
+        (sheet: "bar_stool", sprites: [
+            Directions("bar_stool", "upright"),
+            Directions("bar_stool_knocked", "knocked"),
+        ]),
     ],
 )

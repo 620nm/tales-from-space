@@ -214,7 +214,12 @@ end
 -- station is. Lattice, catwalk and the open grid cover are gratings you
 -- see the subfloor through -- paint has nothing to sit on -- and a wall
 -- is not a deck.
-local decal_decks = { "station_base", "floor_tiles", "titanium_white", "hull_plate", "reinforcement" }
+local decal_decks = {
+    "station_base", "floor_tiles", "wood_floor",
+    "carpet_red", "carpet_green", "carpet_blue", "carpet_purple",
+    "carpet_orange", "carpet_black", "carpet_pink", "carpet_cyan", "carpet_deco",
+    "titanium_white", "hull_plate", "reinforcement",
+}
 -- What a roof is finished and mended with goes on roofing alone.
 local roofing = { "roof_membrane" }
 
@@ -351,7 +356,10 @@ local supported = {
     },
 }
 
-local construction_components = { "station_base", "floor_tiles", "titanium_blue", "titanium_white", "hull_plate", "grid_cover",
+local construction_components = { "station_base", "floor_tiles", "wood_floor",
+    "carpet_red", "carpet_green", "carpet_blue", "carpet_purple",
+    "carpet_orange", "carpet_black", "carpet_pink", "carpet_cyan", "carpet_deco",
+    "titanium_blue", "titanium_white", "hull_plate", "grid_cover",
     "reinforcement",
     "lattice", "catwalk", "wall", "titanium_wall", "reinforced_wall", "rock",
     "grille", "window_pane", "reinforced_window_pane", "lead_window_pane", "reinforced_lead_window_pane",
@@ -539,6 +547,26 @@ local composition_declaration: { [string]: any } = {
                 sheds_fallout = true, thermal = thermal(62500, 0.025, 0.5) } },
         { id = "floor_tiles", label = "floor", layer = "cover", sprite = "floor", cover = controls(false, "open_floor", "exposed_cover"),
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
+        { id = "wood_floor", label = "wooden floor", layer = "cover", sprite = "wood_floor-0", cover = controls(false, "open_floor", "exposed_cover"),
+            physical = { thermal = thermal(20000, 0.02, 0.5) } },
+        { id = "carpet_red", label = "red carpet", layer = "cover", sprite = "carpet_red-0", cover = controls(false, "open_floor", "exposed_cover"),
+            physical = { thermal = thermal(20000, 0.02, 0.5) } },
+        { id = "carpet_green", label = "green carpet", layer = "cover", sprite = "carpet_green-0", cover = controls(false, "open_floor", "exposed_cover"),
+            physical = { thermal = thermal(20000, 0.02, 0.5) } },
+        { id = "carpet_blue", label = "blue carpet", layer = "cover", sprite = "carpet_blue-0", cover = controls(false, "open_floor", "exposed_cover"),
+            physical = { thermal = thermal(20000, 0.02, 0.5) } },
+        { id = "carpet_purple", label = "purple carpet", layer = "cover", sprite = "carpet_purple-0", cover = controls(false, "open_floor", "exposed_cover"),
+            physical = { thermal = thermal(20000, 0.02, 0.5) } },
+        { id = "carpet_orange", label = "orange carpet", layer = "cover", sprite = "carpet_orange-0", cover = controls(false, "open_floor", "exposed_cover"),
+            physical = { thermal = thermal(20000, 0.02, 0.5) } },
+        { id = "carpet_black", label = "black carpet", layer = "cover", sprite = "carpet_black-0", cover = controls(false, "open_floor", "exposed_cover"),
+            physical = { thermal = thermal(20000, 0.02, 0.5) } },
+        { id = "carpet_pink", label = "pink carpet", layer = "cover", sprite = "carpet_pink-0", cover = controls(false, "open_floor", "exposed_cover"),
+            physical = { thermal = thermal(20000, 0.02, 0.5) } },
+        { id = "carpet_cyan", label = "cyan carpet", layer = "cover", sprite = "carpet_cyan-0", cover = controls(false, "open_floor", "exposed_cover"),
+            physical = { thermal = thermal(20000, 0.02, 0.5) } },
+        { id = "carpet_deco", label = "deco carpet", layer = "cover", sprite = "carpet_deco", cover = controls(false, "open_floor", "exposed_cover"),
+            physical = { thermal = thermal(20000, 0.02, 0.5) } },
         { id = "titanium_blue", label = "titanium blue floor", layer = "cover", sprite = "titanium_blue", cover = controls(false, "open_floor", "exposed_cover"),
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
         -- The two plates of a ship's roof shed snow, which would hide its markings.
@@ -641,6 +669,16 @@ local composition_declaration: { [string]: any } = {
         { id = "plating", label = "Station Base", category = "floors", replace_components = construction_components, components = { { component = "station_base" } } },
         { id = "roof_membrane", label = "Roofing", category = "floors", replace_components = stripped_components, components = { { component = "roof_membrane" } } },
         { id = "floor", label = "Tiled Floor", category = "floors", replace_components = construction_components, components = { { component = "station_base" }, { component = "floor_tiles" } } },
+        { id = "wood_floor", label = "Wood Floor", category = "floors", replace_components = construction_components, components = { { component = "station_base" }, { component = "wood_floor" } } },
+        { id = "carpet_red", label = "Red Carpet", category = "floors", replace_components = construction_components, components = { { component = "station_base" }, { component = "carpet_red" } } },
+        { id = "carpet_green", label = "Green Carpet", category = "floors", variant_of = "carpet_red", replace_components = construction_components, components = { { component = "station_base" }, { component = "carpet_green" } } },
+        { id = "carpet_blue", label = "Blue Carpet", category = "floors", variant_of = "carpet_red", replace_components = construction_components, components = { { component = "station_base" }, { component = "carpet_blue" } } },
+        { id = "carpet_purple", label = "Purple Carpet", category = "floors", variant_of = "carpet_red", replace_components = construction_components, components = { { component = "station_base" }, { component = "carpet_purple" } } },
+        { id = "carpet_orange", label = "Orange Carpet", category = "floors", variant_of = "carpet_red", replace_components = construction_components, components = { { component = "station_base" }, { component = "carpet_orange" } } },
+        { id = "carpet_black", label = "Black Carpet", category = "floors", variant_of = "carpet_red", replace_components = construction_components, components = { { component = "station_base" }, { component = "carpet_black" } } },
+        { id = "carpet_pink", label = "Pink Carpet", category = "floors", variant_of = "carpet_red", replace_components = construction_components, components = { { component = "station_base" }, { component = "carpet_pink" } } },
+        { id = "carpet_cyan", label = "Cyan Carpet", category = "floors", variant_of = "carpet_red", replace_components = construction_components, components = { { component = "station_base" }, { component = "carpet_cyan" } } },
+        { id = "carpet_deco", label = "Deco Carpet", category = "floors", variant_of = "carpet_red", replace_components = construction_components, components = { { component = "station_base" }, { component = "carpet_deco" } } },
         { id = "titanium_blue", label = "Titanium Blue Floor", category = "floors", replace_components = construction_components, components = { { component = "station_base" }, { component = "titanium_blue" } } },
         { id = "titanium_white", label = "Titanium White Floor", category = "floors", variant_of = "titanium_blue", replace_components = construction_components, components = { { component = "station_base" }, { component = "titanium_white" } } },
         { id = "floor_exposed", label = "Tiled Floor, Exposed", category = "floors", variant_of = "floor", replace_components = construction_components, components = { { component = "station_base" },
