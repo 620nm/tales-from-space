@@ -54,9 +54,7 @@ local function apart(left: TileAddress, right: TileAddress): number?
     return dx * dx + dy * dy
 end
 
-local function adjacent(left: Handle, right: Handle): boolean
-    local left_tile = left.tile
-    local right_tile = right.tile
+local function adjacent_tiles(left_tile: TileAddress?, right_tile: TileAddress?): boolean
     if left_tile == nil or right_tile == nil then
         return false
     end
@@ -68,11 +66,11 @@ local function adjacent(left: Handle, right: Handle): boolean
     return dx >= -1 and dx <= 1 and dy >= -1 and dy <= 1
 end
 
-local function lay_actor_ready(actor: Handle): boolean
+local function lay_actor_ready(actor: Handle, known: BodyRead?): boolean
     if actor.alive ~= true then
         return false
     end
-    local body = sim.body.read(actor)
+    local body = known or sim.body.read(actor)
     if body == nil or body.plan == "observer" or body.plan == "room_observer" then
         return false
     end
@@ -170,18 +168,17 @@ local function seat_taken(onto: Handle): boolean
     return onto.fastened_body ~= nil
 end
 
--- Set `body` on `onto` now: settled at once on its tile, else after the move.
-local function set_on(place: RestingPlace, actor: Handle, body: Handle, onto: Handle): ()
-    local at = onto.tile
-    -- Somebody may have buckled the body in while the actor waited.
-    if at == nil or seat_taken(onto) or body.fastened_to ~= nil then
-        return
-    end
-    if same_tile(body.tile, at) then
+-- Apply a placement after its destination and occupancy checks succeed.
+local function commit_lay(
+    place: RestingPlace,
+    actor: Handle,
+    body: Handle,
+    onto: Handle,
+    at: TileAddress,
+    already_there: boolean
+): ()
+    if already_there then
         place.settle(actor, body, onto)
-        return
-    end
-    if lay_blocked(at, body) then
         return
     end
     local request: RequestId? = nil
@@ -198,11 +195,16 @@ local function set_on(place: RestingPlace, actor: Handle, body: Handle, onto: Ha
     end
 end
 
-local function begin_lay(ev: InteractionDragPayload, place: RestingPlace): boolean
+local function begin_lay(ev: InteractionDragPayload, place: RestingPlace, subject: BodyRead): boolean
     local actor = ev.actor
     local body = ev.subject
     local onto = ev.target
-    if not lay_actor_ready(actor) or not is_colliding_body(body) or onto.alive ~= true then
+    if
+        not lay_actor_ready(actor, if actor == body then subject else nil)
+        or body.alive ~= true
+        or not is_colliding_plan(subject)
+        or onto.alive ~= true
+    then
         return false
     end
     local body_tile = body.tile
@@ -233,7 +235,11 @@ local function begin_lay(ev: InteractionDragPayload, place: RestingPlace): boole
     end
 
     if not place.always_waits and (already_there or actor == body) then
-        set_on(place, actor, body, onto)
+        -- The destination, seat, and occupancy checks above are still current.
+        -- Keep the fastened guard even on this no-yield path.
+        if body.fastened_to == nil then
+            commit_lay(place, actor, body, onto, dest, already_there)
+        end
         return true
     end
 
@@ -258,15 +264,19 @@ local function begin_lay(ev: InteractionDragPayload, place: RestingPlace): boole
             if outcome ~= "ok" then
                 return
             end
-            if not lay_actor_ready(actor) or not is_colliding_body(body) or onto.alive ~= true then
+            if not lay_actor_ready(actor, nil) or not is_colliding_body(body) or onto.alive ~= true then
                 return
             end
-            if not adjacent(actor, body) or not adjacent(actor, onto) then
+            local live_actor_tile = actor.tile
+            local live_body_tile = body.tile
+            local live_onto_tile = onto.tile
+            if
+                not adjacent_tiles(live_actor_tile, live_body_tile)
+                or not adjacent_tiles(live_actor_tile, live_onto_tile)
+            then
                 return
             end
             -- Where the surface is now: a deck may have taken them all elsewhere.
-            local live_onto_tile = onto.tile
-            local live_body_tile = body.tile
             if
                 live_onto_tile == nil
                 or live_body_tile == nil
@@ -274,7 +284,15 @@ local function begin_lay(ev: InteractionDragPayload, place: RestingPlace): boole
             then
                 return
             end
-            set_on(place, actor, body, onto)
+            -- Somebody may have buckled the body in while the actor waited.
+            if seat_taken(onto) or body.fastened_to ~= nil then
+                return
+            end
+            local already_there = same_tile(live_body_tile, live_onto_tile)
+            if not already_there and lay_blocked(live_onto_tile, body) then
+                return
+            end
+            commit_lay(place, actor, body, onto, live_onto_tile, already_there)
         end)
     end)
     if not spawned then
@@ -307,39 +325,49 @@ local function begin_lay(ev: InteractionDragPayload, place: RestingPlace): boole
     return true
 end
 
-local function entry_context_ready(actor: Handle, body: Handle, receiver: Handle): boolean
-    if
-        not lay_actor_ready(actor)
-        or body.alive ~= true
-        or receiver.alive ~= true
-        or receiver.state ~= "open"
-        or sim.body.read(body) == nil
-        or body.fastened_to ~= nil
-    then
-        return false
+-- A tow can be one step short of the door when both ends are within the
+-- actor's reach. Say so before the click can trade the tow for the closet.
+local function entry_reach(actor: Handle, body: Handle, receiver: Handle): "out" | "short" | "ready"
+    local actor_tile = actor.tile
+    local body_tile = body.tile
+    if not adjacent_tiles(actor_tile, body_tile) then
+        return "out"
     end
-    return adjacent(actor, body) and adjacent(actor, receiver) and adjacent(body, receiver)
+    local receiver_tile = receiver.tile
+    if not adjacent_tiles(actor_tile, receiver_tile) then
+        return "out"
+    end
+    return if adjacent_tiles(body_tile, receiver_tile) then "ready" else "short"
 end
 
-local function begin_entry(ev: InteractionDragPayload): boolean
+local function entry_context_ready(actor: Handle, body: Handle, receiver: Handle): boolean
+    return lay_actor_ready(actor, nil)
+        and body.alive == true
+        and receiver.alive == true
+        and receiver.state == "open"
+        and sim.body.read(body) ~= nil
+        and body.fastened_to == nil
+        and entry_reach(actor, body, receiver) == "ready"
+end
+
+local function begin_entry(ev: InteractionDragPayload, subject: BodyRead): boolean
     local actor = ev.actor
     local body = ev.subject
     local receiver = ev.target
-    -- A tow trails its puller, so it is often a step short of the door. Say so
-    -- rather than let the click trade the tow for the closet.
-    if
-        lay_actor_ready(actor)
-        and adjacent(actor, body)
-        and adjacent(actor, receiver)
-        and not adjacent(body, receiver)
-    then
+    if not lay_actor_ready(actor, if actor == body then subject else nil) then
+        return false
+    end
+    local reach = entry_reach(actor, body, receiver)
+    if reach == "short" then
         sim.message.send({
             recipient = actor,
             message = sim.msg("lunatic/tfs:lib.body_drag.too_far", { body = body.name or "" }),
         })
         return true
     end
-    if not entry_context_ready(actor, body, receiver) then
+    -- on_drag just checked the body, fastening and open door. The delayed
+    -- completion checks them all again after the wait.
+    if reach ~= "ready" or body.alive ~= true or receiver.alive ~= true then
         return false
     end
 
@@ -410,10 +438,10 @@ function body_drag.on_drag(ev: InteractionDragPayload): { replaced: boolean }
     end
     local place = RESTING_PLACES[prototype]
     if place ~= nil then
-        return { replaced = begin_lay(ev, place) }
+        return { replaced = begin_lay(ev, place, body) }
     end
     if receiver.state == "open" and closet_data.family_of(prototype) ~= nil then
-        return { replaced = begin_entry(ev) }
+        return { replaced = begin_entry(ev, body) }
     end
     if
         receiver.state == "closed"
