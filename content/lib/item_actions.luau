@@ -43,7 +43,7 @@ local function refresh_supply_action(body: Handle, tank: Handle, connected: bool
     })
 end
 
-breathing.set_supply_listener(refresh_supply_action)
+breathing.add_supply_listener(refresh_supply_action)
 
 local function attach(
     definition: Definition,

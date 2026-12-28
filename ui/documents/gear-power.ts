@@ -8,6 +8,10 @@ import { renderLabel } from "../labels";
 import { column, row, some, text } from "../view";
 import { tfs } from "../strings";
 
+interface GearInternals {
+  connected: boolean;
+  pressure_kpa?: number;
+}
 interface Gear {
   label: UiLabel;
   order: number;
@@ -16,6 +20,7 @@ interface Gear {
   watts?: number;
   seconds_left?: number;
   core_c?: number;
+  internals?: GearInternals;
 }
 interface GearSurface { presentation: "gear"; gear?: Gear }
 
@@ -40,7 +45,7 @@ function reading(gear: Gear): string {
   return gear.seconds_left === undefined ? tfs("ui.gear.idle") : timeLeft(gear.seconds_left);
 }
 
-const NAME = { width: 56, minWidth: 56 } as const;
+const NAME = { width: 72, minWidth: 72 } as const;
 const FIGURE = { width: 48, minWidth: 48, textAlign: "right" } as const;
 const LEFT = { width: 64, minWidth: 64, textAlign: "right" } as const;
 const ROW = { alignItems: "center", gap: 8, whiteSpace: "nowrap" } as const;
@@ -68,11 +73,22 @@ export function gearPower(view: GameplayView, scope: HudScope = MAIN_HUD_SCOPE):
     .sort((left, right) => left.gear.order - right.gear.order);
   if (!pieces.length) return null;
   const core = pieces.find(({ gear }) => gear.core_c !== undefined)?.gear.core_c;
+  const internals = pieces.find(({ gear }) => gear.internals !== undefined)?.gear.internals;
   return column(scopeId(scope, "gear-power"), some(
     ...pieces.map(({ doc, gear }) => gearRow(scopeId(scope, `gear/${doc.id}`), gear)),
     core === undefined ? null : row(scopeId(scope, "gear-core"), [
       text(scopeId(scope, "gear-core/name"), tfs("ui.gear.body"), ["status-key"], NAME),
       text(scopeId(scope, "gear-core/value"), tfs("ui.gear.celsius", { degrees: core.toFixed(1) })),
+    ], { style: ROW }),
+    internals === undefined ? null : row(scopeId(scope, "gear-internals"), [
+      text(scopeId(scope, "gear-internals/name"), tfs("ui.gear.internals"), ["status-key"], NAME),
+      text(
+        scopeId(scope, "gear-internals/value"),
+        internals.connected
+          ? tfs("ui.gear.internals_kpa", { kpa: Math.round(internals.pressure_kpa ?? 0) })
+          : tfs("ui.gear.internals_none"),
+        internals.connected && (internals.pressure_kpa ?? 0) <= 20 ? ["gear-low"] : [],
+      ),
     ], { style: ROW }),
   ), { cls: ["gear-power"] });
 }

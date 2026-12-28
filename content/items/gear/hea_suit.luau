@@ -83,7 +83,7 @@ if sim ~= nil then
         slot = content.slot,
         label = "lunatic/tfs:ui.gear.suit",
         order = 2,
-        readout = function(suit, body)
+        readout = function(suit, body, _wearer)
             local watts: number = sim.field.get(suit, WATTS_FIELD) or 0
             local heating = watts >= IDLE_W
             return {

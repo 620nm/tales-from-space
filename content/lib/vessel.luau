@@ -124,6 +124,10 @@ local OPEN_BEFORE_DRAWING = "lunatic/tfs:lib.vessel.open_before_drawing"
 local LIQUID_RESERVOIRS: { [string]: boolean } = {
     dewar = true,
 }
+-- Sealed headgear holds trapped air internally and refuses pours.
+local NON_POURABLE_PROTOS: { [string]: boolean } = {
+    hea_helmet = true,
+}
 
 local function holds_liquid(spec: Spec): boolean
     return spec.phases == nil or table.find(spec.phases, "liquid") ~= nil
@@ -615,6 +619,7 @@ function vessel.actions(spec: Spec): { action_rules.Action }
             all = {
                 { ["not"] = action_rules.kind("machine") },
                 { ["not"] = action_rules.kind("player") },
+                { ["not"] = action_rules.fact("target.tag", "sealed_helmet") },
                 action_rules.fact("target.has_matter", true),
             },
         })
@@ -710,6 +715,9 @@ function vessel.attach(spec: Spec): Definition
                         )
                     end
                     return charge(spec, self, user, clicked.entity, at)
+                end
+                if clicked.entity.prototype ~= nil and NON_POURABLE_PROTOS[clicked.entity.prototype] == true then
+                    return { replaced = false }
                 end
                 if spec.open_to_pour and assert(sim.matter_read(self)).sealed then
                     sim.message.send({

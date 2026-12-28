@@ -35,6 +35,9 @@ type Row = {
 }
 
 local PHASES: { Phase } = { "solid", "liquid", "gas", "suspended" }
+local HIDDEN_VESSEL_PROTOS: { [string]: boolean } = {
+    hea_helmet = true,
+}
 
 function matter_examine.define()
     for _, key in { "cold", "warm", "hot", "scalding", "empty", "docked_vessel", "straining", "leaking", "broken" } do
@@ -247,8 +250,11 @@ function matter_examine.append(ev: ExamineLinesPayload): { ExamineLineRow }
     local subject = ev.subject
     if subject ~= nil then
         -- `matter_read` of a body is its circulation, which a look never
-        -- names (engine docs/luau-api/matter.md).
-        if subject.kind == "body" then
+        -- names (engine docs/luau-api/matter.md). Sealed headgear hides its
+        -- trapped air shell from beaker-style examine lines too.
+        if subject.kind == "body"
+            or (subject.prototype ~= nil and HIDDEN_VESSEL_PROTOS[subject.prototype] == true)
+        then
             return lines
         end
         local read = sim.matter_read(subject)

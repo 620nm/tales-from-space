@@ -26,14 +26,20 @@ local no_actions: { [string]: number } = {}
 local NO_ACTIONS = table.freeze(no_actions)
 
 export type GearStatus = "on" | "off"
+export type GearInternals = { connected: boolean, pressure_kpa: number? }
 -- `watts` is the draw the time left is counted at; nil while nothing draws.
-export type GearReadout = { status: GearStatus, watts: number?, core_k: number? }
+export type GearReadout = {
+    status: GearStatus,
+    watts: number?,
+    core_k: number?,
+    internals: GearInternals?,
+}
 export type Gear = {
     prototype: string,
     slot: string,
     label: string,
     order: number,
-    readout: (item: Handle, body: BodyRead) -> GearReadout,
+    readout: (item: Handle, body: BodyRead, wearer: Handle) -> GearReadout,
     -- The cell is about to leave: stop, and answer the joules drawn since the
     -- last `draw`.
     unpowered: (item: Handle) -> number,
@@ -179,7 +185,7 @@ local function view_of(
     end
     local cell = cell_gear.cell(item)
     local store = if cell ~= nil then sim.flow.store(cell) else nil
-    local read = now or gear.readout(item, body)
+    local read = now or gear.readout(item, body, holder)
     local left = if store ~= nil then available(item, store.charge_j) else 0
     local capacity_j = if store ~= nil then store.capacity_j else 0
     local watts = read.watts
@@ -193,6 +199,7 @@ local function view_of(
             watts = watts,
             seconds_left = if watts ~= nil and watts > 0 then left // watts else nil,
             core_c = if read.core_k ~= nil then read.core_k - 273.15 else nil,
+            internals = read.internals,
         },
     }
 end

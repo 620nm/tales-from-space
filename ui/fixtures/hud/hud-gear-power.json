@@ -692,7 +692,10 @@
               "status": "on",
               "charge": 0.62,
               "watts": 20,
-              "seconds_left": 309
+              "seconds_left": 309,
+              "internals": {
+                "connected": false
+              }
             }
           }
         }
@@ -741,6 +744,9 @@
       },
       "gear/81/percent": {
         "text": "94%"
+      },
+      "gear-internals/value": {
+        "text": "No internals attached"
       }
     }
   }

@@ -51,6 +51,7 @@ local INHALE_RULES: { InhaleRule } = {
     { id = "hcn", fraction = 0.9 },
 }
 local MASK_PROTOS: { [string]: boolean } = { breath_mask = true }
+local INTERNALS_HELMET_PROTOS: { [string]: boolean } = { hea_helmet = true }
 -- What keeps a vacuum off the skin: a suit sealed by itself, or one sealed
 -- only while the headwear slot holds the helmet it names.
 local PRESSURE_PROOF_PROTOS: { [string]: boolean } = { eva_suit = true }
@@ -88,12 +89,18 @@ type PendingStroke = {
     src_gas: { [string]: number },
 }
 
+export type InternalsReadout = {
+    connected: boolean,
+    pressure_kpa: number?,
+}
+
 local supply_by_body: { [string]: SupplyEntry } = {}
 local body_by_tank: { [string]: string } = {}
 local pending_strokes: { [number]: PendingStroke } = {}
 local inhaled_seen: { [string]: boolean } = {}
 local next_stroke_token = 0
-local supply_listener: ((body: Handle, tank: Handle, connected: boolean) -> ())? = nil
+local supply_listeners: { (body: Handle, tank: Handle, connected: boolean) -> () } = {}
+local internals_listeners: { (body: Handle) -> () } = {}
 local registered = false
 
 local function entity_key(entity: Handle): string
@@ -140,6 +147,18 @@ local function worn_in(rows: { InventoryItem }, slot: string): Handle?
         end
     end
     return nil
+end
+
+local function worn_internals_helmet_in(rows: { InventoryItem }): Handle?
+    local helmet = worn_in(rows, "headwear")
+    if helmet ~= nil and matches_proto(helmet, INTERNALS_HELMET_PROTOS) then
+        return helmet
+    end
+    return nil
+end
+
+local function has_internals_apparatus_in(rows: { InventoryItem }): boolean
+    return wears_mask_in(rows) or worn_internals_helmet_in(rows) ~= nil
 end
 
 local function wears_pressure_proof_in(rows: { InventoryItem }): boolean
@@ -196,9 +215,21 @@ local function update_tank_window(body: Handle, tank: Handle, connected: boolean
     end
 end
 
-local function notify_supply_listener(body: Handle, tank: Handle?, connected: boolean): ()
-    if supply_listener ~= nil and body.alive and tank ~= nil and tank.alive then
-        supply_listener(body, tank, connected)
+local function notify_supply_listeners(body: Handle, tank: Handle?, connected: boolean): ()
+    if not body.alive or tank == nil or not tank.alive then
+        return
+    end
+    for i = 1, #supply_listeners do
+        supply_listeners[i](body, tank, connected)
+    end
+end
+
+local function notify_internals_listeners(body: Handle): ()
+    if not body.alive then
+        return
+    end
+    for i = 1, #internals_listeners do
+        internals_listeners[i](body)
     end
 end
 
@@ -250,8 +281,9 @@ local function clear_supply(
         local carried = tank ~= nil and tank.alive and directly_carried_in(inventory_direct(body), tank)
         if tank ~= nil and carried and now ~= nil and now.controllable then
             update_tank_window(body, tank, false)
-            notify_supply_listener(body, tank, false)
+            notify_supply_listeners(body, tank, false)
         end
+        notify_internals_listeners(body)
     end
 end
 
@@ -272,7 +304,7 @@ local function revalidate_entry(
         return nil
     end
     local rows = inventory or inventory_direct(body)
-    if not directly_carried_in(rows, tank) or not wears_mask_in(rows) then
+    if not directly_carried_in(rows, tank) or not has_internals_apparatus_in(rows) then
         clear_supply(body_key, entry, true, true)
         return nil
     end
@@ -302,10 +334,26 @@ local function revalidate_all_supplies(): ()
     end
 end
 
-function breathing.set_supply_listener(
+function breathing.add_supply_listener(
     fn: (body: Handle, tank: Handle, connected: boolean) -> ()
 ): ()
-    supply_listener = fn
+    supply_listeners[#supply_listeners + 1] = fn
+end
+
+function breathing.add_internals_listener(fn: (body: Handle) -> ()): ()
+    internals_listeners[#internals_listeners + 1] = fn
+end
+
+function breathing.internals_readout(body: Handle): InternalsReadout
+    local tank = revalidate_body(body, nil)
+    if tank == nil then
+        return { connected = false }
+    end
+    local tank_read = sim.matter_read(tank)
+    return {
+        connected = true,
+        pressure_kpa = if tank_read ~= nil then tank_read.pressure_kpa else 0.0,
+    }
 end
 
 local function is_supply(body: Handle, tank: Handle): boolean
@@ -398,7 +446,7 @@ function breathing.toggle_internals(body: Handle, tank: Handle): boolean
         open_tank_window(body, tank)
         return true
     end
-    if not wears_mask_in(rows) then
+    if not has_internals_apparatus_in(rows) then
         sim.message.send({
             recipient = body,
             message = sim.msg(MSG_NO_APPARATUS, {}),
@@ -434,7 +482,8 @@ function breathing.toggle_internals(body: Handle, tank: Handle): boolean
         recipient = body,
         message = sim.msg(MSG_VALVE_OPEN, { tank = tank_name }),
     })
-    notify_supply_listener(body, tank, true)
+    notify_supply_listeners(body, tank, true)
+    notify_internals_listeners(body)
     open_tank_window(body, tank)
     return true
 end
@@ -581,10 +630,21 @@ local function on_timer_fire(ev: TimerFirePayload): ()
 
     local rows = inventory_direct(body)
     local tank = revalidate_body(body, rows)
+    local helmet = worn_internals_helmet_in(rows)
     local at = body.tile or body.site
     local ambient_read = if at ~= nil then sim.matter_read(at.matter) else nil
     local ambient_kpa = if ambient_read ~= nil then ambient_read.pressure_kpa else 0.0
-    local src_read = if tank ~= nil then sim.matter_read(tank) else ambient_read
+    local stroke_from: Handle? = nil
+    local stroke_to: Handle? = nil
+    local src_read: MatterRead? = ambient_read
+    if tank ~= nil then
+        stroke_from = tank
+        src_read = sim.matter_read(tank)
+    elseif helmet ~= nil then
+        stroke_from = helmet
+        stroke_to = helmet
+        src_read = sim.matter_read(helmet)
+    end
     local src_temp_k, src_airborne, src_gas = snapshot_matter(src_read)
 
     next_stroke_token += 1
@@ -602,7 +662,8 @@ local function on_timer_fire(ev: TimerFirePayload): ()
     }
     local refused = sim.bellows.stroke({
         vessel = lungs,
-        from = tank,
+        from = stroke_from,
+        to = stroke_to,
         scale = lungs_cap,
         token = tok,
     })
@@ -743,6 +804,7 @@ local function on_stroke_done(ev: BellowsStrokeDonePayload): ()
         if tank ~= nil and tank.alive and is_supply(body, tank) then
             local tank_read = sim.matter_read(tank)
             write_supply_kpa(body, if tank_read ~= nil then tank_read.pressure_kpa else 0.0)
+            notify_internals_listeners(body)
         end
     end
 end
