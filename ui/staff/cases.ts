@@ -17,10 +17,12 @@ import * as S from "./strings";
 
 export function casesWorkspace(session: StaffSession): UiNode {
   const state = staffLocal(session);
-  const selected = selectedCase(session);
-  const rail = caseRail(session, selected);
+  const active = openedCase(session);
+  const selected = active ?? selectedCase(session, state.selectedCaseId);
+  const evidence = selected ? orderedEvidence(session, selected) : null;
+  const rail = caseRail(session, selected, active, evidence);
   const allRows = selected ? allCaseEvents(session, selected) : [];
-  const timeline = caseTimeline(session, selected, allRows);
+  const timeline = caseTimeline(session, selected, allRows, evidence);
   return {
     id: "staff/cases/layout", type: "row", class: ["staff-cases-layout"],
     // The shell's inspector toggle is also the compact rail collapse affordance.
@@ -28,38 +30,49 @@ export function casesWorkspace(session: StaffSession): UiNode {
   };
 }
 
-function selectedCase(session: StaffSession): StaffCase | null {
-  const state = staffLocal(session);
+function selectedCase(session: StaffSession, id: string | null): StaffCase | null {
   const cases = session.cases ?? [];
-  const active = openedCase(session);
-  const selected = cases.find((item) => caseId(item) === state.selectedCaseId);
-  return active ?? selected ?? cases[0] ?? null;
+  return cases.find((item) => caseId(item) === id) ?? cases[0] ?? null;
 }
 
-function caseRail(session: StaffSession, selected: StaffCase | null): UiNode {
+interface CaseEvidence {
+  anchors: StaffRef[];
+  refs: StaffRef[];
+}
+
+function caseRail(
+  session: StaffSession,
+  selected: StaffCase | null,
+  active: StaffCase | null,
+  evidence: CaseEvidence | null,
+): UiNode {
   const state = staffLocal(session);
-  const active = openedCase(session);
-  const all = active && !(session.cases ?? []).some((item) => caseId(item) === caseId(active))
-    ? [active, ...(session.cases ?? [])]
-    : (session.cases ?? []);
-  const values = all.filter((item) => {
-    const query = state.query.trim().toLowerCase();
-    return !query || `${caseId(item)} ${caseLabel(item)}`.toLowerCase().includes(query);
-  });
+  const cases = session.cases ?? [];
+  const activeId = active && cases.length ? caseId(active) : null;
+  const all = active && (!cases.length || !cases.some((item) => caseId(item) === activeId))
+    ? [active, ...cases]
+    : cases;
+  const query = all.length ? state.query.trim().toLowerCase() : "";
   const page = pageFor(session, "cases");
+  const filter: UiNode = { id: "staff/cases/filter", type: "input", value: state.query, label: S.INSPECT, event: bind("staff/cases/filter", (event) => { state.query = event.value ?? ""; return undefined; }), class: ["entry", "staff-case-filter"] };
+  const selectedId = selected ? caseId(selected) : null;
+  const buttons: UiNode[] = [];
+  for (const item of all) {
+    const id = caseId(item);
+    const label = caseLabel(item);
+    if (query && !`${id} ${label}`.toLowerCase().includes(query)) continue;
+    buttons.push(openCasePress(`staff/cases/select/${id || buttons.length}`, `${id} · ${label}`, session, item, { variant: selectedId === id ? "selected" : "default", cls: ["staff-case-button"] }));
+  }
   return Card("staff/cases/rail", [
     textNode("staff/cases/rail/kicker", S.CASE_CONTEXT, "staff-eyebrow"),
     textNode("staff/cases/rail/title", S.CASES, "staff-title"),
-    { id: "staff/cases/filter", type: "input", value: state.query, label: S.INSPECT, event: bind("staff/cases/filter", (event) => { state.query = event.value ?? ""; return undefined; }), class: ["entry", "staff-case-filter"] },
-    ...values.map((item, index) => {
-      const id = caseId(item);
-      return openCasePress(`staff/cases/select/${id || index}`, `${id} · ${caseLabel(item)}`, session, item, { variant: selected && caseId(selected) === id ? "selected" : "default", cls: ["staff-case-button"] });
-    }),
-    values.length ? null : textNode("staff/cases/rail/empty", S.NO_CASE, "staff-muted"),
+    filter,
+    ...buttons,
+    buttons.length ? null : textNode("staff/cases/rail/empty", S.NO_CASE, "staff-muted"),
     page.error ? textNode("staff/cases/rail/error", page.error, "staff-warning") : null,
     page.next ? staffPress("staff/cases/rail/load-more", S.ALL_RECORDS, session, casesQuery(page.next), { variant: "ghost" }) : null,
     Divider("staff/cases/rail/divider"),
-    Section("staff/cases/rail/records", S.ASSOCIATED, selected ? associatedRecords(session, selected) : [textNode("staff/cases/rail/no-case", S.CHOOSE_CASE, "staff-muted")]),
+    Section("staff/cases/rail/records", S.ASSOCIATED, evidence ? associatedRecords(session, evidence.refs, state.selectedRef) : [textNode("staff/cases/rail/no-case", S.CHOOSE_CASE, "staff-muted")]),
   ].filter(Boolean) as UiNode[], { cls: ["staff-case-rail"] });
 }
 
@@ -67,53 +80,44 @@ function casesQuery(after?: string | null): Record<string, Json> {
   return { kind: "query", query: queryJson("cases", { limit: 64, ...(after ? { after } : {}) }) };
 }
 
-function associatedRecords(session: StaffSession, item: StaffCase): UiNode[] {
-  const refs = orderedEvidence(session, item);
-  const chosen = staffLocal(session).selectedRef;
+function associatedRecords(session: StaffSession, refs: StaffRef[], chosen: StaffRef | null): UiNode[] {
   if (!refs.length) return [textNode("staff/cases/rail/empty-records", S.NO_RECORDS, "staff-muted")];
   return refs.map((ref, index) => caseRecordButton(`staff/cases/rail/ref/${index}`, ref, !!chosen && chosen.round === ref.round && chosen.kind === ref.kind && chosen.id === ref.id, session));
 }
 
 /** Accounts, Minds, bodies, objects and exact event refs keep a stable order. */
-function orderedEvidence(session: StaffSession, item: StaffCase): StaffRef[] {
+function orderedEvidence(session: StaffSession, item: StaffCase): CaseEvidence {
   const anchors = caseAnchorRefs(session, item);
-  const events = caseEventRefs(session, item);
-  const accounts = refsForCaseRows(session, item, "account");
-  const minds = refsForCaseRows(session, item, "mind");
-  const bodies = refsForCaseRows(session, item, "body");
+  const linked = [...anchors, ...item.attachments];
+  const accounts = linked.filter((ref) => ref.kind === "account");
+  const minds = linked.filter((ref) => ref.kind === "mind");
+  const bodies = linked.filter((ref) => ref.kind === "body");
   const entities = anchors.filter((ref) => ref.kind !== "account" && ref.kind !== "mind" && ref.kind !== "body");
-  return uniqueRefs([...accounts, ...minds, ...bodies, ...entities, ...events]);
+  const events = caseEventRefs(session, item);
+  return { anchors, refs: uniqueRefs([...accounts, ...minds, ...bodies, ...entities, ...events]) };
 }
 
-function refsForCaseRows(session: StaffSession, item: StaffCase, kind: string): StaffRef[] {
-  const out = [
-    ...caseAnchorRefs(session, item),
-    ...item.attachments,
-  ].filter((ref) => ref.kind === kind);
-  return uniqueRefs(out);
-}
-
-function caseTimeline(session: StaffSession, item: StaffCase | null, allRows: StaffEvent[]): UiNode {
+function caseTimeline(session: StaffSession, item: StaffCase | null, allRows: StaffEvent[], evidence: CaseEvidence | null): UiNode {
   const state = staffLocal(session);
-  if (!item) return Card("staff/cases/timeline", [textNode("staff/cases/timeline/empty-case", S.CHOOSE_CASE, "staff-muted")], { cls: ["staff-case-timeline"] });
+  if (!item || !evidence) return Card("staff/cases/timeline", [textNode("staff/cases/timeline/empty-case", S.CHOOSE_CASE, "staff-muted")], { cls: ["staff-case-timeline"] });
   const rows = allRows.filter((event) => !state.recordFilter || eventMatchesRef(event, state.recordFilter));
-  const page = caseRef(session, item) ? casePageFor(session, caseRef(session, item)!) : pageFor(session, "case");
   const target = caseRef(session, item);
-  const anchor = caseAnchorRefs(session, item)[0] ?? null;
-  const anchors = caseAnchorRefs(session, item);
+  const { anchors } = evidence;
+  const page = target ? casePageFor(session, target) : pageFor(session, "case");
+  const anchor = anchors[0] ?? null;
   const contextPages = anchors.map((ref) => ({ ref, page: contextPageFor(session, ref) }));
   return Card("staff/cases/timeline", [
     Stack("staff/cases/timeline/head", [textNode("staff/cases/timeline/kicker", S.HISTORY, "staff-eyebrow"), textNode("staff/cases/timeline/title", `${caseId(item)} · ${caseLabel(item)}`, "staff-section-title"), textNode("staff/cases/timeline/count", S.RECORD_COUNT(rows.length, allRows.length), "staff-muted"), target ? staffPress("staff/cases/timeline/query", S.ALL_RECORDS, session, caseQuery(session, item), { variant: "ghost" }) : null].filter(Boolean) as UiNode[], { cls: ["staff-timeline-heading"], gap: 6, align: "center" }),
     anchors.length ? Stack("staff/cases/timeline/anchors", anchors.map((ref, index) => contextPress(`staff/cases/timeline/anchor/${index}`, `${S.ALL_RECORDS} · ${refCaption(session, ref)}`, session, ref)), { cls: ["staff-action-row"], gap: 4, wrap: true }) : null,
-    evidenceChain(session, item, allRows),
+    evidenceChain(session, allRows, evidence),
     state.recordFilter ? Stack("staff/cases/timeline/filter", [textNode("staff/cases/timeline/filter/text", state.recordFilter, "staff-muted"), localPress("staff/cases/timeline/filter/clear", S.ALL_RECORDS, () => { state.recordFilter = null; }, { variant: "ghost" })], { cls: ["staff-filter-banner"], gap: 5, align: "center" }) : null,
-    rows.length ? Table("staff/cases/timeline/table", ["auto", "1fr", "1fr", "1fr"], withResponseProfileBatch(session, (profileForId) => rows.map((event) => eventRow(session, event, profileForId))), { header: [S.TIME, S.ACTION_TARGET, S.INCLUSION, S.ACCOUNT_PROFILE] }) : textNode("staff/cases/timeline/empty", S.EMPTY_FILTER, "staff-muted"),
+    rows.length ? Table("staff/cases/timeline/table", ["auto", "1fr", "1fr", "1fr"], withResponseProfileBatch(session, (profileForId) => rows.map((event) => eventRow(session, event, state.selectedRef, profileForId))), { header: [S.TIME, S.ACTION_TARGET, S.INCLUSION, S.ACCOUNT_PROFILE] }) : textNode("staff/cases/timeline/empty", S.EMPTY_FILTER, "staff-muted"),
     page.error ? textNode("staff/cases/timeline/error", page.error, "staff-warning") : null,
     page.next && target ? staffPress("staff/cases/timeline/load-more", S.ALL_RECORDS, session, caseQuery(session, item, page.next), { variant: "ghost" }) : null,
     ...contextPages.flatMap(({ ref, page }, index) => page.next
       ? [staffPress(`staff/cases/timeline/context-load-more/${index}`, S.ALL_RECORDS, session, contextQuery(session, ref, page.next), { variant: "ghost" })]
       : []),
-    itemActions(session, target, anchor),
+    itemActions(session, target, anchor, state.selectedRef),
   ].filter(Boolean) as UiNode[], { cls: ["staff-case-timeline"] });
 }
 
@@ -126,11 +130,15 @@ function contextPress(id: string, caption: unknown, session: StaffSession, ancho
   }, { variant: "ghost" });
 }
 
-function eventRow(session: StaffSession, event: StaffEvent, responseProfileForId: (id: string) => ReturnType<typeof profileFor>): UiNode[] {
-  const state = staffLocal(session);
+function eventRow(
+  session: StaffSession,
+  event: StaffEvent,
+  chosen: StaffRef | null,
+  responseProfileForId: (id: string) => ReturnType<typeof profileFor>,
+): UiNode[] {
   const target = eventRef(session, event);
   if (!target) return [textNode(`staff/cases/event/${event.id}/time`, event.time, "staff-mono")];
-  const selected = !!state.selectedRef && state.selectedRef.round === target.round && state.selectedRef.kind === target.kind && state.selectedRef.id === target.id;
+  const selected = !!chosen && chosen.round === target.round && chosen.kind === target.kind && chosen.id === target.id;
   const adminProfileId = (event as StaffEvent & { adminProfileId?: string }).adminProfileId;
   const identityId = event.admin ? adminProfileId ?? event.accountId : event.accountId;
   const profile = accountProfile(session, identityId, responseProfileForId);
@@ -160,9 +168,8 @@ function unknownAccount(id: string, accountId: string | undefined): UiNode {
   ], { cls: ["staff-profile", "staff-profile-empty"] });
 }
 
-function evidenceChain(session: StaffSession, item: StaffCase, allRows: StaffEvent[]): UiNode {
-  const refs = orderedEvidence(session, item);
-  const anchor = caseAnchorRefs(session, item)[0];
+function evidenceChain(session: StaffSession, allRows: StaffEvent[], { anchors, refs }: CaseEvidence): UiNode {
+  const anchor = anchors[0];
   return Card("staff/cases/chain", [textNode("staff/cases/chain/title", anchor ? `${S.ANCHOR_HISTORY} · ${refCaption(session, anchor)}` : S.ANCHOR_HISTORY, "staff-eyebrow"), Stack("staff/cases/chain/refs", refs.map((ref, index) => caseRecordButton(`staff/cases/chain/ref/${index}`, ref, false, session)), { cls: ["staff-chain"], gap: 4, wrap: true }), textNode("staff/cases/chain/source", S.SOURCE_ROWS(allRows.length), "staff-muted")], { cls: ["staff-evidence-chain"] });
 }
 
@@ -191,10 +198,9 @@ function accountProfile(
   return response ?? profileFor(session, id);
 }
 
-function itemActions(session: StaffSession, target: StaffRef | null, anchor: StaffRef | null): UiNode {
+function itemActions(session: StaffSession, target: StaffRef | null, anchor: StaffRef | null, selected: StaffRef | null): UiNode {
   const actions: UiNode[] = [];
   if (anchor) actions.push(createCasePress("staff/cases/create", S.CREATE_CASE, session, anchor, { variant: "ghost" }));
-  const selected = staffLocal(session).selectedRef;
   if (target && selected?.kind === "event") actions.push(staffPress("staff/cases/attach", S.ATTACH, session, recordsRequest("attach", { case: target, event: selected }), { variant: "primary" }));
   if (target) actions.push(localPress("staff/cases/outcome", S.OUTCOME, () => {
     const state = staffLocal(session);

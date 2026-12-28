@@ -70,7 +70,9 @@ export function readRefs(value: unknown, round: string): StaffRef[] {
 export { refKey };
 
 export function uniqueRefs(refs: StaffRef[]): StaffRef[] {
-  return [...new Map(refs.map((ref) => [refKey(ref), ref])).values()];
+  const records = new Map<string, StaffRef>();
+  for (const ref of refs) records.set(refKey(ref), ref);
+  return [...records.values()];
 }
 
 export function caseRef(session: StaffSession, item: StaffCase): StaffRef | null {
