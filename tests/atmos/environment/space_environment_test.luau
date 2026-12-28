@@ -48,6 +48,7 @@ for _, map in {
     "plant_loop.ron",
     "programmable_airlock.ron",
     "relay_workshop.ron",
+    "rooftop.ron",
     "stairwell.ron",
     "station_ai_cyborg_coverage.ron",
     "tank_row.ron",
