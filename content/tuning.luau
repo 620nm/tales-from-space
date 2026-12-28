@@ -6,8 +6,8 @@
 -- they measure.
 return {
     -- How far an appliance's power cord reaches, in path cells (never
-    -- through walls; closed doors count as walls). Engine default: 6.
-    cord_range = 6,
+    -- through walls; closed doors count as walls). Engine default: 1.
+    cord_range = 10,
 
     -- Maximum inclusive tile distance for finding a cycle-linked door partner.
     -- tg's DOOR_VISION_DISTANCE (code/game/machinery/doors/airlock.dm:73, 227–236).

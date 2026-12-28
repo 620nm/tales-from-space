@@ -52,9 +52,9 @@ end
 --   far T          -> listener(50,2) =  5.10   deep in the clear band
 --   near T         -> listener       = 46.01   outside every circle
 --   speaker        -> listener       = 45      outside LOCAL_RADIUS
--- Join radii (Chebyshev, docs/DEVICES.md): each wall box is 2 tiles
--- from its tower, inside the hub radius of 5; a router takes hubs at
--- any distance, which is what lets the two islands become one tree.
+-- Join radii (Chebyshev, docs/DEVICES.md): each wall box is inside its
+-- tower's 10-tile hub radius; the far APN sits 12 tiles west of the far
+-- wall box (outside 10); a router takes hubs at any distance.
 local BENCH = [==[(
     name: "relay bench",
     legend: {
@@ -70,7 +70,7 @@ local BENCH = [==[(
             rows: [
                 "####################################################",
                 "#..................................................#",
-                "#Gao....o...............................Gao......o.#",
+                "#Gao....o...........................Gao..........o.#",
                 "####################################################",
             ],
             items: [
@@ -90,7 +90,7 @@ local BENCH = [==[(
                 (50, 2, "player_spawn", { "jobs": "medic" }),
                 (6, 1, "access_point", { "mount": "north" }), (49, 1, "access_point", { "mount": "north" }),
                 (2, 2, "apn"),
-                (41, 2, "apn"),
+                (37, 2, "apn"),
             ],
             conduits: [
                 (x: 1, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
@@ -102,9 +102,13 @@ local BENCH = [==[(
                 (x: 6, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 7, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 8, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 40, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 36, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 37, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 37, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 38, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 39, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 40, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 41, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 41, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
                 (x: 42, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 43, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 44, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
@@ -286,8 +290,8 @@ local function two_roots(near)
     )
     speaker_to_mark()
     listener_to_box()
-    -- The far box offers its tower alone: the island's panel is eight
-    -- tiles off, outside a wall box's five.
+    -- The far box offers its tower alone: the island's panel is twelve
+    -- tiles off, outside a wall box's ten.
     assert(join_all(listener, 49, 1, "access_point") == 1, "the far one offers its tower alone")
     listener_to_mark()
 end

@@ -3,12 +3,12 @@
 --
 -- It is a HUB (docs/DEVICES.md §2), which is the middle of the three
 -- roles and the only one that matters to somebody standing in a
--- corridor: devices join to it from within five tiles, and it may in
+-- corridor: devices join to it from within ten tiles, and it may in
 -- turn join a router. A hub with one device joined to it IS a network
 -- -- nothing above it is required -- so a shift that has lost its
 -- router still has as many small networks as it has access points.
 --
--- FIVE TILES. Far enough to cover the room it is bolted in and the
+-- TEN TILES. Far enough to cover the room it is bolted in and the
 -- doorway out of it, short enough that a second one is what covers the
 -- next room. tg has no number to copy here: its telecomms machines
 -- reach by z-level and its wall boxes reach by wire. A machine standing
@@ -146,9 +146,9 @@ return {
     parts = { seat = "parts", slots = { "device_link" } },
     link = {
         role = "hub",
-        radius = 5,
+        radius = 10,
         auto_join = "wire",
-        auto_radius = 5,
+        auto_radius = 10,
         capacity = 64,
         socket = "device_link",
         locked = true,

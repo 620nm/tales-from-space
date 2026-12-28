@@ -104,7 +104,7 @@ systems, not to a canister or tank prototype.
 | key | value | what reads it |
 |---|---|---|
 | `hazard` | bands table | what a powered vent or scrubber reports about its own tile |
-| `power.pipe_device_w` / `cord_range` | `25` W / `6` tiles | standby floor for active pipe devices (`docs/POWER.md`) and power cord reach |
+| `power.pipe_device_w` / `cord_range` | `25` W / `10` tiles | standby floor for active pipe devices (`docs/POWER.md`) and power cord reach |
 | `pipe.length_volume_m3` | `0.070` m³ | per-length share of a pipe run's volume |
 | `wind_slide_pa` / `wind_drag_pa` | `0.3` / `0.15` Pa | dynamic pressure thresholds for sliding items and dragging bodies |
 | `stir_mob_mps` / `stir_throw_scale` | `0.02` / `0.01` | air stirred by walking bodies and thrown items |

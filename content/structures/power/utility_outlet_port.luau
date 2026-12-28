@@ -48,6 +48,7 @@ return {
     -- comes before either alone. Looks are content/connection_looks.luau.
     hover_connections = {
         state = "open",
+        perimeter = "cord_perimeter",
         rules = {
             { needs = { "energy_served", "link_joined" }, look = "powered_networked" },
             { needs = { "link_joined" }, look = "networked" },

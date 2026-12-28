@@ -47,12 +47,14 @@ end
 -- Distances (Euclidean, lib/radio.luau):
 --   speaker (6,2) -> keyed T (5,2)   =  1     always uplinked
 --   keyed T (5,2) -> listener (41,2) = 36     30 < 36 == 30 * 1.2
---   blank T (10,2) -> listener       = 31     but blank: never a gate
+--   blank T (15,2) -> listener       = 26     but blank: never a gate
 --   speaker -> listener              = 35     outside LOCAL_RADIUS
--- Power: the keyed tower cords to the port at (3,2); the blank one
--- is seven tiles from it -- past cord range -- and hangs off its own
--- port at (9,2), fed through the l1 run, so one snip at (7,2) kills
--- the blank tower and nothing else.
+-- Power: the keyed tower cords to the port at (4,2) (1 step) and the
+-- access point at (13,1) reaches it too (10 steps, at cord_range = 10);
+-- the blank tower at (15,2) is 11 steps from (4,2) -- past cord range --
+-- and hangs off its own port at (14,2), fed through the l1 run, so one
+-- snip at (7,2) kills the blank tower while the access point and keyed
+-- tower stay powered and online.
 t.world(
     [==[(
     name: "tower chain",
@@ -69,23 +71,23 @@ t.world(
             rows: [
                 "###########################################",
                 "#.........................................#",
-                "#Gao.....o................................#",
+                "#Ga.o.........o...........................#",
                 "###########################################",
             ],
             items: [
                 (6, 2, "encryption_key.medical"),
                 (6, 2, "wirecutters"),
                 (41, 2, "encryption_key.medical"),
-                (7, 1, "laptop"),
+                (12, 1, "laptop"),
             ],
             machines: [
                 (5, 2, "transceiver.medical"),
-                (10, 2, "transceiver"),
+                (15, 2, "transceiver"),
             ],
             structures: [
                 (6, 2, "player_spawn", { "jobs": "assistant" }),
                 (41, 2, "player_spawn", { "jobs": "medic" }),
-                (8, 1, "access_point", { "mount": "north" }),
+                (13, 1, "access_point", { "mount": "north" }),
                 (2, 2, "apn"),
             ],
             conduits: [
@@ -99,6 +101,11 @@ t.world(
                 (x: 7, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 8, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 9, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 10, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 11, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 12, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 13, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 14, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
             ],
         ),
     ],
@@ -126,18 +133,19 @@ pocket(speaker)
 pocket(listener)
 
 -- The two marks the speaker shuttles between: the speaking spot at
--- (6,2), and (7,1) beside the access point.
+-- (6,2), and (12,1) beside the access point at (13,1) (11 tiles east of
+-- the APN at (2,2), past its 10-tile radius).
 local function to_panel()
-    for _, dir in ipairs({ "north", "east" }) do
+    for _, dir in { "north", "east", "east", "east", "east", "east", "east" } do
         assert(dir == "east" or dir == "west" or dir == "north" or dir == "south")
         t.move(speaker, dir)
         t.run_ticks(6)
     end
     local x, y = t.pos(speaker)
-    assert(x == 7 and y == 1, "standing at the access point: " .. x .. "," .. y)
+    assert(x == 12 and y == 1, "standing at the access point: " .. x .. "," .. y)
 end
 local function to_mark()
-    for _, dir in ipairs({ "west", "south" }) do
+    for _, dir in { "west", "west", "west", "west", "west", "west", "south" } do
         assert(dir == "east" or dir == "west" or dir == "north" or dir == "south")
         t.move(speaker, dir)
         t.run_ticks(6)
@@ -147,7 +155,7 @@ local function to_mark()
 end
 
 -- The access point answers only a held laptop, which waits on the floor
--- at (7,1): the speaker swaps to the empty hand, takes it (booting it
+-- at (12,1): the speaker swaps to the empty hand, takes it (booting it
 -- the first time), unlocks the box's lock screen if it shows one, runs
 -- `body` over the workspace, and puts the laptop back down with the key
 -- in hand again. Answers whether the lock was shut.
@@ -156,12 +164,12 @@ local function at_box(body: (ui_controls.Record) -> ())
     t.swap_hands(speaker)
     t.tick()
     if booted then
-        laptop.take(speaker, 7, 1)
+        laptop.take(speaker, 12, 1)
     else
-        laptop.ready(speaker, 7, 1)
+        laptop.ready(speaker, 12, 1)
     end
     booted = true
-    local ui = laptop.connect(speaker, 8, 1, "access_point")
+    local ui = laptop.connect(speaker, 13, 1, "access_point")
     assert(ui ~= nil, "the access point opens to the laptop")
     local was_locked = ui.contact_locked == true
     if was_locked then
@@ -219,7 +227,7 @@ local was_locked = at_box(function(panel)
     end
     assert(#offered == 2, "both towers are on offer: " .. #offered)
     -- BOTH are rows a press takes. The panel feeding this island is
-    -- eight tiles off, outside a wall box's five, so it is out of reach
+    -- eleven tiles off, outside a wall box's ten, so it is out of reach
     -- rather than grayed -- what a box's own feeder looks like when it
     -- IS in reach is access_point_test.luau's
     -- (../lunatic/docs/devices/joining.md).

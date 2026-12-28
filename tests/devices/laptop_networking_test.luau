@@ -32,12 +32,12 @@ t.world(
     levels: [
         (
             rows: [
-                "############",
-                "#G.o..o....#",
-                "#..........#",
-                "#..........#",
-                "#..........#",
-                "############",
+                "##################",
+                "#G.o..o..........#",
+                "#................#",
+                "#................#",
+                "#................#",
+                "##################",
             ],
             conduits: [
                 (x: 1, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
@@ -52,12 +52,12 @@ t.world(
                 (4, 2, "player_spawn", { "jobs": "assistant" }),
                 (2, 1, "apn", { "device_link_1": "network_card", "mount": "north" }),
                 (4, 1, "access_point", { "device_link_1": "network_card", "mount": "north" }),
-                (7, 1, "access_point", { "device_link_1": "network_card", "access": "station.engineering", "mount": "north" }),
+                (13, 1, "access_point", { "device_link_1": "network_card", "access": "station.engineering", "mount": "north" }),
             ],
             labels: [
                 (2, 1, "Room APN"),
                 (4, 1, "Public AP"),
-                (7, 1, "Engineering AP"),
+                (13, 1, "Engineering AP"),
             ],
             mobs: [
                 (2, 3, "android_shell"),
@@ -69,12 +69,12 @@ t.world(
         ),
     ],
     roof: [
-        "............",
-        "............",
-        "............",
-        "............",
-        "............",
-        "............",
+        "..................",
+        "..................",
+        "..................",
+        "..................",
+        "..................",
+        "..................",
     ],
 )]==],
     0
@@ -346,8 +346,8 @@ assert(
 )
 
 local history_before_roam = #history_of(p)
--- Walk from (4, 2) to (10, 2): distance 6 > 5 from Public AP (4, 1), distance 3 <= 5 from Engineering AP (7, 1).
-walk_player(p, "east", 6)
+-- Walk from (4, 2) to (15, 2): distance 11 > 10 from Public AP (4, 1), distance 2 <= 10 from Engineering AP (13, 1).
+walk_player(p, "east", 11)
 assert(
     eventually(function()
         local net = net_of(p)
@@ -430,7 +430,7 @@ assert(
 t.ui_close(p)
 t.run_ticks(2)
 
-walk_player(p, "west", 5)
+walk_player(p, "west", 10)
 local px, py = t.pos(p)
 assert(px == 5 and py == 2, "p moved beside spawn at (5, 2), got (" .. px .. ", " .. py .. ")")
 t.drop(p)

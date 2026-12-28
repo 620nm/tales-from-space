@@ -22,6 +22,7 @@ type Head = {
 type Look = { id: string, strokes: { Stroke }, heads: { Head }? }
 
 local POWERED = "#76C8AE"
+local CORD_PERIMETER = "#76C8AE99"
 local UNPOWERED = "#CFAB63"
 local IN_RANGE = "#9CA5B880"
 local NETWORK = "#00CCFF"
@@ -99,6 +100,17 @@ local looks: { Look } = {
             cord(POWERED),
         },
         heads = { arrow(POWERED, 0.055) },
+    },
+    {
+        id = "cord_perimeter",
+        strokes = {
+            {
+                color = CORD_PERIMETER,
+                width = 0.06,
+                dash = 0.24,
+                gap = 0.14,
+            },
+        },
     },
 }
 
