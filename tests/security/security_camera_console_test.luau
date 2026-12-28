@@ -159,6 +159,66 @@ for _, reader in { p, other } do
     assert(pane.mac == first_camera_mac and pane.online == true, "each reader keeps its live feed")
 end
 
+-- Closing one reader's window closes only its feed while the other keeps the camera live.
+t.ui_close(p, CONSOLE_CHANNEL)
+t.run_ticks(3)
+assert(t.ui(p, CONSOLE_CHANNEL) == nil, "the first reader closes its console")
+assert(in_use_count() == 1, "the second reader keeps the shared camera in use")
+t.click(p, 5, 3, assert(t.target_at(p, 5, 3, "security_camera_console")))
+t.run_ticks(3)
+local reopened_shared = ui_controls.rows(data().panes or {})[1]
+local other_shared = ui_controls.rows(data(other).panes or {})[1]
+assert(
+    reopened_shared.mac == nil and reopened_shared.online == false,
+    "reopening clears the first reader's closed camera lane"
+)
+assert(
+    other_shared.mac == first_camera_mac and other_shared.online == true,
+    "the second reader keeps its shared camera feed"
+)
+assert(in_use_count() == 1, "the remaining shared feed keeps the camera in use")
+local other_shared_id = ui_controls.number(other_shared.pane_id)
+t.ui_press(other, control_for(other, "/pane/" .. tostring(other_shared_id) .. "/switch/color"))
+t.run_ticks(2)
+local other_after_reopen = ui_controls.rows(data(other).panes or {})[1]
+assert(
+    other_after_reopen.mac == first_camera_mac
+        and other_after_reopen.online == true
+        and other_after_reopen.color == false,
+    "the second reader's feed still accepts switch updates"
+)
+local reopened_shared_id = ui_controls.number(reopened_shared.pane_id)
+t.ui_edit(p, control("/pane/" .. tostring(reopened_shared_id) .. "/select"), first_camera_mac)
+t.ui_press(p, control("/pane/" .. tostring(reopened_shared_id) .. "/select"), "change")
+t.run_ticks(3)
+local reselected = ui_controls.rows(data().panes or {})[1]
+assert(
+    reselected.mac == first_camera_mac and reselected.online == true,
+    "the reopened reader can watch the shared camera again"
+)
+assert(in_use_count() == 1, "both reader feeds share the same camera")
+local second_camera_mac = ui_controls.text(ui_controls.rows(data().cameras or {})[2].mac)
+t.ui_edit(p, control("/pane/" .. tostring(reopened_shared_id) .. "/select"), second_camera_mac)
+t.ui_press(p, control("/pane/" .. tostring(reopened_shared_id) .. "/select"), "change")
+t.run_ticks(3)
+local swapped_pane = ui_controls.rows(data().panes or {})[1]
+local shared_pane = ui_controls.rows(data(other).panes or {})[1]
+assert(
+    swapped_pane.mac == second_camera_mac and swapped_pane.online == true,
+    "the reopened reader can switch its own console pane"
+)
+assert(
+    shared_pane.mac == first_camera_mac and shared_pane.online == true,
+    "switching readers leaves the other console pane on its camera"
+)
+assert(in_use_count() == 2, "the two reader-scoped feeds keep both cameras in use")
+t.ui_edit(p, control("/pane/" .. tostring(reopened_shared_id) .. "/select"), first_camera_mac)
+t.ui_press(p, control("/pane/" .. tostring(reopened_shared_id) .. "/select"), "change")
+t.run_ticks(3)
+local returned = ui_controls.rows(data().panes or {})[1]
+assert(returned.mac == first_camera_mac and returned.online == true, "the same pane returns to camera 1")
+assert(in_use_count() == 1, "switching back restores the shared-camera watcher count")
+
 -- Layout presets drive `set_panes` for 4, 6, and 9 panes.
 t.ui_press(p, control("/layout/2x2"))
 t.run_ticks(2)
