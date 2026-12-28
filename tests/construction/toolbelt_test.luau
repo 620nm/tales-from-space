@@ -156,3 +156,91 @@ assert(
         == "belt_screwdriver,belt_crowbar,belt_cutters,belt_multitool,belt_wrench",
     "dropped belt composes its current contents in storage order"
 )
+
+-- A medic wears tg's medical belt art (`surgical_kit` / `worn_surgical_kit`
+-- / `held_surgical_kit_{l,r}`) rather than the engineer's utility belt, and
+-- draws no content overlays on the floor (tg belt.dm:192-200).
+t.world(
+    [==[(
+    name: "surgical belt room",
+    legend: {
+        ' ': (composition: (substrate: Named("space"))),
+        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+    },
+    levels: [
+        (
+            rows: [
+                "#####",
+                "#...#",
+                "#####",
+            ],
+            structures: [(1, 1, "player_spawn"), (2, 1, "player_spawn")],
+            items: [(3, 1, "surgical_kit")],
+        ),
+    ],
+    roof: [
+        ".....",
+        ".....",
+        ".....",
+    ],
+)]==],
+    7
+)
+
+local function has_layer(layers: { string }, name: string): boolean
+    for _, layer in layers do
+        if layer == name then
+            return true
+        end
+    end
+    return false
+end
+
+local function count_belt_overlays(layers: { string }): number
+    local count = 0
+    for _, layer in layers do
+        if string.sub(layer, 1, 5) == "belt_" then
+            count += 1
+        end
+    end
+    return count
+end
+
+local med = t.join("medic")
+local bystander = t.join()
+t.tick()
+
+assert(t.worn(med).belt == "surgical_kit", "medic wears surgical_kit at the waist")
+assert(#t.stored(med, "belt") == 8, "eight surgical tools in the belt")
+
+local med_self = t.layers(med)
+assert(has_layer(med_self, "worn_surgical_kit"), "medic sees worn medical belt")
+assert(not has_layer(med_self, "worn_toolbelt"), "medic does not wear utility toolbelt art")
+
+local med_seen = t.layers(bystander, med)
+assert(has_layer(med_seen, "worn_surgical_kit"), "bystander sees worn medical belt")
+assert(not has_layer(med_seen, "worn_toolbelt"), "bystander does not see utility toolbelt art")
+
+local floor_kit = assert(t.target_at(med, 3, 1, "surgical_kit"))
+local floor_kit_layers = t.layers(med, floor_kit)
+assert(floor_kit_layers[1] == "surgical_kit", "loose surgical_kit draws medical belt art")
+assert(count_belt_overlays(floor_kit_layers) == 0, "surgical_kit draws no content overlays")
+
+local mx, my = t.pos(med)
+t.unequip(med, "belt")
+t.tick()
+local held_seen = t.layers(bystander, med)
+assert(not has_layer(held_seen, "worn_surgical_kit"), "unequipping removes worn medical belt")
+assert(
+    has_layer(held_seen, "held_surgical_kit_l") or has_layer(held_seen, "held_surgical_kit_r"),
+    "bystander sees held medical belt in hand"
+)
+
+t.drop(med)
+t.tick()
+local dropped_kit = assert(t.target_at(bystander, mx, my, "surgical_kit"))
+assert(
+    t.layers(bystander, dropped_kit)[1] == "surgical_kit",
+    "dropped surgical_kit draws medical belt art"
+)

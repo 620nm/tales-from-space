@@ -224,7 +224,7 @@
                 "category": "Surgery",
                 "item": "surgical_kit",
                 "label": "Surgical Kit",
-                "sprite": "toolbelt",
+                "sprite": "surgical_kit",
                 "stock": 2
               },
               {

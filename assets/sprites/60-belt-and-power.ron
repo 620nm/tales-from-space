@@ -52,14 +52,27 @@
         ("phase_lance", "art/items/tools/phase_lance.aseprite"),
     ],
     groups: [
-        // tg's /obj/item/storage/belt/utility: one icon_state,
-        // "utility", across the object sheet, the worn sheet and both
-        // inhand sheets. Hand bases stay literal; only the directions
-        // already completed by the client are generated.
-        (sheet: "belts", sprites: [Sprite("toolbelt", "utility", s)]),
-        (sheet: "worn_belt", sprites: [Directions("worn_toolbelt", "utility")]),
-        (sheet: "belt_l", sprites: [Directions("held_toolbelt_l", "utility")]),
-        (sheet: "belt_r", sprites: [Directions("held_toolbelt_r", "utility")]),
+        // tg's /obj/item/storage/belt/utility ("utility", belt.dm:35-45) and
+        // /obj/item/storage/belt/medical ("medical", belt.dm:192-200) across
+        // the object sheet, the worn sheet and both inhand sheets. Hand bases
+        // stay literal; only the directions already completed by the client
+        // are generated.
+        (sheet: "belts", sprites: [
+            Sprite("toolbelt", "utility", s),
+            Sprite("surgical_kit", "medical", s),
+        ]),
+        (sheet: "worn_belt", sprites: [
+            Directions("worn_toolbelt", "utility"),
+            Directions("worn_surgical_kit", "medical"),
+        ]),
+        (sheet: "belt_l", sprites: [
+            Directions("held_toolbelt_l", "utility"),
+            Directions("held_surgical_kit_l", "medical"),
+        ]),
+        (sheet: "belt_r", sprites: [
+            Directions("held_toolbelt_r", "utility"),
+            Directions("held_surgical_kit_r", "medical"),
+        ]),
 
         // The content overlays themselves: tg's get_belt_overlay reads
         // `inside_belt_icon_state || icon_state` out of this one sheet,

@@ -140,7 +140,7 @@ local SHELVES: { [string]: ShelfConfig } = {
             {
                 item = "surgical_kit",
                 name = "Surgical Kit",
-                sprite = "toolbelt",
+                sprite = "surgical_kit",
                 category = "Surgery",
                 amount = 2,
             },
