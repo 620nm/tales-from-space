@@ -4,7 +4,7 @@ import type { UiLabel, UiNode } from "@lunatic/ui";
 import type { PanelDocument, ScriptState } from "../document-model";
 import { id as scopeId, type HudScope } from "../hud-scope";
 import { renderLabel } from "../labels";
-import { column, row, some, text } from "../view";
+import { column, row, text } from "../view";
 import { tfs } from "../strings";
 
 interface GearInternals {
@@ -70,15 +70,22 @@ function gearRow(id: string, gear: Gear): UiNode {
 export function gearPower(pieces: GearPowerPiece[], scope: HudScope): UiNode | null {
   pieces.sort((left, right) => left.gear.order - right.gear.order);
   if (!pieces.length) return null;
-  const core = pieces.find(({ gear }) => gear.core_c !== undefined)?.gear.core_c;
-  const internals = pieces.find(({ gear }) => gear.internals !== undefined)?.gear.internals;
-  return column(scopeId(scope, "gear-power"), some(
-    ...pieces.map(({ doc, gear }) => gearRow(scopeId(scope, `gear/${doc.id}`), gear)),
-    core === undefined ? null : row(scopeId(scope, "gear-core"), [
+  let core: number | undefined;
+  let internals: GearInternals | undefined;
+  const rows: UiNode[] = [];
+  pieces.forEach(({ doc, gear }) => {
+    if (core === undefined) core = gear.core_c;
+    if (internals === undefined) internals = gear.internals;
+    rows.push(gearRow(scopeId(scope, `gear/${doc.id}`), gear));
+  });
+  if (core !== undefined) {
+    rows.push(row(scopeId(scope, "gear-core"), [
       text(scopeId(scope, "gear-core/name"), tfs("ui.gear.body"), ["status-key"], NAME),
       text(scopeId(scope, "gear-core/value"), tfs("ui.gear.celsius", { degrees: core.toFixed(1) })),
-    ], { style: ROW }),
-    internals === undefined ? null : row(scopeId(scope, "gear-internals"), [
+    ], { style: ROW }));
+  }
+  if (internals !== undefined) {
+    rows.push(row(scopeId(scope, "gear-internals"), [
       text(scopeId(scope, "gear-internals/name"), tfs("ui.gear.internals"), ["status-key"], NAME),
       text(
         scopeId(scope, "gear-internals/value"),
@@ -87,6 +94,7 @@ export function gearPower(pieces: GearPowerPiece[], scope: HudScope): UiNode | n
           : tfs("ui.gear.internals_none"),
         internals.connected && (internals.pressure_kpa ?? 0) <= 20 ? ["gear-low"] : [],
       ),
-    ], { style: ROW }),
-  ), { cls: ["gear-power"] });
+    ], { style: ROW }));
+  }
+  return column(scopeId(scope, "gear-power"), rows, { cls: ["gear-power"] });
 }

@@ -13,6 +13,7 @@ const result = await build({
     export { equipmentSlotHandler, handSlotHandler, shortcut, targetMeta } from './inventory';
     export { NO_READING } from './strings';
     export { MAIN_HUD_SCOPE, itemId, itemToken, remoteHudScope } from './hud-scope';
+    export { gearPower, gearSurface } from './documents/gear-power';
     export { default as hud, renderGameplayHud } from './main';
     export { begin, bind, event } from './view';`,
     resolveDir: fileURLToPath(new URL("../ui", import.meta.url)), loader: "ts" },
@@ -121,6 +122,7 @@ test("main and remote HUDs share one gear and action document traversal", () => 
   const view = { ...gearFixture.view, documents };
   const flatten = (node) => [node, ...(node.children ?? []).flatMap(flatten)];
   const scopes = [UI.MAIN_HUD_SCOPE, UI.remoteHudScope("bay/left", 9)];
+  let mainGearTree;
 
   for (const scope of scopes) {
     let documentEnumerations = 0;
@@ -131,8 +133,21 @@ test("main and remote HUDs share one gear and action document traversal", () => 
       },
     });
     UI.begin();
-    const nodes = UI.renderGameplayHud(view, scope).flatMap(flatten);
+    const rendered = UI.renderGameplayHud(view, scope);
+    const nodes = rendered.flatMap(flatten);
     assert.equal(documentEnumerations, 1, "gear, actions and target status share one document scan");
+
+    const gearNode = nodes.find((node) => node.id === `${scope.prefix}gear-power`);
+    assert.ok(gearNode);
+    assert.deepEqual(gearNode.children.map((node) => node.id),
+      ["gear/80", "gear/81", "gear-core", "gear-internals"].map((id) => scope.prefix + id));
+    const unscopedGearTree = (node) => ({
+      ...node,
+      id: node.id.slice(scope.prefix.length),
+      ...(node.children ? { children: node.children.map(unscopedGearTree) } : {}),
+    });
+    if (scope === UI.MAIN_HUD_SCOPE) mainGearTree = unscopedGearTree(gearNode);
+    else assert.deepEqual(unscopedGearTree(gearNode), mainGearTree);
 
     const gearNames = nodes.filter((node) => node.id === `${scope.prefix}gear/80/name` || node.id === `${scope.prefix}gear/81/name`);
     assert.deepEqual(gearNames.map((node) => node.id), [
@@ -161,6 +176,34 @@ test("main and remote HUDs share one gear and action document traversal", () => 
     const dead = { ...view, documents: { ...documents, "83": afterlife } };
     assert.ok(!UI.renderGameplayHud(dead, scope).flatMap(flatten).some((node) => node.id === targetId));
   }
+
+  const pieces = Object.values(gearFixture.view.documents).map((doc) => ({
+    doc,
+    gear: UI.gearSurface(doc).gear,
+  }));
+  const tiedPieces = [
+    { doc: pieces[1].doc, gear: { ...pieces[1].gear, order: 1, core_c: 0 } },
+    { doc: pieces[0].doc, gear: { ...pieces[0].gear, order: 1, core_c: 99 } },
+  ];
+  const tiedTree = UI.gearPower(tiedPieces, UI.MAIN_HUD_SCOPE);
+  const tiedNodes = flatten(tiedTree);
+  assert.deepEqual(tiedNodes.filter((node) => /^gear\/(80|81)$/.test(node.id)).map((node) => node.id), [
+    "gear/81", "gear/80",
+  ]);
+  assert.match(tiedNodes.find((node) => node.id === "gear-core/value").text, /0\.0/);
+  assert.equal(tiedNodes.find((node) => node.id === "gear-internals/value").text,
+    gearFixture.expect.nodes["gear-internals/value"].text);
+
+  let gearReads = 0;
+  const countedPieces = new Proxy(pieces, {
+    get(target, key, receiver) {
+      if (key === "sort") return target.sort.bind(target);
+      if (typeof key === "string" && /^(0|[1-9][0-9]*)$/.test(key)) gearReads += 1;
+      return Reflect.get(target, key, receiver);
+    },
+  });
+  UI.gearPower(countedPieces, UI.MAIN_HUD_SCOPE);
+  assert.equal(gearReads, pieces.length, "gear rows and summaries read each sorted piece once");
 });
 
 test("storage render reuses contents computed while retaining an open container", () => {
