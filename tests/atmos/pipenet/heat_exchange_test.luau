@@ -725,3 +725,106 @@ assert(
         .. air_drop_k
         .. " K"
 )
+
+-- ---------------------------------------------------------------
+-- A JUNCTION BESIDE A LAYER ADAPTER TURNS ITS NORMAL SIDE TOWARD IT.
+--
+-- `layer_adapter` declares uniform `joins = "standard"`. A silent
+-- `radiator_junction` placed beside a lone `layer_adapter` turns its
+-- normal (`NODE_BACK`) side toward it (facing away), and between a
+-- `layer_adapter` and radiator pipe it welds them into one net. An
+-- explicitly aimed junction with its HE side facing the adapter refuses
+-- to weld.
+-- ---------------------------------------------------------------
+t.world(
+    [==[(
+    name: "junction beside lone layer adapter",
+    legend: {
+        '.': (composition: (components: [(component: "station_base")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+    },
+    levels: [
+        (
+            rows: [
+                "#######",
+                "#.....#",
+                "#######",
+            ],
+            structures: [
+                (1, 1, "player_spawn"),
+                (3, 1, "layer_adapter", { "dir": "east" }),
+                (4, 1, "radiator_junction"),
+            ],
+        ),
+    ],
+    roof: [".......", ".......", "......."],
+)]==],
+    7
+)
+t.join()
+t.tick()
+assert(
+    assert(t.structure_at(4, 1)).sprite == "radiator_junction_e",
+    "silent junction beside lone west layer_adapter turns normal side west (faces east): "
+        .. tostring(assert(t.structure_at(4, 1)).sprite)
+)
+
+for _, case in {
+    { label = "silent welded", props = "", welded = true },
+    { label = "explicit HE side refuses", props = [[, { "dir": "west" }]], welded = false },
+} do
+    local map = [==[(
+        name: "junction and layer adapter seam",
+        legend: {
+            '.': (composition: (components: [(component: "station_base")])),
+            '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+        },
+        levels: [
+            (
+                rows: [
+                    "#########",
+                    "#.......#",
+                    "#########",
+                ],
+                structures: [
+                    (1, 1, "player_spawn"),
+                    (3, 1, "layer_adapter", { "dir": "east" }),
+                    (4, 1, "radiator_junction"]==] .. case.props .. [==[),
+                ],
+                conduits: [
+                    (x: 1, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                    (x: 2, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                    (x: 5, y: 1, conduit: "pipe", channel: "l3", kind: "radiator_pipe", facing: 15),
+                    (x: 6, y: 1, conduit: "pipe", channel: "l3", kind: "radiator_pipe", facing: 15),
+                    (x: 7, y: 1, conduit: "pipe", channel: "l3", kind: "radiator_pipe", facing: 15),
+                ],
+            ),
+        ],
+        roof: [".........", ".........", "........."],
+    )]==]
+    t.world(map, 7)
+    t.join()
+    t.tick()
+    local std_m = net_moles(1, 1, DISTRO)
+    local rad_m = net_moles(7, 1, DISTRO)
+    local seam_p = assert(conduit_matter.pressure(1, 1))
+    if case.welded then
+        assert(
+            assert(t.structure_at(4, 1)).sprite == "radiator_junction_e",
+            case.label .. ": junction faces east away from layer_adapter"
+        )
+        near(std_m, rad_m, 0.001, case.label .. ": standard through adapter welds with radiator")
+        near(
+            std_m,
+            moles(seam_p, 5 * PIPE_M3 + 2 * 0.020 + 2 * ADAPTER_PORT_M3),
+            0.05,
+            case.label .. ": volume covers all lengths, adapter mouth, and junction"
+        )
+    else
+        assert(
+            math.abs(rad_m - std_m) > 0.1,
+            case.label .. ": HE side facing layer_adapter does not weld: " .. std_m .. " vs " .. rad_m
+        )
+        near(rad_m, moles(seam_p, 3 * PIPE_M3), 0.05, case.label .. ": radiator side stays separate")
+    end
+end

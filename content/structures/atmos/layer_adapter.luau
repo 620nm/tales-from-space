@@ -61,6 +61,7 @@ return {
         fold_cardinal = true,
         port_volume_l = 20,
         powered = false,
+        joins = "standard",
     },
     build = {
         sound = "smash",
