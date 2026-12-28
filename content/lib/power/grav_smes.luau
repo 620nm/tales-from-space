@@ -103,12 +103,11 @@ local function part_at(tile: TileAddress, prototype: string): Handle?
 end
 
 -- The center a standing part implies: the tile it would stand beside.
-local function implied_center(part: Handle): TileAddress?
+local function implied_center(part: Handle, proto: string?): TileAddress?
     local tile = part.tile
     if tile == nil then
         return nil
     end
-    local proto = part.prototype
     local facing = part.facing or "north"
     for _, spec in PARTS do
         if spec.prototype == proto and spec.facing == facing then
@@ -124,36 +123,41 @@ type Inspection = {
     refusal: string?,
 }
 
+-- Walks the eight positions around a center and names the first thing wrong.
+-- `found_parts` is present only when a direct action needs the handles to weld.
+local function assembly_refusal(center: TileAddress, found_parts: { Handle }?): string?
+    for _, spec in PARTS do
+        local at = tile_steps.beside(center, spec.dx, spec.dy)
+        local found = if at ~= nil then part_at(at, spec.prototype) else nil
+        if found == nil and at ~= nil and spec.prototype == RING and part_at(at, PACKED_RING) ~= nil then
+            return MESSAGE .. "loose." .. spec.position
+        end
+        if found == nil then
+            return MESSAGE .. "missing." .. spec.position
+        end
+        if found.state ~= ANCHORED then
+            return MESSAGE .. "loose." .. spec.position
+        end
+        if found.facing ~= spec.facing then
+            return MESSAGE .. "facing." .. spec.position
+        end
+        if found_parts ~= nil then
+            found_parts[#found_parts + 1] = found
+        end
+    end
+    return nil
+end
+
 -- Walks the eight positions around the center `part` implies and names the
 -- first thing wrong, in the player's words.
 local function inspect(part: Handle): Inspection
-    local result: Inspection = { center = implied_center(part), parts = {}, refusal = nil }
+    local result: Inspection = { center = implied_center(part, part.prototype), parts = {}, refusal = nil }
     local center = result.center
     if center == nil then
         result.refusal = MESSAGE .. "blocked"
         return result
     end
-    for _, spec in PARTS do
-        local at = tile_steps.beside(center, spec.dx, spec.dy)
-        local found = if at ~= nil then part_at(at, spec.prototype) else nil
-        if found == nil and at ~= nil and spec.prototype == RING and part_at(at, PACKED_RING) ~= nil then
-            result.refusal = MESSAGE .. "loose." .. spec.position
-            return result
-        end
-        if found == nil then
-            result.refusal = MESSAGE .. "missing." .. spec.position
-            return result
-        end
-        if found.state ~= ANCHORED then
-            result.refusal = MESSAGE .. "loose." .. spec.position
-            return result
-        end
-        if found.facing ~= spec.facing then
-            result.refusal = MESSAGE .. "facing." .. spec.position
-            return result
-        end
-        result.parts[#result.parts + 1] = found
-    end
+    result.refusal = assembly_refusal(center, result.parts)
     return result
 end
 
@@ -289,13 +293,35 @@ function grav_smes.weld_row(): { [string]: any }
     }
 end
 
-local function mark(part: Handle): ()
+local function same_center(left: TileAddress, right: TileAddress): boolean
+    return left.instance == right.instance
+        and left.x == right.x
+        and left.y == right.y
+        and left.z == right.z
+end
+
+local function mark(
+    part: Handle,
+    previous_center: TileAddress?,
+    previous_ready: boolean
+): (TileAddress?, boolean)
     local proto = part.prototype
     if proto == EMITTER or proto == RING then
+        local center = implied_center(part, proto)
+        local ready = false
+        if center ~= nil then
+            if previous_center ~= nil and same_center(center, previous_center) then
+                ready = previous_ready
+            else
+                ready = assembly_refusal(center, nil) == nil
+                previous_center = center
+                previous_ready = ready
+            end
+        end
         sim.hints.set_flag({
             entity = part,
             flag = grav_smes.ASSEMBLY_READY,
-            on = inspect(part).refusal == nil,
+            on = ready,
         })
     elseif proto == PACKED_RING then
         local tile = part.tile
@@ -305,6 +331,7 @@ local function mark(part: Handle): ()
             on = tile ~= nil and ring_fit(tile).refusal == nil,
         })
     end
+    return previous_center, previous_ready
 end
 
 local function refresh_around(part: Handle): ()
@@ -312,9 +339,11 @@ local function refresh_around(part: Handle): ()
     if tile == nil then
         return
     end
+    local previous_center: TileAddress? = nil
+    local previous_ready = false
     for _, near in sim.query.range(tile, REFRESH_TILES, {}) do
         if near.alive then
-            mark(near)
+            previous_center, previous_ready = mark(near, previous_center, previous_ready)
         end
     end
 end
