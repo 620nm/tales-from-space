@@ -9,6 +9,7 @@ return {
     name_label = "lunatic/tfs:entity.suture.name",
     name = "suture",
     sprite = "suture",
+    stowed_sprite = "belt_suture",
     tool = "suture",
     actions = surgery.tool_actions("suture"),
 }

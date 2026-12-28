@@ -158,8 +158,10 @@ assert(
 )
 
 -- A medic wears tg's medical belt art (`surgical_kit` / `worn_surgical_kit`
--- / `held_surgical_kit_{l,r}`) rather than the engineer's utility belt, and
--- draws no content overlays on the floor (tg belt.dm:192-200).
+-- / `held_surgical_kit_{l,r}`) rather than the engineer's utility belt.
+-- Worn art stays unadorned; the loose belt composes each surgical tool's
+-- first-party `stowed_sprite` in live storage order (diverging from tg's
+-- `content_overlays = FALSE` on `belt/medical`, belt.dm:192-200).
 t.world(
     [==[(
     name: "surgical belt room",
@@ -217,15 +219,35 @@ assert(#t.stored(med, "belt") == 8, "eight surgical tools in the belt")
 local med_self = t.layers(med)
 assert(has_layer(med_self, "worn_surgical_kit"), "medic sees worn medical belt")
 assert(not has_layer(med_self, "worn_toolbelt"), "medic does not wear utility toolbelt art")
+assert(count_belt_overlays(med_self) == 0, "no object-scale belt overlays draw on the medic")
 
 local med_seen = t.layers(bystander, med)
 assert(has_layer(med_seen, "worn_surgical_kit"), "bystander sees worn medical belt")
 assert(not has_layer(med_seen, "worn_toolbelt"), "bystander does not see utility toolbelt art")
+assert(count_belt_overlays(med_seen) == 0, "bystander sees no object-scale belt overlays on the medic")
 
 local floor_kit = assert(t.target_at(med, 3, 1, "surgical_kit"))
 local floor_kit_layers = t.layers(med, floor_kit)
 assert(floor_kit_layers[1] == "surgical_kit", "loose surgical_kit draws medical belt art")
-assert(count_belt_overlays(floor_kit_layers) == 0, "surgical_kit draws no content overlays")
+assert(
+    table.concat(belt_art(floor_kit_layers), ",")
+        == "belt_scalpel,belt_hemostat,belt_retractor,belt_cautery,belt_circular_saw,belt_surgical_drill,belt_bone_gel,belt_suture",
+    "loose surgical_kit composes all eight surgical tool overlays in storage order"
+)
+
+-- Pull scalpel (row 1) and return it to the end; pull hemostat (new row 1)
+-- into the other hand so the dropped kit proves live storage order.
+t.take_from(med, "belt", 1)
+t.tick()
+assert(t.hands(med).held == "scalpel", "scalpel taken from surgical kit")
+t.store(med, "belt")
+t.tick()
+t.take_from(med, "belt", 1)
+t.tick()
+assert(t.hands(med).held == "hemostat", "hemostat taken from surgical kit")
+t.swap_hands(med)
+t.tick()
+assert(t.hands(med).held == nil, "swapped to empty hand")
 
 local mx, my = t.pos(med)
 t.unequip(med, "belt")
@@ -240,7 +262,10 @@ assert(
 t.drop(med)
 t.tick()
 local dropped_kit = assert(t.target_at(bystander, mx, my, "surgical_kit"))
+local dropped_kit_layers = t.layers(bystander, dropped_kit)
+assert(dropped_kit_layers[1] == "surgical_kit", "dropped surgical_kit draws medical belt art")
 assert(
-    t.layers(bystander, dropped_kit)[1] == "surgical_kit",
-    "dropped surgical_kit draws medical belt art"
+    table.concat(belt_art(dropped_kit_layers), ",")
+        == "belt_retractor,belt_cautery,belt_circular_saw,belt_surgical_drill,belt_bone_gel,belt_suture,belt_scalpel",
+    "dropped surgical_kit omits hemostat and puts returned scalpel last"
 )

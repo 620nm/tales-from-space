@@ -2,6 +2,8 @@ local physical_profiles = require("@lib/physical_profiles")
 -- The medic's roll of surgical tools: a belt container filled at spawn.
 -- Wears tg's /obj/item/storage/belt/medical (belt.dm:192-200; allowlist
 -- datums/storage/subtypes/belts.dm:14-60) on the floor, waist and hands.
+-- `show_contents = true` composes each surgical tool's first-party
+-- `stowed_sprite` on the loose belt (diverging from tg's `content_overlays = FALSE`).
 return {
     id = "surgical_kit",
     entity_class = "carried",
@@ -18,7 +20,7 @@ return {
     worn_sprite = "worn_surgical_kit",
     storage = { seat = "storage" },
     seats = { storage = { layout = "list", cap = 8 } },
-    show_contents = false,
+    show_contents = true,
     holds = {
         "scalpel",
         "hemostat",

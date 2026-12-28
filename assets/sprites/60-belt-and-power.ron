@@ -34,6 +34,18 @@
         ("phase_lance_vacuum", Ase("@phase_lance", "vacuum")),
         ("phase_lance_vacuum_on", AseAnim("@phase_lance", "vacuum_active")),
         ("belt_phase_lance", Ase("@phase_lance", "stowed")),
+
+        // First-party surgical belt content overlays at fixed alpha-disjoint
+        // stations around tg's belts.dmi `medical` icon (white cross at
+        // x=21..23, y=18..20 kept clear).
+        ("belt_scalpel", Ase("@surgical_belt_overlays", "scalpel")),
+        ("belt_hemostat", Ase("@surgical_belt_overlays", "hemostat")),
+        ("belt_retractor", Ase("@surgical_belt_overlays", "retractor")),
+        ("belt_cautery", Ase("@surgical_belt_overlays", "cautery")),
+        ("belt_circular_saw", Ase("@surgical_belt_overlays", "circular_saw")),
+        ("belt_surgical_drill", Ase("@surgical_belt_overlays", "surgical_drill")),
+        ("belt_bone_gel", Ase("@surgical_belt_overlays", "bone_gel")),
+        ("belt_suture", Ase("@surgical_belt_overlays", "suture")),
     ],
     sheets: [
         ("worn_belt", "mob/clothing/belt.dmi"),
@@ -50,6 +62,7 @@
         ("bilge_siphon", "art/items/tools/bilge_siphon.aseprite"),
         ("gas_bleeder", "art/items/tools/gas_bleeder.aseprite"),
         ("phase_lance", "art/items/tools/phase_lance.aseprite"),
+        ("surgical_belt_overlays", "art/items/surgery/surgical_belt_overlays.aseprite"),
     ],
     groups: [
         // tg's /obj/item/storage/belt/utility ("utility", belt.dm:35-45) and

@@ -10,6 +10,7 @@ return {
     name_label = "lunatic/tfs:entity.bone_gel.name",
     name = "bone gel",
     sprite = "bone_gel",
+    stowed_sprite = "belt_bone_gel",
     tool = "bonegel",
     actions = surgery.tool_actions("bone_gel"),
 }

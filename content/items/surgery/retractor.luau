@@ -9,6 +9,7 @@ return {
     name_label = "lunatic/tfs:entity.retractor.name",
     name = "retractor",
     sprite = "retractor",
+    stowed_sprite = "belt_retractor",
     tool = "retractor",
     actions = surgery.tool_actions("retractor"),
 }
