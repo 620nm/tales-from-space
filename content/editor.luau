@@ -104,6 +104,8 @@ local ACCESS_GRANT_WORDS: { string } = {
     "station.security",
     "station.command",
     "station.supply",
+    "station.science",
+    "station.research_director",
     "station.captain",
     "tfs_staff.kill",
     "tfs_staff.gib",
@@ -934,6 +936,8 @@ add_group("item", "equipment", nil, {
     entry("id_captain", { "id", "card", "badge", "access", "captain", "command" }, { "name", "grants" }, { grants_row() }),
     entry("id_engineering", { "id", "card", "badge", "access", "engineering", "engineer" }, { "name", "grants" }, { grants_row() }),
     entry("id_medical", { "id", "card", "badge", "access", "medical", "doctor" }, { "name", "grants" }, { grants_row() }),
+    entry("id_research_director", { "id", "card", "badge", "access", "research", "director", "science", "rd" }, { "name", "grants" }, { grants_row() }),
+    entry("id_scientist", { "id", "card", "badge", "access", "science", "scientist", "research" }, { "name", "grants" }, { grants_row() }),
     entry("id_security", { "id", "card", "badge", "access", "security", "officer" }, { "name", "grants" }, { grants_row() }),
     entry("doorjack", { "doorjack", "override", "card", "hack", "door", "windoor", "electronics" }, { "name" }, nil),
     entry("laptop", { "laptop", "computer", "portable", "programming", "disl", "terminal" }, { "name", "open", "powered" }, {

@@ -108,6 +108,31 @@
               },
               {
                 "cap": 1,
+                "id": "research_director",
+                "label": {
+                  "keyed": {
+                    "args": {},
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.role.research_director"
+                    }
+                  }
+                },
+                "taken": 0
+              },
+              {
+                "id": "scientist",
+                "label": {
+                  "keyed": {
+                    "args": {},
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.role.scientist"
+                    }
+                  }
+                },
+                "taken": 0
+              },
+              {
+                "cap": 1,
                 "id": "ai",
                 "label": {
                   "keyed": {
@@ -167,6 +192,17 @@
                 "l_leg",
                 "r_leg"
               ],
+              "labcoat_research_director": [
+                "chest",
+                "pelvis",
+                "l_arm",
+                "r_arm"
+              ],
+              "labcoat_scientist": [
+                "chest",
+                "l_arm",
+                "r_arm"
+              ],
               "uniform_cap": [
                 "chest",
                 "pelvis",
@@ -200,6 +236,22 @@
                 "r_leg"
               ],
               "uniform_med": [
+                "chest",
+                "pelvis",
+                "l_arm",
+                "r_arm",
+                "l_leg",
+                "r_leg"
+              ],
+              "uniform_research_director": [
+                "chest",
+                "pelvis",
+                "l_arm",
+                "r_arm",
+                "l_leg",
+                "r_leg"
+              ],
+              "uniform_scientist": [
                 "chest",
                 "pelvis",
                 "l_arm",

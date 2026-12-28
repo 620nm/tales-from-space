@@ -58,6 +58,21 @@ roles.list = {
         kit = crew_outfits.security,
     },
     {
+        id = "research_director",
+        label = "lunatic/tfs:ui.crew.role.research_director",
+        category = "science",
+        cap = 1,
+        body = "human",
+        kit = crew_outfits.research_director,
+    },
+    {
+        id = "scientist",
+        label = "lunatic/tfs:ui.crew.role.scientist",
+        category = "science",
+        body = "human",
+        kit = crew_outfits.scientist,
+    },
+    {
         id = "ai",
         label = "lunatic/tfs:ui.crew.role.ai",
         category = "silicon",

@@ -33,6 +33,65 @@
         ("devices_r", "mob/inhands/items/devices_righthand.dmi"),
         ("guns_l", "mob/inhands/weapons/guns_lefthand.dmi"),
         ("guns_r", "mob/inhands/weapons/guns_righthand.dmi"),
+        // Science department and Research Director uniforms, labcoats, and ID cards
+        // (docs/ART.md: research violet #a055c2, RD leadership gold #f2b050).
+        ("card", "obj/card.dmi"),
+        ("uniform_rnd", "obj/clothing/under/rnd.dmi"),
+        ("worn_rnd", "mob/clothing/under/rnd.dmi"),
+        ("labcoat", "obj/clothing/suits/labcoat.dmi"),
+        ("worn_labcoat", "mob/clothing/suits/labcoat.dmi"),
+    ],
+    sprites: [
+        // tg code/modules/clothing/under/jobs/rnd.dm:71-76,87-91; research_director.dm:62.
+        ("uniform_scientist", Dmi("@uniform_rnd", "science", 0)),
+        ("uniform_research_director", Dmi("@uniform_rnd", "rdturtle", 0)),
+        // tg code/modules/clothing/suits/labcoat.dm:142-149,174-180.
+        ("labcoat_scientist", DmiBlend(
+            dmi: "@labcoat",
+            layers: [
+                (state: "labcoat_job", blend: Over, takes_paint: false),
+                (state: "sash", blend: Over, takes_paint: true),
+                (state: "shoulder", blend: Over, takes_paint: true),
+            ],
+            dir: 0,
+            paint: (160, 85, 194),
+        )),
+        ("labcoat_research_director", DmiBlend(
+            dmi: "@labcoat",
+            layers: [
+                (state: "labcoat_rd", blend: Over, takes_paint: false),
+                (state: "sash", blend: Over, takes_paint: true),
+                (state: "shoulder", blend: Over, takes_paint: true),
+            ],
+            dir: 0,
+            paint: (242, 176, 80),
+        )),
+        // tg code/game/objects/items/cards_ids.dm:1031,1038,1169-1193,1214-1219;
+        // code/datums/id_trim/jobs.dm:996-1002,1079-1083.
+        ("id_scientist", DmiBlend(
+            dmi: "@card",
+            layers: [
+                (state: "card_grey", blend: Over, takes_paint: false),
+                (state: "assigned", blend: Over, takes_paint: false),
+                (state: "department", blend: Over, takes_paint: true),
+                (state: "subdepartment", blend: Over, takes_paint: true),
+                (state: "trim_scientist", blend: Over, takes_paint: false),
+            ],
+            dir: 0,
+            paint: (160, 85, 194),
+        )),
+        ("id_research_director", DmiBlend(
+            dmi: "@card",
+            layers: [
+                (state: "card_silver", blend: Over, takes_paint: false),
+                (state: "assigned_silver", blend: Over, takes_paint: false),
+                (state: "departmenthead", blend: Over, takes_paint: true),
+                (state: "subdepartment", blend: Over, takes_paint: true),
+                (state: "trim_scientist", blend: Over, takes_paint: false),
+            ],
+            dir: 0,
+            paint: (160, 85, 194),
+        )),
     ],
     groups: [
         // What a carried item looks like ON the mob. tg keeps these
@@ -142,5 +201,36 @@
         // (automatic.dm:41) off the gun pair (gun.dm:101-102).
         (sheet: "guns_l", sprites: [Directions("held_smg_l", "c20r")]),
         (sheet: "guns_r", sprites: [Directions("held_smg_r", "c20r")]),
+        (
+            sheet: "worn_rnd",
+            sprites: [
+                Directions("worn_uniform_scientist", "science"),
+                Directions("worn_uniform_research_director", "rdturtle"),
+            ],
+        ),
+        (
+            sheet: "worn_labcoat",
+            sprites: [
+                BlendDirections(
+                    name: "worn_labcoat_scientist",
+                    layers: [
+                        (state: "labcoat_job", blend: Over, takes_paint: false),
+                        (state: "sash", blend: Over, takes_paint: true),
+                        (state: "shoulder", blend: Over, takes_paint: true),
+                        (state: "back", blend: Over, takes_paint: true),
+                    ],
+                    paint: (160, 85, 194),
+                ),
+                BlendDirections(
+                    name: "worn_labcoat_research_director",
+                    layers: [
+                        (state: "labcoat_rd", blend: Over, takes_paint: false),
+                        (state: "sash", blend: Over, takes_paint: true),
+                        (state: "shoulder", blend: Over, takes_paint: true),
+                    ],
+                    paint: (242, 176, 80),
+                ),
+            ],
+        ),
     ],
 )

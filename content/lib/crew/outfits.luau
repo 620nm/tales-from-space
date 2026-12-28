@@ -87,4 +87,20 @@ crew_outfits.security = {
     },
 } :: { OutfitRow }
 
+crew_outfits.research_director = {
+    { slot = "uniform", item = "uniform_research_director" },
+    { slot = "suit", item = "labcoat_research_director" },
+    { slot = "id", item = "id_research_director" },
+    { slot = "mask", item = "breath_mask" },
+    { slot = "back", item = "backpack", contents = { "emergency_tank.oxygen", "headset" } },
+} :: { OutfitRow }
+
+crew_outfits.scientist = {
+    { slot = "uniform", item = "uniform_scientist" },
+    { slot = "suit", item = "labcoat_scientist" },
+    { slot = "id", item = "id_scientist" },
+    { slot = "mask", item = "breath_mask" },
+    { slot = "back", item = "backpack", contents = { "emergency_tank.oxygen", "headset" } },
+} :: { OutfitRow }
+
 return crew_outfits

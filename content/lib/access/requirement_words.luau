@@ -10,6 +10,8 @@ requirement_words.WORDS = table.freeze({
     "station.security",
     "station.command",
     "station.supply",
+    "station.science",
+    "station.research_director",
     "station.captain",
     "any:station.captain",
     "tfs_staff.kill",

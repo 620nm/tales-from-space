@@ -50,6 +50,8 @@ data.id_prototypes = {
 	"id_engineering",
 	"id_security",
 	"id_captain",
+	"id_research_director",
+	"id_scientist",
 }
 
 data.welded_latch = "welded"
