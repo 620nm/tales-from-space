@@ -3,10 +3,34 @@
 How the [shuttles](SHUTTLES.md) are drawn, how they fly, and what a new ship
 needs. To put berths on a map, [shuttle routes](SHUTTLE-ROUTES.md) is enough.
 
+## Spare passenger ships
+
+Open either `.region` file in the editor to change its deck or roof. Each has a
+powered flight panel, cabin air and a harness at every seat. Both face north
+with their reference and only contact at the bow hatch.
+
+| Design | Berth on both levels | Seating | Placement key | Initial site |
+| --- | --- | --- | --- | --- |
+| [Spare arrival courier](../designs/arrival_spare.region) | 7 × 11 | 8 seats facing a three-tile aisle | `arrivals` | `terminal_a` |
+| [Spare departure liner](../designs/departure_spare.region) | 9 × 13 | 18 seats with three aisles and room to cross at each end | `departures` | `apron_b` |
+
+To fly a spare on one map, prepare [both berths](SHUTTLE-ROUTES.md#making-a-berth)
+for its service. Choose **Map → Embed design file**, then **Map → Inspect regions**.
+
+- For an empty site, **Bind** the design at the initial site above. In the
+  saved map's `regions.placements`, rename the generated key (such as
+  `placement_1`) to the service's placement key. Reopen the map and validate it.
+- If the map already has that placement, use **Replace** on its site to keep
+  the key.
+
+An explicit placement overrides the manifest for that service. The map keeps
+its own copy of the ship. To pick up later edits, select the embedded design
+and use **Refresh from file**.
+
 ## Changing or adding a ship
 
-The ships are drawn in [content/regions/](../content/regions/), one file each, with
-the bow north. The scripts find things by their place in that drawing
+The default ships are drawn in [content/regions/](../content/regions/), one file
+each, with the bow north. The scripts find things by their place in that drawing
 (`content/lib/shuttles/berths.luau`):
 
 | What | Where |
@@ -38,7 +62,9 @@ The rest tells the ships apart:
 | Ship | Told by |
 | --- | --- |
 | Courier | one blue chevron pointing at the bow |
+| Spare courier | two blue stripes flanking a single row of skylights |
 | Liner | three orange stripes and two rows of round skylights |
+| Spare liner | two orange bands across the ship, with the skylights between them |
 | Tanker | a narrow spine with two oil drops between open tank banks |
 
 Roof plates (`titanium_white`, `hull_plate`) shed snow (`sheds_fallout`), so the
