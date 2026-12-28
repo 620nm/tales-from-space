@@ -132,6 +132,12 @@ local function config_of(vehicle: Handle?): VehicleConfig?
     return nil
 end
 
+-- Return the body currently seated in a validated vehicle's enclosure seat, if any.
+local function pilot_of_with_config(vehicle: Handle, cfg: VehicleConfig): Handle?
+    local occupants = sim.seat.contents(vehicle, cfg.seat)
+    return occupants[1]
+end
+
 local function config_for_camera(camera_key: string): VehicleConfig?
     local best_cfg: VehicleConfig? = nil
     local best_len = 0
@@ -153,11 +159,11 @@ local function sanitize_label(raw: string): string
     return string.sub(stripped, 1, MAX_LABEL_BYTES)
 end
 
-local function ensure_camera_key(vehicle: Handle, cfg: VehicleConfig): string
+local function ensure_camera_key(vehicle: Handle, cfg: VehicleConfig): (string, boolean)
     local stored: unknown = sim.field.get(vehicle, piloting.CAMERA_KEY_FIELD)
     if type(stored) == "string" and stored ~= "" then
         vehicle_by_camera[stored] = vehicle:ref()
-        return stored
+        return stored, true
     end
     local seq_raw: unknown = sim.field.get(vehicle, piloting.UNIT_SEQ_FIELD)
     local seq = if type(seq_raw) == "number" and seq_raw >= 1 then seq_raw else next_unit_seq
@@ -173,7 +179,7 @@ local function ensure_camera_key(vehicle: Handle, cfg: VehicleConfig): string
     sim.field.set({ entity = vehicle, key = piloting.UNIT_SEQ_FIELD, value = seq })
     sim.field.set({ entity = vehicle, key = piloting.CAMERA_KEY_FIELD, value = key })
     vehicle_by_camera[key] = vehicle:ref()
-    return key
+    return key, false
 end
 
 local function hands_empty(actor: Handle): boolean
@@ -221,8 +227,8 @@ local function queue_transfer_out(
     return true
 end
 
-local function build_view(vehicle: Handle, cfg: VehicleConfig): CockpitView
-    local camera_key = ensure_camera_key(vehicle, cfg)
+local function build_view(vehicle: Handle, cfg: VehicleConfig): (CockpitView, boolean)
+    local camera_key, camera_key_stored = ensure_camera_key(vehicle, cfg)
     local body = sim.body.read(vehicle)
     local integrity = if body ~= nil then math.max(0, math.floor(body.health)) else 0
     local max_integrity = if body ~= nil then math.max(1, math.floor(body.max_health)) else 1
@@ -253,7 +259,7 @@ local function build_view(vehicle: Handle, cfg: VehicleConfig): CockpitView
         linked = linked,
         exiting = exiting == true,
         cargo = cargo,
-    }
+    }, camera_key_stored
 end
 
 local function readings_of(view: CockpitView): string
@@ -264,15 +270,9 @@ local function readings_of(view: CockpitView): string
     return table.concat(parts, "|")
 end
 
-local function open_or_update_cockpit(
-    actor: Handle,
-    vehicle: Handle,
-    cfg: VehicleConfig
+local function present_cockpit(
+    actor: Handle, vehicle: Handle, view: CockpitView, readings: string?
 ): ()
-    if not actor.alive or not vehicle.alive then
-        return
-    end
-    local view = build_view(vehicle, cfg)
     local refusal = ui.open({
         viewer = actor,
         owner = vehicle,
@@ -286,8 +286,16 @@ local function open_or_update_cockpit(
         dirty_cockpits[key] = vehicle:ref()
     else
         dirty_cockpits[key] = nil
-        shown_readings[key] = readings_of(view)
+        shown_readings[key] = readings or readings_of(view)
     end
+end
+
+local function open_or_update_cockpit(actor: Handle, vehicle: Handle, cfg: VehicleConfig): ()
+    if not actor.alive or not vehicle.alive then
+        return
+    end
+    local view = build_view(vehicle, cfg)
+    present_cockpit(actor, vehicle, view, nil)
 end
 
 local function set_occupied(
@@ -397,7 +405,7 @@ local function on_player_rejoin(ev: PlayerRejoinDonePayload): ()
     if holder == nil or cfg == nil then
         return
     end
-    if piloting.pilot_of(holder) ~= body then
+    if pilot_of_with_config(holder, cfg) ~= body then
         return
     end
     set_link_flag(holder, false)
@@ -572,12 +580,6 @@ function piloting.cleanup_key(vehicle_key: string, camera_key: string?): ()
     if camera_key ~= nil and camera_key ~= "" then vehicle_by_camera[camera_key] = nil end
 end
 
--- Return the body currently seated in the vehicle's enclosure seat, if any.
-local function pilot_of_with_config(vehicle: Handle, cfg: VehicleConfig): Handle?
-    local occupants = sim.seat.contents(vehicle, cfg.seat)
-    return occupants[1]
-end
-
 function piloting.pilot_of(vehicle: Handle): Handle?
     local cfg = config_of(vehicle)
     if cfg == nil then
@@ -596,7 +598,7 @@ function piloting.vehicle_of(actor: Handle): Handle?
     if holder == nil or cfg == nil then
         return nil
     end
-    if piloting.pilot_of(holder) == actor then
+    if pilot_of_with_config(holder, cfg) == actor then
         return holder
     end
     return nil
@@ -631,7 +633,7 @@ function piloting.refresh(vehicle: Handle): ()
     if cfg == nil then
         return
     end
-    local pilot = piloting.pilot_of(vehicle)
+    local pilot = pilot_of_with_config(vehicle, cfg)
     if pilot == nil then
         return
     end
@@ -647,7 +649,7 @@ function piloting.sync(vehicle: Handle): ()
         dirty_cockpits[key] = nil
         return
     end
-    local pilot = piloting.pilot_of(vehicle)
+    local pilot = pilot_of_with_config(vehicle, cfg)
     if pilot == nil then
         dirty_cockpits[key] = nil
         return
@@ -655,8 +657,17 @@ function piloting.sync(vehicle: Handle): ()
     if not actor_can_enter(pilot) then
         return
     end
-    if dirty_cockpits[key] ~= nil or shown_readings[key] ~= readings_of(build_view(vehicle, cfg)) then
+    if dirty_cockpits[key] ~= nil then
         open_or_update_cockpit(pilot, vehicle, cfg)
+        return
+    end
+    local view, camera_key_stored = build_view(vehicle, cfg)
+    local readings = readings_of(view)
+    if shown_readings[key] == readings then return end
+    if not camera_key_stored or cfg.build_cargo ~= nil then
+        open_or_update_cockpit(pilot, vehicle, cfg)
+    elseif pilot.alive and vehicle.alive then
+        present_cockpit(pilot, vehicle, view, readings)
     end
 end
 
@@ -893,7 +904,7 @@ function piloting.force_remove(actor: Handle, vehicle: Handle): boolean
     if cfg == nil or not actor_can_enter(actor) then
         return false
     end
-    if piloting.pilot_of(vehicle) == nil then
+    if pilot_of_with_config(vehicle, cfg) == nil then
         notify(actor, MSG_PRY_EMPTY)
         return false
     end
@@ -978,7 +989,7 @@ function piloting.on_resist(ev: ContainerResistPayload): { replaced: boolean }
     local vehicle = ev.subject
     local actor = ev.actor
     local cfg = config_of(vehicle)
-    if cfg == nil or piloting.pilot_of(vehicle) ~= actor then
+    if cfg == nil or pilot_of_with_config(vehicle, cfg) ~= actor then
         return { replaced = false }
     end
     piloting.exit(actor, vehicle)
