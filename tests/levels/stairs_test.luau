@@ -254,3 +254,88 @@ t.run_seconds(2)
 local rows = t.ledger_rows("level_changed")
 assert(#rows > falls_before and rows[#rows].via == "fall", "the pulled sleeper fell")
 assert(not heard_by(sleeper):find(DOWN_STAIRS, 1, true), "a body pulled as it fell does not tumble")
+
+-- 10. A directional edge window blocks climbing off the flight and descending onto it.
+type WindowCase = {
+    label: string,
+    lower_structs: string,
+    upper_structs: string,
+    start_x: number,
+    start_y: number,
+    approach: Direction?,
+    blocked_dir: Direction,
+    want_upper: boolean,
+}
+local window_cases: { WindowCase } = {
+    {
+        label = "lower east edge window",
+        lower_structs = [==[[(2, 2, "player_spawn", { "fallback": true }), (3, 2, "stairs", { "dir": "east" }), (3, 2, "window", { "dir": "east" })]]==],
+        upper_structs = "[]",
+        start_x = 3,
+        start_y = 2,
+        approach = "east",
+        blocked_dir = "east",
+        want_upper = false,
+    },
+    {
+        label = "upper west edge window",
+        lower_structs = [==[[(3, 2, "stairs", { "dir": "east" })]]==],
+        upper_structs = [==[[(4, 2, "player_spawn", { "fallback": true }), (4, 2, "window", { "dir": "west" })]]==],
+        start_x = 4,
+        start_y = 2,
+        approach = nil,
+        blocked_dir = "west",
+        want_upper = true,
+    },
+}
+for _, case in window_cases do
+    t.set_round_flag("lunatic/tfs:breathing", false)
+    local window_map = [==[(
+        name: "windowed stairwell",
+        environment: (kind: Exact(space), gravity_m_s2: Exact(9.80665)),
+        legend: {
+            '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+            '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+            'o': (composition: (substrate: Open)),
+        },
+        levels: [
+            (
+                rows: [
+                    "#########",
+                    "#.......#",
+                    "#.......#",
+                    "#.......#",
+                    "#########",
+                ],
+                structures: ]==] .. case.lower_structs .. [==[,
+                items: [(1, 1, "wrench")],
+            ),
+            (
+                rows: [
+                    "#########",
+                    "#.......#",
+                    "#..o....#",
+                    "#.......#",
+                    "#########",
+                ],
+                structures: ]==] .. case.upper_structs .. [==[,
+                items: [(7, 3, "wrench")],
+            ),
+        ],
+    )]==]
+    t.world(window_map, 0)
+    local w = t.join()
+    t.run_ticks(4)
+    if case.approach ~= nil then
+        t.move(w, case.approach)
+        t.run_seconds(1)
+    end
+    local wx, wy = t.pos(w)
+    assert(wx == case.start_x and wy == case.start_y, case.label .. ": reached edge")
+    t.move(w, case.blocked_dir)
+    t.run_seconds(1)
+    wx, wy = t.pos(w)
+    assert(wx == case.start_x and wy == case.start_y, case.label .. ": window blocks link step")
+    assert(#t.ledger_rows("level_changed") == 0, case.label .. ": no level change")
+    assert((t.target_at(w, 7, 3, "wrench") ~= nil) == case.want_upper, case.label .. ": stayed on level")
+end
