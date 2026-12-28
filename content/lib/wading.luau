@@ -165,12 +165,6 @@ function wading.on_cross(ev: MoveCrossPayload): { [string]: any }
     return { move_cost = { add = band.step_add_s * viscosity_scale(ev.liquid_viscosity_mpa_s) } }
 end
 
-local function stop_swim(body: Handle): ()
-    if body.alive then
-        sim.timer.cancel({ scope = body, id = wading.SWIM_TIMER })
-    end
-end
-
 -- The tile a body stands on; nil while something contains it, which
 -- takes it out of the water as tg's turf Exited does (swimming_tile.dm:66-69).
 local function standing_tile(body: Handle): TileAddress?
@@ -204,9 +198,11 @@ local function drowning(body: Handle, depth: number): boolean
     if reading == nil or reading.animate ~= true then
         return false
     end
-    local height_m = sim.entity.height_m(body) or 2.0
-    if reading.posture ~= "lying" and depth < height_m then
-        return false
+    if reading.posture ~= "lying" then
+        local height_m = sim.entity.height_m(body) or 2.0
+        if depth < height_m then
+            return false
+        end
     end
     if sim.capacity(body, wading.SWIM.breath_capacity) == nil then
         return false
@@ -267,11 +263,10 @@ end
 
 local function sync_swim(body: Handle): ()
     if not body.alive then
-        stop_swim(body)
         return
     end
     if swim_depth(body) == nil then
-        stop_swim(body)
+        sim.timer.cancel({ scope = body, id = wading.SWIM_TIMER })
         return
     end
     start_swim(body)
