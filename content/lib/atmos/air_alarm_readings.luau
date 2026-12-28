@@ -320,13 +320,7 @@ function air_alarm_readings.detail(
     for _, gas in set.gases do
         checked[gas.key] = gas.limit
     end
-    local keys = limits.metrics(overrides)
-    for key in read.contents do
-        if table.find(keys, key) == nil then
-            keys[#keys + 1] = key
-        end
-    end
-    table.sort(keys)
+    local keys = limits.detail_metrics(overrides, read)
     local gases: { GasDetail } = {}
     for _, key in keys do
         if key == "pressure" or key == "temperature" then

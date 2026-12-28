@@ -212,19 +212,21 @@ local function limit_row(metric: string, facts: PanelFacts): PanelRow
     local base = limits.stock(metric, facts.preset)
     local now = facts.overrides[metric] or base
     local bounds: { PanelRow } = {}
+    local low = range.min
     for index, name in limits.BOUNDS do
-        local low, high = range.min, range.max
-        for other, neighbor in limits.BOUNDS do
-            local value = limits.bound_of(now, neighbor)
-            if value ~= limits.NO_LIMIT and other < index then
-                low = math.max(low, value)
-            elseif value ~= limits.NO_LIMIT and other > index then
-                high = math.min(high, value)
-            end
-        end
-        local value, stock = limits.bound_of(now, name), limits.bound_of(base, name)
+        local stock = limits.bound_of(base, name)
+        local value = if now == base then stock else limits.bound_of(now, name)
         local on = value ~= limits.NO_LIMIT
-        if not on then
+        if on then
+            low = math.max(low, value)
+        else
+            local high = range.max
+            for other = index + 1, #limits.BOUNDS do
+                local neighbor = limits.bound_of(now, limits.BOUNDS[other])
+                if neighbor ~= limits.NO_LIMIT then
+                    high = math.min(high, neighbor)
+                end
+            end
             local start = if stock ~= limits.NO_LIMIT
                 then stock
                 elseif index <= 2 then low

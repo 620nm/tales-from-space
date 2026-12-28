@@ -118,6 +118,17 @@ local CHECKED_GASES: { string } = table.freeze({
     "uf6",
 })
 
+local BASE_METRICS: { string } = { "pressure", "temperature" }
+for _, key in CHECKED_GASES do
+    BASE_METRICS[#BASE_METRICS + 1] = key
+end
+local BASE_METRIC_SET: { [string]: boolean } = {}
+for _, key in BASE_METRICS do
+    BASE_METRIC_SET[key] = true
+end
+table.freeze(BASE_METRICS)
+table.freeze(BASE_METRIC_SET)
+
 local GAS_ROWS: { [string]: LimitRow } = {
     -- Suffocation starts under 16 kPa and stale air hurts over 10 kPa
     -- (lib/breathing.luau): tg's own numbers.
@@ -281,18 +292,39 @@ end
 -- Every metric an alarm shows: the stock ones, then whatever else it was given
 -- a limit for, by name.
 function air_alarm_limits.metrics(overrides: LimitOverrides): { string }
-    local out = { "pressure", "temperature" }
-    for _, key in CHECKED_GASES do
-        out[#out + 1] = key
-    end
-    local extra: { string } = {}
+    local out = table.clone(BASE_METRICS)
+    local extra: { string }? = nil
     for key in overrides do
-        if table.find(out, key) == nil then
-            extra[#extra + 1] = key
+        if not BASE_METRIC_SET[key] then
+            if extra then
+                extra[#extra + 1] = key
+            else
+                extra = { key }
+            end
         end
+    end
+    if extra == nil then
+        return out
     end
     table.sort(extra)
     return table.move(extra, 1, #extra, #out + 1, out)
+end
+
+-- Tile detail orders present gases together with all configured metrics.
+function air_alarm_limits.detail_metrics(overrides: LimitOverrides, read: MatterRead): { string }
+    local out = table.clone(BASE_METRICS)
+    for key in overrides do
+        if not BASE_METRIC_SET[key] then
+            out[#out + 1] = key
+        end
+    end
+    for key in read.contents do
+        if not BASE_METRIC_SET[key] and overrides[key] == nil then
+            out[#out + 1] = key
+        end
+    end
+    table.sort(out)
+    return out
 end
 
 local function build(overrides: LimitOverrides, preset: LimitPreset): LimitSet
