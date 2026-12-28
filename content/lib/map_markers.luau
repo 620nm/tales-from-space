@@ -204,37 +204,37 @@ local function station_ai_host(job: string?, join: MapInstance?): StationAiHost
     }
 end
 
+-- Each draw consumes a private list. Compact its best tier into
+-- the prefix already visited, preserving the draw order and weights.
 local function draw(candidates: { Candidate }, stream: string): TileAddress?
-    local pool = candidates
     local pool_total = 0
-    local fresh: { Candidate } = {}
-    local fresh_total = 0
-    local open: { Candidate } = {}
-    local open_total = 0
-    for _, candidate in candidates do
-        if not candidate.occupied then
-            open_total += candidate.weight
-            open[#open + 1] = candidate
-            if not used[tile_key.of(candidate.tile)] then
-                fresh_total += candidate.weight
-                fresh[#fresh + 1] = candidate
-            end
+    local best = 0
+    local count = 0
+    for index, candidate in candidates do
+        local tier = if candidate.occupied then 0
+            elseif used[tile_key.of(candidate.tile)] then 1
+            else 2
+        if tier < best then
+            continue
+        end
+        if tier > best then
+            count = 0
+            pool_total = 0
+            best = tier
+        end
+        count += 1
+        if count ~= index then
+            candidates[count] = candidate
         end
         pool_total += candidate.weight
-    end
-    if #fresh > 0 then
-        pool = fresh
-        pool_total = fresh_total
-    elseif #open > 0 then
-        pool = open
-        pool_total = open_total
     end
     if pool_total <= 0 then
         return nil
     end
     local pick = sim.random(stream) * pool_total
-    local chosen = pool[#pool].tile
-    for _, candidate in pool do
+    local chosen = candidates[count].tile
+    for index = 1, count do
+        local candidate = candidates[index]
         if pick < candidate.weight then
             chosen = candidate.tile
             break
@@ -243,6 +243,21 @@ local function draw(candidates: { Candidate }, stream: string): TileAddress?
     end
     used[tile_key.of(chosen)] = true
     return chosen
+end
+
+-- Nil rejects a malformed filter. Zero permits an authored fallback only.
+local function job_tier(marker: Handle, job: string?, category: string?): number?
+    local jobs = marker_filter(marker, JOBS_FIELD, roles.job_filter_tokens)
+    if jobs == nil then
+        return nil
+    elseif #jobs == 0 then
+        return 1
+    elseif matches(jobs, job) then
+        return 3
+    elseif category ~= nil and matches(jobs, category) then
+        return 2
+    end
+    return 0
 end
 
 -- `deck` tells the tiles of the arrivals ship to somebody who joins late.
@@ -274,6 +289,15 @@ local function pick_player_spawn(
         if marker_weight <= 0 or not answers then
             continue
         end
+        -- Once a place is available, a worse job match on the join map
+        -- cannot win or supply a fallback. Check arrivals for air first.
+        local tier: number? = nil
+        if not arriving and best_score >= 0 then
+            tier = job_tier(marker, job, category)
+            if tier == nil or tier == 0 or (role == default_role and tier < best_score) then
+                continue
+            end
+        end
         local state = if at ~= nil then sim.tile_state(at) else nil
         if at == nil or state == nil or not state.walkable then
             continue
@@ -283,34 +307,27 @@ local function pick_player_spawn(
         if arriving and (occupied or not breathing.is_fit(at)) then
             continue
         end
-        local marker_jobs = marker_filter(marker, JOBS_FIELD, roles.job_filter_tokens)
+        local rank = tier or job_tier(marker, job, category)
+        if rank == nil then
+            continue
+        end
         local marker_roles = marker_filter(marker, ROLES_FIELD, nil)
-        if marker_jobs == nil or marker_roles == nil then
+        if marker_roles == nil then
             continue
         end
-        local is_fallback = not arriving and map_markers.is_fallback(marker)
-        if is_fallback then
-            fallbacks[#fallbacks + 1] = { tile = at, weight = marker_weight, occupied = occupied }
-        end
-        if #marker_roles > 0 and not matches(marker_roles, role) then
-            continue
-        end
-        local job_tier: number? = nil
-        if #marker_jobs == 0 then
-            if not is_fallback then
-                job_tier = 1
+        if not arriving and (best_score < 0 or rank == 1) and map_markers.is_fallback(marker) then
+            if best_score < 0 then
+                fallbacks[#fallbacks + 1] = { tile = at, weight = marker_weight, occupied = occupied }
             end
-        elseif matches(marker_jobs, job) then
-            job_tier = 3
-        elseif category ~= nil and matches(marker_jobs, category) then
-            job_tier = 2
+            if rank == 1 then
+                continue
+            end
         end
-        if job_tier == nil then
+        if rank == 0 or (#marker_roles > 0 and not matches(marker_roles, role)) then
             continue
         end
-        -- A tag naming the mode's default role names everyone, so
-        -- it scores nothing; only a non-default role outranks jobs.
-        local score = job_tier
+        -- Only a non-default role outranks jobs.
+        local score = rank
             + (if #marker_roles > 0 and role ~= default_role then 10 else 0)
             + (if arriving then 20 else 0)
         if score > best_score then
