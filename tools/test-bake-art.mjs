@@ -82,6 +82,14 @@ function readAtlas(text) {
   const perPage = columns * rowsPerPage;
   const offsets = shifts(text, "offsets");
   const wornOffsets = shifts(text, "worn_offsets");
+  const tints = new Map(
+    [...section(text, "tints").matchAll(/\("([^"]+)", \((\d+, \d+, \d+)\)\)/g)]
+      .map(([, name, rgb]) => [name, rgb.split(", ").map(Number)]),
+  );
+  const extents = new Map(
+    [...section(text, "extents").matchAll(/sprite: "([^"]+)",\s*size: \((\d+), (\d+)\),/g)]
+      .map(([, name, w, h]) => [name, [Number(w), Number(h)]]),
+  );
   // Oversized frames take the last cells and sit on large pages after the
   // grid pages (`crates/lunatic-client/src/atlas/oversize.rs`).
   const largePages = [...section(text, "large_pages").matchAll(/\((\d+), (\d+)\)/g)]
@@ -92,7 +100,7 @@ function readAtlas(text) {
   const gridCells = cells - largeFrames.length;
   const gridPages = Math.ceil(Math.max(gridCells, 1) / perPage);
   return {
-    tile, columns, pad, cells, index, anim, stride, perPage, offsets, wornOffsets,
+    tile, columns, pad, cells, index, anim, stride, perPage, offsets, wornOffsets, tints, extents,
     pages: gridPages + largePages.length,
     offset: (name) => at(tile, offsets.get(name)),
     wornOffset: (name) => at(tile, wornOffsets.get(name)),
@@ -208,17 +216,18 @@ function loadBake() {
 let loaded;
 const bake = () => (loaded ??= loadBake());
 
-/** One 32x32 cell, cropped out of the page its frame landed on. */
+/** One frame at its authored size, cropped out of the page it landed on. */
 function cell(name, frame = 0) {
   const { atlas, pages } = bake();
   const base = atlas.index.get(name);
   assert.notEqual(base, undefined, `sprite ${JSON.stringify(name)} missing from atlas`);
   const { page, x, y } = atlas.locate(base + frame);
   const image = pages[page];
-  const out = Buffer.alloc(atlas.tile * atlas.tile * 4);
-  for (let dy = 0; dy < atlas.tile; dy++) {
+  const [width, height] = atlas.extents.get(name) ?? [atlas.tile, atlas.tile];
+  const out = Buffer.alloc(width * height * 4);
+  for (let dy = 0; dy < height; dy++) {
     const from = ((y + dy) * image.width + x) * 4;
-    image.data.copy(out, dy * atlas.tile * 4, from, from + atlas.tile * 4);
+    image.data.copy(out, dy * width * 4, from, from + width * 4);
   }
   return out;
 }
@@ -235,19 +244,59 @@ test("stocked_paper_bin_contains_visible_paper", { skip }, () => {
   assert(lightPixels(full) > lightPixels(empty), "the stocked bin adds light paper above the basket");
 });
 
-// Grayscale means grayscale: the baked cable cell must carry NO color of
-// its own, or the runtime multiply lands on top of a tint that is already
-// there and the wire is the wrong red.
+function hasColor(name) {
+  const pixels = cell(name);
+  let visible = false;
+  for (let i = 0; i < pixels.length; i += 4) {
+    if (!pixels[i + 3]) continue;
+    visible = true;
+    if (pixels[i] !== pixels[i + 1] || pixels[i + 1] !== pixels[i + 2]) return true;
+  }
+  assert(visible, `${name} is empty`);
+  return false;
+}
+
 test("tinted_art_is_baked_gray", { skip }, () => {
-  for (const name of ["cable_l1_5", "cable_l2_5", "cable_l1_none"]) {
-    const pixels = cell(name);
-    let colored = false;
-    for (let i = 0; i < pixels.length && !colored; i += 4)
-      colored = pixels[i + 3] > 0
-        && (pixels[i] !== pixels[i + 1] || pixels[i + 1] !== pixels[i + 2]);
-    assert.ok(!colored,
-      `${name} is baked with color in it; the tint belongs at draw time `
-      + "(rebake: cargo run -p xtask -- bake-atlas --tg <checkout>)");
+  for (const name of ["cable_l1_5", "cable_l2_5", "cable_l1_none"])
+    assert(!hasColor(name), `${name} needs a neutral jacket for its draw-time tint`);
+});
+
+test("loose deck fittings show the three colored cables entering from the south", { skip }, () => {
+  const { extents, tints, tile } = bake().atlas;
+  for (const name of ["deck_hatch", "deck_spine"]) {
+    assert.deepEqual(extents.get(name), [32, 48], name);
+    assert(!tints.has(name), `${name} needs its full-color preview`);
+    const edge = cell(name).subarray(-tile * 4);
+    for (const channel of [1, 2, 3]) {
+      const run = `cable_l${channel}_3`;
+      const jacket = cell(run).subarray(-tile * 4);
+      const tint = tints.get(run);
+      const offset = jacket.findIndex((alpha, i) => i % 4 === 3 && alpha === 255) - 3;
+      assert(tint && offset >= 0, `${run} reaches the edge in color`);
+      assert.deepEqual([...edge.subarray(offset, offset + 3)], tint.map(c => Math.floor(c * jacket[offset] / 255)),
+        `${name} shows ${run} in its channel color`);
+    }
+  }
+});
+
+test("deck fittings leave pipes paintable and match each cable across its split", { skip }, () => {
+  const { tints } = bake().atlas;
+  for (const facing of ["n", "e", "s", "w"]) {
+    for (const piece of ["pipe_1", "pipe_2", "pipe_3", "pipe_4", "pipe_5", "cable_1", "cable_2", "cable_3"]) {
+      const channel = piece.at(-1);
+      const cable = piece.startsWith("cable");
+      const tint = cable ? tints.get(`cable_l${channel}_12`) : undefined;
+      if (cable) assert(tint, `missing straight cable tint on channel ${channel}`);
+      const suffix = `${piece}_${facing}`;
+      for (const name of [`deck_hatch_${suffix}`, `deck_spine_${suffix}`, `deck_spine_${suffix}_top`]) {
+        assert(!hasColor(name), `${name} has paint baked into its source`);
+        assert.deepEqual(tints.get(name), tint, `${name} should match its run`);
+      }
+      if (cable) {
+        const tip = `deck_spine_copper_${channel}_${facing}`;
+        assert(hasColor(tip) && !tints.has(tip), `${tip} must keep its own copper color`);
+      }
+    }
   }
 });
 

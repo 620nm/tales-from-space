@@ -78,15 +78,19 @@ local function assert_visible(player: number, instance: number, kind: string): (
     for _, row in t.seen_composition(player, 3, 2) do
         if row.kind == "conduit" then
             assert(row.instance == instance and row.appearance and row.pickable, "one visible, pickable fitting")
-            -- 0 to 9 on the deck, 10 to 19 their overhangs.
-            assert(not seen[row.part] and row.part <= 19, "no duplicate or stray parts")
+            -- Deck and overhang use 0–19. The Spine's cable tips use 26–28.
+            local tip = kind == "spine" and row.part >= 26 and row.part <= 28
+            assert(not seen[row.part] and (row.part <= 19 or tip), "no duplicate or stray parts")
             seen[row.part] = true
             local prefix = "deck_" .. kind .. "_"
             assert(string.sub(row.sprite, 1, #prefix) == prefix, "every part belongs to this fitting")
         end
     end
-    for part = 0, 9 do
+    for part = 0, (if kind == "spine" then 19 else 9) do
         assert(seen[part], "the connected fitting includes part " .. part)
+    end
+    if kind == "spine" then
+        assert(seen[26] and seen[27] and seen[28], "all three connected cables have copper tips")
     end
 end
 

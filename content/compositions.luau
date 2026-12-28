@@ -117,6 +117,17 @@ local function deck_overhang_sprites(id: string, hardware: string): {[string]: s
     return overhang
 end
 
+local function deck_copper(id: string): {[string]: string}
+    local accents: {[string]: string} = {}
+    local copper = deck_run_sprites(id, "copper", power_channels)
+    for channel, directions in deck_run_sprites(id, "cable", power_channels) do
+        for facing, base in directions do
+            accents[base] = copper[channel][facing]
+        end
+    end
+    return accents
+end
+
 -- The pipe housing owns the brush and click target for both networks.
 -- A live mouth shows only the runs connected on that side of this deck.
 local function deck_fitting(id: string, channels: {string}, lane: string)
@@ -144,7 +155,11 @@ local function deck_fitting(id: string, channels: {string}, lane: string)
                     [4] = hardware,
                     [8] = hardware,
                 },
-                overhang = { layer = "fixture", sprites = deck_overhang_sprites(id, hardware) },
+                overhang = {
+                    layer = "fixture",
+                    sprites = deck_overhang_sprites(id, hardware),
+                    accents = if up then deck_copper(id) else nil,
+                },
                 preview = sprite,
                 facing = 2,
             } else nil,

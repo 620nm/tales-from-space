@@ -216,9 +216,8 @@
         // tg's art is white and tinted per cable; the colors are the
         // vocabulary, not decoration -- red is the feeder you do not
         // cut, yellow is the branch you do (tg's CABLE_HEX_COLOR_RED
-        // and _YELLOW). Baked in rather than tinted at draw time so
-        // the Canvas2D fallback, which can fill a rect but not tint a
-        // sprite, draws the same wire the WebGPU path does.
+        // and _YELLOW). The atlas supplies each channel's default
+        // tint at draw time.
         ("cable_l1_none", Tinted(Ase("@cable", "l1-noconnection-s"), (255, 0, 0))),
         ("cable_l2_none", Tinted(Ase("@cable", "l2-noconnection-s"), (255, 255, 0))),
         ("cable_l1_1", Tinted(Ase("@cable", "l1-1-s"), (255, 0, 0))),

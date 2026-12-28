@@ -60,6 +60,9 @@ at the same coordinates one deck above. One pair carries all three power
 lines and all five pipe layers. Each channel joins only its counterpart.
 A reversed pair, two Spines or two Hatches leave the decks separate.
 Ordinary cables and pipes never join vertically, even through an opening.
+The fitting continues the paint of each visible pipe at its mouth. Cable
+jackets keep their layer colors of red, yellow and blue. The Spine shows
+the bare copper at the end of each connected cable.
 
 The pipe dispenser sells both fittings. Install one by hand on an open deck
 with the incoming line on your side, or choose its mouth on the RPD compass.

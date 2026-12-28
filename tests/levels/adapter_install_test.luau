@@ -6,6 +6,20 @@ local deck = require("@helpers/deck_adapter")
 local rpd = require("@helpers/rpd")
 local wire_tile = require("@helpers/wire_tile")
 
+local function part(player: number, x: number, y: number, sprite: string): SpecSeenCompositionRow?
+    for _, row in t.seen_composition(player, x, y) do
+        if row.kind == "conduit" and row.appearance and row.sprite == sprite then
+            return row
+        end
+    end
+    return nil
+end
+
+local function check_tint(player: number, x: number, y: number, sprite: string, color: string): ()
+    local row = assert(part(player, x, y, sprite), "missing " .. sprite)
+    assert(row.color == color, sprite .. " should be " .. color .. ", got " .. tostring(row.color))
+end
+
 local function offers_hatch(builder: number, x: number, y: number): boolean
     local base = assert(t.component_instance(x, y, "station_base"))
     local target = { Component = { tile = wire_tile.at(x, y), instance = base } }
@@ -33,6 +47,7 @@ t.world(
             conduits: [
                 (x: 2, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
                 (x: 2, y: 3, conduit: "power", channel: "l1", kind: "cable", facing: 4),
+                (x: 2, y: 3, conduit: "pipe", channel: "l5", kind: "standard", facing: 4, paint: Some("dark")),
             ],
         ),
     ],
@@ -86,8 +101,7 @@ for _, member in deck.members do
 end
 assert(t.conduit_instance(2, 2, "power", "l2") == blocker, "the refusal did not move the cable")
 
--- Only the cable facing the mouth draws a branch. Every part selects the
--- same fitting, even though the branch belongs to the power network.
+-- Only the two connected branches draw. Both select the same fitting.
 local primary = assert(t.conduit_instance(3, 3, "pipe", "l1"))
 local seen: { [number]: string } = {}
 local ranks: { [number]: number } = {}
@@ -99,12 +113,14 @@ for _, row in t.seen_composition(builder, 3, 3) do
     end
 end
 assert(seen[0] == "deck_hatch_housing", "the Hatch sits behind its runs")
+assert(seen[1] == "deck_hatch_pipe_5_w", "the fifth pipe faces west")
+check_tint(builder, 3, 3, "deck_hatch_pipe_5_w", "#55585C")
 assert(seen[8] == "deck_hatch_cable_1_w", "the mouth faces the builder to the west")
 assert(seen[9] == "deck_hatch_hinges", "the hardware sits above its runs")
 assert(seen[10] == "deck_hatch_housing_top" and seen[19] == "deck_hatch_hinges_top", "the lid and hinges overhang together")
 assert(ranks[10] == ranks[19] and ranks[10] > ranks[0], "only the overhang rises above the subfloor")
-for part = 1, 7 do
-    assert(seen[part] == nil, "disconnected branches are absent")
+for index = 2, 7 do
+    assert(seen[index] == nil, "disconnected branches are absent")
 end
 
 t.click(builder, 2, 3, assert(t.target_at(builder, 2, 3, "pipe_painter")))
@@ -113,6 +129,18 @@ t.click_conduit(builder, 3, 3, primary)
 t.run_ticks(2)
 assert(table.find(t.messages(builder), "That fitting takes no paint."), "the painter identifies the fitting")
 assert(not t.ledger_has("ConduitPainted"), "the shared target cannot repaint a single channel")
+
+-- Repaint just the pipe underfoot and read the next appearance delta.
+local feed = assert(t.conduit_instance(2, 3, "pipe", "l5"))
+t.use_self(builder)
+t.run_ticks(2)
+t.click_conduit(builder, 2, 3, feed)
+t.run_ticks(2)
+assert(t.conduit_paint(2, 3, feed) == "green", "the painter changes the ordinary run")
+check_tint(builder, 2, 3, "pipe_l5_4", "#50BE5F")
+check_tint(builder, 3, 3, "deck_hatch_pipe_5_w", "#50BE5F")
+local drop = assert(t.conduit_instance(3, 3, "pipe", "l5"))
+assert(t.conduit_paint(3, 3, drop) == nil, "the fitting has no stored paint")
 
 -- One RPD click installs a shared vertical fitting. The selected layer and
 -- paint do not split or tint its five pipe and three power lanes; Auto faces
@@ -138,7 +166,10 @@ t.world(
             items: [(1, 2, "rpd")],
             conduits: [
                 (x: 2, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 4),
-                (x: 3, y: 1, conduit: "pipe", channel: "l5", kind: "standard", facing: 8),
+                (x: 2, y: 2, conduit: "pipe", channel: "l4", kind: "standard", facing: 4, paint: Some("orange")),
+                (x: 3, y: 1, conduit: "pipe", channel: "l5", kind: "standard", facing: 8, paint: Some("dark")),
+                (x: 3, y: 1, conduit: "pipe", channel: "l4", kind: "standard", facing: 8, paint: Some("blue")),
+                (x: 3, y: 1, conduit: "pipe", channel: "l2", kind: "standard", facing: 8, paint: Some("red")),
                 (x: 1, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 2),
             ],
         ),
@@ -176,18 +207,14 @@ local spine_power = assert(t.conduit_instance(3, 2, "power", "l1"))
 assert(t.conduit_paint(3, 2, spine_pipe) == nil, "the pipe lanes ignore the paint dial")
 assert(t.conduit_paint(3, 2, spine_power) == nil, "the power lanes are unpainted too")
 
-local function sees_part(player: number, x: number, y: number, sprite: string): boolean
-    for _, row in t.seen_composition(player, x, y) do
-        if row.kind == "conduit" and row.appearance and row.sprite == sprite then
-            return true
-        end
-    end
-    return false
-end
-
-assert(sees_part(spine, 3, 2, "deck_spine_cable_2_w"), "Auto faces the cable on the builder's side")
-assert(sees_part(spine, 3, 2, "deck_spine_cable_2_w_top"), "the connected cable continues up the Spine")
-assert(not sees_part(spine, 3, 2, "deck_spine_cable_1_w_top"), "disconnected cables have no overhang")
+assert(part(spine, 3, 2, "deck_spine_cable_2_w"), "Auto faces the cable on the builder's side")
+assert(part(spine, 3, 2, "deck_spine_cable_2_w_top"), "the connected cable continues up the Spine")
+assert(not part(spine, 3, 2, "deck_spine_cable_1_w_top"), "disconnected cables have no overhang")
+local tip = assert(part(spine, 3, 2, "deck_spine_copper_2_w"))
+assert(tip.color == nil and tip.instance == spine_pipe, "bare copper is untinted and belongs to the fitting")
+assert(not part(spine, 3, 2, "deck_spine_copper_1_w"), "a disconnected cable has no tip")
+check_tint(spine, 3, 2, "deck_spine_pipe_4_w", "#DDA257")
+check_tint(spine, 3, 2, "deck_spine_pipe_4_w_top", "#DDA257")
 
 -- The only compatible run is north. Auto still faces the technician to the east.
 t.click_tile(spine, 1, 2)
@@ -202,4 +229,6 @@ rpd.set(spine, "recipe", rpd.pick(spine, "recipe", "Deck Hatch (Down)"))
 rpd.set(spine, "facing", rpd.pick(spine, "facing", "East"))
 t.click_tile(spine, 2, 1)
 t.run_seconds(0.6)
-assert(sees_part(spine, 2, 1, "deck_hatch_pipe_5_e"), "the east-facing Hatch joins the fifth pipe layer")
+check_tint(spine, 2, 1, "deck_hatch_pipe_5_e", "#55585C")
+check_tint(spine, 2, 1, "deck_hatch_pipe_4_e", "#5491E8")
+check_tint(spine, 2, 1, "deck_hatch_pipe_2_e", "#F04137")
