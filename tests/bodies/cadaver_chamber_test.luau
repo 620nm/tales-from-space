@@ -451,4 +451,81 @@ assert(
 )
 assert(#t.script_errors() == 0, "the east chamber runs cleanly")
 
-print("cadaver chamber: obstacle, drawer, facings, lamps, three-body preservation, changed-body release, stuff, wall")
+-- ---- non-dense fixtures admit the drawer; dense structures block it ----
+t.world(
+    [==[(
+    name: "cadaver chamber fixture clearance",
+    legend: {
+        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+    },
+    levels: [
+        (
+            rows: [
+                "#######",
+                "#.....#",
+                "#.....#",
+                "#.....#",
+                "#######",
+            ],
+            items: [(1, 2, "headset")],
+            structures: [
+                (2, 1, "player_spawn", { "jobs": "medic" }),
+                (1, 1, "cadaver_chamber"),
+                (1, 2, "light", { "mount": "west" }),
+                (4, 1, "cadaver_chamber"),
+                (4, 2, "table"),
+                (5, 1, "player_spawn", { "jobs": "assistant" }),
+            ],
+        ),
+    ],
+    roof: [
+        ".......",
+        ".......",
+        ".......",
+        ".......",
+        ".......",
+    ],
+)]==],
+    7
+)
+
+local fixture_keeper = t.join("medic")
+local fixture_helper = t.join("assistant")
+t.tick()
+
+-- Chamber at (1, 1) opens over the wall-mounted light fixture at (1, 2).
+local lit_chamber = assert(t.target_at(fixture_keeper, 1, 1, "cadaver_chamber"))
+assert(t.target_at(fixture_keeper, 1, 2, "light") ~= nil, "light fixture mounted at (1, 2)")
+t.click(fixture_keeper, 1, 1, lit_chamber)
+t.tick()
+assert(assert(t.structure_at(1, 1)).state == "open", "a wall-mounted light fixture does not block the drawer")
+assert(t.target_at(fixture_keeper, 1, 2, "cadaver_chamber") ~= nil, "drawer extends onto the light tile")
+assert(t.target_at(fixture_keeper, 1, 2, "light") ~= nil, "the light fixture remains standing")
+assert(has(t.items_at(1, 2), "headset"), "item lies on the shared drawer tile")
+
+-- Shutting gathers the headset and leaves the light fixture untouched.
+t.click(fixture_keeper, 1, 1, lit_chamber)
+t.tick()
+assert(assert(t.structure_at(1, 1)).state == "closed", "closing over the light tile succeeds")
+assert(#t.items_at(1, 2) == 0, "closing gathers the headset off the shared tile")
+assert(t.target_at(fixture_keeper, 1, 2, "light") ~= nil, "the light fixture is not consumed")
+
+-- Re-opening slides the headset back out onto the light fixture's tile.
+t.click(fixture_keeper, 1, 1, lit_chamber)
+t.tick()
+assert(assert(t.structure_at(1, 1)).state == "open", "reopening over the light tile succeeds")
+assert(has(t.items_at(1, 2), "headset"), "headset slides back out onto the light tile")
+assert(t.target_at(fixture_keeper, 1, 2, "light") ~= nil, "the light fixture stays intact")
+
+-- Chamber at (4, 1) is still blocked by the dense table at (4, 2).
+local tabled_chamber = assert(t.target_at(fixture_helper, 4, 1, "cadaver_chamber"))
+t.messages(fixture_helper)
+t.click(fixture_helper, 4, 1, tabled_chamber)
+t.run_ticks(2)
+assert(assert(t.structure_at(4, 1)).state == "closed", "a dense table still blocks the drawer")
+assert(#t.messages(fixture_helper) > 0, "and the actor is told why")
+assert(t.target_at(fixture_helper, 4, 2, "cadaver_chamber") == nil, "no drawer extends into the table")
+assert(#t.script_errors() == 0, "fixture clearance checks run cleanly")
+
+print("cadaver chamber: obstacle, drawer, facings, lamps, three-body preservation, changed-body release, stuff, wall, fixtures")
