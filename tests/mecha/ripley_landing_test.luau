@@ -1,8 +1,7 @@
--- A pilot put out of a Ripley never lands beyond a wall: with the one free tile
--- beside it taken, they come out past the person standing there, not in the
--- closed room two tiles the other way. A pane facing the way out stops them
--- too, and one facing another way does not. With no way out, an unload says so
--- and the hull's destruction still sets the pilot down.
+-- A pilot put out of a Ripley never lands beyond a wall: with the near tile
+-- occupied, they come out past the person standing there. A pane facing a
+-- farther route stops them too. With no way out, an unload says so and the
+-- hull's destruction still sets the pilot down.
 t.world(
     [==[(
     name: "ripley landing",
@@ -55,7 +54,8 @@ local pilot_x, pilot_y = t.pos(pilot)
 assert(pilot_x == 1 and pilot_y == 1, "pilot lands on their own side of the wall")
 assert(#t.script_errors() == 0, "no script errors in ripley_landing_test")
 
--- A pane on the edge between two tiles stops that way out as a wall does.
+-- When the near tile is occupied, a west-facing pane blocks the clear route
+-- two tiles east. The pilot lands two tiles west, past the person in the way.
 t.world(
     [==[(
     name: "ripley beside a pane",
@@ -67,37 +67,43 @@ t.world(
     levels: [
         (
             rows: [
-                "######",
-                "#....#",
-                "######",
+                "#######",
+                "#.....#",
+                "#######",
             ],
             structures: [
-                (1, 1, "player_spawn", { "jobs": "assistant" }),
-                (3, 1, "window", { "dir": "west" }),
+                (2, 1, "player_spawn", { "jobs": "assistant" }),
+                (1, 1, "player_spawn", { "jobs": "engineer" }),
+                (4, 1, "window", { "dir": "west" }),
             ],
-            mobs: [(2, 1, "ripley_mki")],
+            mobs: [(3, 1, "ripley_mki")],
         ),
     ],
     roof: [
-        "......",
-        "......",
-        "......",
+        ".......",
+        ".......",
+        ".......",
     ],
 )]==],
     0
 )
 
 local boarder = t.join("assistant")
+local bystander = t.join("engineer")
 t.run_seconds(0.5)
-t.click(boarder, 2, 1, (assert(t.target_at(boarder, 2, 1, 'name:APLU MK-I "Ripley"'), "ripley in reach")))
+t.click(boarder, 3, 1, (assert(t.target_at(boarder, 3, 1, 'name:APLU MK-I "Ripley"'), "ripley in reach")))
 t.run_seconds(1.2)
 assert(t.remote(boarder) ~= nil, "boarder in the cockpit")
+t.move(bystander, "east")
+t.run_seconds(0.4)
+local bystander_x = t.pos(bystander)
+assert(bystander_x == 2, "bystander fills the tile beside the ripley")
 local panel = assert(t.ui_document(boarder, "cockpit"), "cockpit open")
 t.ui_press(boarder, "doc/" .. panel.document .. "/" .. panel.generation .. "/eject")
 t.run_ticks(3)
 assert(t.remote(boarder) == nil, "eject ends control")
-local boarder_x = t.pos(boarder)
-assert(boarder_x == 1, "boarder lands on their own side of the pane")
+local boarder_x, boarder_y = t.pos(boarder)
+assert(boarder_x == 1 and boarder_y == 1, "boarder lands past the occupied tile, before the pane")
 assert(#t.script_errors() == 0, "no script errors beside the pane")
 
 -- A Ripley shut in on all four sides, with a second one across a corner.
