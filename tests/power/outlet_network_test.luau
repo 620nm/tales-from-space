@@ -2,7 +2,8 @@
 -- whatever powers it. A port stands in for the box its cable leads to, and an
 -- access point is a provider of its own (the engine's
 -- docs/devices/hardwired.md). A camera takes only power from a port
--- (`auto_join = "never"`): its network is an access point's, by radio.
+-- (`auto_join = "tap"`): it hardwires only to a cable directly under its tile,
+-- and otherwise joins an access point by radio.
 local power_window = require("@helpers/power_window")
 local ui_controls = require("@helpers/ui_controls")
 
@@ -80,13 +81,13 @@ local function console_cameras(box: string, runs: { Run }): number
         string.format(
             [==[(2, 1, "%s"),
             (3, 1, "access_point", { "mount": "north" }),
-            (4, 1, "security_camera", { "mount": "north" }),
+            (4, 3, "security_camera", { "mount": "south" }),
             (12, 1, "access_point", { "mount": "north" })]==],
             box
         ),
         runs
     )
-    assert(assert(t.structure_at(4, 1)).state == "online", "the camera is on its access point")
+    assert(assert(t.structure_at(4, 3)).state == "online", "the camera is on its access point")
     t.click(p, 14, 2, assert(t.target_at(p, 14, 2, "security_camera_console")))
     t.run_seconds(1)
     local panel = ui_controls.record(assert(t.ui(p, "security_cameras"), "the console opens"))

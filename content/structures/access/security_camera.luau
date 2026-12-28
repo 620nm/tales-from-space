@@ -1,10 +1,12 @@
--- Wall-mounted security camera: powers off a utility outlet port at the
--- appliance draw of any corded structure (docs/POWER.md; tg's camera takes
--- 20 W, code/game/machinery/camera/camera.dm:2,33) and auto-connects
--- wirelessly to the nearest online access point without APC hardwiring
--- (`auto_join = "never"`). Maintenance follows camera.dm:220-230 and
--- camera_construction.dm (screwdriver panel, wirecutters deactivate, multitool
--- status/reconnect, crowbar disassembly back to `wall_frame`).
+-- Wall-mounted security camera: draws power directly off a power cable on its
+-- own tile (`tap = true`, falling back to a utility outlet port within cord
+-- range; tg's camera takes 20 W, code/game/machinery/camera/camera.dm:2,33) and
+-- hardwires directly to an addressed panel on that own-tile cable
+-- (`auto_join = "tap"`), never hardwiring over remote outlet sockets so cameras
+-- off cable still auto-connect wirelessly to the nearest online access point.
+-- Maintenance follows camera.dm:220-230 and camera_construction.dm
+-- (screwdriver panel, wirecutters deactivate, multitool status/reconnect,
+-- crowbar disassembly back to `wall_frame`).
 return {
     id = "security_camera",
     occupancy = {},
@@ -16,7 +18,7 @@ return {
     name = "security camera",
     sprite = "security_camera",
     mount = true,
-    corded = true,
+    tap = true,
     script = "security_camera",
     states = { "online", "in_use", "offline", "panel_open", "unpowered" },
     scripted_states = { "online", "in_use", "offline", "panel_open", "unpowered" },
@@ -63,7 +65,7 @@ return {
         device_link_interface = true,
         role = "endpoint",
         class = "camera",
-        auto_join = "never",
+        auto_join = "tap",
     },
     actions = {
         {

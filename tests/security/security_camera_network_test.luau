@@ -1,16 +1,20 @@
 local ui_controls = require("@helpers/ui_controls")
 
 -- Security camera networking and layering:
--- 1. Cameras and consoles join keyed department APs (`unkeyed_classes`) and
---    discover cameras across two keyed department APs bridged by a router,
---    then respond to maintenance panel/wirecutter transitions.
--- 2. Cameras and consoles prefer a farther rooted AP over a closer unrooted
---    standalone AP, and wall-mounted cameras render above machines
+-- 1. Wireless cameras (no cable underfoot, powered via UOP) and consoles join
+--    keyed department APs (`unkeyed_classes`) and discover cameras across two
+--    keyed department APs bridged by a router, then respond to maintenance
+--    panel/wirecutter transitions.
+-- 2. Wireless cameras and consoles prefer a farther rooted AP over a closer
+--    unrooted standalone AP, and wall-mounted cameras render above machines
 --    (`visual_layer = "overhead_entities"`).
--- 3. When a farther AP becomes rooted under a router at runtime, cameras and
---    closed consoles automatically re-home from the closer unrooted AP without
---    oscillating.
+-- 3. When a farther AP becomes rooted under a router at runtime, wireless
+--    cameras and closed consoles automatically re-home from the closer unrooted
+--    AP without oscillating.
 -- 4. A camera without power still opens for maintenance.
+-- 5. A camera on a bare power cable tile (no UOP in reach, no AP) powers
+--    directly from the cable (`tap = true`) and hardwires to the APN feeding
+--    that cable (`auto_join = "tap"`), becoming live and viewable on a console.
 local CONSOLE_CHANNEL = "security_cameras"
 
 local function eventually(holds: () -> boolean, seconds: number): boolean
@@ -113,7 +117,9 @@ t.world(
                 (x: 2, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
                 (x: 2, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 3, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 4, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 3, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 4, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 5, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 5, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 6, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 7, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
@@ -265,23 +271,31 @@ t.world(
                 (x: 1, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
                 (x: 2, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
                 (x: 3, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 4, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 3, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 4, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 5, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
                 (x: 5, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
                 (x: 6, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
                 (x: 7, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
                 (x: 8, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
                 (x: 9, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
                 (x: 10, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 11, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 10, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 11, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 12, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
                 (x: 12, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
                 (x: 13, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
                 (x: 2, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 3, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 4, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 3, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 4, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 5, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 5, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 9, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 10, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 11, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 10, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 11, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 12, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 12, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 13, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
             ],
@@ -403,23 +417,31 @@ t.world(
                 (x: 1, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
                 (x: 2, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
                 (x: 3, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 4, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 3, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 4, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 5, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
                 (x: 5, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
                 (x: 6, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
                 (x: 7, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
                 (x: 8, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
                 (x: 9, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
                 (x: 10, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
-                (x: 11, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 10, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 11, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 12, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
                 (x: 12, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
                 (x: 13, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
                 (x: 2, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 3, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 4, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 3, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 4, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 5, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 5, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 9, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 10, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
-                (x: 11, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 10, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 11, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 12, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 12, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 13, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
             ],
@@ -552,3 +574,107 @@ t.click(p4, 2, 1, assert(t.target_at(p4, 2, 1, "security_camera")))
 t.run_seconds(4.0)
 assert(assert(t.structure_at(2, 1)).state == "panel_open", "the panel of a dark camera stays open")
 assert(#t.ledger_rows("script_error") == 0, "no script errors in unpowered bench")
+
+-- ---------------------------------------------------------------
+-- 5. Direct bare-cable tap: powers from an own-tile cable and auto-joins
+--    the APN on that cable with no outlet in cord reach and no AP anywhere.
+-- ---------------------------------------------------------------
+t.world(
+    [==[(
+    name: "security camera direct cable tap bench",
+    environment: (gravity_m_s2: Exact(9.80665)),
+    legend: {
+        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+        'G': (composition: (components: [(component: "station_base"), (component: "floor_tiles")]), fixture: Some(Generator)),
+        'o': (composition: (components: [(component: "station_base"), (component: "floor_tiles")]), fixture: Some(Outlet)),
+    },
+    levels: [
+        (
+            rows: [
+                "##################",
+                "#G.............o.#",
+                "#................#",
+                "#................#",
+                "##################",
+            ],
+            conduits: [
+                (x: 1, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 2, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 2, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 3, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 4, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 5, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 6, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 7, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 8, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 9, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 10, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 11, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 12, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 13, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 14, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 15, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            ],
+            structures: [
+                (13, 2, "player_spawn", { "jobs": "assistant" }),
+                (2, 1, "apn", { "device_link_1": "network_card", "mount": "north" }),
+                (8, 1, "security_camera", { "mount": "north" }),
+            ],
+            machines: [
+                (14, 3, "security_camera_console"),
+            ],
+            links: [
+                (2, 1, 14, 3),
+            ],
+            labels: [
+                (2, 1, "Cable APN"),
+                (8, 1, "Cable Camera"),
+            ],
+        ),
+    ],
+    roof: [
+        "..................",
+        "..................",
+        "..................",
+        "..................",
+        "..................",
+    ],
+)]==],
+    0
+)
+
+local p5 = t.join("assistant")
+t.run_seconds(3.0)
+assert(assert(t.structure_at(8, 1)).state == "online", "camera on bare cable powers directly without a UOP in reach")
+
+local tapped_hardwired = false
+for _, row in t.ledger_rows("link_accepted") do
+    if type(row.at) == "table" and row.hardwired == true then
+        local at = row.at :: { [unknown]: unknown }
+        if (at[1] or at.x) == 8 and (at[2] or at.y) == 1 then
+            tapped_hardwired = true
+        end
+    end
+end
+assert(tapped_hardwired, "camera on bare cable hardwires directly to the APN on that cable")
+
+t.click(p5, 14, 3, assert(t.target_at(p5, 14, 3, "security_camera_console")))
+t.run_ticks(2)
+assert(
+    eventually(function()
+        return #ui_controls.rows(console_data(p5).cameras or {}) == 1
+    end, 6),
+    "console on the APN discovers the cable-tapped camera without any access point"
+)
+local tapped_cameras = ui_controls.rows(console_data(p5).cameras or {})
+assert(ui_controls.text(tapped_cameras[1].name) == "Cable Camera", "discovered camera is the cable-tapped camera")
+local tapped_mac = ui_controls.text(tapped_cameras[1].mac)
+local tapped_pane = ui_controls.number(ui_controls.rows(console_data(p5).panes or {})[1].pane_id)
+local tapped_scope = assert(t.ui_document(p5, CONSOLE_CHANNEL), "tapped bench console document scope")
+local tapped_select = "doc/" .. tapped_scope.document .. "/" .. tapped_scope.generation .. "/pane/" .. tostring(tapped_pane) .. "/select"
+t.ui_edit(p5, tapped_select, tapped_mac)
+t.ui_press(p5, tapped_select, "change")
+t.run_ticks(3)
+assert(assert(t.structure_at(8, 1)).state == "in_use", "cable-tapped camera enters in_use when watched on the console")
+assert(#t.ledger_rows("script_error") == 0, "no script errors in direct cable tap bench")

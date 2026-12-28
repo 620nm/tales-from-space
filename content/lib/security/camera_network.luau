@@ -1,7 +1,8 @@
 -- Security camera network membership, service advertisement, appearance state,
--- and watcher reference counts. Cameras power from a utility outlet port
--- without APC hardwiring (`auto_join = "never"`) and auto-connect wirelessly to
--- the nearest reachable online access point.
+-- and watcher reference counts. Cameras tap a power cable directly on their own
+-- tile for power and panel hardwiring (`tap = true`, `auto_join = "tap"`), and
+-- otherwise power from a utility outlet port and auto-connect wirelessly to the
+-- nearest reachable online access point.
 
 local device_networking = require("@lib/device_networking")
 
