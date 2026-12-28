@@ -64,6 +64,7 @@ type ControllerMembers = controller_network.Members
 local controller = {}
 -- Opaque task resources only; deadlines and guest state remain entity-owned.
 local timers: { [string]: { host: Handle, task: Task } } = {}
+local timer_sweep_tick: number? = nil
 local pending_services: { [string]: PendingService } = {}
 
 local function clear_dead_services(): ()
@@ -78,10 +79,6 @@ end
 -- maximum `sim.sleep` documents. Nonfinite and negative fail here.
 local function duration(s: unknown): boolean
     return type(s) == "number" and s == s and s > 0 and s <= 60
-end
--- Controller timers use `sim.ticks` ceiling rounding at the round's rate.
-local function deadline_ticks(seconds: number): number
-    return sim.ticks(seconds)
 end
 local BUTTON_SEQUENCE_FIELD = "lunatic/tfs:button_sequence"
 local CONTROLLER_REQUEST_FIELD = "lunatic/tfs:controller_request"
@@ -343,11 +340,16 @@ local function schedule(host: Handle, host_key: string, timer: (Timer | false)?)
     if timer == nil then
         return
     end
-    for identity, row in timers do
-        if not row.host.alive then
-            timers[identity] = nil
+    local tick = sim.tick()
+    if timer_sweep_tick ~= tick then
+        for identity, row in timers do
+            if not row.host.alive then
+                timers[identity] = nil
+            end
         end
+        timer_sweep_tick = tick
     end
+    -- A successful slot run names a live host. Its key includes the generation.
     if timers[host_key] then
         timers[host_key].task:cancel()
         timers[host_key] = nil
@@ -356,7 +358,7 @@ local function schedule(host: Handle, host_key: string, timer: (Timer | false)?)
         sim.field.clear({ entity = host, key = CONTROLLER_TIMER_FIELD })
         return
     end
-    local due = sim.tick() + deadline_ticks(timer.seconds)
+    local due = tick + sim.ticks(timer.seconds)
     sim.field.set({
         entity = host,
         key = CONTROLLER_TIMER_FIELD,
