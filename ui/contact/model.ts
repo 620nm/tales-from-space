@@ -131,9 +131,11 @@ function conversation(value: unknown): ContactConversation | null {
   const ref = reference(raw.ref, "conversation");
   if (!ref) return null;
   if (!Array.isArray(raw.messages)) return null;
-  const messages = raw.messages
-    .map((item) => message(item))
-    .filter((item): item is ContactMessage => !!item);
+  const messages: ContactMessage[] = [];
+  for (let index = 0; index < raw.messages.length; index += 1) {
+    const item = message(raw.messages[index]);
+    if (item) messages.push(item);
+  }
   if (typeof raw.unread !== "number" || !Number.isSafeInteger(raw.unread) || raw.unread < 0) return null;
   const cursor = pageCursor(raw.cursor);
   if (cursor === undefined) return null;
@@ -153,9 +155,11 @@ export function readContact(view: GameplayView): StaffContactState | null {
   if (!raw) return null;
   if (!Array.isArray(raw.conversations) || typeof raw.available !== "boolean") return null;
   if (typeof raw.revision !== "string" || !raw.revision) return null;
-  const conversations = raw.conversations
-    .map((thread) => conversation(thread))
-    .filter((item): item is ContactConversation => !!item);
+  const conversations: ContactConversation[] = [];
+  for (let index = 0; index < raw.conversations.length; index += 1) {
+    const item = conversation(raw.conversations[index]);
+    if (item) conversations.push(item);
+  }
   if (!(raw.denial === null || typeof raw.denial === "string")) return null;
   const cursor = pageCursor(raw.cursor);
   if (cursor === undefined) return null;

@@ -82,7 +82,8 @@ function messageOrder(left: ContactMessage, right: ContactMessage): number {
 }
 
 function mergeMessages(oldMessages: ContactMessage[], newMessages: ContactMessage[]): ContactMessage[] {
-  const merged = new Map(oldMessages.map((message) => [refKey(message.ref), message]));
+  const merged = new Map<string, ContactMessage>();
+  for (const message of oldMessages) merged.set(refKey(message.ref), message);
   for (const message of newMessages) {
     const key = refKey(message.ref);
     const old = merged.get(key);
@@ -97,7 +98,7 @@ function mergeMessages(oldMessages: ContactMessage[], newMessages: ContactMessag
   }
   const rows = [...merged.values()];
   rows.sort(messageOrder);
-  return rows.slice(-MAX_CACHED_MESSAGES);
+  return rows.length <= MAX_CACHED_MESSAGES ? rows : rows.slice(-MAX_CACHED_MESSAGES);
 }
 
 function mergeConversation(localState: ContactLocalState, incoming: ContactConversation): ContactConversation {
@@ -110,7 +111,11 @@ function mergeConversation(localState: ContactLocalState, incoming: ContactConve
     staffName: incoming.staffName || cached?.staffName || "",
     messages: mergeMessages(cached?.messages ?? [], incoming.messages),
   };
-  conversation.unread = conversation.messages.filter((message) => message.from === "staff" && message.unread).length;
+  let unread = 0;
+  for (const message of conversation.messages) {
+    if (message.from === "staff" && message.unread) unread += 1;
+  }
+  conversation.unread = unread;
   localState.cache.set(key, conversation);
   while (localState.cache.size > MAX_CACHED_CONVERSATIONS) {
     const oldest = localState.cache.keys().next().value;
@@ -121,8 +126,12 @@ function mergeConversation(localState: ContactLocalState, incoming: ContactConve
 }
 
 /** Only rows in the bounded history subtree count as displayed. */
+function firstDisplayedIndex(messageCount: number): number {
+  return Math.max(0, messageCount - MAX_DISPLAYED_MESSAGES);
+}
+
 function displayedMessages(conversation: ContactConversation): ContactMessage[] {
-  return conversation.messages.slice(-MAX_DISPLAYED_MESSAGES);
+  return conversation.messages.slice(firstDisplayedIndex(conversation.messages.length));
 }
 
 /** Ack one displayed incoming message; the next is emitted after its read response. */
@@ -131,16 +140,23 @@ export function contactOnView(view: GameplayView): Command | undefined {
   if (!parsed || !parsed.local.open || !parsed.state.available) return undefined;
   const conversation = selectedConversation(parsed.state, parsed.local);
   if (!conversation) return undefined;
-  const displayed = displayedMessages(conversation);
+  const messages = conversation.messages;
   const pending = parsed.local.delivered;
-  const pendingMessage = pending && displayed.find((message) => refKey(message.ref) === pending.message);
+  let pendingMessage: ContactMessage | undefined;
+  let firstUnread: ContactMessage | undefined;
+  for (let index = firstDisplayedIndex(messages.length); index < messages.length; index += 1) {
+    const message = messages[index];
+    if (!message) continue;
+    if (!pendingMessage && pending && refKey(message.ref) === pending.message) pendingMessage = message;
+    if (!firstUnread && message.from === "staff" && message.unread) firstUnread = message;
+    if (firstUnread && (!pending || pendingMessage)) break;
+  }
   if (pendingMessage && !pendingMessage.unread) parsed.local.delivered = undefined;
-  const unread = displayed.filter((message) => message.from === "staff" && message.unread);
-  if (!unread.length) {
+  if (!firstUnread) {
     parsed.local.delivered = undefined;
     return undefined;
   }
-  const message = pendingMessage?.unread ? pendingMessage : unread[0];
+  const message = pendingMessage?.unread ? pendingMessage : firstUnread;
   const conversationKey = refKey(conversation.ref);
   const messageKey = refKey(message.ref);
   if (
