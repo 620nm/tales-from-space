@@ -19,6 +19,7 @@ const built = await build({
       export { airAlarmBody } from './documents/air-alarm';
       export { remoteWindowKey } from './documents';
       export { default as hud, renderGameplayHud } from './main';
+      export { stationAiPanel } from './documents/station-ai';
       export { chatPanel } from './chat';
       export { documentPrefix, remoteHudScope } from './hud-scope';
       export { workspaceRules } from './theme/workspace';
@@ -42,6 +43,7 @@ const {
   remoteWindowKey,
   hud,
   renderGameplayHud,
+  stationAiPanel,
   chatPanel,
   documentPrefix,
   remoteHudScope,
@@ -65,7 +67,7 @@ function walkNodes(node, out = []) {
 }
 
 testDesktopFiles({ programSlotRows, programResetDialog, filePanes, begin, event, walkNodes });
-testStationAi({ hud, walkNodes });
+testStationAi({ hud, stationAiPanel, walkNodes });
 
 test("air alarm groups actions in one pass and keeps typed choices in both sections", async () => {
   const url = new URL("../ui/fixtures/device-workspace/air-alarm-open.json", import.meta.url);

@@ -412,9 +412,14 @@ function focusCard(context: StationAiPanelContext): UiNode | null {
   const focus = context.data?.focus;
   if (!focus) return null;
   const id = "ai/focus";
-  const ordinary = focus.actions.filter((operation) => !serviceChoice(operation) && !filterChoice(operation));
-  const services = focus.actions.filter(serviceChoice);
-  const filters = focus.actions.filter(filterChoice);
+  const ordinary: StationAiOperation[] = [];
+  const services: StationAiOperation[] = [];
+  const filters: StationAiOperation[] = [];
+  focus.actions.forEach((operation) => {
+    if (serviceChoice(operation)) services.push(operation);
+    else if (filterChoice(operation)) filters.push(operation);
+    else ordinary.push(operation);
+  });
   const operationNode = (operation: StationAiOperation, choice = false) => actionPress(
     `ai/do/${operation.id}`,
     renderLabel(operation.label),

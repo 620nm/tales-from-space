@@ -24,7 +24,49 @@ function countDocumentKeys(documents) {
   return { value: counted, count: () => reads };
 }
 
-export function testStationAi({ hud, walkNodes }) {
+export function testStationAi({ hud, stationAiPanel, walkNodes }) {
+  test("station AI focus partitions operations in one pass and keeps their actions", () => {
+    const fixture = JSON.parse(readFileSync(new URL("../../ui/fixtures/hud/station-ai-filter.json", import.meta.url), "utf8"));
+    const view = structuredClone(fixture.view);
+    const document = view.documents["90"];
+    const state = document.state;
+    const focus = state.data.focus;
+    const reads = countNumericReads(focus.actions);
+    focus.actions = reads.value;
+    const render = () => walkNodes(stationAiPanel(view, { document, state, data: state.data, active: true }));
+    const operations = (nodes) => nodes.filter((node) => node.id.startsWith("ai/do/"));
+    const nodes = render();
+    assert.equal(reads.count(), focus.actions.length, "focus operations are read once");
+    assert.deepEqual(operations(nodes).map((node) => node.id),
+      fixture.expect.visible.filter((id) => id.startsWith("ai/do/")));
+    for (const [id, expected] of Object.entries(fixture.expect.nodes)) {
+      assert.equal(nodes.find((node) => node.id === id)?.text, expected.text, id);
+    }
+    assert.ok(operations(nodes).every((node) => node.disabled === undefined));
+
+    state.actions = [{ id: "select" }];
+    const disabled = operations(render());
+    assert.equal(disabled.length, focus.actions.length);
+    assert.ok(disabled.every((node) => node.disabled === true));
+    focus.actions = [];
+    const empty = render();
+    assert.equal(operations(empty).length, 0);
+    assert.ok(!empty.some((node) => ["ai/focus/operations-title", "ai/focus/service", "ai/focus/filters"].includes(node.id)));
+
+    let currentView = fixture.view;
+    for (const step of fixture.steps) {
+      if (step.type === "view") {
+        currentView = step.view;
+        continue;
+      }
+      hud.render(currentView);
+      assert.deepEqual(hud.onEvent({ type: "click", id: step.id }, currentView).action, {
+        ...step.expect.actions[0],
+        attach: "value",
+      });
+    }
+  });
+
   test("station AI render shares one primary document list and offered-action index", () => {
     const fixture = JSON.parse(readFileSync(new URL("../../ui/fixtures/hud/station-ai.json", import.meta.url), "utf8"));
     const view = structuredClone(fixture.view);
