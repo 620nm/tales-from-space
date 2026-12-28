@@ -102,27 +102,25 @@ local function set_canopy(vehicle: Handle, occupied: boolean): ()
     end
 end
 
+local function first_drop_offset(vehicle: Handle, origin: TileAddress): number
+    local at = if vehicle.alive then vehicle.tile else nil
+    return if at ~= nil and at.x == origin.x and at.y == origin.y and at.z == origin.z then 2 else 1
+end
+
 local function queue_cargo_drop(
     item: Handle,
     vehicle: Handle,
     origin: TileAddress,
     start_offset: number,
     refresh: boolean,
-    reserved: { [number]: boolean }?
+    batch: landing.DropBatch?
 ): boolean
-    local first = start_offset
-    if first == 1 and vehicle.alive then
-        local vt = vehicle.tile
-        if vt ~= nil and vt.x == origin.x and vt.y == origin.y and vt.z == origin.z then
-            first = 2
-        end
-    end
-    local picked_idx, picked_tile = landing.pick(origin, CARGO_DROP_OFFSETS, first, reserved)
+    local picked_idx, picked_tile = landing.pick(origin, CARGO_DROP_OFFSETS, start_offset, batch)
     if picked_idx == nil or picked_tile == nil then
         return false
     end
-    if reserved ~= nil then
-        reserved[picked_idx] = true
+    if batch ~= nil then
+        batch[picked_idx] = false
     end
     local seq = next_unload_seq
     next_unload_seq += 1
@@ -225,14 +223,22 @@ local function on_despawn_done(ev: EntityDespawnDonePayload): ()
 end
 
 local function drop_cargo(vehicle: Handle, origin: TileAddress): ()
-    local key = tostring(vehicle)
-    local reserved: { [number]: boolean } = {}
     local items = sim.seat.contents(vehicle, CARGO_SEAT)
+    if #items == 0 then
+        return
+    end
+    local first: number? = nil
+    local key = tostring(vehicle)
+    local batch: landing.DropBatch = {}
     for i = 1, #items do
         local item = items[i]
         if item ~= nil and item.alive then
             local ik = tostring(item)
-            if not unloading_items[ik] and queue_cargo_drop(item, vehicle, origin, 1, false, reserved) then
+            if unloading_items[ik] then
+                continue
+            end
+            first = first or first_drop_offset(vehicle, origin)
+            if queue_cargo_drop(item, vehicle, origin, first, false, batch) then
                 unloading_items[ik] = true
                 inc_drop_count(key)
             end
@@ -257,7 +263,7 @@ local function on_unload(actor: Handle, vehicle: Handle, index: number): ()
     if unloading_items[ik] then
         return
     end
-    if queue_cargo_drop(item, vehicle, origin, 1, true) then
+    if queue_cargo_drop(item, vehicle, origin, first_drop_offset(vehicle, origin), true) then
         unloading_items[ik] = true
         inc_drop_count(tostring(vehicle))
     else

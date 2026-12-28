@@ -4,6 +4,10 @@ local landing = {}
 
 export type Offset = { read x: number, read y: number }
 
+-- Within one synchronous unload, a missing entry is untried, false is
+-- unavailable or reserved, and a tile is a reachable fallback.
+export type DropBatch = { [number]: TileAddress | false }
+
 -- What stands on one side of its tile. `sim.solid_at` lists these with the
 -- things that fill a tile; `edge_open` judges the side they are on.
 local ON_EDGE: { [string]: boolean } = table.freeze({
@@ -17,11 +21,7 @@ local ON_EDGE: { [string]: boolean } = table.freeze({
 
 -- Whether the way can lead over this tile. Loose things and bodies let it by;
 -- walls and fittings do not.
-local function lets_past(origin: TileAddress, dx: number, dy: number): boolean
-    local tile = sim.map_tile(origin, origin.x + dx, origin.y + dy, origin.z)
-    if tile == nil then
-        return false
-    end
+local function tile_lets_past(tile: TileAddress): boolean
     local solid = sim.solid_at(tile, "walk")
     if solid == nil then
         return true
@@ -34,6 +34,11 @@ local function lets_past(origin: TileAddress, dx: number, dy: number): boolean
         end
     end
     return true
+end
+
+local function lets_past(origin: TileAddress, dx: number, dy: number): boolean
+    local tile = sim.map_tile(origin, origin.x + dx, origin.y + dy, origin.z)
+    return tile ~= nil and tile_lets_past(tile)
 end
 
 -- One step between touching tiles, past the panes and windoors on the sides it
@@ -51,7 +56,7 @@ function landing.tile(origin: TileAddress, dx: number, dy: number): TileAddress?
         return nil
     elseif near_x == dx and near_y == dy then
         return near -- a body walks past a closed corner, so it leaves by one too
-    elseif not lets_past(origin, near_x, near_y) then
+    elseif not tile_lets_past(near) then
         return nil
     elseif near_x ~= 0 and near_y ~= 0 and not (lets_past(origin, near_x, 0) or lets_past(origin, 0, near_y)) then
         return nil
@@ -78,20 +83,25 @@ function landing.pick(
     origin: TileAddress,
     offsets: { Offset },
     first: number,
-    reserved: { [number]: boolean }?
+    batch: DropBatch?
 ): (number?, TileAddress?)
     local fallback_index: number? = nil
     local fallback: TileAddress? = nil
     for index = first, #offsets do
-        if reserved ~= nil and reserved[index] then
+        local cached = if batch ~= nil then batch[index] else nil
+        if cached == false then
             continue
         end
-        local at = landing.tile(origin, offsets[index].x, offsets[index].y)
-        if at == nil then
-            continue
-        elseif is_clear(at) then
-            return index, at
-        elseif fallback == nil then
+        local at = cached or landing.tile(origin, offsets[index].x, offsets[index].y)
+        if cached == nil then
+            if at ~= nil and is_clear(at) then
+                return index, at
+            end
+            if batch ~= nil then
+                batch[index] = at or false
+            end
+        end
+        if at ~= nil and fallback == nil then
             fallback_index, fallback = index, at
         end
     end
