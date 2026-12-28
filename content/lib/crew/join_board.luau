@@ -31,7 +31,7 @@ local round_playing = false
 local participants: { [string]: boolean } = {}
 local notes: { [string]: string? } = {}
 local replies: { [string]: number } = {}
-local cooldown_drops: { [string]: number } = {}
+local cooldown_drops: { [string]: boolean } = {}
 local last_action_tick: { [string]: number } = {}
 local last_counts: { [string]: number }? = nil
 local cohort_claims: { [string]: string } = {}
@@ -85,8 +85,7 @@ local function is_playing(): boolean
     return round_playing
 end
 
-local function mind_has_body(mind: Mind, cached_player: Player?): boolean
-    local player = if cached_player ~= nil then cached_player else mind.player
+local function mind_has_body(mind: Mind, player: Player?): boolean
     return (player ~= nil and player.body ~= nil) or mind.prior ~= nil
 end
 
@@ -120,7 +119,7 @@ local function current_counts(
     local minds = existing_minds or sim.query.minds({ current = true })
     if #mind_pending == 0 then
         for _, mind in minds do
-            if mind_has_body(mind, nil) then
+            if mind_has_body(mind, mind.player) then
                 local id = find_mind_role(mind_roles, mind)
                 if id ~= nil and counts[id] ~= nil then
                     counts[id] += 1
@@ -193,11 +192,12 @@ end
 
 local function build_view(
     player: Player,
+    key: string,
     counts: { [string]: number },
     shared_role_rows: { CrewRoleRow }?
 ): JsonObjectInput
     local role_rows = shared_role_rows or build_role_rows(counts)
-    local note = notes[player.key]
+    local note = notes[key]
     return {
         kind = "crew",
         title = ui_label.pack("lunatic/tfs:ui.crew.title"),
@@ -205,7 +205,7 @@ local function build_view(
         fallback = roles.fallback,
         playing = is_playing(),
         generated_name = player.draft == nil,
-        reply = replies[player.key] or 0,
+        reply = replies[key] or 0,
         roles = role_rows,
         note = if note ~= nil then ui_label.pack("lunatic/tfs:ui.crew." .. note) else nil,
     }
@@ -213,6 +213,7 @@ end
 
 local function send_screen(
     player: Player,
+    key: string,
     counts: { [string]: number },
     opening: boolean,
     shared_role_rows: { CrewRoleRow }?
@@ -223,14 +224,14 @@ local function send_screen(
             participant = player,
             channel = join_board.CHANNEL,
             title = sim.msg("lunatic/tfs:ui.crew.title", {}),
-            view = build_view(player, counts, shared_role_rows),
+            view = build_view(player, key, counts, shared_role_rows),
             actions = { [join_board.ACTION] = JOIN_INPUT_MAX },
         })
     else
         ui.update_participant({
             participant = player,
             channel = join_board.CHANNEL,
-            view = build_view(player, counts, shared_role_rows),
+            view = build_view(player, key, counts, shared_role_rows),
             actions = { [join_board.ACTION] = JOIN_INPUT_MAX },
         })
     end
@@ -242,11 +243,15 @@ local function push_all(counts: { [string]: number }, existing_minds: { Mind }?)
     local role_rows: { CrewRoleRow }? = nil
     for _, mind in minds do
         local player = mind.player
-        if player ~= nil and participants[player.key] then
+        if player == nil then
+            continue
+        end
+        local key = player.key
+        if participants[key] then
             if role_rows == nil then
                 role_rows = build_role_rows(counts)
             end
-            send_screen(player, counts, false, role_rows)
+            send_screen(player, key, counts, false, role_rows)
         end
     end
 end
@@ -283,15 +288,16 @@ local function reply_player(player: Player, status: string, counts: { [string]: 
     replies[key] = (replies[key] or 0) + 1
     notes[key] = status
     local snapshot = counts or last_counts or current_counts()
-    send_screen(player, snapshot, false, nil)
+    send_screen(player, key, snapshot, false, nil)
 end
 
 local function on_participant_join(ev: ParticipantJoinDonePayload): ()
     local player = ev.participant
-    participants[player.key] = true
+    local key = player.key
+    participants[key] = true
     local counts = last_counts or current_counts()
     last_counts = counts
-    send_screen(player, counts, true, nil)
+    send_screen(player, key, counts, true, nil)
 end
 
 local function on_round_bootstrap(): ()
@@ -381,17 +387,18 @@ local function on_action(ev: UiActionPayload): ()
         return
     end
     local player = ev.participant
-    participants[player.key] = true
+    local key = player.key
+    participants[key] = true
 
     -- R8: per-Player 0.5 s cooldown ahead of every reply path; silent drop, surfaced at most once/s.
     local now_tick = sim.tick()
     local cooldown_ticks = math.max(1, math.ceil(COOLDOWN_SECONDS * sim.tick_hz()))
-    local until_tick = last_action_tick[player.key]
+    local until_tick = last_action_tick[key]
     if until_tick ~= nil and now_tick < until_tick then
-        cooldown_drops[player.key] = (cooldown_drops[player.key] or 0) + 1
+        cooldown_drops[key] = true
         return
     end
-    last_action_tick[player.key] = now_tick + cooldown_ticks
+    last_action_tick[key] = now_tick + cooldown_ticks
 
     local refusal = join_board.join_refusal(player, is_playing(), ev.value)
     if refusal ~= nil then
@@ -471,8 +478,9 @@ local function on_body_spawned(ev: EntitySpawnDonePayload): ()
         })
     end
     if player ~= nil then
-        notes[player.key] = nil
-        send_screen(player, current_counts(), false, nil)
+        local key = player.key
+        notes[key] = nil
+        send_screen(player, key, current_counts(), false, nil)
     end
 end
 
@@ -523,7 +531,7 @@ function join_board.on_second(_ev: ClockSecondPayload, tracked_role: string): { 
         next_index = index + 1
         local role_id = mind_roles[index].role
         if settled ~= nil or find_mind_role(mind_pending, mind) == nil then
-            if not mind_has_body(mind, nil) then
+            if not mind_has_body(mind, mind.player) then
                 table.remove(mind_roles, index)
                 next_index = index
                 continue
@@ -538,19 +546,27 @@ function join_board.on_second(_ev: ClockSecondPayload, tracked_role: string): { 
     end
     local counts: { [string]: number }? = nil
     if next(cooldown_drops) ~= nil then
+        -- Count players once. Retain census order and stop at the final notice.
+        local remaining = 0
+        for _ in cooldown_drops do
+            remaining += 1
+        end
         for _, mind in minds do
             local player = mind.player
             if player == nil then
                 continue
             end
             local key = player.key
-            local dropped = cooldown_drops[key]
-            if dropped ~= nil and dropped > 0 then
+            if cooldown_drops[key] then
                 cooldown_drops[key] = nil
                 if participants[key] then
                     notes[key] = "cooldown"
                     counts = counts or current_counts(minds, settled)
-                    pcall(send_screen, player, assert(counts), false, nil)
+                    pcall(send_screen, player, key, assert(counts), false, nil)
+                end
+                remaining -= 1
+                if remaining == 0 then
+                    break
                 end
             end
         end
