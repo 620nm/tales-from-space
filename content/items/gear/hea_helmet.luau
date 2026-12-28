@@ -148,10 +148,10 @@ if sim ~= nil then
 
     local function toggle(ev: InteractionUsePayload): boolean | { refused: string }
         local helmet = ev.subject
-        local wearer = cell_gear.wearer(helmet, content.slot)
+        local wearer, wearer_body = cell_gear.wearer(helmet, content.slot)
         if helmet.state == "on" then
             cell_gear.draw(helmet, go_dark(helmet))
-            cell_gear.show(gear, helmet, helmet_readout(false, wearer))
+            cell_gear.show(gear, helmet, helmet_readout(false, wearer), wearer, wearer_body)
         elseif cell_gear.cell(helmet) == nil then
             return { refused = NO_CELL }
         elseif cell_gear.left(helmet) <= 0 then
@@ -159,7 +159,7 @@ if sim ~= nil then
         else
             show(helmet, true)
             tick_later(helmet)
-            cell_gear.show(gear, helmet, helmet_readout(true, wearer))
+            cell_gear.show(gear, helmet, helmet_readout(true, wearer), wearer, wearer_body)
         end
         return true
     end
@@ -225,8 +225,8 @@ if sim ~= nil then
         else
             show(helmet, false)
         end
-        local wearer = cell_gear.wearer(helmet, content.slot)
-        cell_gear.show(gear, helmet, helmet_readout(lit, wearer))
+        local wearer, wearer_body = cell_gear.wearer(helmet, content.slot)
+        cell_gear.show(gear, helmet, helmet_readout(lit, wearer), wearer, wearer_body)
     end)
 
     breathing.add_internals_listener(function(body: Handle)
