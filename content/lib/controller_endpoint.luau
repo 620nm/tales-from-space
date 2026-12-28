@@ -3,11 +3,7 @@ local controller_endpoint = {}
 
 export type Endpoint = { owner: Handle, handle: Handle, state: LinkState }
 
-local function list(owner: Handle): { Endpoint }
-    local direct = sim.link_state(owner)
-    if direct ~= nil then
-        return { { owner = owner, handle = owner, state = direct } }
-    end
+local function fitted(owner: Handle): { Endpoint }
     local out: { Endpoint } = {}
     local contents = owner.contents
     if contents ~= nil then
@@ -19,6 +15,14 @@ local function list(owner: Handle): { Endpoint }
         end
     end
     return out
+end
+
+local function list(owner: Handle): { Endpoint }
+    local direct = sim.link_state(owner)
+    if direct ~= nil then
+        return { { owner = owner, handle = owner, state = direct } }
+    end
+    return fitted(owner)
 end
 
 local function for_event(owner: Handle, interface: string?): Endpoint?
@@ -48,6 +52,7 @@ local function single_parent(owner: Handle): Endpoint?
     return selected
 end
 
+controller_endpoint.fitted = fitted
 controller_endpoint.list = list
 controller_endpoint.for_event = for_event
 controller_endpoint.single_parent = single_parent

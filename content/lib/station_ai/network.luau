@@ -31,8 +31,6 @@ export type Directory = {
 
 export type Address = { mac: string, entity: EntityRef }
 
-type TreeEntry = { target: Handle, link: LinkState? }
-
 -- One panel send, keyed by unique directory MAC. False records an unplaced target.
 export type TileObservations = { [string]: TileAddress | false }
 
@@ -81,7 +79,7 @@ end
 -- The tree names owners, so a fitted interface must match a live parent MAC from that exact tree.
 local function reachable_interface(target: Handle, parents: { [string]: boolean }): LinkState?
     local selected: LinkState? = nil
-    for _, endpoint in controller_endpoint.list(target) do
+    for _, endpoint in controller_endpoint.fitted(target) do
         local link = endpoint.state
         local parent = link.parent
         if online(link) and parent ~= nil and parents[parent]
@@ -177,19 +175,35 @@ function network.read(core: Handle): Directory
     )
     local tree = sim.query.link_tree(uplink)
     local parents: { [string]: boolean } = { [root.mac] = true }
-    local entries: { TreeEntry } = {}
-    for _, target in tree do
-        local link = if target == uplink then root else sim.link_state(target)
-        entries[#entries + 1] = { target = target, link = link }
-        if link ~= nil and online(link) then
-            parents[link.mac] = true
+    local links = table.create(#tree) :: { [number]: LinkState? }
+    for index, target in tree do
+        if target ~= uplink then
+            local link = sim.link_state(target)
+            links[index] = link
+            if link ~= nil and online(link) then
+                parents[link.mac] = true
+            end
         end
     end
     insert(directory, uplink, cameras, root, parents)
-    for _, entry in entries do
-        if entry.target ~= uplink then
-            insert(directory, entry.target, cameras, entry.link, parents)
+    -- Several cards can put the same physical host in this tree.
+    local fitted: { [string]: boolean }? = nil
+    for index, target in tree do
+        if target == uplink then
+            continue
         end
+        local link = links[index]
+        if link == nil then
+            local identity = tostring(target)
+            if fitted == nil then
+                fitted = { [identity] = true }
+            elseif fitted[identity] then
+                continue
+            else
+                fitted[identity] = true
+            end
+        end
+        insert(directory, target, cameras, link, parents)
     end
     table.sort(directory.devices, network.by_name)
     return directory

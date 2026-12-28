@@ -54,10 +54,9 @@ local function members(host: Handle): Members
     for _, obj in sim.query.link_reach(host) do
         reached[tostring(obj)] = true
     end
-    local visited: { [string]: boolean } = {}
     for _, obj in sim.query.link_members(host) do
         local identity = tostring(obj)
-        if visited[identity] or not reached[identity] then
+        if not reached[identity] then
             continue
         end
         local link: endpoint.Endpoint? = nil
@@ -71,7 +70,7 @@ local function members(host: Handle): Members
                 link = candidate
             end
         end
-        visited[identity] = true
+        reached[identity] = false
         local state = if link ~= nil then link.state else nil
         if
             state ~= nil
