@@ -80,8 +80,13 @@ t.world(
         ],
         items: [(6, 2, "crowbar")],
         links: [
-            (8, 1, 1, 1), (8, 1, 5, 1), (8, 1, 7, 2), (8, 1, 9, 2), (8, 1, 11, 2), (8, 1, 13, 2),
-            (4, 2, 5, 2),
+            (8, 1, 1, 1),
+            (8, 1, 5, 1),
+            (8, 1, 7, 2, (child: Some((kind: Structure, index: 0, interface: 0)))),
+            (8, 1, 9, 2, (child: Some((kind: Structure, index: 0, interface: 0)))),
+            (8, 1, 11, 2, (child: Some((kind: Structure, index: 0, interface: 0)))),
+            (8, 1, 13, 2),
+            (4, 2, 5, 2, (child: Some((kind: Structure, index: 0, interface: 0)))),
         ],
         conduits: [
             (x: 8, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),

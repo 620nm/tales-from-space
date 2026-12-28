@@ -1,6 +1,7 @@
 -- A fresh directory is also the authority for one console action. Never
 -- resolve a client address by scanning the world or following a cached link.
 local camera_network = require("@lib/security/camera_network")
+local controller_endpoint = require("@lib/controller_endpoint")
 local hosts = require("@lib/station_ai/hosts")
 local instruments = require("@lib/station_ai/instruments")
 
@@ -55,11 +56,34 @@ local function online(link: LinkState?): boolean
     return link ~= nil and link.state == "online" and not link.suspended and link.mac ~= ""
 end
 
-local function insert(directory: Directory, target: Handle, cameras: { [string]: Handle }): ()
+-- The tree names owners, so a fitted interface must match a live parent MAC from that exact tree.
+local function reachable_interface(target: Handle, parents: { [string]: boolean }): LinkState?
+    local selected: LinkState? = nil
+    for _, endpoint in controller_endpoint.list(target) do
+        local link = endpoint.state
+        local parent = link.parent
+        if online(link) and parent ~= nil and parents[parent]
+            and (selected == nil or link.mac < selected.mac)
+        then
+            selected = link
+        end
+    end
+    return selected
+end
+
+local function insert(
+    directory: Directory,
+    target: Handle,
+    cameras: { [string]: Handle },
+    parents: { [string]: boolean }
+): ()
     if not target.alive then
         return
     end
     local link = sim.link_state(target)
+    if link == nil then
+        link = reachable_interface(target, parents)
+    end
     if link == nil or not online(link) or directory.by_mac[link.mac] ~= nil then
         return
     end
@@ -121,9 +145,18 @@ function network.read(core: Handle): Directory
     for _, camera in camera_network.discover_cameras(uplink) do
         cameras[camera.mac] = camera.entity
     end
-    insert(directory, uplink, cameras)
-    for _, target in sim.query.link_tree(uplink) do
-        insert(directory, target, cameras)
+
+    local tree = sim.query.link_tree(uplink)
+    local parents: { [string]: boolean } = { [root.mac] = true }
+    for _, owner in tree do
+        local link = sim.link_state(owner)
+        if link ~= nil and online(link) then
+            parents[link.mac] = true
+        end
+    end
+    insert(directory, uplink, cameras, parents)
+    for _, owner in tree do
+        insert(directory, owner, cameras, parents)
     end
     table.sort(directory.devices, network.by_name)
     table.sort(directory.repairs, network.by_name)

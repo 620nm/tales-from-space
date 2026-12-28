@@ -7,18 +7,15 @@ import type {
   DocumentIdentity,
   ModuleState,
   Readout,
-  Subject,
+  Toggle,
 } from "./document-model";
-import { readoutText, renderLabel, structuralLabelId } from "./labels";
-import { subjectBadge, subjectCard, toggleAction, toggleCard, toggleRows } from "./documents-choices";
+import { readoutText, renderLabel } from "./labels";
+import { subjectCard, toggleAction, toggleCard, toggleRows } from "./documents-choices";
 import { orderedCards, type OrderedCard } from "./documents/member-order";
 import { moduleScriptExtras } from "./documents/extras";
 import { row, text } from "./view";
-import * as S from "./strings";
 
 const TONES: Tone[] = ["on", "off", "idle"];
-const toneOf = (tone: string | null | undefined): Tone | undefined =>
-  TONES.find((known) => known === tone);
 
 /** The provider's sections, without the document identity. */
 export function moduleSections(
@@ -27,94 +24,60 @@ export function moduleSections(
   state: Partial<ModuleState>,
   active: boolean,
 ): UiNode[] {
-  const scriptReadouts = Array.isArray(state.script?.data?.readouts)
-    ? (state.script!.data!.readouts as Readout[])
-    : [];
-  const readouts = [...(state.readouts ?? []), ...scriptReadouts];
-  const toggles = state.toggles ?? [];
-  const order: string[] = [];
-  const headings = new Map<string, UiLabel | null | undefined>();
-  const sectionIdentity = (section: UiLabel | null | undefined): string =>
-    section == null ? "" : JSON.stringify(section);
-  const see = (section: UiLabel | null | undefined): void => {
-    const identity = sectionIdentity(section);
-    if (headings.has(identity)) return;
-    order.push(identity);
-    headings.set(identity, section);
-  };
-  // A reading about another node joins its section's cards, so it
-  // places that section no earlier than the switches do.
-  for (const reading of readouts) if (!reading.subject) see(reading.section);
-  for (const toggle of toggles) see(toggle.section);
-  for (const reading of readouts) if (reading.subject) see(reading.section);
+  const extra = state.script?.data?.readouts;
+  const readings = [...(state.readouts ?? []), ...(Array.isArray(extra) ? extra as Readout[] : [])];
+  const all = state.toggles ?? [];
+  const sections = new Map<string, UiLabel | null | undefined>();
+  const sectionKey = ({ section }: Readout | Toggle) => section == null ? "" : JSON.stringify(section);
+  // Cards join their section after its switches, including read-only members.
+  for (const item of [...readings.filter(r => !r.subject), ...all, ...readings]) {
+    sections.set(sectionKey(item), item.section);
+  }
 
   const out: UiNode[] = [];
-  for (const [place, identity] of order.entries()) {
-    const section = headings.get(identity);
-    const key = `${id}/part/${place}`;
-    const here = readouts.filter((reading) => sectionIdentity(reading.section) === identity);
-    const togglesHere = toggles.filter((toggle) => sectionIdentity(toggle.section) === identity);
-    // Members the server lets the reader rearrange leave the grid for a
-    // list of their own, whichever kind of row each came as.
-    const order = state.orders?.find((offer) =>
-      togglesHere.some((toggle) => toggle.subject && offer.items.includes(toggle.subject.address))
-      || here.some((reading) => reading.subject && offer.items.includes(reading.subject.address)));
-    const ordered = (address: string | undefined): boolean =>
-      address !== undefined && order !== undefined && order.items.includes(address);
-    // A reading about another node is a card beside its section's
-    // device choices, pressable by nobody (engine `subject`); a member
-    // the wire joined says so beside its state.
-    const readingCard = (press: string, reading: Readout, subject: Subject): UiNode =>
-      Choice(press, { ...subjectCard(subject, reading.label, undefined,
-        structuralLabelId(reading.label) === "link.member.hardwired"
-          ? { ...subjectBadge(subject), text: S.tfs("ui.device.wired", { state: subjectBadge(subject).text }) }
-          : undefined), disabled: true });
-    const cards = here.flatMap((reading, index) => reading.subject && !ordered(reading.subject.address)
-      ? [readingCard(`${key}/card/${index}`, reading, reading.subject)]
-      : []);
-    const rows: ListRow[] = here
-      .filter((reading) => !reading.subject)
-      .map((reading) => ({
-        label: renderLabel(reading.label),
-        value: readoutText(reading.value),
-        ...(toneOf(reading.tone) ? { tone: toneOf(reading.tone)! } : {}),
-      }));
-    const children: UiNode[] = [];
-    // The first section's leading readings are the document's headline;
-    // everything after it stays a labeled list.
-    const stats = place === 0 ? rows.slice(0, 4) : [];
-    if (stats.length) children.push(statBlocks(`${key}/stats`, stats));
-    if (rows.length > stats.length)
-      children.push(LabeledList(`${key}/readouts`, rows.slice(stats.length)));
-    if (order) {
-      const members: OrderedCard[] = [
-        ...here.flatMap((reading) => {
-          const subject = reading.subject;
-          if (!subject || !ordered(subject.address)) return [];
-          const press = `${key}/member/${subject.address}`;
-          return [{ item: subject.address, name: subject.name || subject.address, press,
-            card: readingCard(press, reading, subject) }];
-        }),
-        ...togglesHere.flatMap((toggle) => {
-          const subject = toggle.subject;
-          if (!subject || !ordered(subject.address)) return [];
-          const { key: press, card } = toggleCard(key, doc, toggle, active, toggles);
-          return [{ item: subject.address, name: subject.name || subject.address, press, card,
-            action: toggleAction(doc, toggle) }];
-        }),
-      ];
-      children.push(orderedCards(`${key}/order`, doc, order, members, active));
+  let place = 0;
+  for (const [name, section] of sections) {
+    const key = `${id}/part/${place++}`;
+    const here = readings.filter(item => sectionKey(item) === name);
+    const options = all.filter(item => sectionKey(item) === name);
+    const order = state.orders?.find(offer =>
+      [...here, ...options].some(item => item.subject && offer.items.includes(item.subject.address)));
+    const cards: UiNode[] = [];
+    const rows: ListRow[] = [];
+    const members: OrderedCard[] = [];
+    const choices: Toggle[] = [];
+    // Each addressed row belongs to either the ordered list or the grid.
+    for (const [index, reading] of here.entries()) {
+      const { subject, label, value, tone } = reading;
+      if (!subject) {
+        const color = TONES.find(t => t === tone);
+        rows.push({ label: renderLabel(label), value: readoutText(value), ...(color ? { tone: color } : {}) });
+        continue;
+      }
+      const item = subject.address;
+      const listed = order?.items.includes(item);
+      const press = listed ? `${key}/member/${item}` : `${key}/card/${index}`;
+      const card = Choice(press, { ...subjectCard(subject, label), disabled: true });
+      if (listed) members.push({ item, name: subject.name || item, press, card });
+      else cards.push(card);
     }
-    children.push(
-      ...toggleRows(
-        key,
-        doc,
-        togglesHere.filter((toggle) => !ordered(toggle.subject?.address)),
-        active,
-        toggles,
-        cards,
-      ),
-    );
+    for (const option of options) {
+      const node = option.subject;
+      if (!node || !order?.items.includes(node.address)) {
+        choices.push(option);
+        continue;
+      }
+      const { key: press, card } = toggleCard(key, doc, option, active, all);
+      members.push({ item: node.address, name: node.name || node.address, press, card,
+        action: toggleAction(doc, option) });
+    }
+    const children: UiNode[] = [];
+    // The first section's leading readings form the document headline.
+    const stats = place === 1 ? rows.splice(0, 4) : [];
+    if (stats.length) children.push(statBlocks(`${key}/stats`, stats));
+    if (rows.length) children.push(LabeledList(`${key}/readouts`, rows));
+    if (order) children.push(orderedCards(`${key}/order`, doc, order, members, active));
+    children.push(...toggleRows(key, doc, choices, active, all, cards));
     if (!children.length) continue;
     out.push(
       section != null

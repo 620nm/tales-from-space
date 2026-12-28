@@ -2,6 +2,7 @@
 local atmos = require("@lib/station_ai/atmos")
 local telemetry = require("@lib/station_ai/telemetry")
 local controller = require("@lib/controller")
+local controller_endpoint = require("@lib/controller_endpoint")
 local light_flags = require("@lib/light_flags")
 local door_order = require("@lib/station_ai/door_order")
 local pipe_controls = require("@lib/station_ai/pipe_controls")
@@ -28,6 +29,15 @@ end
 
 local function online(target: Handle, link: LinkState): boolean
     return target.alive and link.state == "online" and not link.suspended
+end
+
+local function link_for_mac(target: Handle, mac: string): LinkState?
+    for _, endpoint in controller_endpoint.list(target) do
+        if endpoint.state.mac == mac then
+            return endpoint.state
+        end
+    end
+    return nil
 end
 
 local function button_press_available(target: Handle, link: LinkState): boolean
@@ -268,15 +278,15 @@ function instruments.operate_turbine(
     return false
 end
 
--- Uses actor-attributed native door and latch commands; remote light control follows caller authorization.
-function instruments.operate(actor: Handle, target: Handle, op: string): boolean
+-- Uses the selected reachable interface for authorization and the physical target for its action.
+function instruments.operate(actor: Handle, target: Handle, selected: LinkState, op: string): boolean
     if not actor.alive or not target.alive then
         return false
     end
     if atmos.operate(actor, target, op) then
         return true
     end
-    local link = sim.link_state(target)
+    local link = link_for_mac(target, selected.mac)
     if link == nil or not online(target, link) then
         return false
     end

@@ -163,6 +163,7 @@ const EXPECTED_PROGRAM_ENVS = {
   alarm: ["event", "readings", "limits"],
   controller: ["event", "devices", "directory", "mem"],
   carry: ["content", "channel", "source", "pass", "mem"],
+  firelock: ["networks", "mem"],
 };
 
 test("palette_layout declares the ten canonical sections and built-in homes", { skip }, () => {
@@ -234,7 +235,7 @@ test("editor views declare piping, power, links, and atmosphere", { skip }, () =
   assert.deepEqual(manifest.views, EXPECTED_VIEWS, "four canonical editor view presets");
 });
 
-test("editor programs declare alarm, controller and carry slots with samples and env docs", { skip }, () => {
+test("editor programs declare alarm, controller, carry and firelock slots with samples and env docs", { skip }, () => {
   const slots = manifest.programs?.slots;
   assert(slots && typeof slots === "object", "editor manifest declares programs.slots");
   assert.deepEqual(Object.keys(slots).sort(), Object.keys(EXPECTED_PROGRAM_ENVS).sort());
@@ -264,6 +265,46 @@ test("editor programs declare alarm, controller and carry slots with samples and
         `${name} env doc ${doc.name} uses pack program env key prefix`,
       );
     }
+  }
+});
+
+test("firelocks expose both device sockets and their stock editable program", { skip }, () => {
+  const byId = new Map((served.roster.structures ?? []).map((row) => [row.id, row]));
+  for (const [id, name, sprite] of [
+    ["firelock", "firelock", "firelock_closed"],
+    ["firelock_edge", "edge firelock", "firelock_edge_closed_s"],
+  ]) {
+    const row = byId.get(id);
+    assert(row, `${id} is in the served structure roster`);
+    assert.equal(row.name, name, `${id} keeps its authored name`);
+    assert.equal(row.sprite, sprite, `${id} keeps its authored palette icon`);
+    assert.deepEqual(
+      row.props.filter((prop) => prop.key.startsWith("device_link_")).map((prop) => ({
+        key: prop.key,
+        label: prop.label,
+        kind: prop.kind,
+        item_options: prop.item_options,
+      })),
+      [
+        { key: "device_link_1", label: "Side A", kind: "choice", item_options: true },
+        { key: "device_link_2", label: "Side B", kind: "choice", item_options: true },
+      ],
+      `${id} exposes both indexed device-link choices to the map editor`,
+    );
+    assert.deepEqual(row.link, {
+      role: "endpoint",
+      class: "firelock",
+      socketed: true,
+      auto_join: "never",
+      interfaces: [
+        { name: "Side A", slot: "device_link_1" },
+        { name: "Side B", slot: "device_link_2" },
+      ],
+    });
+    assert.deepEqual(row.store.program_slots, ["firelock"]);
+    assert.deepEqual(row.store.stock_programs, { firelock: "firelock.disl" });
+    assert(row.store.seeds.some((seed) => seed.name === "firelock" && seed.ext === "disl"));
+    assert.deepEqual(row.store.reads, ["disl"]);
   }
 });
 

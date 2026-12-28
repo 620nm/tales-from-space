@@ -306,6 +306,8 @@ local function tell(
             due = tick + sim.ticks(netmsg.WARNING_REPEAT_SECONDS - REPEAT_SLACK_SECONDS),
             standing = said or next(now.worst.causes) ~= nil,
         }
+    else
+        firelocks.pending(alarm, now.link.parent)
     end
 end
 

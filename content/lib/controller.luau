@@ -2,6 +2,8 @@
 local belt = require("@lib/process/belt")
 local device_queue = require("@lib/device_queue")
 local controller_service = require("@lib/controller_service")
+local controller_endpoint = require("@lib/controller_endpoint")
+local controller_network = require("@lib/controller_network")
 local guest_plan = require("@lib/guest_plan")
 local turbine_service = require("@lib/power/turbine_service")
 local program_slot = require("@lib/program_slot")
@@ -56,121 +58,18 @@ type MessageEvent = {
     read service: string?,
     read correlation: LinkReplyToken?,
 }
-type DoorSnapshot = {
-    open: boolean,
-    powered: boolean,
-    moving: boolean,
-    bolted: boolean,
-    emergency: boolean,
-}
-type MemberRow = {
-    mac: string,
-    kind: string,
-    class: string?,
-    x: number,
-    y: number,
-    door: DoorSnapshot?,
-    vent: AtmosRead?,
-    air: SenseRead?,
-    belt: belt.BeltSettings?,
-}
+type MemberRow = controller_network.MemberRow
 local controller = {}
 -- Opaque task resources only; deadlines and guest state remain entity-owned.
 local timers: { [string]: { host: Handle, task: Task } } = {}
 local pending_services: { [string]: PendingService } = {}
 
--- Floor drains and scuppers. They have no dial a program could work, and one
--- offered as a vent would be a second fan in an airlock's count.
-local DRAIN_CLASS = "drain"
-
-local DIRECTORY_SERVICES = { "fax.print", "fax.send", turbine_service.SERVICE }
-
-local function members(host: Handle)
+local function clear_dead_services(): ()
     for key, pending in pending_services do
-        if pending.host == nil or not pending.host.alive then
+        if not pending.host.alive then
             pending_services[key] = nil
         end
     end
-    local hs = sim.link_state(host)
-    local handles: { [string]: Handle } = {}
-    local rows: { MemberRow } = {}
-    local directory: { ServiceDescriptor } = {}
-    if hs == nil or hs.suspended then
-        return handles, rows, directory
-    end
-    local reach: { [string]: boolean } = {}
-    for _, obj in sim.query.link_reach(host) do
-        local state = sim.link_state(obj)
-        if state then
-            reach[state.mac] = true
-        end
-    end
-    -- A program works what somebody joined to its host. What the network
-    -- joined by itself, for standing near, is not its business.
-    for _, obj in sim.query.link_members(host) do
-        local state = sim.link_state(obj)
-        if
-            state
-            and state.class ~= DRAIN_CLASS
-            and not state.hardwired
-            and not state.suspended
-            and reach[state.mac]
-        then
-            local leaf = sim.door.state(obj)
-            -- Programs keep device rows as plain data: the leaf's state
-            -- without its handle, which only this controller orders by.
-            local door: DoorSnapshot? = leaf
-                and {
-                    open = leaf.open,
-                    powered = leaf.powered,
-                    moving = leaf.moving,
-                    bolted = leaf.latches.bolted == true,
-                    emergency = leaf.latches.emergency == true,
-                }
-            local vent = sim.atmos.read(obj)
-            local air = sim.sense.read(obj)
-            local kind = door and "door"
-                or (
-                    vent and "vent"
-                    or (
-                        state.class == "control_button" and "button"
-                        or (state.class == "sensor" and "sensor" or (state.class == belt.CLASS and "belt" or nil))
-                    )
-                )
-            if kind then
-                handles[state.mac] = obj
-                local tile = assert(obj.tile)
-                rows[#rows + 1] = {
-                    mac = state.mac,
-                    kind = kind,
-                    class = state.class,
-                    x = tile.x,
-                    y = tile.y,
-                    door = door,
-                    vent = vent,
-                    air = air,
-                    belt = if kind == "belt" then belt.settings(obj) else nil,
-                }
-            end
-        end
-    end
-    -- Keep the service directory separate from direct members. A reachable
-    -- service may be behind another endpoint and still be a legal target.
-    for _, service in DIRECTORY_SERVICES do
-        local cursor: number? = 0
-        local pages = 0
-        repeat
-            local page = sim.query.link_directory(host, service, cursor)
-            if page.rows ~= nil then
-                for _, row in page.rows do
-                    directory[#directory + 1] = { mac = row.mac, service = row.service, name = row.name }
-                end
-            end
-            cursor = page.next
-            pages += 1
-        until cursor == nil or pages >= 32
-    end
-    return handles, rows, directory
 end
 
 -- Guest deadlines arrive in seconds: above zero through 60, the same
@@ -561,6 +460,7 @@ local function run_with_members(
 end
 
 local function run(host: Handle, event: Event, voice: Voice?): boolean
+    clear_dead_services()
     local host_key = tostring(host)
     local service_state = pending_services[host_key]
     if
@@ -578,7 +478,8 @@ local function run(host: Handle, event: Event, voice: Voice?): boolean
             service_state.active = nil
         end
     end
-    return run_with_members(host, host_key, event, voice, members(host))
+    local network = controller_network.members(host)
+    return run_with_members(host, host_key, event, voice, network.handles, network.rows, network.directory)
 end
 controller.run = run
 
@@ -593,28 +494,40 @@ end
 
 -- Latch support belongs to each receiving leaf. A well-formed order for
 -- an absent latch completes here without entering the native order book.
-local function order_latch(obj: Handle, id: string, latch: "bolted" | "emergency", on: boolean): ()
+local function order_latch(
+    obj: Handle,
+    endpoint: Handle,
+    parent: string,
+    id: string,
+    latch: "bolted" | "emergency",
+    on: boolean
+): ()
     local leaf = sim.door.state(obj)
     if leaf == nil or leaf.latches[latch] == nil then
-        device_queue.completion(obj, {
+        device_queue.completion(endpoint, {
             kind = "door",
             id = id,
             operation = "set_" .. latch,
             success = false,
             reason = "unsupported",
-        })
-    elseif sim.latch.set({ subject = obj, request_id = id, latch = latch, on = on }) == nil then
-        device_queue.expect(obj, "latch", latch, id)
+        }, parent)
+    else
+        local native_id = device_queue.request_id(endpoint, id)
+        if sim.latch.set({ subject = obj, request_id = native_id, latch = latch, on = on }) == nil then
+            device_queue.expect(endpoint, "latch", latch, native_id, parent, id)
+        end
     end
 end
 
 -- A receiver can coordinate a hold with an order once the parent and the
 -- entire command batch have passed the ordinary device checks.
 function controller.device(ev: LinkMessageDonePayload, issue: OrderDoor?): ()
-    local state = sim.link_state(ev.self)
+    local endpoint = controller_endpoint.for_event(ev.self, ev.interface)
+    local state = if endpoint ~= nil then endpoint.state else nil
     local p = ev.payload
     if
-        state == nil
+        endpoint == nil
+        or state == nil
         or state.suspended
         or state.parent ~= ev.from
         or type(p) ~= "table"
@@ -651,13 +564,14 @@ function controller.device(ev: LinkMessageDonePayload, issue: OrderDoor?): ()
             else
                 operation = command.op
             end
-            if send(obj, operation, command.id) == nil then
-                device_queue.expect(obj, "door", operation, command.id)
+            local native_id = device_queue.request_id(endpoint.handle, command.id)
+            if send(obj, operation, native_id) == nil then
+                device_queue.expect(endpoint.handle, "door", operation, native_id, ev.from, command.id)
             end
         elseif command.op == "bolt" then
-            order_latch(obj, command.id, "bolted", command.bolted)
+            order_latch(obj, endpoint.handle, ev.from, command.id, "bolted", command.bolted)
         elseif command.op == "emergency" then
-            order_latch(obj, command.id, "emergency", command.emergency)
+            order_latch(obj, endpoint.handle, ev.from, command.id, "emergency", command.emergency)
         elseif command.op == "vent" then
             local values: { [string]: boolean | number | string | { string } } = { on = command.on }
             if command.on then
@@ -667,17 +581,43 @@ function controller.device(ev: LinkMessageDonePayload, issue: OrderDoor?): ()
             end
             sim.property.set({ subject = obj, values = values })
         elseif command.op == "watch" then
-            sim.atmos.watch_pressure({
-                entity = obj,
-                request_id = command.id,
-                target_kpa = command.target,
-                comparison = command.comparison,
-                timeout_seconds = command.seconds,
-            })
+            local native_id = device_queue.request_id(endpoint.handle, command.id)
+            if
+                sim.atmos.watch_pressure({
+                    entity = obj,
+                    request_id = native_id,
+                    target_kpa = command.target,
+                    comparison = command.comparison,
+                    timeout_seconds = command.seconds,
+                }) == nil
+            then
+                device_queue.expect(endpoint.handle, "pressure", "watch", native_id, ev.from, command.id)
+            end
         elseif command.op == "belt" then
             belt.order(obj, command.running, command.reversed == true)
         end
     end
+end
+
+type SettledOrder = { endpoint: Handle, parent: string, guest_id: string }
+
+local function settle_order(
+    subject: Handle,
+    family: string,
+    operation: string,
+    native_id: string
+): { SettledOrder }
+    local completed: { SettledOrder } = {}
+    for _, endpoint in controller_endpoint.list(subject) do
+        local parent = endpoint.state.parent
+        if parent ~= nil then
+            local guest_id = device_queue.settle(endpoint.handle, family, operation, native_id, parent)
+            if guest_id ~= nil then
+                completed[#completed + 1] = { endpoint = endpoint.handle, parent = parent, guest_id = guest_id }
+            end
+        end
+    end
+    return completed
 end
 
 local function receive_one(ev: MessageEvent, payload: unknown, said: { [string]: boolean }): ()
@@ -688,14 +628,15 @@ local function receive_one(ev: MessageEvent, payload: unknown, said: { [string]:
     if p.kind ~= "button" and p.kind ~= "door" and p.kind ~= "pressure" then
         return
     end
-    local handles, rows, directory = members(ev.self)
+    local network = controller_network.members(ev.self)
+    local handles, rows, directory = network.handles, network.rows, network.directory
     local sender = handles[ev.from]
     if sender == nil then
         return
     end
     local event: Event = { kind = p.kind, mac = ev.from }
     if p.kind == "button" then
-        local sender_state = sim.link_state(sender)
+        local sender_state = network.states[ev.from]
         if
             sender_state == nil
             or sender_state.class ~= "control_button"
@@ -782,6 +723,7 @@ local function receive_one(ev: MessageEvent, payload: unknown, said: { [string]:
 end
 
 function controller.message(ev: MessageEvent): ()
+    clear_dead_services()
     local p = ev.payload
     if ev.service ~= nil then
         -- Addressed traffic has its service name in the native occurrence,
@@ -925,14 +867,15 @@ function controller.is_service_request(sender: Handle, ev: LinkServiceDeliveryPa
 end
 
 function controller.door(ev: DoorOperationDonePayload, original_id: string?): ()
-    local id = original_id or ev.request_id
-    if not device_queue.settle(ev.subject, "door", ev.operation, id) then
-        return
+    local orders = settle_order(ev.subject, "door", ev.operation, original_id or ev.request_id)
+    for _, order in orders do
+        device_queue.completion(order.endpoint, {
+            kind = "door",
+            id = order.guest_id,
+            operation = ev.operation,
+            success = ev.success,
+        }, order.parent)
     end
-    device_queue.completion(
-        ev.subject,
-        { kind = "door", id = id, operation = ev.operation, success = ev.success }
-    )
 end
 
 -- Latch switches complete here. Programs hear one by its verb (`set_bolted`,
@@ -942,7 +885,8 @@ function controller.latch(ev: LatchSetDonePayload): ()
     if subject == nil or latch == nil or request_id == nil then
         return
     end
-    if not device_queue.settle(subject, "latch", latch, request_id) then
+    local orders = settle_order(subject, "latch", latch, request_id)
+    if #orders == 0 then
         return
     end
     local at = subject.tile
@@ -952,16 +896,24 @@ function controller.latch(ev: LatchSetDonePayload): ()
             sound = ev.on and "airlock_bolts_down" or "airlock_bolts_up",
         })
     end
-    device_queue.completion(
-        subject,
-        { kind = "door", id = request_id, operation = "set_" .. latch, success = ev.success }
-    )
+    for _, order in orders do
+        device_queue.completion(order.endpoint, {
+            kind = "door",
+            id = order.guest_id,
+            operation = "set_" .. latch,
+            success = ev.success,
+        }, order.parent)
+    end
 end
 function controller.pressure(ev: AtmosPressureTargetDonePayload): ()
-    device_queue.completion(
-        ev.entity,
-        { kind = "pressure", id = ev.request_id, success = ev.success }
-    )
+    local orders = settle_order(ev.entity, "pressure", "watch", ev.request_id)
+    for _, order in orders do
+        device_queue.completion(order.endpoint, {
+            kind = "pressure",
+            id = order.guest_id,
+            success = ev.success,
+        }, order.parent)
+    end
 end
 function controller.press_button(button: Handle, actor: Handle): boolean
     -- Every press takes a number on the button; hosts dedupe per sender.
@@ -969,22 +921,22 @@ function controller.press_button(button: Handle, actor: Handle): boolean
     sim.field.set({ entity = button, key = BUTTON_SEQUENCE_FIELD, value = sequence })
     -- Nothing joined above, joined only by itself, or cut off: no program
     -- will ever answer this press.
-    local state = sim.link_state(button)
-    if state == nil or state.suspended or state.parent == nil or state.hardwired then
+    local endpoint = controller_endpoint.single_parent(button)
+    if endpoint == nil then
         sim.message.send({
             recipient = actor,
             message = sim.msg("lunatic/tfs:lib.controller.unanswered", {}),
         })
         return false
     end
-    local queued = device_queue.button(button, {
+    local queued = device_queue.button(endpoint.handle, {
         kind = "button",
         sequence = sequence,
         engineering = sim.access.check({
             actor = actor,
             requires = "station.engineering",
         }).allowed,
-    })
+    }, endpoint.state.parent)
     if not queued then
         sim.message.send({
             recipient = actor,

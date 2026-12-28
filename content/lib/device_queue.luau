@@ -1,6 +1,19 @@
 -- One paced sender per address, bounded independently of guest work.
-export type Packet = { kind: string, events: { unknown }?, commands: unknown }
-type OrderEntry = { key: string, count: number }
+export type Packet = {
+    kind: string,
+    events: { unknown }?,
+    commands: unknown,
+    parent: string?,
+    interface: string?,
+    endpoint_mac: string?,
+}
+type OrderEntry = {
+    key: string,
+    count: number,
+    guest_id: string?,
+    interface: string?,
+    endpoint_mac: string?,
+}
 
 local OUTBOX_FIELD = "lunatic/tfs:device_outbox"
 local SENDING_FIELD = "lunatic/tfs:device_sending"
@@ -21,22 +34,47 @@ end
 local MAX_ORDER_BOOK_BYTES = 3072
 local MAX_ORDER_ENTRIES = 128
 local ORDER_COUNT_BYTES = 8
+local ORDER_SEQUENCE_FIELD = "lunatic/tfs:device_order_sequence"
 local function order_key(family: string, operation: string, request_id: string): string
     return family .. "/" .. operation .. "/" .. request_id
+end
+function device_queue.request_id(device: Handle, guest_id: string): string
+    local state = sim.link_state(device)
+    if state == nil or state.interface == nil then
+        return guest_id
+    end
+    local sequence = ((sim.field.get(device, ORDER_SEQUENCE_FIELD) :: number?) or 0) + 1
+    if sequence >= 1000000000 then
+        sequence = 1
+    end
+    sim.field.set({ entity = device, key = ORDER_SEQUENCE_FIELD, value = sequence })
+    return "i/" .. state.mac .. "/" .. tostring(sequence)
 end
 function device_queue.expect(
     device: Handle,
     family: string,
     operation: string,
-    request_id: string
+    request_id: string,
+    parent: string?,
+    guest_id: string?
 ): ()
+    local state = sim.link_state(device)
+    if state == nil or state.parent ~= parent then
+        return
+    end
     local orders: { OrderEntry } = (sim.field.get(device, ORDERS_FIELD) :: { OrderEntry }?) or {}
-    local key = order_key(family, operation, request_id)
-    local bytes = #key + ORDER_COUNT_BYTES
+    local key = order_key(family, operation, request_id) .. "/" .. (parent or "")
+    local original_id = guest_id or request_id
+    local bytes = #key + #original_id + #(state.interface or "") + #state.mac + ORDER_COUNT_BYTES
     local count = #orders
     local found_index: number? = nil
     for index, entry in orders do
-        bytes += #entry.key + ORDER_COUNT_BYTES
+        bytes +=
+            #entry.key
+            + #(entry.guest_id or "")
+            + #(entry.interface or "")
+            + #(entry.endpoint_mac or "")
+            + ORDER_COUNT_BYTES
         if entry.key == key then
             found_index = index
         end
@@ -50,9 +88,21 @@ function device_queue.expect(
         found_index = nil
     end
     if found_index ~= nil then
-        orders[found_index] = { key = key, count = orders[found_index].count + 1 }
+        orders[found_index] = {
+            key = key,
+            count = orders[found_index].count + 1,
+            guest_id = original_id,
+            interface = state.interface,
+            endpoint_mac = state.mac,
+        }
     else
-        orders[#orders + 1] = { key = key, count = 1 }
+        orders[#orders + 1] = {
+            key = key,
+            count = 1,
+            guest_id = original_id,
+            interface = state.interface,
+            endpoint_mac = state.mac,
+        }
     end
     sim.field.set({ entity = device, key = ORDERS_FIELD, value = orders })
 end
@@ -60,13 +110,18 @@ function device_queue.settle(
     device: Handle,
     family: string,
     operation: string,
-    request_id: string
-): boolean
+    request_id: string,
+    parent: string?
+): string?
+    local state = sim.link_state(device)
+    if state == nil or state.parent ~= parent then
+        return nil
+    end
     local orders = sim.field.get(device, ORDERS_FIELD) :: { OrderEntry }?
     if orders == nil then
-        return false
+        return nil
     end
-    local key = order_key(family, operation, request_id)
+    local key = order_key(family, operation, request_id) .. "/" .. (parent or "")
     local found_index: number? = nil
     for index, entry in orders do
         if entry.key == key then
@@ -75,24 +130,47 @@ function device_queue.settle(
         end
     end
     if found_index == nil then
-        return false
+        return nil
     end
-    local held = orders[found_index].count
+    local order = orders[found_index]
+    if order.interface ~= state.interface or order.endpoint_mac ~= state.mac then
+        return nil
+    end
+    local guest_id = order.guest_id or request_id
+    local held = order.count
     if held > 1 then
-        orders[found_index] = { key = key, count = held - 1 }
+        orders[found_index] = {
+            key = key,
+            count = held - 1,
+            guest_id = guest_id,
+            interface = order.interface,
+            endpoint_mac = order.endpoint_mac,
+        }
     else
         table.remove(orders, found_index)
     end
     sim.field.set({ entity = device, key = ORDERS_FIELD, value = orders })
-    return true
+    return guest_id
 end
-local function send(device: Handle, payload: Packet): boolean
+local function send(device: Handle, payload: Packet, parent: string?): boolean
+    local state = if parent ~= nil then sim.link_state(device) else nil
+    if parent ~= nil and (state == nil or state.suspended or state.parent ~= parent) then
+        return false
+    end
+    local packet: Packet = {
+        kind = payload.kind,
+        events = payload.events,
+        commands = payload.commands,
+        parent = parent,
+        interface = if state ~= nil then state.interface else nil,
+        endpoint_mac = if state ~= nil then state.mac else nil,
+    }
     local fields = sim.field.read(device, SEND_FIELDS)
     local queue = (fields[OUTBOX_FIELD] :: { Packet }?) or {}
     if #queue >= 4 then
         return false
     end
-    queue[#queue + 1] = payload
+    queue[#queue + 1] = packet
     sim.field.set({ entity = device, key = OUTBOX_FIELD, value = queue })
     if fields[SENDING_FIELD] == true then
         return true
@@ -107,7 +185,22 @@ local function send(device: Handle, payload: Packet): boolean
             local first = table.remove(pending, 1)
             sim.field.set({ entity = device, key = OUTBOX_FIELD, value = pending })
             if first then
-                sim.link.emit({ subject = device, payload = first })
+                local state = if first.parent ~= nil then sim.link_state(device) else nil
+                if
+                    first.parent == nil
+                    or (
+                        state ~= nil
+                        and not state.suspended
+                        and state.parent == first.parent
+                        and state.interface == first.interface
+                        and state.mac == first.endpoint_mac
+                    )
+                then
+                    sim.link.emit({
+                        subject = device,
+                        payload = { kind = first.kind, events = first.events, commands = first.commands },
+                    })
+                end
             end
             -- A 0.3 s pace leaves headroom below the four-per-second native cap.
             sim.sleep(0.3)
@@ -119,11 +212,23 @@ local function send(device: Handle, payload: Packet): boolean
     return true
 end
 device_queue.send = send
-local function batch(device: Handle, kind: string, event: unknown): boolean
+local function batch(device: Handle, kind: string, event: unknown, parent: string?): boolean
+    local state = if parent ~= nil then sim.link_state(device) else nil
+    if parent ~= nil and (state == nil or state.suspended or state.parent ~= parent) then
+        return false
+    end
+    local interface = if state ~= nil then state.interface else nil
+    local endpoint_mac = if state ~= nil then state.mac else nil
     local queue = sim.field.get(device, OUTBOX_FIELD) :: { Packet }?
     if queue ~= nil then
         for _, packet in queue do
-            if packet.kind == kind and packet.events then
+            if
+                packet.kind == kind
+                and packet.parent == parent
+                and packet.interface == interface
+                and packet.endpoint_mac == endpoint_mac
+                and packet.events
+            then
                 if #packet.events >= 16 then
                     return false
                 end
@@ -133,12 +238,12 @@ local function batch(device: Handle, kind: string, event: unknown): boolean
             end
         end
     end
-    return send(device, { kind = kind, events = { event } })
+    return send(device, { kind = kind, events = { event }, commands = nil }, parent)
 end
-function device_queue.button(device: Handle, request: unknown): boolean
-    return batch(device, "buttons", request)
+function device_queue.button(device: Handle, request: unknown, parent: string?): boolean
+    return batch(device, "buttons", request, parent)
 end
-function device_queue.completion(device: Handle, event: unknown): boolean
-    return batch(device, "completions", event)
+function device_queue.completion(device: Handle, event: unknown, parent: string?): boolean
+    return batch(device, "completions", event, parent)
 end
 return device_queue

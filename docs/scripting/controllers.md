@@ -5,13 +5,58 @@ device network. This **device controller** is unrelated to the engine's
 `Principal::Controller` ([TERMS.md](../TERMS.md)). The [airlock program](airlocks.md) is one consumer; its
 sequencing and permission policy live in its own reference source.
 
+## Firelock programs
+
+A firelock's `firelock` slot runs once per leaf after its network sides are
+sampled. It is separate from the device-controller `controller` slot. The
+guest receives no `event`, `devices` or `directory` globals. `networks` is an
+ordered array of side rows `{ id, name, status, alarms, parent?, mem? }`. `id`
+is the stable `side_a` or `side_b` interface id, `name` its declared label and
+`parent` the linked network MAC. `status` is
+`danger`, `clear`, `unknown` or `unconfigured`. The `alarms` table maps alarm ids to
+their latest `open`, `close`, `abstain` or `unknown` report. A custom program
+receives each present card's private `mem` on its row and a machine-owned
+global `mem`. The exact stock program runs without either capsule. Capsules
+read with `mem(key)`, write with `mem(key, value)` and delete with
+`mem(key, nil)`. Writes report success. The store moves with its card. Use
+the live status to drive the door and remember only definite reports.
+
+```luau
+for _, side in networks do
+    if side.mem and (side.status == "danger" or side.status == "clear") then
+        side.mem("danger", side.status == "danger")
+    end
+end
+```
+
+`danger` means at least one online, powered alarm on the live side currently
+answers `close`. `clear` means the live side has at least one online, powered
+alarm and every alarm currently answers `open`. An offline, unbound or
+unanswered alarm makes a configured side `unknown`. A side is `unconfigured`
+before its first network join or after deliberate release. A missing card
+leaves the side `unknown` until reconnection. During an outage, a remembered
+close preserves the existing seal without starting a new one.
+Reports from separate sides are never pooled.
+
+Return `"close"` when any side is dangerous, `"hold"` when a configured side
+is unknown or no side is configured, and `"open"` only when every configured
+side is clear. Unconfigured sides do not block opening. A custom guest can
+return `nil` for no actuation. A close sets the alarm latch and closes the
+leaf unless a pry holds it. An open releases that latch and reopens only a
+leaf closed by the alarm. `hold` and `nil` preserve the current seal. An empty
+or throttled slot has no actuation. A guest fault or invalid result holds the
+seal. If the host cannot open a required memory store, the guest does not run
+and the leaf holds. The replaceable stock source and map seeding are in
+[reference files](reference-files.md#air-alarms-and-firelocks).
+
 ## Inputs
 
 The guest receives `event`, `devices`, `directory` and persistent `mem`.
 `devices` lists only live, reachable direct members with their address, kind,
 class, coordinates, native door or vent readouts, and directional `air`
-sense samples. Kind is `door`, `vent`, `button`, `sensor` or `belt`: doors and vents
-self-sense through `air` and need no sensing fittings, while a bare
+sense samples. If two cards share this parent, the lowest reachable MAC
+represents the device so a toggle acts once. Kinds are `door`, `vent`,
+`button`, `sensor` and `belt`. Doors and vents self-sense through `air`. A bare
 air-sensor endpoint arrives as `sensor`. A floor drain or scupper (class
 `drain`) is never listed. A conveyor belt somebody joined to the host by hand
 carries `belt = { running, reversed, seconds }`. `directory` is a separate,

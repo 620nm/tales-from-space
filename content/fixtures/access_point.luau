@@ -57,6 +57,9 @@ if sim ~= nil then
                         kind = "enum",
                         values = { "device.commands", "buttons", "completions" },
                     },
+                    parent = { kind = "str", optional = true, max_bytes = 32 },
+                    interface = { kind = "str", optional = true, max_bytes = 64 },
+                    endpoint_mac = { kind = "str", optional = true, max_bytes = 32 },
                     commands = {
                         kind = "list",
                         optional = true,
@@ -141,9 +144,16 @@ if sim ~= nil then
                 fields = {
                     key = { kind = "str", max_bytes = 128 },
                     count = "int",
+                    guest_id = { kind = "str", optional = true, max_bytes = 64 },
+                    interface = { kind = "str", optional = true, max_bytes = 64 },
+                    endpoint_mac = { kind = "str", optional = true, max_bytes = 32 },
                 },
             },
         },
+        replicate = "server",
+    })
+    sim.define("entity_field", "lunatic/tfs:device_order_sequence", {
+        schema = "int",
         replicate = "server",
     })
     sim.define("entity_field", "lunatic/tfs:controller_status", {

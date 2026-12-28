@@ -64,7 +64,8 @@ assert(rider_x == 10 and rider_y == Y, "the closed shutter blocks the bump")
 assert(not door(SHUTTERS_X).open and not door(SHUTTERS_X).moving, "the bump leaves the shutter shut")
 
 -- The first test-controller request issues `toggle` blindly to every linked
--- barrier and firelock. Each receiver resolves its own starting state.
+-- barrier and firelock. Both firelock cards share this controller. The
+-- physical leaf must toggle once and return one completion with its guest ID.
 t.sounds(blast_rider)
 t.sounds(shutter_rider)
 press(operator, TEST_BUTTON_X, TEST_BUTTON_Y)

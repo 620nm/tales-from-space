@@ -635,14 +635,21 @@ export interface StripState {
   busy?: boolean;
   slots?: StripSlotRow[];
 }
-/** The node a row is about, for a two-line card; `online` is null once
- *  the member is gone (engine `docs/tgui/device-panels.md`). */
+/** The node a row is about; `online` is null once the member is gone. */
 export interface Subject {
   name: string;
   address: string;
   online?: boolean | null;
   sprite?: string | null;
   state?: UiLabel | null;
+  interface?: SubjectInterface;
+}
+/** One installed network interface, ordered within its host's panel group. */
+export interface SubjectInterface {
+  name: string;
+  /** Opaque identity shared only by this host's interfaces in the panel. */
+  group: string;
+  index: number;
 }
 export interface Readout {
   section?: UiLabel | null;

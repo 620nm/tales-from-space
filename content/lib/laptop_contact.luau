@@ -53,6 +53,9 @@ local ADDRESSLESS: { [string]: boolean } = {
     apc = true,
     apc_no_cell = true,
     cadaver_chamber = true,
+    firelock = true,
+    ["firelock.heavy"] = true,
+    firelock_edge = true,
 }
 table.freeze(ADDRESSLESS)
 

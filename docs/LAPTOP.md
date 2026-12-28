@@ -100,22 +100,22 @@ lost media and closed documents cancel pending continuations.
 
 ## Contact programming
 
-Use an open, powered laptop on a reachable device with a configured programming
-interface to open its workspace over the laptop's wallpaper; the device needs
-power and no network (`content/lib/laptop_contact.luau`). The window's title
-shows the laptop it is worked through; the workspace's bar names the device with
-its address and link state, and says Connected. Devices declaring reachable
-controls open on Controls; other contacts open on Files. Programs opens the slot
-controls; a compact summary stays under the tabs. Lock/Unlock stays in the
-device bar with its lock-state icon. Details, the first workspace tab, holds the
-device's roster, join candidates and fitted parts; members and candidates read
-as cards naming each device, its address (a candidate's with its kind of node)
-and its link state, a wired-in member saying so. In Files, the device's side
-stands on the left and the laptop's on the right, each switching between its own
-drives: the device's A: and, where it has a disk slot, B:, and the laptop's A:
-(its storage) and B: (its disk slot). Each file has one Copy press, into the
-drive the other side shows; only files on the device's A: run in its program
-slots.
+Use an open, powered laptop on a nearby powered device with a programming
+interface. Contact needs no network. The window shows the laptop's wallpaper
+and title. The device bar shows its name, connection, address and link state
+where available, and keeps the Lock/Unlock control visible across pages.
+Devices with reachable controls open on Controls. Others open on Files.
+Programs shows slot controls. The program summary stays under the tabs.
+
+Details shows fitted parts and network members and candidates as cards with
+name, address, link state and any wired connection. For a firelock, choose
+the card for that room by its slot label and icon at the access point.
+Both sides share [one program](scripting/controllers.md#firelock-programs).
+Joining one card leaves the other card's membership intact.
+
+Files shows the device on the left and the laptop on the right. Each side
+switches between A: (storage) and B: (where a disk slot exists). Copy sends a
+file to the drive shown opposite. Only files on the device's A: run in its slots.
 
 A closed laptop says its lid needs opening and an open, unpowered one says to
 turn it on; neither connects. An air alarm and an area power control lock by a

@@ -42,6 +42,12 @@
         path: "scripts/air_alarm.luau",
     ),
     (
+        id: "firelock_program",
+        name: "firelock",
+        ext: "disl",
+        path: "scripts/firelock.luau",
+    ),
+    (
         id: "area_power_program",
         name: "area_power",
         ext: "disl",

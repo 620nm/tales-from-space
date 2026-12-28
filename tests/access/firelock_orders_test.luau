@@ -36,7 +36,11 @@ local function bench(program: string?): ()
             (5, 1, "player_spawn", { "jobs": "assistant" }),
         ],
         items: [(5, 1, "crowbar")],
-        links: [(3, 2, 2, 1), (3, 2, 4, 1), (3, 2, 6, 1)],
+        links: [
+            (3, 2, 2, 1),
+            (3, 2, 4, 1),
+            (3, 2, 6, 1, (child: Some((kind: Structure, index: 0, interface: 0)))),
+        ],
         conduits: [
             (x: 1, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
             (x: 2, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),

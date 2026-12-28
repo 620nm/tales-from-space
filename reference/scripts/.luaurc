@@ -3,6 +3,6 @@
     "globals": [
         "event", "devices", "mem",
         "feed", "warnings", "settings", "beat",
-        "readings", "limits", "power", "contents"
+        "readings", "limits", "power", "contents", "networks"
     ]
 }

@@ -42,6 +42,18 @@ type ControllerSampleEnv = {
     mem: ControllerSampleMem?,
 }
 type ControllerSample = { label: string, env: ControllerSampleEnv }
+type FirelockStatus = "danger" | "clear" | "unknown" | "unconfigured"
+type FirelockOrder = "open" | "close"
+type FirelockNetwork = {
+    id: string,
+    name: string,
+    status: FirelockStatus,
+    parent: string?,
+    alarms: { [string]: FirelockOrder },
+    mem: { [string]: unknown }?,
+}
+type FirelockSampleEnv = { networks: { FirelockNetwork } }
+type FirelockSample = { label: string, env: FirelockSampleEnv }
 type CarrySampleEnv = { content: string, channel: string, source: string, pass: number, mem: { relayed: number }? }
 type CarrySample = { label: string, env: CarrySampleEnv }
 type ProgramEnvDoc = { name: string, doc: string }
@@ -170,6 +182,45 @@ local carry_env_docs: { ProgramEnvDoc } = {
     { name = "mem", doc = "lunatic/tfs:editor.program.env.carry.mem" },
 }
 
+-- Trial memory is independent for each row. A removed card has no store.
+local function example_side(id: string, name: string, parent: string?, status: FirelockStatus): FirelockNetwork
+    local alarms: { [string]: FirelockOrder } = {}
+    if status == "danger" or status == "clear" then
+        alarms[id .. "_alarm"] = if status == "danger" then "close" else "open"
+    end
+    return {
+        id = id,
+        name = name,
+        parent = parent,
+        status = status,
+        alarms = alarms,
+        mem = if status == "unknown" then nil else { ["$mem"] = { danger = false } },
+    }
+end
+
+local function firelock_trial(label: string, a: FirelockStatus, b: FirelockStatus): FirelockSample
+    return {
+        label = label,
+        env = {
+            networks = {
+                example_side("side_a", "Side A", "01-02-03-04-05-06", a),
+                example_side("side_b", "Side B", if b == "unconfigured" then nil else "11-12-13-14-15-16", b),
+            },
+        },
+    }
+end
+
+local firelock_samples: { FirelockSample } = {
+    firelock_trial("lunatic/tfs:editor.program.sample.firelock.hazard", "danger", "clear"),
+    firelock_trial("lunatic/tfs:editor.program.sample.firelock.clear", "clear", "clear"),
+    firelock_trial("lunatic/tfs:editor.program.sample.firelock.unknown", "unknown", "unconfigured"),
+}
+
+local firelock_env_docs: { ProgramEnvDoc } = {
+    { name = "networks", doc = "lunatic/tfs:editor.program.env.firelock.networks" },
+    { name = "mem", doc = "lunatic/tfs:editor.program.env.firelock.mem" },
+}
+
 -- Use the same limits as a fresh wall unit. The hazard case includes a
 -- healthy local reading and a dangerous reading from a linked sensor.
 local function alarm_sample(label: string, level: limits.AlertLevel, pressure: number)
@@ -208,6 +259,7 @@ local programs = {
         },
         controller = { samples = controller_samples, env = controller_env_docs },
         carry = { samples = carry_samples, env = carry_env_docs },
+        firelock = { samples = firelock_samples, env = firelock_env_docs },
     },
 }
 

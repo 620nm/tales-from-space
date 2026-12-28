@@ -204,7 +204,7 @@ local function act(
                 return core
             end)
         end
-        return instruments.operate(core, node.target, op)
+        return instruments.operate(core, node.target, node.link, op)
     end
     return false
 end

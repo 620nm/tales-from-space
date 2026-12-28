@@ -56,10 +56,10 @@ repair calls, the shell remains available for manual patrols. Check
 
 ## Console and authority
 
-The console refreshes each second. **Network** lists online nodes in the
-core's tree, including locked devices. Select a row for its address, route,
-readings and operations. Each command rechecks the device. An address grants
-no access to another tree, disconnected hardware or a replacement.
+Every second **Network** lists online devices in the core's tree, including
+locked ones. A firelock appears once, under its lowest reachable card address.
+Select a row for the route, readings and operations. Each command rechecks
+the device and card. A card on another tree grants no control or route.
 
 **Cyborg coverage.** Cyan rails point to the nearest online hub on your deck
 and tree. Dashed lines show other hubs in reach. Only visible hubs get lines.

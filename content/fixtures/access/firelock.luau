@@ -36,8 +36,19 @@ if sim ~= nil then
             kind = "record",
             fields = {
                 parent = { kind = "str", max_bytes = 32 },
-                motion = { kind = "enum", values = { "open", "close" } },
+                motion = {
+                    kind = "optional",
+                    inner = { kind = "enum", values = { "open", "close" } },
+                },
+                current = "bool",
             },
+        },
+        replicate = "server",
+    })
+    sim.define("entity_field", alarm.SIDES, {
+        schema = {
+            kind = "record",
+            fields = { side_a = "str?", side_b = "str?" },
         },
         replicate = "server",
     })
@@ -51,6 +62,9 @@ if sim ~= nil then
         def:handle("link.message.done", { kind = "react" }, function(ev: LinkMessageDonePayload)
             controller.device(ev, controlled)
         end)
+        def:handle("link.accept.done", { kind = "react" }, alarm.accepted)
+        def:handle("link.release.done", { kind = "react" }, alarm.released)
+        def:handle("entity.initialize.done", { kind = "react" }, alarm.initialize)
         def:handle("access.permission", { kind = "transform" }, door_order.remote_permission)
         def:handle("door.operation.done", { kind = "react" }, completed)
         def:handle("interaction.use", { kind = "replace", route = "interact" }, pry.use)

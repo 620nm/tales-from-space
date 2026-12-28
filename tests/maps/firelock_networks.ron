@@ -1,0 +1,110 @@
+(
+    name: "Independent firelock networks",
+    files: {
+        "firelock_card_memory": (
+            name: "firelock_card_memory",
+            ext: "disl",
+            body: r#"
+local configured = false
+local unknown = false
+local hazard = false
+-- All three stores must retain distinct values at the very same key.
+local ready = mem('network_id') == 'leaf'
+if not ready then
+  mem('network_id', 'leaf')
+end
+for _, network in networks do
+  if network.status == 'unconfigured' then
+    continue
+  end
+  configured = true
+  if network.mem == nil then
+    ready = false
+  else
+    local remembered = network.mem('network_id')
+    if remembered ~= network.id then
+      network.mem('network_id', network.id)
+      ready = false
+    end
+  end
+  if network.status == 'danger' then
+    hazard = true
+  elseif network.status == 'unknown' then
+    unknown = true
+  end
+end
+if not ready then
+  return 'close'
+end
+if hazard then
+  return 'close'
+end
+if not configured or unknown then
+  return 'hold'
+end
+return 'open'
+"#,
+        ),
+    },
+    legend: {
+        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+        'G': (composition: (components: [(component: "station_base")]), fixture: Some(Generator)),
+        'o': (composition: (components: [(component: "station_base")]), fixture: Some(Outlet)),
+    },
+    levels: [(
+        rows: [
+            "##############",
+            "#............#",
+            "#G..o#..Go..G#",
+            "##############",
+        ],
+        structures: [
+            (1, 1, "player_spawn", { "jobs": "engineer" }),
+            (8, 1, "player_spawn", { "jobs": "captain" }),
+            (10, 1, "player_spawn", { "jobs": "assistant" }),
+            (2, 1, "air_alarm", { "device_link_1": "network_card", "locked": false, "mount": "north" }),
+            (9, 1, "air_alarm", { "device_link_1": "network_card", "locked": false, "mount": "north" }),
+            (6, 1, "firelock", { "file.firelock_card_memory": true, "program.firelock": "firelock_card_memory" }),
+            (7, 1, "firelock"),
+            (2, 2, "apc"),
+            (7, 2, "apc"),
+            (11, 2, "apc"),
+            (3, 2, "access_point", { "device_link_1": "network_card", "mount": "south" }),
+            (10, 2, "access_point", { "device_link_1": "network_card", "mount": "south" }),
+        ],
+        items: [(10, 1, "laptop")],
+        links: [
+            (3, 2, 2, 1),
+            (3, 2, 6, 1, (child: Some((kind: Structure, index: 0, interface: 0)))),
+            (3, 2, 7, 1, (child: Some((kind: Structure, index: 0, interface: 0)))),
+            (10, 2, 9, 1),
+            (10, 2, 6, 1, (child: Some((kind: Structure, index: 0, interface: 1)))),
+            (10, 2, 7, 1, (child: Some((kind: Structure, index: 0, interface: 1)))),
+        ],
+        conduits: [
+            (x: 1, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+            (x: 2, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+            (x: 2, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            (x: 3, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            (x: 4, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            (x: 6, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            (x: 7, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            (x: 6, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            (x: 7, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            (x: 7, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+            (x: 8, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+            (x: 9, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            (x: 10, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            (x: 11, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            (x: 11, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+            (x: 12, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+        ],
+    )],
+    roof: [
+        "..............",
+        "..............",
+        "..............",
+        "..............",
+    ],
+)

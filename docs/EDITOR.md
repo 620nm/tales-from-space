@@ -36,7 +36,7 @@ each with an atlas `icon`, ordered `categories`, and optional relevance hints:
 - `atmosphere`: `blend` lens, dims `placed` and `decals`.
 
 `programs.slots` supplies guest trial environments and variable reference docs
-(`lunatic/tfs:editor.program.*`) for three declared program slots.
+(`lunatic/tfs:editor.program.*`) for four declared program slots.
 - `alarm` offers `hazard`, `warning`, and `clear` samples with docs for `event`,
   `readings`, and `limits` (see [firelocks](scripting/reference-files.md#air-alarms-and-firelocks)).
 - `controller` offers five trial samples (`boot`, `button`, `barriers`,
@@ -45,10 +45,13 @@ each with an atlas `icon`, ordered `categories`, and optional relevance hints:
 - `carry` offers three radio relay samples (`common`, `engineering`, `relay_hop`) and
   env docs for `content`, `channel`, `source`, `pass`, and `mem`
   (`content/lib/radio_relay.luau`).
+- `firelock` offers `hazard`, `clear` and `unknown` trials. The two sides have
+  independent reports and memory. The [guest contract](scripting/controllers.md#firelock-programs)
+  describes the card and machine stores and the replaceable `firelock.disl`.
 
 `tools/test-editor-sections.mjs` pins the ten sections, `homes` (including
 `mobs`), `conduit_sections`, staple section assignments (including `mob:android_shell`),
-four `views`, all three `programs.slots`, and zero `misc` prototypes.
+four `views`, all four `programs.slots`, and zero `misc` prototypes.
 
 ## Prototype metadata and previews
 

@@ -39,6 +39,19 @@ function nodes(active = true) {
 const pressOf = (item) =>
   item === wired ? `doc/part/1/member/${item}` : `doc/part/1/toggle/link_drop/${item}`;
 const payload = (e) => event(e).action?.payload;
+const structural = (name, args = []) => ({ keyed: { reference: { structural: name }, args } });
+
+function moduleNodes(state) {
+  begin();
+  const drawn = new Map();
+  const walk = (node) => {
+    drawn.set(node.id, node);
+    node.children?.forEach(walk);
+  };
+  const identity = { id: 17, generation: 2, title: "control panel" };
+  moduleBody("interfaces", identity, state, true).forEach(walk);
+  return drawn;
+}
 
 test("members stand in the server's order, each a drag endpoint of its own document", () => {
   const drawn = nodes();
@@ -79,4 +92,87 @@ test("the arrows step one place and stop at the ends; a press still cuts only a 
   assert.deepEqual(press(`${pressOf(wired)}/down`), { field, item: wired });
   assert.deepEqual(press(pressOf(first)), { field: "link_drop", option: first });
   assert.equal(press(pressOf(wired)), undefined);
+});
+
+test("interface-backed join choices prompt by host and keep slot details", () => {
+  const join = (address, slot, index, group = "remote-rack") => ({
+    field: "link_join",
+    option: address,
+    label: structural("link.candidate.hub", [{ name: "address", value: { plain: address } }]),
+    on: false,
+    on_text: structural("link.join.act"),
+    off_text: structural("link.join.act"),
+    section: structural("link.joinable"),
+    subject: {
+      name: "control rack",
+      address,
+      online: false,
+      state: structural("link.state.unbound"),
+      sprite: "network_card",
+      interface: { name: slot, group, index },
+    },
+  });
+  const addressB = "02-4a-1f-00-3c-31";
+  const addressA = "02-4a-1f-00-3c-30";
+  const visibleAddress = "02-4a-1f-00-3c-39";
+  const legacyAddress = "02-4a-1f-00-3c-32";
+  const single = join(visibleAddress, "Side B", 1, "one-visible-rack");
+  const legacy = {
+    ...join(legacyAddress, "", 0),
+    subject: { name: "legacy rack", address: legacyAddress, online: false,
+      state: structural("link.state.unbound"), sprite: "network_router" },
+  };
+  const connected = (address, slot, index) => ({
+    section: structural("link.members"),
+    label: structural("link.member", [
+      { name: "address", value: { plain: address } },
+      { name: "state", value: { ref: { structural: "link.state.online" } } },
+    ]),
+    value: null,
+    subject: {
+      name: "control rack",
+      address,
+      online: true,
+      state: structural("link.state.online"),
+      sprite: "network_card",
+      interface: { name: slot, group: "connected-rack", index },
+    },
+  });
+  const drawn = moduleNodes({
+    document: "modules",
+    toggles: [join(addressB, "Side B", 1), join(addressA, "Side A", 0), single, legacy],
+    readouts: [
+      connected("02-4a-1f-00-3c-40", "Side A", 0),
+      connected("02-4a-1f-00-3c-41", "Side B", 1),
+    ],
+  });
+
+  const first = "interfaces/part/0/toggle/link_join/02-4a-1f-00-3c-31";
+  const second = "interfaces/part/0/toggle/link_join/02-4a-1f-00-3c-30";
+  assert.equal(drawn.get(`${first}/group`)?.text,
+    "Choose a network card for control rack.");
+  assert.deepEqual(drawn.get(`${first}/grid`)?.children.map((card) => card.id),
+    [`${second}/box`, `${first}/box`]);
+  assert.equal(drawn.get(`${second}/label`)?.text, "Side A");
+  assert.equal(drawn.get(`${second}/detail`)?.text, `control rack · ${addressA}`);
+  assert.equal(drawn.get(`${second}/badge`)?.text, "unbound");
+  assert.equal(drawn.get(`${second}/icon`)?.asset, "network_card");
+
+  assert.equal(drawn.get(`interfaces/part/0/toggle/link_join/${visibleAddress}/group`)?.text,
+    "Choose a network card for control rack.");
+  const oldSingle = "interfaces/part/0/toggle/link_join/02-4a-1f-00-3c-32";
+  assert.equal(drawn.get(`${oldSingle}/label`)?.text, "legacy rack");
+  assert.equal([...drawn.keys()].filter((id) =>
+    id.startsWith("interfaces/part/0/toggle/link_join/") && id.endsWith("/group")).length, 2);
+
+  assert.equal(drawn.get("interfaces/part/1/card/0/label")?.text, "Side A");
+  assert.equal(drawn.get("interfaces/part/1/card/0/detail")?.text,
+    "control rack · 02-4a-1f-00-3c-40");
+  assert.equal(drawn.get("interfaces/part/1/card/0/icon")?.asset, "network_card");
+  assert.equal(drawn.get("interfaces/part/1/card/0/badge")?.text, "online");
+
+  assert.deepEqual(payload({ type: "activate", id: drawn.get(second)?.event }),
+    { field: "link_join", option: addressA });
+  assert.deepEqual(payload({ type: "activate", id: drawn.get(first)?.event }),
+    { field: "link_join", option: addressB });
 });

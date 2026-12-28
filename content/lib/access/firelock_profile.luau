@@ -1,8 +1,14 @@
 -- tg code/game/machinery/doors/firedoor.dm:6-24,545-576,620-665,725-759,793-799
 -- and code/game/machinery/doors/door.dm:578-640.
 local rules = require("@lib/action_rules")
+local native_panel = require("@lib/native_panel")
 
 local firelock_profile = {}
+
+firelock_profile.INTERFACES = {
+    { id = "side_a", name = "Side A" },
+    { id = "side_b", name = "Side B" },
+}
 
 type FirelockId = "firelock" | "firelock_edge"
 type Directions = { north: string, east: string, south: string, west: string }
@@ -63,7 +69,26 @@ function firelock_profile.create(id: FirelockId): { [string]: unknown }
         energy_network = "power",
         load_class = "environment",
         category = "power",
-        link = { device_link_interface = true, role = "endpoint", class = "firelock" },
+        -- Each side gets its own interface card. Nothing joins the nearest
+        -- network implicitly; the two links are a mapper's deliberate choice.
+        link = {
+            role = "endpoint",
+            class = "firelock",
+            socket = "device_link",
+            auto_join = "never",
+            interfaces = firelock_profile.INTERFACES,
+        },
+        ui = { modules = { "link", "files", "editor" }, opens_on_click = false },
+        properties = native_panel.parts_properties(),
+        files = {
+            capacity = 65536,
+            files = 16,
+            seed = { { reference = "firelock_program" } },
+        },
+        drive = { reads = { "disl" } },
+        seats = { parts = { layout = "list", cap = 2 } },
+        parts = { seat = "parts", slots = { "device_link", "device_link" } },
+        program_slots = { { id = "firelock", file = "firelock.disl" } },
         latches = { { id = "alarm", lamp_indicator = true } },
         script = id,
         actions = { pry_action(false), pry_action(true) },

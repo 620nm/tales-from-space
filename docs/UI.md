@@ -84,16 +84,15 @@ selectable but remains outside the editing host. Blank-sheet text is a placehold
 Drafts render Markdown while typing, deleting and undoing, using the same inert
 formatting as committed ink.
 
-Devices declaring reachable control panels open on Controls. Details is the
-first workspace tab, to the left of Controls. The device bar keeps the native
-Lock/Unlock action and its lock-state icon visible across workspace pages.
-Each disclosed endpoint has its own identity, measurements and compact native controls;
-the body scrolls vertically. Programs and Files occupy that same body when
-selected. A compact program summary remains above it. Details opens the
-owner's connection management and fitted parts in the body. An empty or
-locked reach never invents devices, counts or a diagnosis. Plain file
-workspaces open on Files. Workspace selection belongs to the open document
-generation; native providers retain authority over every device operation.
+Workspaces with reachable controls open on Controls. Others open on Files.
+The bar keeps Lock/Unlock and its icon visible above the scrollable body.
+Programs and Files share that body with the controls. The program summary
+stays above it. Details, the first tab, shows the owner's connections and
+fitted parts. A locked or empty reach discloses no additional devices or counts.
+The link panel groups joinable cards by device and asks which to join.
+Slot labels and card icons stay visible on connected rows.
+Tab selection belongs to the open document generation. Native providers
+authorize device operations and supply each endpoint's identity and readings.
 
 ## Staff workspaces and contact
 

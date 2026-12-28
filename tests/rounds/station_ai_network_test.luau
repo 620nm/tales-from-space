@@ -57,7 +57,9 @@ local MAP = [==[(
                 (x: 20, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 21, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 6, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 9, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 13, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 15, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
             ],
             structures: [
                 (2, 1, "apn"),
@@ -67,6 +69,8 @@ local MAP = [==[(
                 (5, 1, "access_point", { "device_link_1": "network_card", "mount": "north" }),
                 (11, 1, "access_point", { "device_link_1": "network_card", "mount": "north" }),
                 (18, 1, "access_point", { "device_link_1": "network_card", "mount": "north" }),
+                (9, 2, "firelock"),
+                (15, 2, "firelock"),
                 (4, 1, "security_camera", { "mount": "north" }),
                 (20, 1, "security_camera", { "mount": "north" }),
                 (12, 1, "airlock_button", { "mount": "north" }),
@@ -81,7 +85,11 @@ local MAP = [==[(
             links: [
                 (8, 1, 7, 1), (8, 1, 5, 1), (5, 1, 4, 1), (5, 1, 6, 2),
                 (8, 1, 11, 1), (11, 1, 12, 1), (11, 1, 13, 2),
+                (5, 1, 9, 2, (child: Some((kind: Structure, index: 0, interface: 0)))),
+                (7, 1, 9, 2, (child: Some((kind: Structure, index: 0, interface: 1)))),
+                (11, 1, 15, 2, (child: Some((kind: Structure, index: 0, interface: 1)))),
                 (16, 1, 18, 1), (18, 1, 20, 1), (18, 1, 21, 1),
+                (18, 1, 15, 2, (child: Some((kind: Structure, index: 0, interface: 0)))),
             ],
             labels: [
                 (4, 1, "AI tree camera"), (20, 1, "Foreign tree camera"),
@@ -174,7 +182,7 @@ assert(
     "the foreign button exists on the separate router tree"
 )
 local network_data = panel_data(ai)
-assert(network_data.count == 9 and network_data.pages == 2, "the connected laptop and eight fixed nodes span two pages")
+assert(network_data.count == 11 and network_data.pages == 2, "the connected laptop and ten fixed nodes span two pages")
 t.ui_press(ai, "ai/next")
 t.run_ticks(2)
 local second = panel_data(ai)
@@ -184,8 +192,48 @@ assert(
     "the network tab lists every device in the AI access point's own tree"
 )
 assert(device_named(ai, FOREIGN_CAMERA) == nil and device_at(ai, 21, 1) == nil, "the second page excludes the foreign tree")
+local function listed(x: number): number
+    local count = 0
+    for _, rows in { ui_controls.rows(network_data.devices), ui_controls.rows(second.devices) } do
+        for _, device in rows do
+            if device.x == x and device.y == 2 then
+                count += 1
+            end
+        end
+    end
+    return count
+end
+assert(listed(9) == 1, "two reachable cards on the same tree yield one physical firelock")
+assert(listed(15) == 1, "only side B of the boundary firelock belongs to the local tree")
 t.ui_press(ai, "ai/prev")
 t.run_ticks(2)
+
+local firelock = device_at(ai, 15, 2)
+local firelock_page_two = false
+if firelock == nil then
+    t.ui_press(ai, "ai/next")
+    t.run_ticks(2)
+    firelock = device_at(ai, 15, 2)
+    firelock_page_two = true
+end
+local firelock_mac = ui_controls.text(assert(firelock, "the AI sees the firelock through its local network card").mac)
+t.ui_press(ai, "ai/device/" .. firelock_mac)
+t.run_ticks(2)
+local firelock_focus = ui_controls.record(assert(panel_data(ai).focus, "the firelock has current details"))
+assert(has_operation(firelock_focus, "door.close"), "the selected firelock offers its motor operation")
+t.ui_press(ai, "ai/do/door.close")
+t.run_seconds(2)
+assert(not assert(t.door_at(15, 2)).open, "the AI uses the reachable card to close the physical firelock")
+t.run_ticks(t.tick_hz() - t.now() % t.tick_hz() + 1)
+local shut = ui_controls.record(assert(panel_data(ai).focus, "the selected firelock refreshes after closing"))
+assert(has_operation(shut, "door.open"), "the closed leaf offers its open operation after the next refresh")
+t.ui_press(ai, "ai/do/door.open")
+t.run_seconds(2)
+assert(assert(t.door_at(15, 2)).open, "the AI uses the same reachable card to open the firelock")
+if firelock_page_two then
+    t.ui_press(ai, "ai/prev")
+    t.run_ticks(2)
+end
 
 t.ui_press(ai, "ai/device/" .. camera_mac)
 t.run_ticks(2)
@@ -350,6 +398,7 @@ local host = assert(t.structure_at(11, 1)).entity
 assert(t.destroy(host) == nil, "disconnect the branch")
 t.run_seconds(2)
 assert(panel_data(ai).focus == nil and device_at(ai, 13, 2) == nil, "disconnecting the host withdraws the door")
+assert(device_at(ai, 15, 2) == nil, "the firelock's card on the foreign tree cannot keep it authorized")
 local window = assert(device_at(ai, 6, 2), "the other branch still serves the restricted windoor")
 assert(not assert(t.door_on_face(6, 2, "west")).open, "orders for the first door left the windoor alone")
 t.ui_press(ai, "ai/device/" .. ui_controls.text(window.mac))
