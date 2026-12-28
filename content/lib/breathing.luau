@@ -290,7 +290,9 @@ end
 local function revalidate_entry(
     body_key: string,
     entry: SupplyEntry,
-    inventory: { InventoryItem }?
+    inventory: { InventoryItem }?,
+    observed_body: Handle?,
+    body_facts: BodyRead?
 ): Handle?
     local body = sim.resolve(entry.body_ref)
     local tank = sim.resolve(entry.tank_ref)
@@ -298,12 +300,13 @@ local function revalidate_entry(
         clear_supply(body_key, entry, true, body ~= nil and body.alive)
         return nil
     end
-    local snapshot = sim.body.read(body)
+    local observations_match = observed_body ~= nil and observed_body == body
+    local snapshot = if observations_match and body_facts ~= nil then body_facts else sim.body.read(body)
     if snapshot == nil or not snapshot.animate then
         clear_supply(body_key, entry, true, false)
         return nil
     end
-    local rows = inventory or inventory_direct(body)
+    local rows = if observations_match and inventory ~= nil then inventory else inventory_direct(body)
     if not directly_carried_in(rows, tank) or not has_internals_apparatus_in(rows) then
         clear_supply(body_key, entry, true, true)
         return nil
@@ -311,13 +314,17 @@ local function revalidate_entry(
     return tank
 end
 
-local function revalidate_body(body: Handle, inventory: { InventoryItem }?): Handle?
+local function revalidate_body(
+    body: Handle,
+    inventory: { InventoryItem }?,
+    body_facts: BodyRead?
+): Handle?
     local bkey = entity_key(body)
     local entry = supply_by_body[bkey]
     if entry == nil then
         return nil
     end
-    return revalidate_entry(bkey, entry, inventory)
+    return revalidate_entry(bkey, entry, inventory, body, body_facts)
 end
 
 local function revalidate_all_supplies(): ()
@@ -369,6 +376,17 @@ breathing.is_supply = is_supply
 
 function breathing.is_using_internals(body: Handle): boolean
     return revalidate_body(body, nil) ~= nil
+end
+
+-- Read protection before supply loss can refresh actions. The projection is
+-- a pure read of this body's direct inventory within the same handler.
+function breathing.read_protection<T>(
+    body: Handle,
+    project: ({ InventoryItem }) -> T
+): (T, boolean)
+    local rows = inventory_direct(body)
+    local protection = project(rows)
+    return protection, revalidate_body(body, rows) ~= nil
 end
 
 function breathing.tank_view(body: Handle, tank: Handle): JsonObjectInput
@@ -629,7 +647,7 @@ local function on_timer_fire(ev: TimerFirePayload): ()
     local lungs: Handle = lungs_seated
 
     local rows = inventory_direct(body)
-    local tank = revalidate_body(body, rows)
+    local tank = revalidate_body(body, rows, snapshot)
     local helmet = worn_internals_helmet_in(rows)
     local at = body.tile or body.site
     local ambient_read = if at ~= nil then sim.matter_read(at.matter) else nil

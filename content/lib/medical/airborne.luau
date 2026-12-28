@@ -17,8 +17,7 @@ local function inventory_rows(body: Handle): { InventoryItem }
     return sim.inventory(body, { nested = false })
 end
 
-local function wears_breath_mask(body: Handle): boolean
-    local rows = inventory_rows(body)
+local function wears_breath_mask_in(rows: { InventoryItem }): boolean
     for i = 1, #rows do
         local inventory_item = rows[i]
         if inventory_item.location.kind == "worn" then
@@ -36,16 +35,12 @@ local function has_breathing_capacity(body: Handle): boolean
     return capacity ~= nil and capacity > 0
 end
 
-local function uses_internals(body: Handle): boolean
-    return breathing.is_using_internals(body)
-end
-
 local function source_is_blocked(masked: boolean, internals_active: boolean): boolean
     return masked or internals_active
 end
 
 local function body_source_is_blocked(body: Handle): boolean
-    return source_is_blocked(wears_breath_mask(body), uses_internals(body))
+    return source_is_blocked(breathing.read_protection(body, wears_breath_mask_in))
 end
 
 local function default_bio_reader(item: Handle): unknown
@@ -72,8 +67,12 @@ local function bio_protection_from_inventory<T>(
     return if protection < 0 then 0 elseif protection > 100 then 100 else protection
 end
 
+local function bio_protection_in(rows: { InventoryItem }): number
+    return bio_protection_from_inventory(rows, default_bio_reader)
+end
+
 local function bio_protection(body: Handle): number
-    return bio_protection_from_inventory(inventory_rows(body), default_bio_reader)
+    return bio_protection_in(inventory_rows(body))
 end
 
 type ProtectionStage = "internals" | "bio"
@@ -132,7 +131,7 @@ airborne.bio_protection_from_inventory = bio_protection_from_inventory
 airborne.protection_allows_catch = protection_allows_catch
 airborne.source_is_blocked = source_is_blocked
 airborne.body_source_is_blocked = body_source_is_blocked
-airborne.uses_internals = uses_internals
+airborne.uses_internals = breathing.is_using_internals
 
 -- tg: code/datums/diseases/cold.dm:1-12 and code/datums/diseases/_disease.dm:24-60,300-335,419-423.
 -- tg: code/datums/diseases/_MobProcs.dm:102-109,136-186 and code/__DEFINES/maths.dm:244-247.
@@ -216,9 +215,10 @@ function airborne.on_life(
                                 if within_spread_range(source_tile, target_tile)
                                     and sim.query.crossing(source, candidate, "gas")
                                 then
+                                    local bio, supplied = breathing.read_protection(candidate, bio_protection_in)
                                     local protection_passes = protection_allows_catch(
-                                        bio_protection(candidate),
-                                        uses_internals(candidate),
+                                        bio,
+                                        supplied,
                                         function(stage: ProtectionStage): number
                                             return sim.random_for(
                                                 if stage == "internals"
