@@ -263,14 +263,24 @@ assert(tuning_mod.REPLY_KIND == "research.status", "reply kind matches contract"
 assert(tuning_mod.TREE_ID == TREE_ID, "tree id matches contract")
 assert(tuning_mod.TIER_1_COST == 40 and tuning_mod.TIER_5_COST == 200, "tg tier costs preserved")
 
+local resolve_department = palette_mod.resolve_department :: (string) -> string
 local department_hex = palette_mod.department_hex :: (string) -> string
 local tree_dept_hex = tree_mod.department_hex :: (string) -> string
+local tree_currency_hex = tree_mod.currency_hex :: (string) -> string
+assert(resolve_department("general") == "generic", "palette resolves general -> generic")
+assert(resolve_department("supply") == "cargo", "palette resolves supply -> cargo")
+assert(resolve_department("ai") == "ai", "palette preserves ai")
+assert(department_hex("general") == department_hex("generic"), "palette.department_hex resolves general")
+assert(department_hex("supply") == department_hex("cargo"), "palette.department_hex resolves supply")
 assert(tree_dept_hex("general") == department_hex("generic"), "general maps to generic hex")
 assert(tree_dept_hex("supply") == department_hex("cargo"), "supply maps to cargo hex")
 assert(tree_dept_hex("science") == department_hex("science"), "science reuses palette hex")
 assert(tree_dept_hex("engineering") == department_hex("engineering"), "engineering reuses palette hex")
 assert(tree_dept_hex("medical") == department_hex("medical"), "medical reuses palette hex")
 assert(tree_dept_hex("security") == department_hex("security"), "security reuses palette hex")
+assert(tree_currency_hex(PTS_GENERAL) == department_hex("generic"), "currency_hex resolves general")
+assert(tree_currency_hex(PTS_SUPPLY) == department_hex("cargo"), "currency_hex resolves supply")
+assert(tree_currency_hex("lunatic/tfs:research.pts.ai") == department_hex("ai"), "currency_hex resolves ai")
 
 local seen_coords: { [string]: boolean } = {}
 local nodes_list = ui_controls.rows(tuning_mod.NODES)
@@ -376,6 +386,7 @@ assert(type(sci_data.core_mac) == "string" and #(sci_data.core_mac :: string) > 
 local sci_palette = ui_controls.record(sci_data.palette)
 assert(sci_palette.general == department_hex("generic"), "console view carries palette hexes")
 assert(sci_palette.supply == department_hex("cargo"), "console view maps supply to cargo hex")
+assert(sci_palette.ai == department_hex("ai"), "console view carries ai palette hex")
 
 assert(drain_unlock_frames(sci, sci_mirror) >= 1, "scientist receives UnlockTreeSnapshot on open")
 assert(sci_mirror.active and sci_mirror.tree_id == TREE_ID, "scientist sees station tree")

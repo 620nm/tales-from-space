@@ -197,6 +197,9 @@ end
 --    multiplier, AI share split, fractional carry, changer bounds
 -- ---------------------------------------------------------------
 local server_state = ui_controls.record(t.content_module("research/server_state"))
+local palette_mod = ui_controls.record(t.content_module("colors/palette"))
+local palette_resolve_dept = palette_mod.resolve_department :: (string) -> string
+local palette_dept_hex = palette_mod.department_hex :: (string) -> string
 local research_department = server_state.research_department :: (string) -> string
 local currency_id_for_dept = server_state.currency_id_for_dept :: (string) -> string
 local is_specialized = server_state.is_specialized :: (string) -> boolean
@@ -213,13 +216,19 @@ local accumulate_points = server_state.accumulate_points :: (
 ) -> PointStepResult
 
 assert(research_department("generic") == "general", "generic maps to general")
+assert(research_department("general") == "general", "general alias maps to general")
 assert(research_department("cargo") == "supply", "cargo maps to supply")
+assert(research_department("supply") == "supply", "supply alias maps to supply")
 assert(research_department("engineering") == "engineering", "engineering stays engineering")
 assert(research_department("medical") == "medical", "medical stays medical")
 assert(research_department("security") == "security", "security stays security")
 assert(research_department("science") == "science", "science stays science")
 assert(research_department("service") == "general", "service falls back to general")
 assert(research_department("ai") == "general", "ai falls back to general")
+assert(palette_resolve_dept("general") == "generic", "palette resolves general -> generic")
+assert(palette_resolve_dept("supply") == "cargo", "palette resolves supply -> cargo")
+assert(palette_dept_hex("supply") == palette_dept_hex("cargo"), "palette hex reconciles supply -> cargo")
+assert(palette_dept_hex("general") == palette_dept_hex("generic"), "palette hex reconciles general -> generic")
 
 assert(currency_id_for_dept("generic") == PTS_GENERAL, "generic currency id matches general")
 assert(currency_id_for_dept("cargo") == PTS_SUPPLY, "cargo currency id matches supply")
@@ -662,3 +671,229 @@ assert(
     "10 power-throttled blades keep depositing general points smoothly"
 )
 assert(#t.script_errors() == 0, "no script errors in elastic power bench spec")
+
+-- ---------------------------------------------------------------
+-- 7. `t.ui_drop` drag-and-drop on `research_server_rack`:
+--    - non-insert `dragSource` / `dropTarget` metadata on occupied/empty bays
+--    - moving a blade into an empty bay preserves dept, dept_hex (matching
+--      palette.luau), ai_share, last_changer, and exact fractional carry
+--    - swapping two occupied blades with differing dept/ai_share/fraction
+--      preserves both blades without losing or duplicating carry or points
+-- ---------------------------------------------------------------
+local function ensure_bay_selected(
+    player: number,
+    prefix: string,
+    scope: ui_controls.Scope,
+    bay: number
+): ()
+    if ui_controls.find(player, "/bay/" .. tostring(bay) .. "/detail", scope) == nil then
+        select_bay(player, prefix, bay)
+    end
+end
+
+local function assert_slot_drag_meta(
+    player: number,
+    scope: ui_controls.Scope,
+    bay: number,
+    expect_source: boolean,
+    expected_hex: string?
+): ()
+    local slot = ui_controls.node(player, "/bay/" .. tostring(bay) .. "/slot", scope)
+    local expected_group = tostring(scope.document) .. ":rack_bays"
+    local dt = ui_controls.record(assert(slot.dropTarget, "bay " .. tostring(bay) .. " exposes dropTarget"))
+    assert(dt.group == expected_group, "dropTarget group matches rack_bays")
+    assert(dt.insert == nil, "rack bay dropTarget is non-insert")
+    local dt_bind = ui_controls.record(dt.binding)
+    assert(
+        dt_bind.document == scope.document and dt_bind.generation == scope.generation,
+        "dropTarget binding matches document scope"
+    )
+    if expect_source then
+        local ds = ui_controls.record(assert(slot.dragSource, "occupied bay " .. tostring(bay) .. " exposes dragSource"))
+        assert(ds.group == expected_group, "dragSource group matches rack_bays")
+        assert(ds.insert == nil, "rack bay dragSource is non-insert")
+        local ds_bind = ui_controls.record(ds.binding)
+        assert(
+            ds_bind.document == scope.document and ds_bind.generation == scope.generation,
+            "dragSource binding matches document scope"
+        )
+        if expected_hex ~= nil then
+            local style = ui_controls.record(assert(slot.style, "occupied bay slot carries border style"))
+            local border = ui_controls.record(assert(style.borderLeft, "occupied bay slot carries borderLeft"))
+            assert(
+                string.lower(ui_controls.text(border.color)) == string.lower(expected_hex),
+                "occupied bay border color matches palette.luau"
+            )
+        end
+    else
+        assert(slot.dragSource == nil, "empty bay " .. tostring(bay) .. " has no dragSource")
+    end
+end
+
+local function pause_with_partial_carry(
+    player: number,
+    prefix: string,
+    scope: ui_controls.Scope,
+    bay: number,
+    avoid_frac: number?
+): ui_controls.Record
+    ensure_bay_selected(player, prefix, scope, bay)
+    local cur = bay_at(rack_data(player, "drop_pause_init"), bay)
+    if cur.on == true then
+        t.ui_press(player, prefix .. "/bay/" .. tostring(bay) .. "/toggle")
+        t.run_seconds(0.6)
+    end
+    for _ = 1, 6 do
+        local reading = bay_at(rack_data(player, "drop_pause_poll"), bay)
+        local frac = ui_controls.number(reading.fraction)
+        local distinct = avoid_frac == nil or math.abs(frac - avoid_frac) > 0.01
+        if frac > 0.0 and frac < 1.0 and distinct then
+            return reading
+        end
+        if frac >= 1.0 then
+            t.run_seconds(1.0)
+        else
+            ensure_bay_selected(player, prefix, scope, bay)
+            t.ui_press(player, prefix .. "/bay/" .. tostring(bay) .. "/toggle")
+            t.run_seconds(1.0)
+            ensure_bay_selected(player, prefix, scope, bay)
+            t.ui_press(player, prefix .. "/bay/" .. tostring(bay) .. "/toggle")
+            t.run_seconds(0.6)
+        end
+    end
+    error("bay " .. tostring(bay) .. " failed to freeze with distinct partial fractional carry")
+end
+
+t.world(
+    make_lab_map({
+        rack_powered = true,
+        solar_power = false,
+        vacuum = false,
+        ew_pipes = true,
+    }),
+    0
+)
+local p_drop = t.join()
+t.run_seconds(2)
+local _rack_drop, pre_drop = open_rack(p_drop)
+local drop_scope = assert(t.ui_document(p_drop), "rack UI scope open for ui_drop spec")
+
+-- Configure Blade A in bay 1: cargo (supply), 100% clock, ai_share = 100%, partial carry.
+insert_server(p_drop, pre_drop, 1)
+ensure_bay_selected(p_drop, pre_drop, drop_scope, 1)
+t.ui_press(p_drop, pre_drop .. "/bay/1/dept/cargo")
+t.run_seconds(0.6)
+t.ui_press(p_drop, pre_drop .. "/bay/1/share/max")
+t.run_seconds(0.6)
+
+local b1_before = pause_with_partial_carry(p_drop, pre_drop, drop_scope, 1, nil)
+local cargo_hex = palette_dept_hex("cargo")
+assert(cargo_hex == palette_dept_hex("supply"), "cargo and supply share one canonical palette hex")
+assert(b1_before.dept == "cargo", "bay 1 painted cargo")
+assert(b1_before.dept_hex == cargo_hex, "bay 1 dept_hex matches palette.luau")
+assert(ui_controls.number(b1_before.ai_share) == 100, "bay 1 ai_share set to 100%")
+local changer_a = ui_controls.text(b1_before.last_changer)
+assert(#changer_a > 0, "bay 1 recorded last_changer")
+local frac_a = ui_controls.number(b1_before.fraction)
+assert(frac_a > 0.0 and frac_a < 1.0, "bay 1 frozen with strictly partial carry: " .. tostring(frac_a))
+
+-- Verify non-insert dragSource/dropTarget metadata before moving bay 1 -> empty bay 4.
+assert_slot_drag_meta(p_drop, drop_scope, 1, true, cargo_hex)
+assert_slot_drag_meta(p_drop, drop_scope, 4, false, nil)
+
+local supply_before_move = currency_total(PTS_SUPPLY)
+t.ui_drop(p_drop, pre_drop .. "/bay/1/slot", pre_drop .. "/bay/4/slot")
+t.run_seconds(0.6)
+
+local d_after_move = rack_data(p_drop, "drop_after_move")
+assert(bay_at(d_after_move, 1).occupied == false, "ui_drop emptied source bay 1")
+local b4_moved = bay_at(d_after_move, 4)
+assert(b4_moved.occupied == true, "ui_drop populated target bay 4")
+assert(b4_moved.dept == "cargo", "ui_drop move preserved dept")
+assert(b4_moved.dept_hex == cargo_hex, "ui_drop move preserved dept_hex matching palette.luau")
+assert(ui_controls.number(b4_moved.ai_share) == 100, "ui_drop move preserved ai_share")
+assert(ui_controls.text(b4_moved.last_changer) == changer_a, "ui_drop move preserved last_changer")
+assert(
+    math.abs(ui_controls.number(b4_moved.fraction) - frac_a) < 1e-6,
+    "ui_drop move preserved exact fractional carry"
+)
+assert(b4_moved.on == false, "ui_drop move preserved off state")
+assert(currency_total(PTS_SUPPLY) == supply_before_move, "ui_drop move neither loses nor duplicates points")
+assert_slot_drag_meta(p_drop, drop_scope, 1, false, nil)
+assert_slot_drag_meta(p_drop, drop_scope, 4, true, cargo_hex)
+
+-- Configure Blade B in bay 7: medical, 50% clock, ai_share = 5%, distinct partial carry.
+insert_server(p_drop, pre_drop, 7)
+ensure_bay_selected(p_drop, pre_drop, drop_scope, 7)
+t.ui_press(p_drop, pre_drop .. "/bay/7/dept/medical")
+t.run_seconds(0.6)
+t.ui_press(p_drop, pre_drop .. "/bay/7/clock/min")
+t.run_seconds(0.6)
+t.ui_press(p_drop, pre_drop .. "/bay/7/share/raise")
+t.run_seconds(0.6)
+
+local b7_before = pause_with_partial_carry(p_drop, pre_drop, drop_scope, 7, frac_a)
+local medical_hex = palette_dept_hex("medical")
+assert(b7_before.dept == "medical", "bay 7 painted medical")
+assert(b7_before.dept_hex == medical_hex, "bay 7 dept_hex matches palette.luau")
+local ai_share_b = ui_controls.number(b7_before.ai_share)
+assert(ai_share_b == 5, "bay 7 ai_share stepped to 5%")
+local changer_b = ui_controls.text(b7_before.last_changer)
+assert(#changer_b > 0, "bay 7 recorded last_changer")
+local frac_b = ui_controls.number(b7_before.fraction)
+assert(frac_b > 0.0 and frac_b < 1.0 and math.abs(frac_b - frac_a) > 0.01, "bay 7 holds distinct partial carry")
+
+assert_slot_drag_meta(p_drop, drop_scope, 4, true, cargo_hex)
+assert_slot_drag_meta(p_drop, drop_scope, 7, true, medical_hex)
+
+-- Swap occupied bay 4 (cargo, 100%, frac_a) and bay 7 (medical, 5%, frac_b).
+local supply_before_swap = currency_total(PTS_SUPPLY)
+local med_before_swap = currency_total(PTS_MEDICAL)
+t.ui_drop(p_drop, pre_drop .. "/bay/4/slot", pre_drop .. "/bay/7/slot")
+t.run_seconds(0.6)
+
+local d_after_swap = rack_data(p_drop, "drop_after_swap")
+local b4_swapped = bay_at(d_after_swap, 4)
+local b7_swapped = bay_at(d_after_swap, 7)
+assert(b4_swapped.occupied == true and b7_swapped.occupied == true, "both swapped bays stay occupied")
+assert(b4_swapped.dept == "medical" and b4_swapped.dept_hex == medical_hex, "bay 4 received medical blade + hex")
+assert(ui_controls.number(b4_swapped.clock) == 50, "bay 4 received medical blade clock")
+assert(ui_controls.number(b4_swapped.ai_share) == ai_share_b, "bay 4 received medical blade ai_share")
+assert(ui_controls.text(b4_swapped.last_changer) == changer_b, "bay 4 received medical blade last_changer")
+assert(
+    math.abs(ui_controls.number(b4_swapped.fraction) - frac_b) < 1e-6,
+    "bay 4 preserved exact medical fractional carry across swap"
+)
+assert(b7_swapped.dept == "cargo" and b7_swapped.dept_hex == cargo_hex, "bay 7 received cargo blade + hex")
+assert(ui_controls.number(b7_swapped.clock) == 100, "bay 7 received cargo blade clock")
+assert(ui_controls.number(b7_swapped.ai_share) == 100, "bay 7 received cargo blade ai_share")
+assert(ui_controls.text(b7_swapped.last_changer) == changer_a, "bay 7 received cargo blade last_changer")
+assert(
+    math.abs(ui_controls.number(b7_swapped.fraction) - frac_a) < 1e-6,
+    "bay 7 preserved exact cargo fractional carry across swap"
+)
+assert(currency_total(PTS_SUPPLY) == supply_before_swap, "swap creates zero spurious supply deposits")
+assert(currency_total(PTS_MEDICAL) == med_before_swap, "swap creates zero spurious medical deposits")
+assert_slot_drag_meta(p_drop, drop_scope, 4, true, medical_hex)
+assert_slot_drag_meta(p_drop, drop_scope, 7, true, cargo_hex)
+
+-- Resume both swapped blades and verify preserved carry converts into real
+-- whole deposits in each blade's currency without losing or duplicating points.
+ensure_bay_selected(p_drop, pre_drop, drop_scope, 7)
+t.ui_press(p_drop, pre_drop .. "/bay/7/toggle")
+t.run_seconds(0.6)
+ensure_bay_selected(p_drop, pre_drop, drop_scope, 4)
+t.ui_press(p_drop, pre_drop .. "/bay/4/toggle")
+t.run_seconds(7.0)
+
+local supply_gained = currency_total(PTS_SUPPLY) - supply_before_swap
+local med_gained = currency_total(PTS_MEDICAL) - med_before_swap
+assert(
+    supply_gained >= 2 and supply_gained <= 4,
+    "resumed swapped cargo blade deposited expected supply points: " .. tostring(supply_gained)
+)
+assert(
+    med_gained >= 1 and med_gained <= 3,
+    "resumed swapped medical blade deposited expected medical points: " .. tostring(med_gained)
+)
+assert(#t.script_errors() == 0, "no script errors in ui_drop rack spec")

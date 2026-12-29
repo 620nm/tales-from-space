@@ -187,7 +187,8 @@ function server_state.sanitize_changer(raw: string?): string
 end
 
 function server_state.research_department(blade_dept: string): tree.DepartmentKey
-    local mapped = DEPT_TO_RESEARCH_DEPT[blade_dept]
+    local resolved = palette.resolve_department(blade_dept)
+    local mapped = DEPT_TO_RESEARCH_DEPT[resolved]
     if mapped ~= nil then
         return mapped
     end

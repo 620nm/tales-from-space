@@ -273,6 +273,7 @@ function panel.send(screen: Screen, directory: network.Directory, pilot: shell.P
         pilot = pilot,
         watching = if camera then camera.name else nil,
         note = screen.note,
+        palette = ai_tree.palette_hexes(),
     }
     local unlock_feed: UiUnlockFeed? = nil
     if screen.tab == "research" then

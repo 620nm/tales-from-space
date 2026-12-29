@@ -239,7 +239,13 @@ end
 -- ---------------------------------------------------------------
 -- 1. Pure tuning and `research.rack` validator checks
 -- ---------------------------------------------------------------
+local palette_mod = ui_controls.record(t.content_module("colors/palette"))
+local ai_tree_mod = ui_controls.record(t.content_module("research/ai_tree"))
 local tuning_mod = ui_controls.record(t.content_module("research/tuning"))
+local palette_dept_hex = palette_mod.department_hex :: (string) -> string
+local ai_palette_hexes = (ai_tree_mod.palette_hexes :: () -> ui_controls.Record)()
+assert(ai_tree_mod.CURRENCY_HEX == palette_dept_hex("ai"), "AI currency hex sourced from palette.luau")
+assert(ai_palette_hexes.ai == palette_dept_hex("ai"), "AI palette map includes canonical ai hex")
 assert(tuning_mod.AI_TREE_ID == AI_TREE_ID, "AI tree id matches contract")
 assert(tuning_mod.AI_HIDDEN_TREE_ID == AI_HIDDEN_TREE_ID, "hidden AI tree id matches contract")
 assert(tuning_mod.AI_CURRENCY_ID == PTS_AI, "AI currency id matches contract")

@@ -4,6 +4,7 @@
 -- addressed `research.rack` bay share tampering helpers.
 -- Ruling A3: structural scaffolding only; zero runtime AI gameplay perks.
 local hosts = require("@lib/station_ai/hosts")
+local palette = require("@lib/colors/palette")
 local server_rack = require("@lib/research/server_rack")
 local server_state = require("@lib/research/server_state")
 local telemetry = require("@lib/station_ai/telemetry")
@@ -17,6 +18,7 @@ ai_tree.TREE_ID = tuning.AI_TREE_ID
 ai_tree.HIDDEN_TREE_ID = tuning.AI_HIDDEN_TREE_ID
 ai_tree.CURRENCY_ID = tuning.AI_CURRENCY_ID
 ai_tree.CURRENCY_LABEL_KEY = tuning.AI_CURRENCY_LABEL_KEY
+ai_tree.CURRENCY_HEX = palette.department_hex("ai")
 ai_tree.OWNER_PERSPECTIVE = tuning.AI_OWNER_PERSPECTIVE
 ai_tree.RD_INSPECTOR_PERSPECTIVE = tuning.AI_RD_INSPECTOR_PERSPECTIVE
 ai_tree.HIDDEN_PERSPECTIVE = tuning.AI_HIDDEN_PERSPECTIVE
@@ -103,6 +105,11 @@ local function refuse_tamper(actor: Handle?): ()
             message = sim.msg(tuning.AI_TAMPER_REFUSED_KEY, {}),
         })
     end
+end
+
+-- Frozen department/currency hex map sourced from `content/lib/colors/palette.luau`.
+function ai_tree.palette_hexes(): { [string]: string }
+    return palette.department_hexes()
 end
 
 -- Attach both normal and hidden AI unlock trees to `mind` idempotently.

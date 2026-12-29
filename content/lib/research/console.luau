@@ -4,6 +4,7 @@
 -- over the addressed `research.core` service.
 local ai_tree = require("@lib/research/ai_tree")
 local core = require("@lib/research/core")
+local palette = require("@lib/colors/palette")
 local queue = require("@lib/research/queue")
 local tree = require("@lib/research/tree")
 local tuning = require("@lib/research/tuning")
@@ -280,7 +281,7 @@ local function build_view(
         perspective = if effective_mode == "ai_inspector"
             then ai_tree.RD_INSPECTOR_PERSPECTIVE
             else tree.VIEWER_PERSPECTIVE,
-        palette = tree.palette_hexes(),
+        palette = palette.department_hexes(),
         status = status_label,
         refusal = refusal,
         refusal_label = if refusal ~= nil then ui_label.pack(refusal) else nil,

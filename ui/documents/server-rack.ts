@@ -2,7 +2,7 @@
 // summary power/cooling readouts, ten click+drag bay slots (non-insert drop
 // targets with arrow-key fallback), and expandable per-bay controls.
 import type { ListRow, Tone, UiEvent, UiNode } from "@lunatic/ui";
-import { IconButton, LabeledList, Section, Stack } from "@lunatic/ui";
+import { IconButton, LabeledList, Section, Stack, color } from "@lunatic/ui";
 import { scriptAction } from "../document-action";
 import type {
   DocumentIdentity,
@@ -80,6 +80,20 @@ function formatChanger(raw: string | null | undefined): string {
   if (!trimmed) return S.tfs("research.rack.changer_none");
   if (trimmed.startsWith("lunatic/tfs:")) return S.word(trimmed);
   return trimmed;
+}
+
+function departmentHex(
+  rawHex: string | null | undefined,
+  deptId?: string | null,
+  departments?: readonly ServerRackDepartment[],
+): string | undefined {
+  const direct = typeof rawHex === "string" ? color(rawHex) : undefined;
+  if (direct) return direct;
+  if (deptId && departments) {
+    const match = departments.find((dept) => dept.id === deptId);
+    if (match && typeof match.hex === "string") return color(match.hex);
+  }
+  return undefined;
 }
 
 function bayDetail(
@@ -165,6 +179,7 @@ function bayDetail(
         departments.map((dept) => {
           const swatchId = `${id}/dept/${dept.id}`;
           const selected = bay.dept === dept.id;
+          const swatchHex = departmentHex(dept.hex);
           return {
             id: swatchId,
             type: "button" as const,
@@ -172,8 +187,10 @@ function bayDetail(
             class: selected ? ["power-line-btn", "btn-selected"] : ["power-line-btn"],
             disabled: !active,
             event: bind(swatchId, scriptAction(doc, "dept", `${bayStr}:${dept.id}`)),
-            // theme-lint: allow
-            style: { borderLeft: { width: 4, style: "solid" as const, color: dept.hex } },
+            ...(swatchHex
+              // theme-lint: allow
+              ? { style: { borderLeft: { width: 4, style: "solid" as const, color: swatchHex } } }
+              : {}),
           };
         }),
         { dir: "row", gap: 4, wrap: true },
@@ -274,6 +291,7 @@ export function serverRackBody(
       })}`
       : `${S.tfs("module.server_rack.bay_label", { bay: bay.bay })} · ${S.tfs("module.server_rack.bay_empty")}`;
 
+    const bayHex = bay.occupied ? departmentHex(bay.dept_hex, bay.dept, departments) : undefined;
     const slotButton: UiNode = {
       id: slotId,
       type: "button",
@@ -288,9 +306,9 @@ export function serverRackBody(
           ? { dragSource: endpoint, dropTarget: endpoint }
           : { dropTarget: endpoint }
         : {}),
-      ...(bay.occupied && bay.dept_hex
+      ...(bayHex
         // theme-lint: allow
-        ? { style: { borderLeft: { width: 4, style: "solid" as const, color: bay.dept_hex } } }
+        ? { style: { borderLeft: { width: 4, style: "solid" as const, color: bayHex } } }
         : {}),
     };
 

@@ -4,6 +4,7 @@
 -- choice-group auto-close, and RD-only (non-silicon) reorder/approve/refuse.
 local connected_clients = require("@lib/connected_clients")
 local join_board = require("@lib/crew/join_board")
+local palette = require("@lib/colors/palette")
 local tree = require("@lib/research/tree")
 local tuning = require("@lib/research/tuning")
 local ui_label = require("@lib/ui_label")
@@ -755,7 +756,7 @@ function queue.view_entries(core_entity: Handle): { QueueEntryView }
             node = entry.node,
             node_label = ui_label.pack(node_key),
             dept = entry.dept,
-            dept_hex = tree.department_hex(entry.dept),
+            dept_hex = palette.department_hex(entry.dept),
             dept_label = DEPT_LABELS[entry.dept] or DEPT_LABELS.general,
             requester = entry.requester,
             status = entry.status,

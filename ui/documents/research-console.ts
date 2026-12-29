@@ -114,10 +114,25 @@ export function resolveResearchFeedText(value: UnlockFeedText | null | undefined
 const labelOrEmpty = (value: UiLabel | null | undefined): string =>
   value == null ? "" : readoutText(value as unknown as Json);
 
+const PALETTE_DEPT_ALIASES: Readonly<Record<string, string>> = {
+  general: "generic",
+  generic: "general",
+  supply: "cargo",
+  cargo: "supply",
+};
+
 function paletteHex(palette: Record<string, string> | undefined, key: string): string | undefined {
-  if (!palette || !Object.prototype.hasOwnProperty.call(palette, key)) return undefined;
-  const raw = palette[key];
-  return typeof raw === "string" ? color(raw) : undefined;
+  if (!palette || !key) return undefined;
+  if (Object.prototype.hasOwnProperty.call(palette, key)) {
+    const raw = palette[key];
+    if (typeof raw === "string") return color(raw);
+  }
+  const alias = PALETTE_DEPT_ALIASES[key];
+  if (alias && Object.prototype.hasOwnProperty.call(palette, alias)) {
+    const raw = palette[alias];
+    if (typeof raw === "string") return color(raw);
+  }
+  return undefined;
 }
 
 /** Map a feed currency id (e.g. `lunatic/tfs:research.pts.science`) to its hex accent. */
@@ -478,9 +493,19 @@ function queueRowNode(
     && req.active_index < req.active_count;
   const refuseBox = `${rowId}/refuse/reason`;
 
+  const deptChip = hex
+    ? text(
+        `${rowId}/dept`,
+        deptLabel,
+        ["chip", "chip-key"],
+        // theme-lint: allow
+        { borderLeft: accentBorder(hex, 3) },
+      )
+    : text(`${rowId}/dept`, deptLabel, ["chip", "chip-key"]);
+
   const head = row(`${rowId}/head`, some(
     text(`${rowId}/node`, nodeLabel, ["grow", "list-value"]),
-    text(`${rowId}/dept`, deptLabel, ["chip", "chip-key"]),
+    deptChip,
     text(`${rowId}/status`, statusLabel, ["chip", `tone-${queueStatusTone(req)}`]),
     req.approved === true
       ? text(`${rowId}/approved`, S.tfs("research.queue.approved_badge"), ["chip", "tone-on"])

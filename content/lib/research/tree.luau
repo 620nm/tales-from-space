@@ -22,29 +22,17 @@ tree.CURRENCIES = tuning.CURRENCY_LIST
 tree.CURRENCY_IDS = tuning.CURRENCY_IDS
 tree.CURRENCY_ORDER = tuning.CURRENCY_ORDER
 
-local PALETTE_MAP: { [string]: palette.DepartmentId } = {
-    general = "generic" :: palette.DepartmentId,
-    engineering = "engineering" :: palette.DepartmentId,
-    medical = "medical" :: palette.DepartmentId,
-    security = "security" :: palette.DepartmentId,
-    supply = "cargo" :: palette.DepartmentId,
-    science = "science" :: palette.DepartmentId,
-}
-table.freeze(PALETTE_MAP)
-
-local CURRENCY_TO_DEPT: { [string]: DepartmentKey } = {}
+local CURRENCY_TO_TOKEN: { [string]: string } = {}
 local NODE_SET: { [string]: boolean } = {}
 local NODE_LABEL_KEYS: { [string]: string } = {}
 local NODE_ID_LIST: { string } = {}
 local CURRENCY_PALETTE: { CurrencyPaletteRow } = {}
-local PALETTE_HEX_BY_DEPT: { [string]: string } = {}
 
 for _, dept in tuning.CURRENCY_ORDER do
     local cid = tuning.CURRENCY_IDS[dept]
-    local pal_id = PALETTE_MAP[dept] or ("generic" :: palette.DepartmentId)
+    local pal_id = palette.resolve_department(dept)
     local hex = palette.department_hex(pal_id)
-    CURRENCY_TO_DEPT[cid] = dept
-    PALETTE_HEX_BY_DEPT[dept] = hex
+    CURRENCY_TO_TOKEN[cid] = dept
     local row: CurrencyPaletteRow = {
         id = cid,
         department = dept,
@@ -54,9 +42,9 @@ for _, dept in tuning.CURRENCY_ORDER do
     }
     CURRENCY_PALETTE[#CURRENCY_PALETTE + 1] = table.freeze(row)
 end
-table.freeze(CURRENCY_TO_DEPT)
+CURRENCY_TO_TOKEN[tuning.AI_CURRENCY_ID] = "ai"
+table.freeze(CURRENCY_TO_TOKEN)
 table.freeze(CURRENCY_PALETTE)
-table.freeze(PALETTE_HEX_BY_DEPT)
 
 for _, node in tuning.NODES do
     NODE_SET[node.id] = true
@@ -72,27 +60,19 @@ local messages_defined = false
 
 -- Map a research department token (`general`, `supply`, etc.) onto its palette id.
 function tree.palette_id(dept: string): palette.DepartmentId
-    local mapped = PALETTE_MAP[dept]
-    if mapped ~= nil then
-        return mapped
-    end
-    return "generic" :: palette.DepartmentId
+    return palette.resolve_department(dept)
 end
 
 -- Department hex token sourced from `content/lib/colors/palette.luau`.
 function tree.department_hex(dept: string): string
-    local hex = PALETTE_HEX_BY_DEPT[dept]
-    if hex ~= nil then
-        return hex
-    end
-    return palette.department_hex(tree.palette_id(dept))
+    return palette.department_hex(dept)
 end
 
 -- Hex color for a full currency id (`lunatic/tfs:research.pts.*`).
 function tree.currency_hex(currency_id: string): string
-    local dept = CURRENCY_TO_DEPT[currency_id]
-    if dept ~= nil then
-        return PALETTE_HEX_BY_DEPT[dept]
+    local token = CURRENCY_TO_TOKEN[currency_id]
+    if token ~= nil then
+        return palette.department_hex(token)
     end
     return palette.department_hex("generic")
 end
@@ -109,7 +89,7 @@ end
 
 -- Frozen map of department name -> hex color for compact console views.
 function tree.palette_hexes(): { [string]: string }
-    return PALETTE_HEX_BY_DEPT
+    return palette.department_hexes()
 end
 
 function tree.has_node(node_id: string): boolean

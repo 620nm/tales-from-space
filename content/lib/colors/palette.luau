@@ -91,6 +91,28 @@ local departments: { [string]: DepartmentColor } = {
 }
 table.freeze(departments)
 
+-- Research currency tokens that alias canonical department palette ids.
+local DEPARTMENT_ALIASES: { [string]: DepartmentId } = {
+    general = "generic" :: DepartmentId,
+    supply = "cargo" :: DepartmentId,
+}
+table.freeze(DEPARTMENT_ALIASES)
+
+local DEPARTMENT_HEXES: { [string]: string } = {}
+for _, id in DEPARTMENT_ORDER do
+    local entry = departments[id]
+    if entry ~= nil then
+        DEPARTMENT_HEXES[id] = entry.hex
+    end
+end
+for alias, target in DEPARTMENT_ALIASES do
+    local entry = departments[target]
+    if entry ~= nil then
+        DEPARTMENT_HEXES[alias] = entry.hex
+    end
+end
+table.freeze(DEPARTMENT_HEXES)
+
 -- Indicator swatches from docs/art-reference/palettes/tales-from-space.gpl Set 8.
 local signals: SignalColors = table.freeze({
     cyan = "#00CCFF",
@@ -103,6 +125,17 @@ palette.DEPARTMENT_ORDER = DEPARTMENT_ORDER
 palette.departments = departments
 palette.signals = signals
 
+local function resolve_department(id: string): DepartmentId
+    if departments[id] ~= nil then
+        return id :: DepartmentId
+    end
+    local aliased = DEPARTMENT_ALIASES[id]
+    if aliased ~= nil then
+        return aliased
+    end
+    return "generic" :: DepartmentId
+end
+
 function palette.department(id: string): DepartmentColor?
     return departments[id]
 end
@@ -111,12 +144,23 @@ function palette.is_department(id: string): boolean
     return departments[id] ~= nil
 end
 
+-- Resolve a canonical department id or research alias (`general` -> `generic`,
+-- `supply` -> `cargo`) to its canonical `DepartmentId`, defaulting to `"generic"`.
+function palette.resolve_department(id: string): DepartmentId
+    return resolve_department(id)
+end
+
 function palette.department_hex(id: string): string
-    local entry = departments[id]
-    if entry ~= nil then
-        return entry.hex
+    local hex = DEPARTMENT_HEXES[id]
+    if hex ~= nil then
+        return hex
     end
     return departments.generic.hex
+end
+
+-- Frozen map of every canonical department id and research alias -> hex string.
+function palette.department_hexes(): { [string]: string }
+    return DEPARTMENT_HEXES
 end
 
 return table.freeze(palette)

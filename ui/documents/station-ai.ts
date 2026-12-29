@@ -83,6 +83,7 @@ export interface StationAiProjection {
   pilot?: StationAiPilot;
   watching?: string;
   note?: UiLabel;
+  palette?: Record<string, string>;
 }
 
 export interface StationAiPanelContext {
@@ -256,6 +257,16 @@ function stationAiData(value: Json | undefined): StationAiProjection | null {
   if (data.host !== undefined && typeof data.host !== "string") return null;
   if (data.watching !== undefined && typeof data.watching !== "string") return null;
   if (data.note !== undefined && !uiLabel(data.note)) return null;
+  let palette: Record<string, string> | undefined;
+  if (data.palette !== undefined) {
+    const rawPalette = record(data.palette);
+    if (!rawPalette) return null;
+    const cleaned: Record<string, string> = {};
+    for (const [key, entry] of Object.entries(rawPalette)) {
+      if (typeof entry === "string") cleaned[key] = entry;
+    }
+    if (Object.keys(cleaned).length > 0) palette = cleaned;
+  }
   const focus = data.focus === undefined ? undefined : stationAiFocus(data.focus);
   return {
     kind: "station_ai",
@@ -274,6 +285,7 @@ function stationAiData(value: Json | undefined): StationAiProjection | null {
     ...(pilot ? { pilot } : {}),
     ...(typeof data.watching === "string" ? { watching: data.watching } : {}),
     ...(uiLabel(data.note) ? { note: data.note } : {}),
+    ...(palette ? { palette } : {}),
   };
 }
 
@@ -605,6 +617,7 @@ function panelBody(context: StationAiPanelContext, view: GameplayView): UiNode[]
         unlockLabel: tfs("research.ai.unlock"),
         emptyPrompt: tfs("research.ai.empty"),
         detailWidth: 220,
+        ...(data.palette ? { palette: data.palette } : {}),
         onStatePatch: (patch) => patchAiTreeState(context.document, patch),
         onUnlock: (nodeId) => scriptAction(context.document, "ai_unlock", nodeId),
       }));
