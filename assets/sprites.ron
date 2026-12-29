@@ -31,25 +31,34 @@
         "rigs/held/phase_lance.ron",
         "rigs/held/lead_glass.ron",
     ],
-    // The space backdrop uses tg's three parallax layers
-    // (`code/_onclick/hud/parallax/parallax.dm:410-448`). Bake each 32px
-    // window into an atlas cell and wrap the row-major table over map
-    // coordinates. The artwork is static.
+    // Layered space backdrops from tg's `effects/parallax.dmi`:
+    // `layer1`/`layer2`/`layer3` follow/drift at 0.6/1.0/1.4
+    // (`code/_onclick/hud/parallax/parallax.dm:438-451`), and `space_gas`
+    // sits between `layer2` and `layer3` at speed 2 (`parallax.dm:313-318`,
+    // `random_layer.dm:3,26-32`) tinted `COLOR_ORANGE` `#FF9900`
+    // (`code/__DEFINES/colors.dm:140`).
     backgrounds: [
         (
             name: "space_backdrop",
-            substrate: "space",
-            size: (15, 15),
-            dmi: "effects/parallax.dmi",
+            substrate: Some("space"),
             layers: [
-                (state: "layer1", blend: Over, takes_paint: false),
-                (state: "layer2", blend: Add, takes_paint: false),
-                (state: "layer3", blend: Add, takes_paint: false),
+                (source: Dmi(dmi: "effects/parallax.dmi", state: "layer1", dir: 0), blend: Over, follow: 0.6, drift: 0.6, tiling: Repeat),
+                (source: Dmi(dmi: "effects/parallax.dmi", state: "layer2", dir: 0), blend: Add, follow: 1.0, drift: 1.0, tiling: Repeat),
+                (source: Dmi(dmi: "effects/parallax.dmi", state: "layer3", dir: 0), blend: Add, follow: 1.4, drift: 1.4, tiling: Repeat),
             ],
-            dir: 0,
-            paint: (255, 255, 255),
+        ),
+        (
+            name: "space_gas_backdrop",
+            substrate: Some("space"),
+            layers: [
+                (source: Dmi(dmi: "effects/parallax.dmi", state: "layer1", dir: 0), blend: Over, follow: 0.6, drift: 0.6, tiling: Repeat),
+                (source: Dmi(dmi: "effects/parallax.dmi", state: "layer2", dir: 0), blend: Add, follow: 1.0, drift: 1.0, tiling: Repeat),
+                (source: Dmi(dmi: "effects/parallax.dmi", state: "space_gas", dir: 0), blend: Over, tint: (255, 153, 0, 255), follow: 2.0, drift: 2.0, tiling: Repeat),
+                (source: Dmi(dmi: "effects/parallax.dmi", state: "layer3", dir: 0), blend: Add, follow: 1.4, drift: 1.4, tiling: Repeat),
+            ],
         ),
     ],
+    menu_background: Some((name: "space_backdrop", drift: (-0.5, 0.0))),
     // tg renders status-display maptext in 12pt TinyUnicode
     // (`code/game/machinery/status_display.dm:3-11`). At 96dpi that is
     // 16px. The direct controls start from tg's `reject_bad_text`

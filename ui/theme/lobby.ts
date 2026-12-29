@@ -80,8 +80,14 @@ export const lobbyRules: UiStyleRule[] = [
   rule("lobby-ready-count", { color: teal }),
   rule("lobby-connected-count", { color: dim }),
   rule("lobby-ready-button", { marginLeft: "auto", minWidth: 100 }),
+  rule("lobby-backdrop", {
+    backgroundColor: field,
+    background: { kind: "backdrop", name: "space_backdrop", drift: { x: -0.5, y: 0 } },
+  }),
   rule("lobby-stage", {
     width: "100%", height: "100%", alignItems: "center", pointerEvents: "none",
+    backgroundColor: field,
+    background: { kind: "backdrop", name: "space_backdrop", drift: { x: -0.5, y: 0 } },
   }),
   rule("lobby-stage-lead", {
     width: 0, minWidth: "35%", flexGrow: 1, pointerEvents: "none",

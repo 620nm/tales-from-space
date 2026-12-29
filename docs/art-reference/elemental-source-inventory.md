@@ -15,7 +15,8 @@ revision [assets/tg-revision](../../assets/tg-revision) pins; sprite rosters are
 #### A. Substrates & Backdrop
 | Sprite ID | Manifest Location | Source (`tgstation/icons/...` or `assets/originals/...`) | Content Usage |
 |---|---|---|---|
-| `space_backdrop` (`_0_0`..`_14_14`) | [`assets/sprites.ron`](../../assets/sprites.ron) | `effects/parallax.dmi` (`"layer1"` Over + `"layer2"` Add + `"layer3"` Add, 15×15 grid) | `content/environments/{dead_space,microgravity,orbit,sunward}.luau` |
+| `space_backdrop` (layered `delivery.ron`) | [`assets/sprites.ron`](../../assets/sprites.ron) | `effects/parallax.dmi` (`"layer1"` Over `0.6`, `"layer2"` Add `1.0`, `"layer3"` Add `1.4`; `parallax.dm:438-451`) | `dead_space`, `microgravity`, `orbit`, `*_aloft`, `menu_background`, lobby |
+| `space_gas_backdrop` (layered `delivery.ron`) | [`assets/sprites.ron`](../../assets/sprites.ron) | `effects/parallax.dmi` (+ `"space_gas"` Over `#FF9900` `2.0`; `parallax.dm:313-318`, `random_layer.dm:3,26-32`, `colors.dm:140`) | [`sunward.luau`](../../content/environments/sunward.luau) |
 | `space` | [`10-turf-fixtures-and-tools.ron`](../../assets/sprites/10-turf-fixtures-and-tools.ron) | `turf/space.dmi` `"space"` | `substrate` in [`compositions.luau`](../../content/compositions.luau) |
 | `ground` | [`10-turf-fixtures-and-tools.ron`](../../assets/sprites/10-turf-fixtures-and-tools.ron) | `turf/snow.dmi` `"snow"` | `substrate` in [`compositions.luau`](../../content/compositions.luau) (`#C8C0B0`) |
 | `rock_floor` | [`10-turf-fixtures-and-tools.ron`](../../assets/sprites/10-turf-fixtures-and-tools.ron) | `turf/floors.dmi` `"asteroid"` | `substrate` in [`compositions.luau`](../../content/compositions.luau) (`#4B3E38`) |

@@ -40,9 +40,12 @@ for _, mode in { "space_station", "free_build" } do
             selected_profile.gravity_m_s2 == STANDARD_GRAVITY or selected_profile.gravity_m_s2 == 0,
             "the unrestricted map selects a declared gravity"
         )
+        local expected_backdrop = if selected.id == "sunward"
+            then "space_gas_backdrop"
+            else "space_backdrop"
         assert(
-            selected_profile.background == "space_backdrop",
-            "the selected space backdrop is valid"
+            selected_profile.background == expected_backdrop,
+            "the selected space backdrop is valid: " .. tostring(selected_profile.background)
         )
     end
 end

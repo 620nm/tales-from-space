@@ -33,7 +33,10 @@ assert(
 )
 assert(sky.sink_k == TCMB, "and the sink is the microwave background: " .. sky.sink_k)
 assert(sky_profile.gravity_m_s2 == STANDARD_GRAVITY, "the profile carries standard gravity")
-assert(sky_profile.background == "space_backdrop", "the profile carries the backdrop")
+local expected_backdrop = if sky.id == "sunward"
+    then "space_gas_backdrop"
+    else "space_backdrop"
+assert(sky_profile.background == expected_backdrop, "the profile carries the expected backdrop: " .. tostring(sky_profile.background))
 assert(#sky.name > 0, "a sky has something to call it: " .. tostring(sky.name))
 
 -- Each focused fixture that pins standard gravity walks under it; a map

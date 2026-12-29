@@ -11,7 +11,13 @@ preferences and `needs` decide which entries are eligible.
 | `space_station` | `cold_outdoors` 1, `warm_outdoors` 1, `cryo_hydrocarbon` 1e-9 | `dead_space` 4, `orbit` 3, `sunward` 1, `microgravity` 1 |
 | `free_build` | `cold_outdoors` 1, `warm_outdoors` 1, `cryo_hydrocarbon` 1 | `dead_space` 1, `microgravity` 1 |
 
-The space profiles use the `space_backdrop` atlas background. `orbit` and
+The space profiles use layered star backdrops delivered through `delivery.ron`
+(no atlas cells): `dead_space`, `orbit`, and `microgravity` select
+`space_backdrop` (`layer1` Over `0.6`, `layer2` Add `1.0`, `layer3` Add `1.4`),
+while `sunward` selects `space_gas_backdrop` (adding orange `space_gas` Over
+`2.0` between `layer2` and `layer3`). `menu_background` pins `space_backdrop`
+at drift `(-0.5, 0.0)` tiles/s for the title screen, and the lobby and
+preparation shells render the same backdrop. `orbit` and
 `sunward` retain standard gravity (`9.80665` m/s²); `dead_space` and
 `microgravity` have zero gravity and the same cold vacuum. Under `dead_space`
 weight comes only from a running gravity battery
@@ -67,7 +73,7 @@ It is open below, so what goes overboard reaches the edge of its map
 `terrestrial`: a `space` profile would give weight only to what stands on a
 deck, and what goes overboard would hang there. No mode rolls one.
 
-The picture behind it is `space_backdrop`, stars on every world, until there is
+The picture behind it is layered `space_backdrop`, stars on every world, until there is
 one with clouds. The profile cannot move it: whoever flies the ship calls
 `sim.maps.set_drift`. A ship's map needs more blank tiles round the hull than
 the seven a crewman sees (`[view] radius` in `mod.toml`), or the crew see its

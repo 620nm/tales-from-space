@@ -226,7 +226,7 @@ const ui: GuestUi = {
       renderedRemote = undefined;
       sweepRemoteHud();
       finishPaperPreviews();
-      return Pane("gameplay", children, { cls: ["hud", "centered"] });
+      return Pane("gameplay", children, { cls: ["hud", "centered", "lobby-backdrop"] });
     }
     const stationAi = stationAiDocumentFor(view, panelDocuments);
     const stationAiPiloting = Boolean(stationAi?.data?.pilot);
