@@ -389,6 +389,39 @@ export interface ElectrolyzerState {
   back: Side;
   actions: ModuleScriptAction[];
 }
+export interface ServerRackDepartment {
+  id: string;
+  hex: string;
+  label_key: string;
+}
+export interface ServerRackBay {
+  bay: number;
+  occupied: boolean;
+  name?: string | null;
+  dept?: string | null;
+  dept_hex?: string | null;
+  clock?: number | null;
+  effective_pct?: number | null;
+  on?: boolean | null;
+  tripped?: boolean | null;
+  temp_c?: number | null;
+  requested_w?: number | null;
+  delivered_w?: number | null;
+  led_hex?: string | null;
+  led_blink?: boolean | null;
+  heat_throttled?: boolean | null;
+  power_throttled?: boolean | null;
+}
+export interface ServerRackState {
+  kind: "server_rack";
+  demand_w: number;
+  delivered_w: number;
+  satisfaction: number;
+  powered: boolean;
+  heat_sink: "none" | "room" | "pipe";
+  departments: ServerRackDepartment[];
+  bays: ServerRackBay[];
+}
 /** The pyrolyzer's view (`content/lib/process/pyrolyzer.luau`). */
 export interface PyrolyzerState {
   kind: "pyrolyzer";

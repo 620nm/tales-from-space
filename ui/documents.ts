@@ -29,6 +29,7 @@ import type {
   PowerState,
   PyrolyzerState,
   ScrubberState,
+  ServerRackState,
   StatusDisplayState,
   HelmState,
   IntakeState,
@@ -94,6 +95,7 @@ import { dockBody } from "./documents/dock";
 import { pyrolyzerBody } from "./documents/pyrolyzer";
 import { analyzerBody } from "./documents/analyzer";
 import { electrolyzerBody } from "./documents/electrolyzer";
+import { retainServerRackState, serverRackBody, sweepRemoteServerRackState } from "./documents/server-rack";
 import { airAlarmBody, airAlarmView } from "./documents/air-alarm";
 import { isStationAiDocument } from "./documents/station-ai";
 
@@ -124,6 +126,7 @@ const WIDTH: Record<string, number> = {
   pyrolyzer: 460,
   analyzer: 440,
   electrolyzer: 460,
+  server_rack: 500,
   air_alarm: 460,
 };
 
@@ -139,6 +142,7 @@ type ScriptPanel =
   | { kind: "pyrolyzer"; value: PyrolyzerState }
   | { kind: "analyzer"; value: AnalyzerState }
   | { kind: "electrolyzer"; value: ElectrolyzerState }
+  | { kind: "server_rack"; value: ServerRackState }
   | { kind: "air_alarm"; value: AirAlarmState }
   | { kind: "dials"; value: DialsState }
   | { kind: "status_display"; value: StatusDisplayState }
@@ -174,6 +178,7 @@ function scriptPanel(data: Json | undefined): ScriptPanel {
     case "pyrolyzer": return { kind, value: data as unknown as PyrolyzerState };
     case "analyzer": return { kind, value: data as unknown as AnalyzerState };
     case "electrolyzer": return { kind, value: data as unknown as ElectrolyzerState };
+    case "server_rack": return { kind, value: data as unknown as ServerRackState };
     case "air_alarm": return { kind, value: record as unknown as AirAlarmState };
     case "dials": return { kind, value: data as unknown as DialsState };
     case "status_display": return { kind, value: data as unknown as StatusDisplayState };
@@ -307,6 +312,7 @@ export function sweepRemoteDocumentState(activePrefix: string | null): void {
   sweepRemoteEmbeddedTabs(activePrefix);
   sweepRemoteCameraMonitorState(activePrefix);
   sweepRemoteRefusals(activePrefix);
+  sweepRemoteServerRackState(activePrefix);
 }
 
 export function documents(
@@ -326,6 +332,7 @@ export function documents(
     retainEmbeddedTabs(open, prefix);
     retainCameraMonitorState(open, prefix);
     retainRefusals(open, prefix);
+    retainServerRackState(open, prefix);
     const panels: (ScriptPanel | undefined)[] = [];
     return open.map((doc) => {
       const id = `${prefix}/${doc.id}/${doc.generation}`;
@@ -381,6 +388,9 @@ export function documents(
       } else if (selected.kind === "electrolyzer") {
         width = WIDTH.electrolyzer;
         body = electrolyzerBody(id, doc, selected.value, (state as Partial<ScriptState>).live, active);
+      } else if (selected.kind === "server_rack") {
+        width = WIDTH.server_rack;
+        body = serverRackBody(id, doc, selected.value, (state as Partial<ScriptState>).live, active);
       } else if (selected.kind === "air_alarm") {
         width = WIDTH.air_alarm;
         body = airAlarmBody(id, doc, selected.value, active);

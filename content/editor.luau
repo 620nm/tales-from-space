@@ -898,6 +898,7 @@ add_group("structure", "machines", "process", {
         flag_row("engaged", "lunatic/tfs:editor.reflection_chamber.engaged", GROUP_BEHAVIOR, false),
         flag_row("inverted", "lunatic/tfs:editor.reflection_chamber.inverted", GROUP_BEHAVIOR, false),
     }),
+    entry("research_server_rack", { "research", "server", "rack", "compute", "science", "process", "atmos" }, { "name" }, nil),
 })
 
 -- Leave `category` nil on machine and item entries so each prototype's own
@@ -951,6 +952,7 @@ add_group("item", "equipment", nil, {
     entry("power_cell.tier_3", { "cell", "battery", "power", "super", "capacity", "electronics" }, { "name" }, nil, nil, "power_cell"),
     entry("power_cell.tier_4", { "cell", "battery", "power", "hyper", "capacity", "electronics" }, { "name" }, nil, nil, "power_cell"),
     entry("power_cell.tier_5", { "cell", "battery", "power", "bluespace", "capacity", "electronics" }, { "name" }, nil, nil, "power_cell"),
+    entry("research_server", { "research", "server", "blade", "compute", "science", "electronics" }, { "name" }, nil),
 })
 add_group("item", "equipment", "tools", {
     entry("mecha_hydraulic_clamp", { "clamp", "hydraulic", "mecha", "ripley", "cargo", "tool" }, { "name" }, nil),
