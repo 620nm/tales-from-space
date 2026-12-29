@@ -298,7 +298,7 @@
             },
             "on": {
               "kind": "bool",
-              "value": false
+              "value": true
             },
             "powered": {
               "kind": "reading",
@@ -331,7 +331,7 @@
               "value": false
             }
           },
-          "owner_sprite": "scrubber_off_n",
+          "owner_sprite": "scrubber_on_n",
           "status": 2
         },
         "title": "air scrubber"
@@ -568,7 +568,7 @@
       },
       "players": [
         {
-          "label": "490f9bb7",
+          "label": "d787f6e4",
           "llm_run": false
         }
       ],
