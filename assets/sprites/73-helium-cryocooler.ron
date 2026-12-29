@@ -1,0 +1,22 @@
+// The helium cryocooler: a 32x32 cryogenic chiller cabinet that condenses
+// and chills liquid helium coolant for superconducting machinery.
+//
+// One family of `tfs/assets/sprites.ron`'s roster. Every .ron in this
+// directory is baked, in FILE-NAME order and then entry order, so the
+// atlas layout is a function of the manifest and not of the filesystem.
+// Two files claiming one sprite name is a bake error.
+//
+// STATES. All three tags share one static linked `housing` layer (0 housing
+// pixels shift across frames) under an animated `display` layer:
+// - `idle` (frame 1): powered standby with muted cyan/ice status band and
+//   calm cold-stage viewport.
+// - `running` (frames 2..5, 200 ms/frame): active cryogenic chilling pulse
+//   across the cold-finger gauge, status band, and 3-pip condenser bar.
+// - `unpowered` (frame 6): dark dead display and dead LEDs on the same body.
+(
+    sprites: [
+        ("helium_cryocooler_idle", Ase("art/machines/atmos/helium-cryocooler.aseprite", "idle")),
+        ("helium_cryocooler_running", AseAnim("art/machines/atmos/helium-cryocooler.aseprite", "running")),
+        ("helium_cryocooler_unpowered", Ase("art/machines/atmos/helium-cryocooler.aseprite", "unpowered")),
+    ],
+)

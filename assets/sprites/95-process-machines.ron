@@ -113,6 +113,9 @@
         ("dewar_g0", AseAnim("art/machines/dewar.aseprite", "g0")),
         ("dewar_connected", Ase("art/machines/dewar.aseprite", "connected")),
         ("dewar_broken", Ase("art/machines/dewar.aseprite", "broken")),
+        // Cryo-blue and orchid helium identification bands overlaid on a dewar
+        // without altering its gauge LED, sight window, or connected hose.
+        ("dewar_helium_marking", Ase("art/machines/dewar-helium.aseprite", "marking")),
 
         // The UF6 reflection chamber: a 32x48 green cabinet standing on its
         // tile, whose lower 32x32 joins Layer 3 East/West piping.

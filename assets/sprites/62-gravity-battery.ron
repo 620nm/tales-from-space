@@ -27,11 +27,17 @@
 //
 // BODY. `gravity-battery` holds only the baked stages: `10_active` shares
 // the last four frames of `09_startup`, and `08_standby` is the last frame
-// of `11_shutdown`. It bakes no status glyph.
+// of `11_shutdown`. It bakes no status glyph. `gravity-battery-wreck` holds
+// the quenched rupture state (`wreck`) on the same 96x96 footprint, and
+// `gravity-battery-warning` holds the transparent 96x96 frost-and-plume
+// venting overlay (`venting`, 4-frame loop) stacked over running or standby
+// cells.
 //
 // STATUS LED. `led_display` is the glyph alone, frames 1..4 of its
 // `status_glyphs` layer: charging, discharging, fault, unpowered (blank).
-// The steady states stack one over the body's south cell.
+// `led-overtemp` adds the warm-helium warning glyph (`led_overtemp`) on the
+// same south-panel skylight placement. The steady states stack one over the
+// body's south cell.
 (
     sprites: [
         // Emitters: facing F wears the pillar tag of the opposite slot.
@@ -150,6 +156,28 @@
         ("grav_smes_shutdown_2_1", Cut(inner: AseAnimOnce("art/machines/gravity/gravity-battery.aseprite", "11_shutdown"), cols: 3, rows: 3, column: 1, row: 2)),
         ("grav_smes_shutdown_2_2", Cut(inner: AseAnimOnce("art/machines/gravity/gravity-battery.aseprite", "11_shutdown"), cols: 3, rows: 3, column: 2, row: 2)),
 
+        // Quenched wreck, nine cells on the same 96x96 footprint.
+        ("grav_smes_wreck_0_0", Cut(inner: Ase("art/machines/gravity/gravity-battery-wreck.aseprite", "wreck"), cols: 3, rows: 3, column: 0, row: 0)),
+        ("grav_smes_wreck_0_1", Cut(inner: Ase("art/machines/gravity/gravity-battery-wreck.aseprite", "wreck"), cols: 3, rows: 3, column: 1, row: 0)),
+        ("grav_smes_wreck_0_2", Cut(inner: Ase("art/machines/gravity/gravity-battery-wreck.aseprite", "wreck"), cols: 3, rows: 3, column: 2, row: 0)),
+        ("grav_smes_wreck_1_0", Cut(inner: Ase("art/machines/gravity/gravity-battery-wreck.aseprite", "wreck"), cols: 3, rows: 3, column: 0, row: 1)),
+        ("grav_smes_wreck_1_1", Cut(inner: Ase("art/machines/gravity/gravity-battery-wreck.aseprite", "wreck"), cols: 3, rows: 3, column: 1, row: 1)),
+        ("grav_smes_wreck_1_2", Cut(inner: Ase("art/machines/gravity/gravity-battery-wreck.aseprite", "wreck"), cols: 3, rows: 3, column: 2, row: 1)),
+        ("grav_smes_wreck_2_0", Cut(inner: Ase("art/machines/gravity/gravity-battery-wreck.aseprite", "wreck"), cols: 3, rows: 3, column: 0, row: 2)),
+        ("grav_smes_wreck_2_1", Cut(inner: Ase("art/machines/gravity/gravity-battery-wreck.aseprite", "wreck"), cols: 3, rows: 3, column: 1, row: 2)),
+        ("grav_smes_wreck_2_2", Cut(inner: Ase("art/machines/gravity/gravity-battery-wreck.aseprite", "wreck"), cols: 3, rows: 3, column: 2, row: 2)),
+
+        // Warm-helium frost and venting cryo plume overlay, nine cells.
+        ("grav_smes_venting_0_0", Cut(inner: AseAnim("art/machines/gravity/gravity-battery-warning.aseprite", "venting"), cols: 3, rows: 3, column: 0, row: 0)),
+        ("grav_smes_venting_0_1", Cut(inner: AseAnim("art/machines/gravity/gravity-battery-warning.aseprite", "venting"), cols: 3, rows: 3, column: 1, row: 0)),
+        ("grav_smes_venting_0_2", Cut(inner: AseAnim("art/machines/gravity/gravity-battery-warning.aseprite", "venting"), cols: 3, rows: 3, column: 2, row: 0)),
+        ("grav_smes_venting_1_0", Cut(inner: AseAnim("art/machines/gravity/gravity-battery-warning.aseprite", "venting"), cols: 3, rows: 3, column: 0, row: 1)),
+        ("grav_smes_venting_1_1", Cut(inner: AseAnim("art/machines/gravity/gravity-battery-warning.aseprite", "venting"), cols: 3, rows: 3, column: 1, row: 1)),
+        ("grav_smes_venting_1_2", Cut(inner: AseAnim("art/machines/gravity/gravity-battery-warning.aseprite", "venting"), cols: 3, rows: 3, column: 2, row: 1)),
+        ("grav_smes_venting_2_0", Cut(inner: AseAnim("art/machines/gravity/gravity-battery-warning.aseprite", "venting"), cols: 3, rows: 3, column: 0, row: 2)),
+        ("grav_smes_venting_2_1", Cut(inner: AseAnim("art/machines/gravity/gravity-battery-warning.aseprite", "venting"), cols: 3, rows: 3, column: 1, row: 2)),
+        ("grav_smes_venting_2_2", Cut(inner: AseAnim("art/machines/gravity/gravity-battery-warning.aseprite", "venting"), cols: 3, rows: 3, column: 2, row: 2)),
+
         // The disc over the center tile.
         ("grav_disc_startup", Anchored(AseAnimOnce("art/machines/gravity/gravity-disc.aseprite", "01_startup"), Center)),
         ("grav_disc_active", Anchored(AseAnim("art/machines/gravity/gravity-disc.aseprite", "02_active"), Center)),
@@ -160,5 +188,6 @@
         ("grav_led_discharging", AseLayer("art/machines/gravity/led_display.aseprite", "status_glyphs", 2)),
         ("grav_led_fault", AseLayer("art/machines/gravity/led_display.aseprite", "status_glyphs", 3)),
         ("grav_led_unpowered", AseLayer("art/machines/gravity/led_display.aseprite", "status_glyphs", 4)),
+        ("grav_led_overtemp", Ase("art/machines/gravity/led-overtemp.aseprite", "led_overtemp")),
     ],
 )
