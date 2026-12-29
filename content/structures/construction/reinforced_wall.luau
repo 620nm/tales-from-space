@@ -23,10 +23,15 @@ return {
     visual_layer = "cover",
     name_label = "lunatic/tfs:entity.reinforced_wall.name",
     name = "reinforced wall",
-    sprite = "reinforced_wall",
+    sprite = "reinforced_wall-0",
     turf = "component:reinforced_wall",
     examine = {
         flavor = "A huge chunk of reinforced metal used to separate rooms.",
+    },
+    smooth = {
+        group = "walls",
+        with = { "walls", "titanium_walls" },
+        sprites = "reinforced_wall",
     },
     transitions = {
         {

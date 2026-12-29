@@ -52,9 +52,9 @@ From bottom (drawn first) to top (drawn last):
 1. `substrate` — Planetary/environment base (`space`, `ground`, `rock_floor`).
 2. `cover` — Structural turf stack:
    - `support` (`station_base` plating, `lattice`, `catwalk`)
-   - `exposed_cover` (`open_floor` / `reinforced_floor` when subfloor access is open)
+   - `exposed_cover` (`floor` / `dark_floor` / `reinforced_floor` when subfloor access is open; `open_floor` stays on `grid_cover` and other covers)
    - `infrastructure` (`pipe`, `power` cable)
-   - `cover` occupants (`floor_tiles`, `grid_cover`, `reinforcement`, `wall`, `reinforced_wall`, `rock`, `grille`, `glass_floor`, `reinforced_glass_floor`, `lead_glass_floor`, `reinforced_lead_glass_floor`)
+   - `cover` occupants (`floor_tiles`, `dark_floor`, `grid_cover`, `reinforcement`, `wall`, `reinforced_wall`, `rock`, `grille`, `glass_floor`, `reinforced_glass_floor`, `lead_glass_floor`, `reinforced_lead_glass_floor`)
    - `glazing` (`window_pane`, `reinforced_window_pane`, `lead_window_pane`, `reinforced_lead_window_pane`, parent of `cover`)
 3. `decal` — Trimlines, floor tile paint overlays, hazard stripes, floor markings, blood splatters.
 4. `residue` — Settled shrapnel shards (`Kind 0`) and fallout dust (`Kind 1`) from [`content/residue_appearances.luau`](../../content/residue_appearances.luau).
@@ -106,7 +106,7 @@ There are **three distinct connectivity mechanisms** in the engine and the pack 
   1. `lattice-0..255` (`90-smooth-structures.ron` <- `obj/smooth_structures/lattice.dmi`, wired in [`lattice.luau`](../../content/structures/construction/lattice.luau))
   2. `catwalk-0..255` (`90-smooth-structures.ron` <- `obj/smooth_structures/catwalk.dmi`, wired in [`catwalk.luau`](../../content/structures/construction/catwalk.luau))
   3. `table-0..255` (`90-smooth-structures.ron` <- `obj/smooth_structures/table.dmi`, wired in [`table.luau`](../../content/structures/furniture/table.luau))
-  4. `reinforced_table-0..255` (`90-smooth-structures.ron` <- `obj/smooth_structures/reinforced_table.dmi`, wired in [`reinforced_table.luau`](../../content/structures/furniture/reinforced_table.luau))
+  4. `reinforced_table-0..255` (`90-smooth-structures.ron` <- `assets/originals/art/furniture/reinforced_table.aseprite`, wired in [`reinforced_table.luau`](../../content/structures/furniture/reinforced_table.luau))
   5. `wood_table-0..255` (`90-smooth-structures.ron` <- `obj/smooth_structures/wood_table.dmi`, wired in [`wood_table.luau`](../../content/structures/furniture/wood_table.luau))
   6. `rock-0..255` (`90-smooth-structures.ron` <- `turf/smoothrocks.dmi` cropped 32×32, wired in [`rock.luau`](../../content/structures/construction/rock.luau))
   7. `glass_floor-0..255` (`90-smooth-structures.ron` <- `turf/floors/glass.dmi`, wired in [`glass_floor.luau`](../../content/structures/floor_windows/glass_floor.luau))
@@ -114,6 +114,8 @@ There are **three distinct connectivity mechanisms** in the engine and the pack 
   9. `lead_glass_floor-0..255` (`90-smooth-structures.ron` <- `assets/originals/art/turf/lead_glass_floor.aseprite`, wired in [`lead_glass_floor.luau`](../../content/structures/floor_windows/lead_glass_floor.luau))
   10. `reinforced_lead_glass_floor-0..255` (`90-smooth-structures.ron` <- `assets/originals/art/turf/reinforced_lead_glass_floor.aseprite`, wired in [`reinforced_lead_glass_floor.luau`](../../content/structures/floor_windows/reinforced_lead_glass_floor.luau))
   11. `dirt-0..255` ([`13-dirt.ron`](../../assets/sprites/13-dirt.ron) <- `effects/dirt.dmi`, baked into the atlas).
+  12. `wall-0..255` (`90-smooth-structures.ron` <- `turf/walls/wall.dmi`, wired in [`wall.luau`](../../content/structures/construction/wall.luau)).
+  13. `reinforced_wall-0..255` (`90-smooth-structures.ron` <- `turf/walls/reinforced_wall.dmi`, wired in [`reinforced_wall.luau`](../../content/structures/construction/reinforced_wall.luau)).
 
 - **Unimported 47-State Smoothed Tilesets in `tgstation` (and how upstream authors them)**:
   - Upstream generates `.dmi` files from a **5-tile-wide strip PNG (`160×32` for `32×32` tiles)** + a `.png.toml` cutter recipe (tg `icons/Cutter.md`): `[None, N+S, E+W, N+S+E+W, All]`.
@@ -121,7 +123,7 @@ There are **three distinct connectivity mechanisms** in the engine and the pack 
     - **Liquids & Magma**: `turf/floors/water_lavaland.dmi` (47 states), `turf/floors/lava.dmi` (47 states, each **4-frame animated**) + `turf/floors/lava_mask.dmi` (47 emissive masks).
     - **Shoreline Outlines (Inverse Bitmask)**: `turf/floors/basalt_outline.dmi`, `turf/floors/shale_outline.dmi`, `turf/floors/siderite_outline.dmi` (47 states each — drawn around water/lava tiles so the surrounding rock forms a stepped shoreline lip).
     - **Planetary & Station Floors**: `turf/floors/snow_turf.dmi`, `turf/floors/ice_turf.dmi`, `turf/floors/chasms.dmi`, `turf/floors/icechasms.dmi`, `turf/floors/junglechasm.dmi`, `turf/floors/hexacrete.dmi`, `turf/floors/bamboo_mat.dmi`, `turf/floors/carpet*.dmi` (20+ colors).
-    - **Walls & Barriers**: `turf/walls/wall.dmi` & `reinforced_wall.dmi` (only `-0` is imported), `rusty_wall.dmi`, `rusty_reinforced_wall.dmi`, `concrete.dmi`, `sandstone_wall.dmi`, `snow_wall.dmi`, `reinforced_rock.dmi` (`porous_rock-*`), `titanium_wall.dmi`, `plastitanium_wall.dmi`, `obj/smooth_structures/{window,reinforced_window,plasma_window,reinforced_plasma_window,titanium_window,plastitanium_window,sandbags,boulder_platform,hedge,alien_weeds,grave_overlay}.dmi`.
+    - **Walls & Barriers**: `rusty_wall.dmi`, `rusty_reinforced_wall.dmi`, `concrete.dmi`, `sandstone_wall.dmi`, `snow_wall.dmi`, `reinforced_rock.dmi` (`porous_rock-*`), `titanium_wall.dmi`, `plastitanium_wall.dmi`, `obj/smooth_structures/{window,reinforced_window,plasma_window,reinforced_plasma_window,titanium_window,plastitanium_window,sandbags,boulder_platform,hedge,alien_weeds,grave_overlay}.dmi`.
   - **Unimported Overhanging (`40×40` / `48×48` / `50×50`) 47-State Terrain Sheets** (importable via `DmiWindow` like `smoothrocks.dmi`):
     - `40×40` (crop `4, 4`): `turf/floors/ash.dmi`, `turf/floors/rocky_ash.dmi`, `turf/walls/rock_wall.dmi`, `turf/walls/mountain_wall.dmi`, `turf/walls/icerock_wall.dmi`, `turf/cliff/icerock_cliff.dmi`.
     - `48×48` (crop `8, 8`): `turf/floors/shale.dmi`, `turf/floors/siderite.dmi`, `turf/walls/red_rock.dmi`, `turf/walls/shale.dmi`.

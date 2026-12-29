@@ -23,13 +23,14 @@ space, ground, rock floor, ice sheet, and station base have no cover controls.
 
 The shuttle floors (`titanium_blue`, and `titanium_white` for roofs) use the
 standard opaque cover controls. `hull_plate` is `reinforcement` for a roof. The hull (`titanium_wall`) seals like a wall,
-is cut like one and joins neighboring titanium walls. All three sit on station base. See the
+is cut like one and joins neighboring titanium walls. Regular `wall` and `reinforced_wall` smooth with each other and join `titanium_wall` one-way. All three sit on station base. See the
 [BoxStation shuttle](../README.md#boxstation-cargo-shuttle) for placement.
 
 The tiled and reinforced floor presets each ship an `, Exposed` variant that
 is the same preset with the power and pipe controls opened; the palette folds
-each under its base. An exposed tiled floor shows the pried-up subfloor art,
-while exposed reinforcement keeps its own sprite with the runs over it.
+each under its base, and `dark_floor` (dark tiled floor) folds under `floor`
+alongside ordinary tiled flooring. Exposed tiled floor, dark tiled floor, and
+exposed reinforcement all keep their own sprites with the runs over them.
 Either open conduit control moves the whole cover artwork below infrastructure;
 each conduit retains its independent disclosure and access policy. Grid covers
 keep their original draw layer in every control state.
@@ -106,7 +107,8 @@ and everything lying on it. A trim decal names no shape: it names one sprite
 per seam piece, and the seam is derived from which neighboring tiles hold the
 same decal in the same color. A mark decal names one sprite per facing, or one
 sprite and no facing at all. Decals paint onto station base, floor tiles,
-white titanium and reinforcement; gratings and walls are not decks.
+dark floor (`dark_floor`), white titanium and reinforcement; gratings and
+walls are not decks.
 
 `content/lib/decal_paints.luau` owns the twelve paints and their order. Trim and
 tiling are grayscale art tinted at runtime and drawn at opacity 110; hazard

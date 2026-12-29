@@ -396,6 +396,7 @@
   "lunatic/tfs:entity.d4.name": "d4",
   "lunatic/tfs:entity.d6.name": "d6",
   "lunatic/tfs:entity.d8.name": "d8",
+  "lunatic/tfs:entity.dark_floor.name": "dark floor",
   "lunatic/tfs:entity.decal_eraser.name": "decal eraser",
   "lunatic/tfs:entity.decal_painter.name": "decal painter",
   "lunatic/tfs:entity.deck_hatch.name": "deck hatch",

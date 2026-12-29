@@ -215,7 +215,7 @@ end
 -- see the subfloor through -- paint has nothing to sit on -- and a wall
 -- is not a deck.
 local decal_decks = {
-    "station_base", "floor_tiles", "wood_floor",
+    "station_base", "floor_tiles", "dark_floor", "wood_floor",
     "carpet_red", "carpet_green", "carpet_blue", "carpet_purple",
     "carpet_orange", "carpet_black", "carpet_pink", "carpet_cyan", "carpet_deco",
     "titanium_white", "hull_plate", "reinforcement",
@@ -356,7 +356,7 @@ local supported = {
     },
 }
 
-local construction_components = { "station_base", "floor_tiles", "wood_floor",
+local construction_components = { "station_base", "floor_tiles", "dark_floor", "wood_floor",
     "carpet_red", "carpet_green", "carpet_blue", "carpet_purple",
     "carpet_orange", "carpet_black", "carpet_pink", "carpet_cyan", "carpet_deco",
     "titanium_blue", "titanium_white", "hull_plate", "grid_cover",
@@ -556,7 +556,10 @@ local composition_declaration: { [string]: any } = {
             floor_occupancy = { "wall" },
             physical = { ambient = 0.10, support = true, receives_gravity = true, substrate_seal = true,
                 sheds_fallout = true, thermal = thermal(62500, 0.025, 0.5) } },
-        { id = "floor_tiles", label = "floor", layer = "cover", sprite = "floor", cover = controls(false, "open_floor", "exposed_cover"),
+        { id = "floor_tiles", label = "floor", layer = "cover", sprite = "floor", cover = controls(false, nil, "exposed_cover"),
+            physical = { thermal = thermal(20000, 0.02, 0.5) } },
+        -- tg /turf/open/floor/iron/dark (iron_floor.dm:119-122).
+        { id = "dark_floor", label = "dark floor", layer = "cover", sprite = "dark_floor", cover = controls(false, nil, "exposed_cover"),
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
         { id = "wood_floor", label = "wooden floor", layer = "cover", sprite = "wood_floor-0", cover = controls(false, "open_floor", "exposed_cover"),
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
@@ -594,7 +597,7 @@ local composition_declaration: { [string]: any } = {
             physical = { thermal = thermal(62500, 0.01, 0.03) } },
         { id = "lattice", label = "lattice", layer = "support", sprite = "lattice-0", physical = { support = true, handhold = true } },
         { id = "catwalk", label = "catwalk", layer = "support", sprite = "catwalk-0", physical = { support = true, handhold = true } },
-        { id = "wall", occludes_substrate = true, label = "wall", layer = "cover", sprite = "wall", cover = barrier_controls(),
+        { id = "wall", occludes_substrate = true, label = "wall", layer = "cover", sprite = "wall-0", cover = barrier_controls(),
             occupancy = { "wall" }, floor_occupancy = { "wall" },
             physical = { ambient = 0, support = true, receives_gravity = true, substrate_seal = true,
                 thermal = thermal(62500, 0, 0.5) } },
@@ -602,7 +605,7 @@ local composition_declaration: { [string]: any } = {
             occupancy = { "wall" }, floor_occupancy = { "wall" },
             physical = { ambient = 0, support = true, receives_gravity = true, substrate_seal = true,
                 thermal = thermal(62500, 0, 0.5) } },
-        { id = "reinforced_wall", occludes_substrate = true, label = "reinforced wall", layer = "cover", sprite = "reinforced_wall", cover = barrier_controls(),
+        { id = "reinforced_wall", occludes_substrate = true, label = "reinforced wall", layer = "cover", sprite = "reinforced_wall-0", cover = barrier_controls(),
             occupancy = { "wall" }, floor_occupancy = { "wall" },
             physical = { ambient = 0, support = true, receives_gravity = true, substrate_seal = true,
                 thermal = thermal(312500, 0, 0.03) } },
@@ -692,6 +695,7 @@ local composition_declaration: { [string]: any } = {
         { id = "carpet_deco", label = "Deco Carpet", category = "floors", variant_of = "carpet_red", replace_components = construction_components, components = { { component = "station_base" }, { component = "carpet_deco" } } },
         { id = "titanium_blue", label = "Titanium Blue Floor", category = "floors", replace_components = construction_components, components = { { component = "station_base" }, { component = "titanium_blue" } } },
         { id = "titanium_white", label = "Titanium White Floor", category = "floors", variant_of = "titanium_blue", replace_components = construction_components, components = { { component = "station_base" }, { component = "titanium_white" } } },
+        { id = "dark_floor", label = "Dark Tiled Floor", category = "floors", variant_of = "floor", replace_components = construction_components, components = { { component = "station_base" }, { component = "dark_floor" } } },
         { id = "floor_exposed", label = "Tiled Floor, Exposed", category = "floors", variant_of = "floor", replace_components = construction_components, components = { { component = "station_base" },
             { component = "floor_tiles", controls = { power = "open", pipe = "open" } } } },
         { id = "hull_plate", label = "Reinforced Hull Plate", category = "floors", variant_of = "reinforced_floor", replace_components = construction_components, components = { { component = "station_base" }, { component = "hull_plate" } } },

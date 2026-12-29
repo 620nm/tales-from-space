@@ -63,3 +63,66 @@ for _, m in ipairs(said) do
     assert(m ~= "You start assembling a girder.", "the work never started")
 end
 assert(refused, "the precheck said why")
+
+-- Scenario 3: wall smooth tiling. Regular and reinforced walls smooth with
+-- each other and into titanium walls, while titanium walls smooth nothing
+-- back. Adding and removing a wall to the north resmooths the corner live.
+t.world(
+    [==[(
+    name: "wall smoothing",
+    legend: {
+        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+        'R': (composition: (components: [(component: "station_base"), (component: "reinforced_wall")])),
+        'T': (composition: (components: [(component: "station_base"), (component: "titanium_wall")])),
+    },
+    levels: [
+        (
+            rows: [
+                "#######",
+                "#.....#",
+                "#.#RT.#",
+                "#.....#",
+                "#######",
+            ],
+            structures: [
+                (3, 1, "player_spawn", { "jobs": "medic" }),
+                (1, 2, "player_spawn", { "jobs": "assistant" }),
+            ],
+        ),
+    ],
+    roof: [
+        ".......",
+        ".......",
+        ".......",
+        ".......",
+        ".......",
+    ],
+)]==],
+    7
+)
+
+local north_viewer = t.join("medic")
+local west_viewer = t.join("assistant")
+t.tick()
+
+local function has_comp_sprite(viewer: number, x: number, y: number, expected: string): boolean
+    for _, row in t.seen_composition(viewer, x, y) do
+        if row.kind == "component" and row.sprite == expected then
+            return true
+        end
+    end
+    return false
+end
+
+assert(has_comp_sprite(north_viewer, 2, 2, "wall-4"), "wall at (2, 2) joins east reinforced wall")
+assert(has_comp_sprite(north_viewer, 3, 2, "reinforced_wall-12"), "reinforced wall at (3, 2) joins west and east")
+assert(has_comp_sprite(north_viewer, 4, 2, "titanium_wall-0"), "titanium wall at (4, 2) ignores reinforced wall")
+
+assert(t.set_composition(2, 1, "wall"), "place north wall")
+t.tick()
+assert(has_comp_sprite(west_viewer, 2, 2, "wall-5"), "wall at (2, 2) resmooths to NORTH|EAST")
+
+assert(t.set_composition(2, 1, "floor"), "remove north wall")
+t.tick()
+assert(has_comp_sprite(west_viewer, 2, 2, "wall-4"), "wall at (2, 2) returns to EAST")

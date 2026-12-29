@@ -62,8 +62,6 @@
         ("floors", "turf/floors.dmi"),
         ("space", "turf/space.dmi"),
         ("reinforced_states", "turf/walls/reinforced_states.dmi"),
-        ("reinforced_walls", "turf/walls/reinforced_wall.dmi"),
-        ("walls", "turf/walls/wall.dmi"),
     ],
     sprites: [
         ("space", Dmi("@space", "space", 0)),
@@ -72,16 +70,12 @@
         // tg code/game/turfs/open/asteroid.dm:5-14; its random floor variance (:24-26) is not drawn.
         ("rock_floor", Dmi("@floors", "asteroid", 0)),
         ("floor", Dmi("@floors", "floor", 0)),
+        // tg /turf/open/floor/iron/dark (iron_floor.dm:119-122).
+        ("dark_floor", Dmi("@floors", "darkfull", 0)),
         ("titanium_blue", Dmi("@floors", "titanium_blue", 0)),
         ("titanium_white", Dmi("@floors", "titanium_white", 0)),
         ("plating", Dmi("@floors", "plating", 0)),
-        ("wall", Dmi("@walls", "wall-0", 0)),
-        // The engine room's deck and the hull it is walled with. The
-        // reinforced wall takes its junction-0 frame exactly as the
-        // plain wall above does -- we do not smooth turfs yet, and 0 is
-        // the isolated picture that reads right on its own.
         ("reinforced_floor", Dmi("@floors", "engine", 0)),
-        ("reinforced_wall", Dmi("@reinforced_walls", "reinforced_wall-0", 0)),
         // tg's six deconstruction pictures for an opened r_wall, in
         // `d_state` order (reinf_walls.dm:21-24, `base_decon_state`).
         ("reinforced_wall_1", Dmi("@reinforced_states", "r_wall-1", 0)),

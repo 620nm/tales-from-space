@@ -14,8 +14,15 @@ return {
     visual_layer = "cover",
     name_label = "lunatic/tfs:entity.wall.name",
     name = "wall",
-    sprite = "wall",
+    sprite = "wall-0",
     turf = "component:wall",
+    -- tg walls.dm:17-19, mineral_walls.dm:278-279: regular and reinforced
+    -- walls share a group and join titanium walls one-way.
+    smooth = {
+        group = "walls",
+        with = { "walls", "titanium_walls" },
+        sprites = "wall",
+    },
     transitions = {
         {
             sound = "smash",

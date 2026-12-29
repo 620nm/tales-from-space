@@ -11,7 +11,7 @@ each with an atlas `icon`, ordered `categories`, and optional relevance hints:
 
 | Section | Icon | Relevance hints | Role |
 |---|---|---|---|
-| `build` | `wall` | bands `open_air`, `terrain` | floors, walls, windows, doors, frames, stairs |
+| `build` | `wall-0` | bands `open_air`, `terrain` | floors, walls, windows, doors, frames, stairs |
 | `natural` | `terrain_silicate_rough_flat_1` | bands `subterrain`, `terrain` | ground brushes, terrain presets, boulders (`outcrop`) |
 | `piping` | `vent_off` | lenses `subfloor`, `blend` | pipes, blends, air controls, room/drainage/inline fixtures, vessels |
 | `power` | `apc` | lenses `subfloor`, `device_links` | power cables/hubs, distribution, generation, network hubs |

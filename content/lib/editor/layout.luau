@@ -24,7 +24,7 @@ local palette_layout: PaletteLayoutDecl = {
         {
             key = "build",
             label = "lunatic/tfs:editor.section.build",
-            icon = "wall",
+            icon = "wall-0",
             categories = { "floors", "walls", "windows", "doors", "frames", "stairs" },
             bands = { "open_air", "terrain" },
         },

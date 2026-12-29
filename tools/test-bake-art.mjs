@@ -367,9 +367,27 @@ test("no_sprite_is_a_bare_color_mask", { skip }, () => {
   const FLAT_FAMILIES = [
     "decal_", "windoor_unrestricted_", "hull_wedge_", "hull_point_", "hull_notch_", "hull_drop_",
   ];
+  // Interior junctions of smoothed steel walls (all 4 cardinals + >=1 corner)
+  // and SS14 reinforced tables (>=2 filled diagonal corners) are 86-100% flat
+  // fill (#444444 / #A9A9A9) by design; outer/edge junctions stay checked.
+  const isInteriorSmoothFill = (name) => {
+    const wall = /^wall-(\d+)$/.exec(name);
+    if (wall) {
+      const j = Number(wall[1]);
+      return j > 15 && j <= 255 && (j & 15) === 15;
+    }
+    const rtable = /^reinforced_table-(\d+)$/.exec(name);
+    if (rtable) {
+      const j = Number(rtable[1]);
+      if (j > 255) return false;
+      const c = ((j >> 4) & 1) + ((j >> 5) & 1) + ((j >> 6) & 1) + ((j >> 7) & 1);
+      return c >= 2;
+    }
+    return false;
+  };
   const { atlas } = bake();
   for (const name of atlas.index.keys()) {
-    if (FLAT_BY_DESIGN.includes(name) || FLAT_FAMILIES.some((p) => name.startsWith(p))) continue;
+    if (FLAT_BY_DESIGN.includes(name) || FLAT_FAMILIES.some((p) => name.startsWith(p)) || isInteriorSmoothFill(name)) continue;
     // Every frame: an animated strip can fall flat on any one of them.
     for (let frame = 0; frame < atlas.frameCount(name); frame++) {
       // Only the two all-white phases of the verified two-lamp overlay.

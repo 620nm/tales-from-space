@@ -9,6 +9,7 @@
 -- whole reason the group below is spelled the same word as
 -- structures/table.luau's -- belonging is an agreement between two
 -- content files, and the engine keeps no list of who is in what.
+-- `smooth.flow` lists walls and all four full-tile window panes.
 --
 -- THE MATERIAL IS NOT PLASTEEL, because this pack has none. tg builds
 -- this table from the plasteel stack (`table_type`, sheet_types.dm:324)
@@ -16,9 +17,10 @@
 -- (glass.dm:173) -- both are `/obj/structure/table/reinforced`. So the
 -- reinforced table a station with rglass and no plasteel can raise is
 -- this one, and it comes apart into the sheets it was built from. The
--- art is tg's plain reinforced sheet because that is the family baked
--- (tfs/assets/sprites/90-smooth-structures.ron); when a plasteel stack
--- exists, it lays on this same frame and this file is where it lands.
+-- art comes from SS14 Starlight `reinforced.rsi` via
+-- `assets/originals/art/furniture/reinforced_table.aseprite`; when a
+-- plasteel stack exists, it lays on this same frame and this file is
+-- where it lands.
 --
 -- WHAT IS PORTED THAT THE PLAIN TABLE HAS NOT GOT: the cover.
 -- `deconstruction_ready = FALSE` (:748) means a reinforced table
@@ -50,6 +52,16 @@ return {
     states = { "welded", "loosened" },
     smooth = {
         group = "tables",
+        flow = {
+            "wall",
+            "titanium_wall",
+            "reinforced_wall",
+            "rock",
+            "window_pane",
+            "reinforced_window_pane",
+            "lead_window_pane",
+            "reinforced_lead_window_pane",
+        },
         sprites = "reinforced_table",
     },
     transitions = {

@@ -20,7 +20,7 @@ return {
         with = { "lattice", "catwalk" },
         -- tg joins open floors too (lattice.dm:16); ours have no group to
         -- name, so the flow list joins them by component instead.
-        flow = { "station_base", "floor_tiles" },
+        flow = { "station_base", "floor_tiles", "dark_floor" },
         sprites = "lattice",
     },
     build = {

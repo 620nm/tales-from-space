@@ -12,14 +12,15 @@ local MAP = [==[(
         'g': (composition: (components: [(component: "station_base"), (component: "grid_cover")])),
         'o': (composition: (components: [(component: "station_base"), (component: "grid_cover", controls: {"power": "open", "pipe": "open"})])),
         'p': (composition: (components: [(component: "station_base"), (component: "floor_tiles", controls: {"pipe": "open"})])),
+        'd': (composition: (components: [(component: "station_base"), (component: "dark_floor", controls: {"power": "open", "pipe": "open"})])),
         '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
     },
     levels: [
         (
             rows: [
-                "#########",
-                "#fmrgop.#",
-                "#########",
+                "##########",
+                "#fmrgopd.#",
+                "##########",
             ],
             structures: [(1, 1, "player_spawn")],
             conduits: [
@@ -35,13 +36,15 @@ local MAP = [==[(
                 (x: 5, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
                 (x: 6, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 6, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 7, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 7, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
         ),
     ],
     roof: [
-        ".........",
-        ".........",
-        ".........",
+        "..........",
+        "..........",
+        "..........",
     ],
 )]==]
 
@@ -109,7 +112,7 @@ assert(conduit_row(floor_closed, PIPE_CONDUIT, L3_CHANNEL) == nil, "a closed flo
 -- One open control is enough to move the whole floor artwork and disclose
 -- that conduit; the other conduit remains concealed by its own control.
 local mixed = t.seen_composition(player, 2, 1)
-local mixed_cover = drawn(mixed, "open_floor", "power-open floor")
+local mixed_cover = drawn(mixed, "floor", "power-open floor")
 local mixed_power = drawn_conduit(mixed, POWER_CONDUIT, L1_CHANNEL, "cable_l1_", "power-open cable")
 assert(conduit_row(mixed, PIPE_CONDUIT, L3_CHANNEL) == nil, "mixed floor keeps pipe concealed")
 assert(mixed_cover.visual_rank < mixed_power.visual_rank, "exposed cover is below power")
@@ -123,10 +126,19 @@ assert(conduit_row(reinforced_closed, PIPE_CONDUIT, L3_CHANNEL) == nil, "closed 
 -- The opposite single-control path moves the same cover and discloses only
 -- pipe, proving the last active control is not accidentally power-specific.
 local pipe_mixed = t.seen_composition(player, 6, 1)
-local pipe_cover = drawn(pipe_mixed, "open_floor", "pipe-open floor")
+local pipe_cover = drawn(pipe_mixed, "floor", "pipe-open floor")
 local pipe_row = drawn_conduit(pipe_mixed, PIPE_CONDUIT, L3_CHANNEL, "pipe_l3_", "pipe-open pipe")
 assert(conduit_row(pipe_mixed, POWER_CONDUIT, L1_CHANNEL) == nil, "pipe-open floor keeps power concealed")
 assert(pipe_cover.visual_rank < pipe_row.visual_rank, "pipe-open cover is below pipe")
+
+-- An exposed dark tiled floor keeps its own sprite below both conduits.
+local dark_exposed = t.seen_composition(player, 7, 1)
+ordered(dark_exposed)
+local dark_cover = drawn(dark_exposed, "dark_floor", "exposed dark floor")
+local dark_pipe = drawn_conduit(dark_exposed, PIPE_CONDUIT, L3_CHANNEL, "pipe_l3_", "exposed dark floor pipe")
+local dark_power = drawn_conduit(dark_exposed, POWER_CONDUIT, L1_CHANNEL, "cable_l1_", "exposed dark floor power")
+assert(dark_cover.visual_rank < dark_pipe.visual_rank, "exposed dark floor is below pipe")
+assert(dark_pipe.visual_rank < dark_power.visual_rank, "dark floor pipe is below power")
 
 -- Grid disclosure/access controls continue to show both runs, while the
 -- cover remains on its original layer in both control states.
@@ -152,7 +164,7 @@ assert(grid_open_power.visual_rank == grid_closed_power.visual_rank, "grid power
 assert(t.set_composition(1, 1, "floor_exposed"), "the exposed floor preset applies")
 local exposed_floor = received(player, 1, 1)
 ordered(exposed_floor)
-local exposed_cover = drawn(exposed_floor, "open_floor", "exposed floor")
+local exposed_cover = drawn(exposed_floor, "floor", "exposed floor")
 local exposed_pipe = drawn_conduit(exposed_floor, PIPE_CONDUIT, L3_CHANNEL, "pipe_l3_", "exposed floor pipe")
 local exposed_power = drawn_conduit(exposed_floor, POWER_CONDUIT, L1_CHANNEL, "cable_l1_", "exposed floor power")
 assert(exposed_cover.visual_rank < exposed_pipe.visual_rank, "exposed cover is below pipe")
@@ -176,8 +188,14 @@ assert(reinforcement_pipe.visual_rank < reinforcement_power.visual_rank, "reinfo
 assert(t.set_composition(1, 1, "floor_exposed"), "the exposed floor reopens")
 local reopened = received(player, 1, 1)
 ordered(reopened)
-assert(drawn(reopened, "open_floor", "reopened floor").visual_rank == exposed_cover.visual_rank, "reopening restores the lowered rank")
+assert(drawn(reopened, "floor", "reopened floor").visual_rank == exposed_cover.visual_rank, "reopening restores the lowered rank")
 local reopened_pipe = drawn_conduit(reopened, PIPE_CONDUIT, L3_CHANNEL, "pipe_l3_", "reopened pipe")
 local reopened_power = drawn_conduit(reopened, POWER_CONDUIT, L1_CHANNEL, "cable_l1_", "reopened power")
 assert(reopened_pipe.sprite == exposed_pipe.sprite and reopened_pipe.instance == exposed_pipe.instance, "reopening preserves pipe identity and artwork")
 assert(reopened_power.sprite == exposed_power.sprite and reopened_power.instance == exposed_power.instance, "reopening preserves cable identity and artwork")
+
+assert(t.set_composition(1, 1, "dark_floor"), "the dark floor preset applies")
+local dark_closed = received(player, 1, 1)
+drawn(dark_closed, "dark_floor", "closed dark floor")
+assert(conduit_row(dark_closed, POWER_CONDUIT, L1_CHANNEL) == nil, "closed dark floor hides power")
+assert(conduit_row(dark_closed, PIPE_CONDUIT, L3_CHANNEL) == nil, "closed dark floor hides pipe")

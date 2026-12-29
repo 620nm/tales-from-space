@@ -21,10 +21,12 @@
 (
     sheets: [
         ("shuttle_wall", "turf/walls/shuttle_wall.dmi"),
+        ("wall", "turf/walls/wall.dmi"),
+        ("reinforced_wall", "turf/walls/reinforced_wall.dmi"),
         ("lattice", "obj/smooth_structures/lattice.dmi"),
         ("catwalk", "obj/smooth_structures/catwalk.dmi"),
         ("table", "obj/smooth_structures/table.dmi"),
-        ("reinforced_table", "obj/smooth_structures/reinforced_table.dmi"),
+        ("reinforced_table", "art/furniture/reinforced_table.aseprite"),
         ("wood_table", "art/furniture/wood_table.aseprite"),
         ("felt_table", "art/furniture/felt_table.aseprite"),
         ("wood_floor", "art/turf/wood_floor.aseprite"),
@@ -304,6 +306,20 @@
                 Junctions("titanium_wall", "shuttle_wall"),
             ],
         ),
+        // tg /turf/closed/wall and /turf/closed/wall/r_wall
+        // (walls.dm:4-19, reinf_walls.dm:4-10).
+        (
+            sheet: "wall",
+            sprites: [
+                Junctions("wall", "wall"),
+            ],
+        ),
+        (
+            sheet: "reinforced_wall",
+            sprites: [
+                Junctions("reinforced_wall", "reinforced_wall"),
+            ],
+        ),
         // Canonical sheets and base states: lattice.dm:1-16,116-125.
         (
             sheet: "lattice",
@@ -318,10 +334,11 @@
                 Junctions("catwalk", "catwalk"),
             ],
         ),
-        // Three families, and WHICH of them join each other is not said
+        // Four families, and WHICH of them join each other is not said
         // here: a sheet is art, and belonging is a word content invents
-        // (tfs/content/structures/*.luau). tg keeps its own three the
-        // same way -- one .dmi each, and one `smoothing_groups` line
+        // (tfs/content/structures/*.luau). Only `table` uses tg's `.dmi`;
+        // the other three are `.aseprite` sheets. tg keeps its own three
+        // the same way -- one .dmi each, and one `smoothing_groups` line
         // apiece deciding who is whose neighbor
         // (tables_racks.dm:15-31,618-631,744-755).
         (
@@ -333,7 +350,7 @@
         (
             sheet: "reinforced_table",
             sprites: [
-                Junctions("reinforced_table", "reinforced_table"),
+                Junctions("reinforced_table", ""),
             ],
         ),
         (

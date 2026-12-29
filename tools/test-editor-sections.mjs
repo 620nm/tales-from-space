@@ -12,7 +12,7 @@ assert(skip || manifest, "the served roster carries content/editor.luau's editor
 // Canonical palette rail sections in declared order, with their locale keys,
 // icon sprites, and optional relevance hints (lenses or elevation bands).
 const EXPECTED_SECTIONS = [
-  { key: "build", label: "lunatic/tfs:editor.section.build", icon: "wall", bands: ["open_air", "terrain"] },
+  { key: "build", label: "lunatic/tfs:editor.section.build", icon: "wall-0", bands: ["open_air", "terrain"] },
   { key: "natural", label: "lunatic/tfs:editor.section.natural", icon: "terrain_silicate_rough_flat_1", bands: ["subterrain", "terrain"] },
   { key: "piping", label: "lunatic/tfs:editor.section.piping", icon: "vent_off", lenses: ["subfloor", "blend"] },
   { key: "power", label: "lunatic/tfs:editor.section.power", icon: "apc", lenses: ["subfloor", "device_links"] },
@@ -338,4 +338,28 @@ test("zero served prototypes fall back to category misc", { skip }, () => {
   assert(android, "served roster mobs includes android_shell");
   assert.equal(android.sprite, "android", "android_shell serves the android sprite");
   assert.deepEqual(android.summary, ["id"], "android_shell serves its id summary key");
+});
+
+test("tiled floor and dark floor variants keep their own sprites when exposed", { skip }, () => {
+  const { presets, components } = served.roster.compositions;
+  assert.deepEqual(
+    presets.filter((p) => p.variant_of === "floor").map((p) => p.id),
+    ["dark_floor", "floor_exposed"],
+    "floor folds dark_floor and floor_exposed as variants",
+  );
+  for (const [id, sprite] of [
+    ["floor_tiles", "floor"],
+    ["dark_floor", "dark_floor"],
+  ]) {
+    const comp = components.find((c) => c.id === id);
+    assert(comp, `served compositions includes ${id}`);
+    assert.equal(comp.sprite, sprite, `${id} serves sprite ${sprite}`);
+    const openStates = (comp.cover ?? []).flatMap((control) =>
+      (control.states ?? []).filter((state) => state.id === "open"),
+    );
+    assert(openStates.length > 0, `${id} declares open cover states`);
+    for (const state of openStates) {
+      assert(state.occupant_sprite == null, `${id} keeps its own sprite on open cover state`);
+    }
+  }
 });

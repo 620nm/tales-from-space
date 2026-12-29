@@ -21,7 +21,7 @@ return {
         -- tg's floors recognize the catwalk's announced group
         -- (lattice.dm:124-125); ours announce nothing, so the flow list
         -- joins floor and base tiles by component instead.
-        flow = { "station_base", "floor_tiles" },
+        flow = { "station_base", "floor_tiles", "dark_floor" },
         sprites = "catwalk",
     },
     transitions = {
