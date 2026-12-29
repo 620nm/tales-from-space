@@ -1,6 +1,8 @@
 -- A rendered row carries a device address, never a simulation handle.
+local ai_tree = require("@lib/research/ai_tree")
 local instruments = require("@lib/station_ai/instruments")
 local network = require("@lib/station_ai/network")
+local services = require("@lib/station_ai/services")
 local shell = require("@lib/station_ai/shell")
 local telemetry = require("@lib/station_ai/telemetry")
 local ui_label = require("@lib/ui_label")
@@ -8,11 +10,15 @@ local ui_label = require("@lib/ui_label")
 local panel = {}
 local PAGE_SIZE = 8
 local TITLE = "lunatic/tfs:ui.ai.title"
-local ACTIONS = {
+local ACTIONS: { [string]: number } = {
     refresh = 4, toggle = 4, tab = 12, page = 4, select = 40,
     operate = 96, deploy = 96, recall = 4, stop_watch = 4,
+    ai_unlock = 64,
 }
+table.freeze(ACTIONS)
 panel.CHANNEL = "station_ai"
+
+export type Tab = "alerts" | "cameras" | "network" | "laws" | "research"
 
 type FaultSeen = {
     address: network.Address,
@@ -27,7 +33,7 @@ export type Screen = {
     uplink: EntityRef?,
     host: string?,
     minimized: boolean,
-    tab: string,
+    tab: Tab,
     page: number,
     pages: number,
     visible: { [string]: network.Address },
@@ -181,6 +187,11 @@ local function focus(
     if node.camera then
         table.insert(operations, { id = "watch", label = panel.label("watch") })
     end
+    if node.target.alive and node.target.prototype == "research_server_rack" then
+        for _, op in services.rack_operations(node.target, node.link) do
+            operations[#operations + 1] = op
+        end
+    end
     local parent = node.link.parent
     if parent ~= nil then
         table.insert(details, reading("parent", parent))
@@ -262,13 +273,23 @@ function panel.send(screen: Screen, directory: network.Directory, pilot: shell.P
         pilot = pilot,
         watching = if camera then camera.name else nil,
         note = screen.note,
+        palette = ai_tree.palette_hexes(),
     }
+    local unlock_feed: UiUnlockFeed? = nil
+    if screen.tab == "research" then
+        local player_body = screen.player.body or sim.resolve(screen.core)
+        if player_body ~= nil and player_body.alive then
+            ai_tree.ensure_attached(player_body)
+            unlock_feed = ai_tree.feed_for_owner(player_body)
+        end
+    end
     if screen.opened then
         local refusal = ui.update_participant({
             participant = screen.player,
             channel = panel.CHANNEL,
             view = view,
             actions = ACTIONS,
+            unlock_feed = unlock_feed,
         })
         screen.opened = refusal == nil
     else
@@ -278,6 +299,7 @@ function panel.send(screen: Screen, directory: network.Directory, pilot: shell.P
             title = sim.msg(TITLE, {}),
             view = view,
             actions = ACTIONS,
+            unlock_feed = unlock_feed,
         })
         screen.opened = refusal == nil
     end

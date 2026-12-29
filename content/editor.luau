@@ -104,6 +104,8 @@ local ACCESS_GRANT_WORDS: { string } = {
     "station.security",
     "station.command",
     "station.supply",
+    "station.science",
+    "station.research_director",
     "station.captain",
     "tfs_staff.kill",
     "tfs_staff.gib",
@@ -914,6 +916,9 @@ add_group("machine", "machines", nil, {
     entry("operating_computer", { "computer", "operating", "surgery", "medical", "console" }, { "name" }, nil),
     entry("turbine_computer", { "computer", "turbine", "power", "generator", "console", "control" }, { "name" }, nil),
     entry("security_camera_console", { "computer", "security", "camera", "cctv", "console", "monitor" }, { "name" }, nil),
+    entry("research_core", { "research", "core", "server", "science", "unlocks", "tech", "network" }, { "name" }, nil),
+    entry("research_console", { "research", "console", "computer", "science", "unlocks", "tech", "terminal" }, { "name" }, nil),
+    entry("protolathe", { "protolathe", "lathe", "fabricator", "research", "science", "stock", "parts", "print" }, { "name" }, nil),
     entry("chem_dispenser", { "dispenser", "chemistry", "beaker", "medical", "mixer", "substances" }, { "name" }, nil),
     entry("chem_packager", { "packager", "chemistry", "pills", "patches", "medical" }, { "name" }, nil),
     entry("fax", { "fax", "paper", "office", "comms", "message", "printer" }, { "name" }, nil),
@@ -934,6 +939,8 @@ add_group("item", "equipment", nil, {
     entry("id_captain", { "id", "card", "badge", "access", "captain", "command" }, { "name", "grants" }, { grants_row() }),
     entry("id_engineering", { "id", "card", "badge", "access", "engineering", "engineer" }, { "name", "grants" }, { grants_row() }),
     entry("id_medical", { "id", "card", "badge", "access", "medical", "doctor" }, { "name", "grants" }, { grants_row() }),
+    entry("id_research_director", { "id", "card", "badge", "access", "research", "director", "science", "rd" }, { "name", "grants" }, { grants_row() }),
+    entry("id_scientist", { "id", "card", "badge", "access", "science", "scientist", "research" }, { "name", "grants" }, { grants_row() }),
     entry("id_security", { "id", "card", "badge", "access", "security", "officer" }, { "name", "grants" }, { grants_row() }),
     entry("doorjack", { "doorjack", "override", "card", "hack", "door", "windoor", "electronics" }, { "name" }, nil),
     entry("laptop", { "laptop", "computer", "portable", "programming", "disl", "terminal" }, { "name", "open", "powered" }, {
@@ -953,6 +960,9 @@ add_group("item", "equipment", nil, {
     entry("power_cell.tier_4", { "cell", "battery", "power", "hyper", "capacity", "electronics" }, { "name" }, nil, nil, "power_cell"),
     entry("power_cell.tier_5", { "cell", "battery", "power", "bluespace", "capacity", "electronics" }, { "name" }, nil, nil, "power_cell"),
     entry("research_server", { "research", "server", "blade", "compute", "science", "electronics" }, { "name" }, nil),
+    entry("machine_board.research_core", { "board", "circuit", "research", "core", "server", "science" }, { "name" }, nil, nil, "machine_board"),
+    entry("machine_board.research_console", { "board", "circuit", "research", "console", "computer", "science" }, { "name" }, nil, nil, "machine_board"),
+    entry("machine_board.protolathe", { "board", "circuit", "protolathe", "lathe", "research", "science" }, { "name" }, nil, nil, "machine_board"),
 })
 add_group("item", "equipment", "tools", {
     entry("mecha_hydraulic_clamp", { "clamp", "hydraulic", "mecha", "ripley", "cargo", "tool" }, { "name" }, nil),

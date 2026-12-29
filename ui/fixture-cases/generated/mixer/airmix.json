@@ -105,6 +105,31 @@
                   }
                 },
                 "taken": 0
+              },
+              {
+                "cap": 1,
+                "id": "research_director",
+                "label": {
+                  "keyed": {
+                    "args": {},
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.role.research_director"
+                    }
+                  }
+                },
+                "taken": 0
+              },
+              {
+                "id": "scientist",
+                "label": {
+                  "keyed": {
+                    "args": {},
+                    "reference": {
+                      "pack": "lunatic/tfs:ui.crew.role.scientist"
+                    }
+                  }
+                },
+                "taken": 0
               }
             ],
             "title": {
@@ -432,7 +457,7 @@
       },
       "players": [
         {
-          "label": "a19a0262",
+          "label": "71554bff",
           "llm_run": false
         }
       ],

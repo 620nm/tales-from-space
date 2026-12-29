@@ -15,6 +15,7 @@ export function fileReader(id: string, ext: string, body: string, limit = READER
   const NODE_LIMIT = Math.max(2, Math.min(READER_NODES, limit));
   if (ext === "HC") return strangeDiskReader(id, readerOutput);
   if (ext === "atmo") return atmosphere(id, body);
+  if (ext === "rd") return researchDiskReader(id, body, NODE_LIMIT);
   if (ext !== "md" && ext !== "pem") return undefined;
   if (ext === "md" && fragments?.length) return committedReader(id, fragments, NODE_LIMIT);
   const nodes: UiNode[] = [];
@@ -186,6 +187,112 @@ function atmosphere(id: string, body: string): UiNode[] | undefined {
     text(`${id}/pressure`, tfs("ui.files.reader.pressure", { value: data.pressure_kpa })),
     ...data.gases.map((gas, index) => text(`${id}/gas/${index}`, tfs("ui.files.reader.gas", gas))),
   ];
+}
+
+export interface ResearchDiskEntry {
+  kind: "node";
+  id: string;
+  rank: number;
+}
+
+export interface ResearchDiskUnrecognized {
+  kind: "unrecognized";
+  line: string;
+}
+
+export type ResearchDiskRow = ResearchDiskEntry | ResearchDiskUnrecognized;
+
+export interface ResearchDiskRecord {
+  version: number;
+  rows: ResearchDiskRow[];
+}
+
+const RD_HEADER = "RD1";
+const RD_NODE_LINE = /^([a-z0-9_]{1,64})(?::([1-9][0-9]*))?$/;
+const RD_MAX_RANK = 65535;
+const RD_LINE_CLAMP = 64;
+
+function sanitizeRdLine(raw: string): string {
+  const cleaned = raw.replace(/[\x00-\x1f\x7f]/g, " ").trim();
+  if (!cleaned) return "?";
+  return cleaned.length > RD_LINE_CLAMP ? cleaned.slice(0, RD_LINE_CLAMP) : cleaned;
+}
+
+function hasResearchNodeName(id: string): boolean {
+  const locale = (globalThis as {
+    __lunaticLocale?: { readonly catalog?: Readonly<Record<string, string>> };
+  }).__lunaticLocale;
+  const catalog = locale?.catalog;
+  return catalog != null && Object.hasOwn(catalog, `lunatic/tfs:research.node.${id}.name`);
+}
+
+/** Parse one `.rd` station research backup (`RD1` header + `node[:rank]` lines). */
+export function parseResearchDisk(body: string): ResearchDiskRecord | undefined {
+  if (!body || body.length > BODY_LIMIT) return undefined;
+  const firstNl = body.indexOf("\n");
+  const rawHeader = firstNl >= 0 ? body.slice(0, firstNl) : body;
+  const header = rawHeader.endsWith("\r") ? rawHeader.slice(0, -1) : rawHeader;
+  if (header !== RD_HEADER) return undefined;
+  const rows: ResearchDiskRow[] = [];
+  if (firstNl < 0) return { version: 1, rows };
+  let start = firstNl + 1;
+  while (start < body.length) {
+    const nl = body.indexOf("\n", start);
+    const end = nl >= 0 ? nl : body.length;
+    const raw = body.slice(start, end);
+    const line = raw.endsWith("\r") ? raw.slice(0, -1) : raw;
+    if (line.length > 0) {
+      const match = RD_NODE_LINE.exec(line);
+      if (match) {
+        const nodeId = match[1]!;
+        const rank = match[2] ? Number.parseInt(match[2], 10) : 1;
+        if (Number.isInteger(rank) && rank >= 1 && rank <= RD_MAX_RANK) {
+          rows.push({ kind: "node", id: nodeId, rank });
+        } else {
+          rows.push({ kind: "unrecognized", line: sanitizeRdLine(line) });
+        }
+      } else {
+        rows.push({ kind: "unrecognized", line: sanitizeRdLine(line) });
+      }
+    }
+    if (nl < 0) break;
+    start = nl + 1;
+  }
+  return { version: 1, rows };
+}
+
+/** Read-only view for `.rd` station research backups: never falls back to editable text. */
+export function researchDiskReader(id: string, body: string, limit = READER_NODES): UiNode[] {
+  const NODE_LIMIT = Math.max(2, Math.min(READER_NODES, limit));
+  const parsed = parseResearchDisk(body);
+  if (!parsed) {
+    return [text(`${id}/invalid`, tfs("research.disk.preview_invalid"), ["hint"])];
+  }
+  const nodes: UiNode[] = [
+    text(`${id}/heading`, tfs("research.disk.preview_heading"), ["reader-line", "reader-head"]),
+  ];
+  if (!parsed.rows.length) {
+    nodes.push(text(`${id}/empty`, tfs("research.disk.preview_empty"), ["hint"]));
+    return nodes;
+  }
+  for (let index = 0; index < parsed.rows.length; index++) {
+    if (nodes.length >= NODE_LIMIT - 1 && index < parsed.rows.length - 1) {
+      nodes.push(text(`${id}/truncated`, tfs("ui.files.reader.truncated", { lines: parsed.rows.length - index })));
+      break;
+    }
+    const row = parsed.rows[index]!;
+    if (row.kind === "node" && hasResearchNodeName(row.id)) {
+      const name = tfs(`research.node.${row.id}.name`);
+      const label = row.rank > 1 ? tfs("research.disk.preview_node_rank", { name, rank: row.rank }) : name;
+      nodes.push(text(`${id}/row/${index}`, label, ["reader-line"]));
+    } else {
+      const raw = row.kind === "unrecognized"
+        ? row.line
+        : (row.rank > 1 ? `${row.id}:${row.rank}` : row.id);
+      nodes.push(text(`${id}/row/${index}`, tfs("research.disk.preview_unrecognized", { line: raw }), ["reader-line", "hint"]));
+    }
+  }
+  return nodes;
 }
 
 export interface AppManifestRecord {

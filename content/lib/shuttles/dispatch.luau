@@ -15,6 +15,7 @@ local landing_move = require("@lib/shuttles/landing_move")
 local loose = require("@lib/shuttles/loose")
 local passengers = require("@lib/shuttles/passengers")
 local receipts = require("@lib/shuttles/receipts")
+local research_awards = require("@lib/research/awards")
 local ship_maps = require("@lib/shuttles/ship_maps")
 local timings = require("@lib/shuttles/timings")
 local warning = require("@lib/shuttles/warning")
@@ -876,6 +877,13 @@ function dispatch.transferred(ev: MatterTransferDonePayload): ()
     else
         if flight.phase == "unloading" then
             flight.delivered += liters
+            local upper = route.upper
+            local site = (if upper ~= nil and upper.alive then upper.tile else nil)
+                or (if route.ground.alive then route.ground.tile else nil)
+            research_awards.record_progress("sup_tanker_unload", liters, {
+                site = site,
+                target_key = "route:" .. route.letter,
+            })
         end
         advance(route, flight, flight.phase, timings.STROKE_SECONDS, nil)
     end

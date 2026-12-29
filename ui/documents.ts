@@ -3,7 +3,7 @@
 // picks the SHAPE it is drawn in, never a renderer and never an act
 // (docs/tgui/documents.md).
 import type { Json, UiNode } from "@lunatic/ui";
-import { Section, camerasFromView } from "@lunatic/ui";
+import { Section, Toolbar, camerasFromView } from "@lunatic/ui";
 import type { GameplayView } from "./model";
 import type {
   BuildState,
@@ -27,7 +27,9 @@ import type {
   PaperState,
   PipePanelState,
   PowerState,
+  ProtolatheState,
   PyrolyzerState,
+  ResearchConsoleState,
   ScrubberState,
   ServerRackState,
   StatusDisplayState,
@@ -69,7 +71,7 @@ import {
 } from "./documents/camera-monitor";
 import { linkMeta, refusalDialog, retainRefusals, sweepRemoteRefusals } from "./documents-device";
 import { MAIN_HUD_SCOPE, documentPrefix, type HudScope } from "./hud-scope";
-import { bind, column, entry, nodeCount, press, row, screen, some, text, withBindScope } from "./view";
+import { bind, column, entry, nodeCount, panel as panelBox, press, row, screen, some, text, withBindScope } from "./view";
 import * as S from "./strings";
 import { readoutText } from "./labels";
 import { actionSurface } from "./actions";
@@ -96,6 +98,17 @@ import { pyrolyzerBody } from "./documents/pyrolyzer";
 import { analyzerBody } from "./documents/analyzer";
 import { electrolyzerBody } from "./documents/electrolyzer";
 import { retainServerRackState, serverRackBody, sweepRemoteServerRackState } from "./documents/server-rack";
+import {
+  researchConsoleParts,
+  researchQueueSection,
+  retainResearchConsoleState,
+  sweepRemoteResearchConsoleState,
+} from "./documents/research-console";
+import {
+  protolatheParts,
+  retainProtolatheState,
+  sweepRemoteProtolatheState,
+} from "./documents/protolathe";
 import { airAlarmBody, airAlarmView } from "./documents/air-alarm";
 import { isStationAiDocument } from "./documents/station-ai";
 
@@ -127,6 +140,8 @@ const WIDTH: Record<string, number> = {
   analyzer: 440,
   electrolyzer: 460,
   server_rack: 500,
+  research_console: 960,
+  protolathe: 580,
   air_alarm: 460,
 };
 
@@ -143,6 +158,8 @@ type ScriptPanel =
   | { kind: "analyzer"; value: AnalyzerState }
   | { kind: "electrolyzer"; value: ElectrolyzerState }
   | { kind: "server_rack"; value: ServerRackState }
+  | { kind: "research_console"; value: ResearchConsoleState }
+  | { kind: "protolathe"; value: ProtolatheState }
   | { kind: "air_alarm"; value: AirAlarmState }
   | { kind: "dials"; value: DialsState }
   | { kind: "status_display"; value: StatusDisplayState }
@@ -179,6 +196,8 @@ function scriptPanel(data: Json | undefined): ScriptPanel {
     case "analyzer": return { kind, value: data as unknown as AnalyzerState };
     case "electrolyzer": return { kind, value: data as unknown as ElectrolyzerState };
     case "server_rack": return { kind, value: data as unknown as ServerRackState };
+    case "research_console": return { kind, value: data as unknown as ResearchConsoleState };
+    case "protolathe": return { kind, value: data as unknown as ProtolatheState };
     case "air_alarm": return { kind, value: record as unknown as AirAlarmState };
     case "dials": return { kind, value: data as unknown as DialsState };
     case "status_display": return { kind, value: data as unknown as StatusDisplayState };
@@ -313,6 +332,8 @@ export function sweepRemoteDocumentState(activePrefix: string | null): void {
   sweepRemoteCameraMonitorState(activePrefix);
   sweepRemoteRefusals(activePrefix);
   sweepRemoteServerRackState(activePrefix);
+  sweepRemoteResearchConsoleState(activePrefix);
+  sweepRemoteProtolatheState(activePrefix);
 }
 
 export function documents(
@@ -333,6 +354,8 @@ export function documents(
     retainCameraMonitorState(open, prefix);
     retainRefusals(open, prefix);
     retainServerRackState(open, prefix);
+    retainResearchConsoleState(open, prefix);
+    retainProtolatheState(open, prefix);
     const panels: (ScriptPanel | undefined)[] = [];
     return open.map((doc) => {
       const id = `${prefix}/${doc.id}/${doc.generation}`;
@@ -391,6 +414,33 @@ export function documents(
       } else if (selected.kind === "server_rack") {
         width = WIDTH.server_rack;
         body = serverRackBody(id, doc, selected.value, (state as Partial<ScriptState>).live, active);
+      } else if (selected.kind === "research_console") {
+        const queueNode = selected.value.view_mode === "ai_inspector"
+          ? null
+          : researchQueueSection(id, doc, selected.value, active);
+        const parts = researchConsoleParts(id, doc, selected.value, active, {
+          ...(queueNode ? { bodyExtra: [queueNode] } : {}),
+        });
+        return panelBox(id, [
+          Toolbar(`${id}/toolbar`, parts.toolbar),
+          column(`${id}/body`, parts.body, {
+            cls: ["doc-body", "grow"],
+            style: { minHeight: 0 },
+          }),
+          ...(active ? [] : [
+            row(`${id}/footer`, [
+              text(`${id}/status`, S.tfs("ui.document.unavailable"), ["doc-unavailable"]),
+            ], { cls: ["screen-footer"] }),
+          ]),
+        ], {
+          cls: ["screen", "pane", "doc-pane"],
+          style: { width: "100%", height: "100%", minWidth: 0, minHeight: 0 },
+        });
+      } else if (selected.kind === "protolathe") {
+        width = WIDTH.protolathe;
+        const parts = protolatheParts(id, doc, selected.value, active);
+        extraToolbar = parts.toolbar;
+        body = parts.body;
       } else if (selected.kind === "air_alarm") {
         width = WIDTH.air_alarm;
         body = airAlarmBody(id, doc, selected.value, active);
@@ -532,21 +582,43 @@ export function documents(
           };
         })()
       : null;
+    const researchWindow = panel?.kind === "research_console"
+      ? {
+          minWidth: 640,
+          maximizable: true,
+          width: WIDTH.research_console,
+          height: 620,
+        }
+      : null;
     return { ...node, ...(module?.editor?.bound === true && mountedSave(node, save)
       ? { primarySave: save }
       : {}), window: {
       ...(cameraWindow
         ? { minWidth: cameraWindow.minWidth, maximizable: cameraWindow.maximizable }
-        : computerScreen
-          ? { contentAspectRatio: 16 / 9, minWidth: 740, maximizable: true }
-          : { fitContent: true }),
+        : researchWindow
+          ? { minWidth: researchWindow.minWidth, maximizable: researchWindow.maximizable }
+          : computerScreen
+            ? { contentAspectRatio: 16 / 9, minWidth: 740, maximizable: true }
+            : { fitContent: true }),
       ...(titleAsset ? { titleAsset } : {}),
       key: scope.inViewport ? remoteWindowKey(doc) : `document/${doc.id}/${doc.generation}`,
       title: tool?.name || doc.title || module?.name || scriptTitle(doc.state ?? {}),
       close: `${id}/close`,
       ...(scope.inViewport ? {} : { document: doc.id, generation: doc.generation }),
-      height: cameraWindow ? cameraWindow.height : plainScript ? scriptHeight(script) : panel?.kind === "helm" ? 592 : 520,
-      width: cameraWindow ? cameraWindow.width : Number(node.style?.width) || 520 } };
+      height: cameraWindow
+        ? cameraWindow.height
+        : researchWindow
+          ? researchWindow.height
+          : plainScript
+            ? scriptHeight(script)
+            : panel?.kind === "helm"
+              ? 592
+              : 520,
+      width: cameraWindow
+        ? cameraWindow.width
+        : researchWindow
+          ? researchWindow.width
+          : Number(node.style?.width) || 520 } };
   });
   });
 }

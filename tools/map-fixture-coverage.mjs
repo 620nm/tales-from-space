@@ -32,6 +32,7 @@ export const mapFixtures = [
     specs: ["devices/programmable_airlock_test.luau", "devices/programmable_airlock_ready_test.luau"],
   },
   { map: "relay_workshop.ron", specs: ["rounds/station_ai_cyborg_test.luau"] },
+  { map: "research_demo.ron", specs: ["research/research_demo_map_test.luau"] },
   { map: "rooftop.ron", specs: ["construction/roofing_test.luau"] },
   { map: "stairwell.ron", specs: ["levels/stairs_test.luau"] },
   { map: "station_ai_cyborg_coverage.ron", specs: ["rounds/station_ai_cyborg_coverage_test.luau"] },

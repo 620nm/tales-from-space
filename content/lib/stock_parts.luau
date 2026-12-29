@@ -13,12 +13,13 @@
 -- tg's own reaction chamber multiplies by, and it quadruples a machine
 -- on the last rung; `energy_rating` (1/3/5/10) is ten times the base
 -- part and would make a tier-4 freezer a different machine rather than
--- a better one. A station with no lathe, no research tree and no
--- deconstruction bench gets its better parts by finding them, so the
--- ladder is tuned so that finding one is worth the walk and losing one
--- is not the end of the shift: a full set of tier fours is three times
--- the plain machine, and tg's own reaction chamber ceiling (0.4 from
--- 0.1, chem_heater.dm:88 and :390) is still nearly reached.
+-- a better one. The station research tree and protolathe
+-- (`lib/research/designs.luau`, `machines/protolathe.luau`) fabricate
+-- Tier 1 stock parts standalone and Tiers 2-4 once unlocked, so the
+-- ladder stays tuned so each tier is a meaningful upgrade without
+-- breaking balance: a full set of tier fours is three times the plain
+-- machine, and tg's own reaction chamber ceiling (0.4 from 0.1,
+-- chem_heater.dm:88 and :390) is still nearly reached.
 --
 -- Every stock part's `component` reads its efficiency from here, so the
 -- ladder cannot be spelled two ways. The turbine's parts are not stock

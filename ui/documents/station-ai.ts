@@ -1,6 +1,6 @@
 // The station AI's operator panel and its single live, interactive remote view.
-import type { Json, StyleProps, UiLabel, UiNode } from "@lunatic/ui";
-import { Stack, Viewport } from "@lunatic/ui";
+import type { Json, StyleProps, UiLabel, UiNode, UnlockTreeState } from "@lunatic/ui";
+import { Stack, Toolbar, Viewport, unlockFeedFromDocument } from "@lunatic/ui";
 import type { DocumentIdentity, PanelDocument, ScriptState } from "../document-model";
 import { scriptAction } from "../document-action";
 import { renderLabel } from "../labels";
@@ -9,8 +9,9 @@ import type { GameplayView } from "../model";
 import { tfs } from "../strings";
 import { stationAiStyle } from "../theme/station-ai";
 import { column, panel, press, row, screen, some, text } from "../view";
+import { buildWiredUnlockTree } from "./research-console";
 
-export type StationAiTab = "alerts" | "network" | "cameras" | "laws";
+export type StationAiTab = "alerts" | "network" | "cameras" | "laws" | "research";
 export const STATION_AI_WATCH_CAMERA = "station_ai.watch";
 
 export interface StationAiDevice {
@@ -82,10 +83,11 @@ export interface StationAiProjection {
   pilot?: StationAiPilot;
   watching?: string;
   note?: UiLabel;
+  palette?: Record<string, string>;
 }
 
 export interface StationAiPanelContext {
-  document: DocumentIdentity;
+  document: PanelDocument;
   state: Partial<ScriptState>;
   data: StationAiProjection | null;
   active: boolean;
@@ -102,12 +104,26 @@ export interface StationAiRemoteContext {
 export type RemoteHudRenderer = (view: GameplayView, scope: HudScope) => UiNode[];
 
 let submittedReport: { id: string; operator: number } | undefined;
+let aiTreeState: { docId: number; generation: number; state: UnlockTreeState } | undefined;
+
+function currentAiTreeState(doc: DocumentIdentity): UnlockTreeState {
+  if (aiTreeState && aiTreeState.docId === doc.id && aiTreeState.generation === doc.generation) {
+    return aiTreeState.state;
+  }
+  return {};
+}
+
+function patchAiTreeState(doc: DocumentIdentity, patch: Partial<UnlockTreeState>): void {
+  const prev = currentAiTreeState(doc);
+  aiTreeState = { docId: doc.id, generation: doc.generation, state: { ...prev, ...patch } };
+}
 
 const TABS: readonly { id: StationAiTab; key: string }[] = [
   { id: "alerts", key: "ui.ai.tab.alerts" },
   { id: "network", key: "ui.ai.tab.network" },
   { id: "cameras", key: "ui.ai.tab.cameras" },
   { id: "laws", key: "ui.ai.tab.laws" },
+  { id: "research", key: "ui.ai.tab.research" },
 ];
 
 function record(value: unknown): Record<string, unknown> | null {
@@ -182,7 +198,7 @@ function stationAiFocus(value: unknown): StationAiFocus | undefined {
 
 function stationAiData(value: Json | undefined): StationAiProjection | null {
   const data = record(value);
-  const tabs: readonly StationAiTab[] = ["alerts", "network", "cameras", "laws"];
+  const tabs: readonly StationAiTab[] = ["alerts", "network", "cameras", "laws", "research"];
   if (!data || data.kind !== "station_ai" || typeof data.online !== "boolean"
     || typeof data.minimized !== "boolean" || !finite(data.count) || !finite(data.faults)
     || typeof data.tab !== "string" || !tabs.includes(data.tab as StationAiTab)
@@ -241,6 +257,16 @@ function stationAiData(value: Json | undefined): StationAiProjection | null {
   if (data.host !== undefined && typeof data.host !== "string") return null;
   if (data.watching !== undefined && typeof data.watching !== "string") return null;
   if (data.note !== undefined && !uiLabel(data.note)) return null;
+  let palette: Record<string, string> | undefined;
+  if (data.palette !== undefined) {
+    const rawPalette = record(data.palette);
+    if (!rawPalette) return null;
+    const cleaned: Record<string, string> = {};
+    for (const [key, entry] of Object.entries(rawPalette)) {
+      if (typeof entry === "string") cleaned[key] = entry;
+    }
+    if (Object.keys(cleaned).length > 0) palette = cleaned;
+  }
   const focus = data.focus === undefined ? undefined : stationAiFocus(data.focus);
   return {
     kind: "station_ai",
@@ -259,6 +285,7 @@ function stationAiData(value: Json | undefined): StationAiProjection | null {
     ...(pilot ? { pilot } : {}),
     ...(typeof data.watching === "string" ? { watching: data.watching } : {}),
     ...(uiLabel(data.note) ? { note: data.note } : {}),
+    ...(palette ? { palette } : {}),
   };
 }
 
@@ -577,6 +604,26 @@ function panelBody(context: StationAiPanelContext, view: GameplayView): UiNode[]
 
   if (data.tab === "laws") {
     body.push(column("ai/laws", lawCards(), { style: stationAiStyle.laws }));
+  } else if (data.tab === "research") {
+    const feed = unlockFeedFromDocument(context.document);
+    if (feed) {
+      const canUnlock = context.active && offered(context, "ai_unlock");
+      body.push(buildWiredUnlockTree({
+        treeId: "ai/research/tree",
+        feed,
+        state: currentAiTreeState(context.document),
+        getState: () => currentAiTreeState(context.document),
+        canUnlock,
+        unlockLabel: tfs("research.ai.unlock"),
+        emptyPrompt: tfs("research.ai.empty"),
+        detailWidth: 220,
+        ...(data.palette ? { palette: data.palette } : {}),
+        onStatePatch: (patch) => patchAiTreeState(context.document, patch),
+        onUnlock: (nodeId) => scriptAction(context.document, "ai_unlock", nodeId),
+      }));
+    } else {
+      body.push(text("ai/research/empty", tfs("research.ai.empty"), undefined, stationAiStyle.empty));
+    }
   } else {
     const focused = focusCard(context);
     if (focused) body.push(focused);
@@ -658,7 +705,10 @@ export function stationAiViewport(
 }
 
 export function stationAiPanel(view: GameplayView, context: StationAiPanelContext | null): UiNode | null {
-  if (!context) return null;
+  if (!context) {
+    aiTreeState = undefined;
+    return null;
+  }
   const data = context.data;
   const toolbar = row("ai/header", some(
     column("ai/heading", [
@@ -671,6 +721,31 @@ export function stationAiPanel(view: GameplayView, context: StationAiPanelContex
     actionPress("ai/toggle", tfs(data?.minimized ? "ui.ai.restore" : "ui.ai.minimize"), context, "toggle", "flip", stationAiStyle.toolbarButton, "ghost"),
     data?.pilot ? actionPress("ai/recall", tfs("ui.ai.recall"), context, "recall", "stop", stationAiStyle.recall, "primary") : null,
   ), { style: stationAiStyle.toolbar });
+  const navigation = column("ai/navigation", some(
+    toolbar,
+    data && !data.minimized ? row("ai/tabs", tabNodes(context), { style: stationAiStyle.tabs }) : null,
+  ), { cls: ["grow"] });
+  if (data && !data.minimized && data.tab === "research") {
+    return panel("ai/panel", [
+      Toolbar("ai/panel/toolbar", [navigation]),
+      column("ai/panel/body/research", panelBody(context, view), {
+        cls: ["doc-body", "grow"],
+        style: { minHeight: 0 },
+      }),
+    ], {
+      cls: ["screen", "pane"],
+      style: {
+        ...stationAiStyle.panel,
+        position: "absolute",
+        left: 12,
+        top: 12,
+        width: 660,
+        maxWidth: "72%",
+        height: "55%",
+        maxHeight: "56%",
+      },
+    });
+  }
   const footer = data && !data.minimized && data.pages > 1
     ? [row("ai/pager", [
         actionPress("ai/prev", tfs("ui.ai.previous"), context, "page", "prev", stationAiStyle.pageButton, "ghost", data.page <= 1),
@@ -679,10 +754,7 @@ export function stationAiPanel(view: GameplayView, context: StationAiPanelContex
       ], { style: stationAiStyle.pager })]
     : undefined;
   return screen("ai/panel", {
-    toolbar: [column("ai/navigation", some(
-      toolbar,
-      data && !data.minimized ? row("ai/tabs", tabNodes(context), { style: stationAiStyle.tabs }) : null,
-    ), { cls: ["grow"] })],
+    toolbar: [navigation],
     body: data?.minimized ? [] : panelBody(context, view),
     ...(footer ? { footer } : {}),
   }, {

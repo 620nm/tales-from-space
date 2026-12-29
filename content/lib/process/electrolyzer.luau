@@ -10,6 +10,7 @@ local inlet = require("@lib/process/inlet")
 local open_outlet = require("@lib/process/open_outlet")
 local pipe_alternate = require("@lib/pipe_alternate")
 local pipe_sides = require("@lib/process/pipe_sides")
+local research_awards = require("@lib/research/awards")
 local ui_label = require("@lib/ui_label")
 local look = require("@lib/process/electrolyzer_look")
 
@@ -363,6 +364,10 @@ local function split(machine: Handle, supply: Supply): ()
         substance = "o2",
         moles = water * OXYGEN_PER_WATER,
         temp_k = dose.gas_k,
+    })
+    research_awards.record_progress("sci_electrolyzer_split", water, {
+        site = machine.tile,
+        target_key = tostring(machine),
     })
 end
 

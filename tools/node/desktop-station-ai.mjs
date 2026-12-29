@@ -181,4 +181,224 @@ export function testStationAi({ hud, stationAiPanel, walkNodes }) {
     assert.deepEqual(click(structuredClone(view)), expect.actions[0]);
     assert.equal(click(view), undefined);
   });
+
+  test("station AI research tab renders UnlockTree without nested scroll and dispatches ai_unlock", () => {
+    const fixture = JSON.parse(readFileSync(new URL("../../ui/fixtures/hud/station-ai.json", import.meta.url), "utf8"));
+    const view = structuredClone(fixture.view);
+    const doc = view.documents["90"];
+    doc.state.data.tab = "research";
+    doc.state.data.devices = [];
+    doc.state.data.pages = 1;
+    doc.state.data.page = 1;
+    delete doc.state.data.focus;
+    delete doc.state.data.pilot;
+    delete doc.state.data.watching;
+    doc.state.actions.push({ id: "ai_unlock", input: 64 });
+    doc.unlockFeed = {
+      tree: "lunatic/tfs:research.ai",
+      ver: 1,
+      rev: 1,
+      sa: true,
+      cur: [
+        {
+          id: "lunatic/tfs:research.pts.ai",
+          l: { k: "lunatic/tfs:research.currency.ai" },
+          bal: 60,
+        },
+      ],
+      nodes: [
+        {
+          id: "ai_core_link",
+          v: "full",
+          s: "available",
+          aff: true,
+          x: 0,
+          y: 0,
+          r: 0,
+          mr: 1,
+          l: { k: "lunatic/tfs:research.ai.node.ai_core_link.name" },
+          d: { k: "lunatic/tfs:research.ai.node.ai_core_link.desc" },
+          c: [{ a: 40, c: [0] }],
+        },
+        {
+          id: "ai_diag_bus",
+          v: "full",
+          s: "locked",
+          aff: false,
+          x: 1,
+          y: 0,
+          r: 0,
+          mr: 1,
+          l: { k: "lunatic/tfs:research.ai.node.ai_diag_bus.name" },
+          d: { k: "lunatic/tfs:research.ai.node.ai_diag_bus.desc" },
+          req: [{ k: "all", t: [{ n: 0 }] }],
+          c: [{ a: 80, c: [0] }],
+        },
+      ],
+    };
+
+    const plainActions = doc.state.actions;
+    const actionReads = countNumericReads(plainActions);
+    doc.state.actions = actionReads.value;
+
+    const tree = hud.render(view);
+    const nodes = new Map(walkNodes(tree).map((node) => [node.id, node]));
+    assert.equal(actionReads.count(), 10, "ten-entry action index is enumerated once");
+    assert.ok(nodes.has("ai/tab/research"), "research tab renders in tab bar");
+    const researchBody = nodes.get("ai/panel/body/research");
+    assert.ok(researchBody, "research tab renders height-chained non-scrolling body");
+    assert.ok(!researchBody.class?.includes("scroll"), "research body does not wrap UnlockTree in a vertical scroll");
+    assert.ok(nodes.has("ai/research/tree"), "UnlockTree renders on research tab");
+    assert.equal(nodes.get("ai/research/tree/unlock")?.disabled, undefined, "available node unlock button is enabled");
+
+    assert.deepEqual(hud.onEvent({ type: "click", id: "ai/tab/research" }, view).action, {
+      kind: "document",
+      document: 90,
+      generation: 1,
+      act: "tab",
+      payload: { value: "research" },
+      attach: "value",
+    });
+    assert.deepEqual(hud.onEvent({ type: "activate", id: "ai/research/tree/unlock" }, view).action, {
+      kind: "document",
+      document: 90,
+      generation: 1,
+      act: "ai_unlock",
+      payload: { value: "ai_core_link" },
+      attach: "value",
+    });
+
+    doc.state.actions = plainActions;
+    const withoutOffer = structuredClone(view);
+    withoutOffer.documents["90"].state.actions = withoutOffer.documents["90"].state.actions
+      .filter((entry) => entry.id !== "ai_unlock");
+    const disabledNodes = new Map(walkNodes(hud.render(withoutOffer)).map((node) => [node.id, node]));
+    assert.equal(disabledNodes.get("ai/research/tree/unlock")?.disabled, true);
+    assert.equal(hud.onEvent({ type: "activate", id: "ai/research/tree/unlock" }, withoutOffer).action, undefined);
+
+    const noFeed = structuredClone(view);
+    delete noFeed.documents["90"].unlockFeed;
+    const emptyNodes = new Map(walkNodes(hud.render(noFeed)).map((node) => [node.id, node]));
+    assert.ok(emptyNodes.has("ai/research/empty"));
+    assert.ok(!emptyNodes.has("ai/research/tree"));
+  });
+
+  test("research console RD AI-inspector mode hides queue, disables unlock, and handles absent balances", () => {
+    const baseView = (dataPatch, unlockFeed) => ({
+      version: 5,
+      revision: 1,
+      body: true,
+      state: { identity: { you: 5, name: "Research Director" }, round: { phase: "playing" } },
+      documents: {
+        "77": {
+          id: 77,
+          generation: 1,
+          title: "Research Console",
+          ...(unlockFeed ? { unlockFeed } : {}),
+          state: {
+            document: "script",
+            channel: "research_console",
+            status: 2,
+            actions: [
+              { id: "refresh", input: 4 },
+              { id: "unlock", input: 64 },
+              { id: "view_mode", input: 32 },
+            ],
+            data: {
+              kind: "research_console",
+              powered: true,
+              network_online: true,
+              connected: true,
+              can_unlock: true,
+              disk_loaded: true,
+              can_manage_queue: true,
+              rd_present: true,
+              requestable_depts: ["science"],
+              queue: [],
+              core_mac: "core-01",
+              core_name: "Research Core",
+              view_mode: "station",
+              ai_present: true,
+              ai_mac: "ai-core-01",
+              ...dataPatch,
+            },
+          },
+        },
+      },
+      log: [],
+    });
+
+    const inspectorFeed = {
+      tree: "lunatic/tfs:research.ai",
+      ver: 1,
+      rev: 2,
+      sa: false,
+      nodes: [
+        {
+          id: "ai_core_link",
+          v: "full",
+          s: "unlocked",
+          x: 0,
+          y: 0,
+          r: 1,
+          mr: 1,
+          l: { k: "lunatic/tfs:research.ai.node.ai_core_link.name" },
+          d: { k: "lunatic/tfs:research.ai.node.ai_core_link.desc" },
+        },
+        {
+          id: "ai_diag_bus",
+          v: "full",
+          s: "available",
+          x: 1,
+          y: 0,
+          r: 0,
+          mr: 1,
+          l: { k: "lunatic/tfs:research.ai.node.ai_diag_bus.name" },
+        },
+      ],
+    };
+
+    const stationView = baseView({ view_mode: "station" }, inspectorFeed);
+    const stationNodes = new Map(walkNodes(hud.render(stationView)).map((node) => [node.id, node]));
+    assert.ok(stationNodes.has("doc/77/1/queue"), "station mode keeps researchQueueSection");
+    assert.ok(stationNodes.has("doc/77/1/disk-save"), "station mode preserves disk_save");
+    assert.ok(stationNodes.has("doc/77/1/disk-load"), "station mode preserves disk_load");
+    assert.equal(stationNodes.get("doc/77/1/view-mode/station")?.disabled, undefined);
+    assert.equal(stationNodes.get("doc/77/1/view-mode/ai_inspector")?.disabled, undefined);
+    assert.deepEqual(hud.onEvent({ type: "click", id: "doc/77/1/view-mode/ai_inspector" }, stationView).action, {
+      kind: "document",
+      document: 77,
+      generation: 1,
+      act: "view_mode",
+      payload: { value: "ai_inspector" },
+      attach: "value",
+    });
+
+    const aiView = baseView({ view_mode: "ai_inspector" }, inspectorFeed);
+    const aiNodes = new Map(walkNodes(hud.render(aiView)).map((node) => [node.id, node]));
+    assert.ok(aiNodes.has("doc/77/1/ai-inspector-notice"), "inspector mode renders inspector notice");
+    assert.ok(!aiNodes.has("doc/77/1/queue"), "inspector mode hides researchQueueSection");
+    assert.ok(aiNodes.has("doc/77/1/tree"), "inspector mode renders UnlockTree without feed.cur");
+    assert.equal(aiNodes.get("doc/77/1/tree/unlock")?.disabled, true, "inspector mode disables unlock");
+    assert.equal(hud.onEvent({ type: "activate", id: "doc/77/1/tree/unlock" }, aiView).action, undefined);
+    assert.deepEqual(hud.onEvent({ type: "click", id: "doc/77/1/view-mode/station" }, aiView).action, {
+      kind: "document",
+      document: 77,
+      generation: 1,
+      act: "view_mode",
+      payload: { value: "station" },
+      attach: "value",
+    });
+
+    const unavailableView = baseView({ view_mode: "ai_inspector", ai_present: false, ai_mac: null }, inspectorFeed);
+    const unavailableNodes = new Map(walkNodes(hud.render(unavailableView)).map((node) => [node.id, node]));
+    assert.equal(unavailableNodes.get("doc/77/1/view-mode/ai_inspector")?.disabled, true);
+    assert.ok(unavailableNodes.has("doc/77/1/ai-inspector-notice"));
+    assert.ok(!unavailableNodes.has("doc/77/1/tree"), "unavailable AI omits inspector tree");
+
+    const nonRdView = baseView({ can_unlock: false, view_mode: "station", ai_present: true }, inspectorFeed);
+    const nonRdNodes = new Map(walkNodes(hud.render(nonRdView)).map((node) => [node.id, node]));
+    assert.equal(nonRdNodes.get("doc/77/1/view-mode/station")?.disabled, true);
+    assert.equal(nonRdNodes.get("doc/77/1/view-mode/ai_inspector")?.disabled, true);
+  });
 }

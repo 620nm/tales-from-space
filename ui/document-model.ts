@@ -1,4 +1,4 @@
-import type { CompassSlot, Json, Tone, UiBitmapNode, UiLabel } from "@lunatic/ui";
+import type { CompassSlot, Json, Tone, UiBitmapNode, UiLabel, UnlockFeed } from "@lunatic/ui";
 
 // Consumed document fields: lunatic crates/lunatic-server/src/sim/ui/settings.rs
 // (`to_json`, `push_json`), ui/settings/files.rs,
@@ -14,6 +14,7 @@ export interface DocumentIdentity {
 // incomplete rather than trusting the shape below.
 export type PanelDocument = DocumentIdentity & {
   state?: Partial<DocumentState>;
+  unlockFeed?: UnlockFeed;
 };
 export type DocumentState = ScriptState | ModuleState;
 
@@ -402,6 +403,10 @@ export interface ServerRackBay {
   dept_hex?: string | null;
   clock?: number | null;
   effective_pct?: number | null;
+  efficiency_pct?: number | null;
+  ai_share?: number | null;
+  last_changer?: string | null;
+  fraction?: number | null;
   on?: boolean | null;
   tripped?: boolean | null;
   temp_c?: number | null;
@@ -419,8 +424,101 @@ export interface ServerRackState {
   satisfaction: number;
   powered: boolean;
   heat_sink: "none" | "room" | "pipe";
+  linked_core_mac?: string | null;
   departments: ServerRackDepartment[];
   bays: ServerRackBay[];
+}
+export interface ResearchConsoleLabels {
+  refresh?: UiLabel;
+  unlock?: UiLabel;
+}
+/** One queued research request entry (`content/lib/research/queue.luau`). */
+export interface ResearchQueueEntry {
+  id: number;
+  node: string;
+  node_label?: UiLabel;
+  dept: string;
+  dept_hex?: string;
+  dept_label?: UiLabel;
+  requester: string;
+  status: "pending" | "waiting" | "refused" | "closed" | "unlocked" | string;
+  status_label?: UiLabel;
+  approved?: boolean;
+  reason?: string | null;
+  reason_label?: UiLabel | null;
+  missing?: string[];
+  missing_labels?: UiLabel[];
+  active_index?: number | null;
+  active_count?: number | null;
+}
+/** Station research console view (`content/lib/research/console.luau`). */
+export interface ResearchConsoleState {
+  kind: "research_console";
+  title?: UiLabel;
+  powered?: boolean;
+  network_online?: boolean;
+  connected?: boolean;
+  can_unlock?: boolean;
+  disk_loaded?: boolean;
+  can_manage_queue?: boolean;
+  rd_present?: boolean;
+  requestable_depts?: string[];
+  queue?: ResearchQueueEntry[];
+  core_mac?: string | null;
+  core_name?: string | null;
+  tree_id?: string;
+  perspective?: string;
+  view_mode?: "station" | "ai_inspector";
+  ai_present?: boolean;
+  ai_mac?: string | null;
+  palette?: Record<string, string>;
+  status?: UiLabel;
+  refusal?: string | null;
+  refusal_label?: UiLabel | null;
+  labels?: ResearchConsoleLabels;
+}
+/** One available design row streamed by `content/lib/research/protolathe.luau`. */
+export interface ProtolatheDesign {
+  id: string;
+  item: string;
+  category: string;
+  sprite?: string | null;
+  label_key: string;
+  tier: number;
+  print_seconds: number;
+  requires_word?: string | null;
+}
+/** One queued or active print job streamed by `content/lib/research/protolathe.luau`. */
+export interface ProtolatheQueueItem {
+  id: number;
+  design_id: string;
+  item: string;
+  sprite?: string | null;
+  label_key: string;
+  active: boolean;
+  print_seconds: number;
+}
+/** Research protolathe view (`content/lib/research/protolathe.luau`). */
+export interface ProtolatheState {
+  kind: "protolathe";
+  title?: UiLabel;
+  powered?: boolean;
+  panel_open?: boolean;
+  network_online?: boolean;
+  connected?: boolean;
+  synced?: boolean;
+  core_mac?: string | null;
+  core_name?: string | null;
+  status?: UiLabel;
+  printing?: boolean;
+  queue_cap?: number;
+  queue?: ProtolatheQueueItem[];
+  categories?: string[];
+  designs?: ProtolatheDesign[];
+  notice?: string | null;
+  notice_label?: UiLabel | null;
+  refusal?: string | null;
+  refusal_label?: UiLabel | null;
 }
 /** The pyrolyzer's view (`content/lib/process/pyrolyzer.luau`). */
 export interface PyrolyzerState {

@@ -158,8 +158,8 @@ return {
         },
     },
     variants = {
-        -- The unit an engineer would have built if a lathe existed to
-        -- print tg's `/fullupgrade` board. A map places it; every key
+        -- The pre-upgraded unit fitted with tier-4 stock parts from the
+        -- protolathe (`lib/research/designs.luau`). A map places it; every key
         -- below is one a placement could have written by hand
         -- (docs/MAP-PROPERTIES.md). Reaches 13.15 K at the cold end and
         -- 1133.15 K at the hot one, against the plain unit's 73.15 and

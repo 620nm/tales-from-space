@@ -65,6 +65,18 @@ airlock_electronics.CHOICES = table.freeze({
         label = "lunatic/tfs:items.airlock_electronics.choose_command",
         status = "lunatic/tfs:items.airlock_electronics.opens_for_command",
     },
+    {
+        action = "set_access_science",
+        word = "station.science",
+        label = "lunatic/tfs:items.airlock_electronics.choose_science",
+        status = "lunatic/tfs:items.airlock_electronics.opens_for_science",
+    },
+    {
+        action = "set_access_research_director",
+        word = "station.research_director",
+        label = "lunatic/tfs:items.airlock_electronics.choose_research_director",
+        status = "lunatic/tfs:items.airlock_electronics.opens_for_research_director",
+    },
 } :: { AccessChoice })
 
 -- tg's "Unrestricted Access" toggles, one per side (airlock_electronics.dm:93-94).

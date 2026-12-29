@@ -72,6 +72,11 @@ local function host(core: Handle): Handle?
     return hosts.sole_box(tile)
 end
 
+-- Return the sole fitted network box (`access_point` or `apn`) hosting `core`.
+function network.host(core: Handle): Handle?
+    return host(core)
+end
+
 local function online(link: LinkState?): boolean
     return link ~= nil and link.state == "online" and not link.suspended and link.mac ~= ""
 end

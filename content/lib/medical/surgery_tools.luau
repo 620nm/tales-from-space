@@ -80,6 +80,23 @@ local TORSO_LIMB_SET: { [string]: boolean } = {
     r_leg = true,
 }
 table.freeze(TORSO_LIMB_SET)
+local CHEST_ARM_ZONES: { string } = { "chest", "l_arm", "r_arm" }
+table.freeze(CHEST_ARM_ZONES)
+local CHEST_ARM_SET: { [string]: boolean } = {
+    chest = true,
+    l_arm = true,
+    r_arm = true,
+}
+table.freeze(CHEST_ARM_SET)
+local CHEST_PELVIS_ARM_ZONES: { string } = { "chest", "pelvis", "l_arm", "r_arm" }
+table.freeze(CHEST_PELVIS_ARM_ZONES)
+local CHEST_PELVIS_ARM_SET: { [string]: boolean } = {
+    chest = true,
+    pelvis = true,
+    l_arm = true,
+    r_arm = true,
+}
+table.freeze(CHEST_PELVIS_ARM_SET)
 local HEAD_ZONES: { string } = { "head" }
 table.freeze(HEAD_ZONES)
 local HEAD_SET: { [string]: boolean } = { head = true }
@@ -91,9 +108,13 @@ local CLOTHING_COVERS: { [string]: { [string]: boolean } } = {
     uniform_eng = TORSO_LIMB_SET,
     uniform_gray = TORSO_LIMB_SET,
     uniform_med = TORSO_LIMB_SET,
+    uniform_research_director = TORSO_LIMB_SET,
+    uniform_scientist = TORSO_LIMB_SET,
     uniform_sec = TORSO_LIMB_SET,
     eva_suit = TORSO_LIMB_SET,
     hea_suit = TORSO_LIMB_SET,
+    labcoat_research_director = CHEST_PELVIS_ARM_SET,
+    labcoat_scientist = CHEST_ARM_SET,
     hea_helmet = HEAD_SET,
 }
 table.freeze(CLOTHING_COVERS)
@@ -104,9 +125,13 @@ local CLOTHING_COVER_LISTS: { [string]: { string } } = {
     uniform_eng = TORSO_LIMB_ZONES,
     uniform_gray = TORSO_LIMB_ZONES,
     uniform_med = TORSO_LIMB_ZONES,
+    uniform_research_director = TORSO_LIMB_ZONES,
+    uniform_scientist = TORSO_LIMB_ZONES,
     uniform_sec = TORSO_LIMB_ZONES,
     eva_suit = TORSO_LIMB_ZONES,
     hea_suit = TORSO_LIMB_ZONES,
+    labcoat_research_director = CHEST_PELVIS_ARM_ZONES,
+    labcoat_scientist = CHEST_ARM_ZONES,
     hea_helmet = HEAD_ZONES,
 }
 table.freeze(CLOTHING_COVER_LISTS)

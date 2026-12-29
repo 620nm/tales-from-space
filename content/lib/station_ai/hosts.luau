@@ -56,4 +56,80 @@ function hosts.sole_box(tile: TileAddress): Handle?
     return if #boxes == 1 then boxes[1] else nil
 end
 
+-- Return the live online hub `LinkState` for an `access_point` or `apn`, or nil.
+function hosts.is_online_hub(box: Handle?): LinkState?
+    if box == nil or not box.alive or not hosts.is_network_box(box.base or box.prototype) then
+        return nil
+    end
+    local link = sim.link_state(box)
+    if
+        link == nil
+        or link.role ~= "hub"
+        or link.suspended
+        or link.state ~= "online"
+        or link.mac == ""
+    then
+        return nil
+    end
+    return link
+end
+
+-- Verify `entity` is a live, viable, non-crit `station_ai` body with an animate Mind.
+function hosts.is_live_station_ai(entity: Handle?): (Handle?, Mind?)
+    if entity == nil or not entity.alive then
+        return nil, nil
+    end
+    local mind = entity.mind
+    if mind == nil or not mind.animate then
+        return nil, nil
+    end
+    local body = sim.body.read(entity)
+    if
+        body == nil
+        or body.plan ~= "station_ai"
+        or not body.viable
+        or not body.animate
+        or table.find(body.thresholds, "crit") ~= nil
+    then
+        return nil, nil
+    end
+    return entity, mind
+end
+
+-- Return the live `station_ai` body and Mind hosted on online network box `box`.
+function hosts.hosted_ai(box: Handle?): (Handle?, Mind?)
+    if box == nil or hosts.is_online_hub(box) == nil then
+        return nil, nil
+    end
+    local tile = box.tile
+    if tile == nil or hosts.sole_box(tile) ~= box then
+        return nil, nil
+    end
+    for _, candidate in sim.query.range(tile, 0, {}) do
+        local ai_body, ai_mind = hosts.is_live_station_ai(candidate)
+        if ai_body ~= nil and ai_mind ~= nil then
+            return ai_body, ai_mind
+        end
+    end
+    return nil, nil
+end
+
+-- Return the online host box (`access_point` or `apn`) and link hosting `ai_body`.
+function hosts.host_of(ai_body: Handle?): (Handle?, LinkState?)
+    local live_body, _mind = hosts.is_live_station_ai(ai_body)
+    if live_body == nil then
+        return nil, nil
+    end
+    local tile = live_body.tile
+    if tile == nil then
+        return nil, nil
+    end
+    local box = hosts.sole_box(tile)
+    local link = hosts.is_online_hub(box)
+    if box == nil or link == nil then
+        return nil, nil
+    end
+    return box, link
+end
+
 return table.freeze(hosts)

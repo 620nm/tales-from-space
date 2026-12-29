@@ -552,7 +552,7 @@ local SHELVES: { [string]: ShelfConfig } = {
                 amount = 5,
             },
             -- What an area box runs its room off (lib/power/area_box.luau);
-            -- there is no lathe here to make one.
+            -- the protolathe does not carry a battery design yet.
             {
                 item = "battery",
                 name = "Battery",
@@ -646,7 +646,7 @@ local SHELVES: { [string]: ShelfConfig } = {
                 amount = 6,
             },
             -- tg sells belts by the crate of thirty with a lever and prints
-            -- both on a lathe; this station has neither shop.
+            -- both on a lathe; neither cargo crates nor conveyor designs exist yet.
             {
                 item = "belt_stack",
                 name = "Conveyor Belt Assembly",

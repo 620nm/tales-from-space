@@ -193,7 +193,7 @@ if sim ~= nil then
     -- install it globally and let the controller verify the live slot.
     sim.handle("link.service.send.done", { kind = "react" }, controller.service_send_done)
     sim.handle("link.service.send.done", { kind = "react" }, telemetry.on_send_done)
-    sim.handle("round.bootstrap", { kind = "react" }, telemetry.reset)
+    sim.handle("round.bootstrap", { kind = "react" }, telemetry.reset_all)
     -- The boot knock: a fresh host introduces its guest to the network
     -- once, whether the map placed it or an engineer built it. `origin`
     -- is the engine's own word for which (`map` before genesis, `built`

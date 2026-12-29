@@ -2,7 +2,7 @@
 // summary power/cooling readouts, ten click+drag bay slots (non-insert drop
 // targets with arrow-key fallback), and expandable per-bay controls.
 import type { ListRow, Tone, UiEvent, UiNode } from "@lunatic/ui";
-import { IconButton, LabeledList, Section, Stack } from "@lunatic/ui";
+import { IconButton, LabeledList, Section, Stack, color } from "@lunatic/ui";
 import { scriptAction } from "../document-action";
 import type {
   DocumentIdentity,
@@ -75,6 +75,27 @@ function headerTone(satisfaction: number, powered: boolean): Tone {
   return "on";
 }
 
+function formatChanger(raw: string | null | undefined): string {
+  const trimmed = typeof raw === "string" ? raw.trim() : "";
+  if (!trimmed) return S.tfs("research.rack.changer_none");
+  if (trimmed.startsWith("lunatic/tfs:")) return S.word(trimmed);
+  return trimmed;
+}
+
+function departmentHex(
+  rawHex: string | null | undefined,
+  deptId?: string | null,
+  departments?: readonly ServerRackDepartment[],
+): string | undefined {
+  const direct = typeof rawHex === "string" ? color(rawHex) : undefined;
+  if (direct) return direct;
+  if (deptId && departments) {
+    const match = departments.find((dept) => dept.id === deptId);
+    if (match && typeof match.hex === "string") return color(match.hex);
+  }
+  return undefined;
+}
+
 function bayDetail(
   id: string,
   doc: DocumentIdentity,
@@ -120,12 +141,45 @@ function bayDetail(
     }),
   );
   controls.push(
+    rangeDial(`${id}/share`, {
+      label: S.tfs("research.rack.ai_share"),
+      value: bay.ai_share ?? 0,
+      min: 0,
+      max: 100,
+      step: 5,
+      decimals: 0,
+      unit: "%",
+      disabled: !active,
+      onCommit: (to) => scriptAction(doc, "share", `${bayStr}:${formatDialValue(to)}`),
+    }),
+  );
+  controls.push(
+    row(`${id}/efficiency-row`, [
+      text(`${id}/efficiency-label`, S.tfs("research.rack.efficiency"), ["grow", "list-label"]),
+      text(
+        `${id}/efficiency-val`,
+        S.tfs("research.rack.efficiency_value", {
+          percent: Math.round(bay.efficiency_pct ?? bay.effective_pct ?? 0),
+          fraction: (bay.fraction ?? 0).toFixed(2),
+        }),
+        ["list-value"],
+      ),
+    ], { cls: ["list-row"] }),
+  );
+  controls.push(
+    row(`${id}/changer-row`, [
+      text(`${id}/changer-label`, S.tfs("research.rack.last_changer"), ["grow", "list-label"]),
+      text(`${id}/changer-val`, formatChanger(bay.last_changer), ["list-value"]),
+    ], { cls: ["list-row"] }),
+  );
+  controls.push(
     Section(`${id}/dept`, S.tfs("module.server_rack.department"), [
       Stack(
         `${id}/dept/grid`,
         departments.map((dept) => {
           const swatchId = `${id}/dept/${dept.id}`;
           const selected = bay.dept === dept.id;
+          const swatchHex = departmentHex(dept.hex);
           return {
             id: swatchId,
             type: "button" as const,
@@ -133,8 +187,10 @@ function bayDetail(
             class: selected ? ["power-line-btn", "btn-selected"] : ["power-line-btn"],
             disabled: !active,
             event: bind(swatchId, scriptAction(doc, "dept", `${bayStr}:${dept.id}`)),
-            // theme-lint: allow
-            style: { borderLeft: { width: 4, style: "solid" as const, color: dept.hex } },
+            ...(swatchHex
+              // theme-lint: allow
+              ? { style: { borderLeft: { width: 4, style: "solid" as const, color: swatchHex } } }
+              : {}),
           };
         }),
         { dir: "row", gap: 4, wrap: true },
@@ -173,6 +229,7 @@ export function serverRackBody(
   const deliveredW = liveNumber(live, "delivered_w", state.delivered_w);
   const satisfaction = liveNumber(live, "power_satisfaction", state.satisfaction);
   const powered = state.powered || satisfaction > 0;
+  const linkedCoreMac = typeof state.linked_core_mac === "string" ? state.linked_core_mac.trim() : "";
   const rows: ListRow[] = [
     {
       label: S.tfs("module.server_rack.demand"),
@@ -192,6 +249,11 @@ export function serverRackBody(
       label: S.tfs("module.server_rack.heat_sink"),
       value: S.tfs(`module.server_rack.sink.${state.heat_sink}`),
       tone: state.heat_sink === "none" ? "off" : "on",
+    },
+    {
+      label: S.tfs("research.rack.linked_core"),
+      value: linkedCoreMac || S.tfs("research.rack.core_unlinked"),
+      tone: linkedCoreMac ? "on" : "off",
     },
   ];
   const endpoint = {
@@ -229,6 +291,7 @@ export function serverRackBody(
       })}`
       : `${S.tfs("module.server_rack.bay_label", { bay: bay.bay })} · ${S.tfs("module.server_rack.bay_empty")}`;
 
+    const bayHex = bay.occupied ? departmentHex(bay.dept_hex, bay.dept, departments) : undefined;
     const slotButton: UiNode = {
       id: slotId,
       type: "button",
@@ -243,9 +306,9 @@ export function serverRackBody(
           ? { dragSource: endpoint, dropTarget: endpoint }
           : { dropTarget: endpoint }
         : {}),
-      ...(bay.occupied && bay.dept_hex
+      ...(bayHex
         // theme-lint: allow
-        ? { style: { borderLeft: { width: 4, style: "solid" as const, color: bay.dept_hex } } }
+        ? { style: { borderLeft: { width: 4, style: "solid" as const, color: bayHex } } }
         : {}),
     };
 
