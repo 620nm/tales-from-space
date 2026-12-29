@@ -144,6 +144,9 @@ return {
         -- scrubber on the default layer would join the distro it is
         -- supposed to be the return half of.
         channel = "l2",
+        -- On out of the crate, matching `vent.luau` and tg's mapped
+        -- `vent_scrubber/on/layer2`.
+        on = true,
         -- Off, running, and the judged emergency. The third slot is
         -- what tg's `scrub_purge` is for -- and naming it on a
         -- placement means "whole air, no floor" from the first tick.

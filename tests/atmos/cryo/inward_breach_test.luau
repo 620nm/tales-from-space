@@ -19,7 +19,7 @@ t.world(
             painted: [(3, 1, "breathable_air"), (4, 1, "breathable_air"), (5, 1, "breathable_air")],
             structures: [
                 (3, 1, "player_spawn"), (3, 1, "apn"), (5, 1, "generator"),
-                (4, 1, "air_scrubber", { "pipe": "east", "whole_air": false, "floor_kpa": 0.0 }),
+                (4, 1, "air_scrubber", "off", { "pipe": "east", "whole_air": false, "floor_kpa": 0.0 }),
             ],
             conduits: [
                 (x: 5, y: 1, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),

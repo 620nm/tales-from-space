@@ -37,7 +37,7 @@ local MAP = [==[(
                 (6, 2, "player_spawn", { "fallback": true }),
                 (2, 2, "player_spawn", { "jobs": "ai" }),
                 (5, 1, "air_alarm", { "lock_access": "station.engineering", "device_link_1": "network_card", "mount": "north" }),
-                (6, 1, "air_scrubber", { "whole_air": false, "rate_lps": 200.0, "floor_kpa": 0.0 }),
+                (6, 1, "air_scrubber", "off", { "whole_air": false, "rate_lps": 200.0, "floor_kpa": 0.0 }),
                 (2, 2, "apn", { "device_link_1": "network_card" }),
             ],
             machines: [(2, 1, "network_router", { "device_link_1": "network_card" })],

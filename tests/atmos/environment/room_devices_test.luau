@@ -160,7 +160,7 @@ local SCRUB_MAP = [==[(
             // about the other machine: tg's scrubber, pointed at one gas with
             // the dial wide open and nothing under it. scrubber_floor_test.luau
             // is the grille's.
-            structures: [(5, 2, "player_spawn"), (2, 1, "air_scrubber", { "whole_air": false, "rate_lps": 200.0, "floor_kpa": 0.0 }), (5, 2, "apn")],
+            structures: [(5, 2, "player_spawn"), (2, 1, "air_scrubber", "off", { "whole_air": false, "rate_lps": 200.0, "floor_kpa": 0.0 }), (5, 2, "apn")],
         ),
     ],
     roof: [
@@ -178,7 +178,7 @@ local p = t.join()
 t.tick()
 
 assert(assert(t.structure_at(2, 1)).id == "air_scrubber", "the map stood one there")
-assert(assert(t.structure_at(2, 1)).state == "off", "and tg's ships off")
+assert(assert(t.structure_at(2, 1)).state == "off", "placed off")
 
 -- The waste main is two lengths and the scrubber's one mouth.
 local WASTE_M3 = 2 * PIPE_M3 + PORT_M3
@@ -499,7 +499,7 @@ t.world(
                 (x: 5, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
                 (x: 6, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
             ],
-            structures: [(5, 2, "player_spawn"), (2, 1, "air_scrubber"), (4, 1, "air_injector")],
+            structures: [(5, 2, "player_spawn"), (2, 1, "air_scrubber", "off"), (4, 1, "air_injector")],
         ),
     ],
     roof: [

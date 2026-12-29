@@ -265,7 +265,7 @@ t.world(
                 (4, 1, "player_spawn"),
                 (4, 2, "player_spawn"),
                 (5, 1, "canister", { "blend": "n2o_23000kpa" }),
-                (5, 2, "air_scrubber", { "whole_air": false, "rate_lps": 200.0, "floor_kpa": 0.0 }),
+                (5, 2, "air_scrubber", "off", { "whole_air": false, "rate_lps": 200.0, "floor_kpa": 0.0 }),
                 (1, 2, "apn"),
             ],
         ),

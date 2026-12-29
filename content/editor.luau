@@ -341,11 +341,11 @@ local function mixer_properties(running: boolean, share: number): { PropRow }
     }
 end
 
-local function scrubber_properties(channel: string, whole_air: boolean, substances: string): { PropRow }
+local function scrubber_properties(channel: string, running: boolean, whole_air: boolean, substances: string): { PropRow }
     return {
         pipe_row(),
         channel_row(channel),
-        flag_row("on", PROP_ON, GROUP_BEHAVIOR, false),
+        flag_row("on", PROP_ON, GROUP_BEHAVIOR, running),
         words_row("filter", PROP_FILTER, GROUP_BEHAVIOR, substances, nil),
         flag_row("whole_air", PROP_WHOLE_AIR, GROUP_BEHAVIOR, whole_air),
         choice_row("service", PROP_SERVICE, GROUP_BEHAVIOR, SERVICE_FACTOR_WORDS, "1"),
@@ -750,8 +750,8 @@ add_group("structure", "piping", "controls", {
 add_group("structure", "piping", "room", {
     entry("vent", { "vent", "air", "supply", "atmos", "pipe", "pressure" }, { "name", "pipe", "channel", "on" }, unary_atmos_properties("l4", true)),
     entry("vent.layer3", { "vent", "air", "supply", "layer", "layer3", "l3", "atmos", "pipe", "pressure" }, { "name", "pipe", "channel", "on" }, unary_atmos_properties("l3", true)),
-    entry("air_scrubber", { "scrubber", "air", "waste", "filter", "co2", "atmos", "pipe" }, { "name", "pipe", "channel", "filter" }, scrubber_properties("l2", false, "co2")),
-    entry("air_scrubber.layer3", { "scrubber", "air", "waste", "layer", "layer3", "l3", "filter", "co2", "atmos", "pipe" }, { "name", "pipe", "channel", "filter" }, scrubber_properties("l3", false, "co2")),
+    entry("air_scrubber", { "scrubber", "air", "waste", "filter", "co2", "atmos", "pipe" }, { "name", "pipe", "channel", "filter" }, scrubber_properties("l2", true, false, "co2")),
+    entry("air_scrubber.layer3", { "scrubber", "air", "waste", "layer", "layer3", "l3", "filter", "co2", "atmos", "pipe" }, { "name", "pipe", "channel", "filter" }, scrubber_properties("l3", true, false, "co2")),
     entry("air_injector", { "injector", "air", "atmos", "pipe", "supply", "gas" }, { "name", "pipe", "channel", "on" }, unary_atmos_properties("l3", false)),
     entry("passive_vent", { "vent", "passive", "grille", "air", "atmos", "pipe" }, { "name", "pipe", "channel", "on" }, unary_atmos_properties("l3", true)),
     entry("bidirectional_vent", { "vent", "bidirectional", "airlock", "cycle", "atmos", "pump" }, { "name", "dir", "on" }, {
@@ -763,7 +763,7 @@ add_group("structure", "piping", "room", {
 add_group("structure", "piping", "drainage", {
     entry("floor_drain", { "drain", "floor", "liquid", "water", "plumbing", "atmos" }, { "name", "pipe", "channel", "on" }, unary_atmos_properties("l3", true)),
     entry("scupper", { "scupper", "drain", "wall", "liquid", "plumbing", "atmos" }, { "name", "mount", "pipe", "channel" }, unary_atmos_properties("l3", true)),
-    entry("sump_pump", { "sump", "pump", "drain", "liquid", "water", "atmos" }, { "name", "pipe", "channel", "on" }, scrubber_properties("l3", true, "")),
+    entry("sump_pump", { "sump", "pump", "drain", "liquid", "water", "atmos" }, { "name", "pipe", "channel", "on" }, scrubber_properties("l3", false, true, "")),
     entry("liquid_pump", { "pump", "liquid", "water", "brass", "feedwater", "pipe", "atmos" }, { "name", "dir", "channel", "on" }, binary_atmos_properties("l3", false)),
     entry("intake", { "intake", "pump", "submersible", "tholin", "slurry", "hatch", "pole", "liquid", "water", "drain", "pipe" }, { "name", "pipe" }, { pipe_row() }),
 })

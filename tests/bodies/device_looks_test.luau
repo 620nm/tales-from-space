@@ -101,7 +101,7 @@ t.world(
                 (x: 4, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 4, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
             ],
-            structures: [(3, 2, "player_spawn"), (2, 1, "air_scrubber"), (3, 2, "apn")],
+            structures: [(3, 2, "player_spawn"), (2, 1, "air_scrubber", "off"), (3, 2, "apn")],
         ),
     ],
     roof: [
@@ -120,7 +120,7 @@ t.tick()
 
 local off = assert(t.structure_at(2, 1))
 assert(off.id == "air_scrubber", "the map bolted one to the deck")
-assert(off.state == "off", "and tg's ships off")
+assert(off.state == "off", "placed off")
 assert(off.sprite == "scrubber_off_e", "dark, and aimed: " .. tostring(off.sprite))
 
 t.click(p, 2, 1, assert(t.target_at(p, 2, 1, "air_scrubber")))
@@ -266,7 +266,7 @@ t.world(
                 "#..ag#",
                 "######",
             ],
-            structures: [(3, 2, "player_spawn"), (2, 1, "air_scrubber"), (3, 2, "apn")],
+            structures: [(3, 2, "player_spawn"), (2, 1, "air_scrubber", "off"), (3, 2, "apn")],
             conduits: [
                 (x: 1, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
                 (x: 1, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
@@ -574,7 +574,7 @@ t.world(
                 (x: 6, y: 2, conduit: "pipe", channel: "l2", kind: "standard", facing: 15),
             ],
 
-            structures: [(4, 1, "player_spawn"), (4, 2, "air_scrubber"), (1, 2, "apn")],
+            structures: [(4, 1, "player_spawn"), (4, 2, "air_scrubber", "off"), (1, 2, "apn")],
         ),
     ],
     roof: [
