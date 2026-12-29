@@ -107,19 +107,6 @@
                   }
                 },
                 "taken": 0
-              },
-              {
-                "cap": 1,
-                "id": "ai",
-                "label": {
-                  "keyed": {
-                    "args": {},
-                    "reference": {
-                      "pack": "lunatic/tfs:ui.crew.role.ai"
-                    }
-                  }
-                },
-                "taken": 0
               }
             ],
             "title": {
