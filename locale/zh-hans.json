@@ -272,5 +272,13 @@
   "lunatic/tfs:research.refusal.excluded": "该技术已被已有选择排除。",
   "lunatic/tfs:research.refusal.insufficient_funds": "科研点数不足，无法解锁该技术。",
   "lunatic/tfs:research.refusal.unknown_node": "未识别该科研节点。",
-  "lunatic/tfs:research.refusal.core_lost": "与科研核心的连接已断开。"
+  "lunatic/tfs:research.refusal.core_lost": "与科研核心的连接已断开。",
+  "lunatic/tfs:research.rack.ai_share": "AI点数分成",
+  "lunatic/tfs:research.rack.changer_console": "机架控制台",
+  "lunatic/tfs:research.rack.changer_none": "无",
+  "lunatic/tfs:research.rack.core_unlinked": "未连接",
+  "lunatic/tfs:research.rack.efficiency": "效率 / 结转",
+  "lunatic/tfs:research.rack.efficiency_value": "{percent}% · +{fraction} 点",
+  "lunatic/tfs:research.rack.last_changer": "上次修改者",
+  "lunatic/tfs:research.rack.linked_core": "科研核心"
 }

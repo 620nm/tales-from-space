@@ -403,6 +403,10 @@ export interface ServerRackBay {
   dept_hex?: string | null;
   clock?: number | null;
   effective_pct?: number | null;
+  efficiency_pct?: number | null;
+  ai_share?: number | null;
+  last_changer?: string | null;
+  fraction?: number | null;
   on?: boolean | null;
   tripped?: boolean | null;
   temp_c?: number | null;
@@ -420,6 +424,7 @@ export interface ServerRackState {
   satisfaction: number;
   powered: boolean;
   heat_sink: "none" | "room" | "pipe";
+  linked_core_mac?: string | null;
   departments: ServerRackDepartment[];
   bays: ServerRackBay[];
 }

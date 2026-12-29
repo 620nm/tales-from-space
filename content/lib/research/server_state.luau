@@ -1,7 +1,8 @@
--- Pure thermal, power, and LED evaluation rules for socketed Research Servers.
--- Constants are tuned here; global department and signal hexes live in
--- content/lib/colors/palette.luau.
+-- Pure thermal, power, LED, department-currency mapping, and point-generation
+-- rules for socketed Research Servers. Constants are tuned here; global
+-- department and signal hexes live in content/lib/colors/palette.luau.
 local palette = require("@lib/colors/palette")
+local tree = require("@lib/research/tree")
 
 local server_state = {}
 
@@ -13,6 +14,17 @@ export type ServerReading = {
     read on: boolean,
     read temp_k: number,
     read tripped: boolean,
+    read ai_share: number,
+    read last_changer: string,
+    read fraction: number,
+    read ai_fraction: number,
+}
+
+export type PointStep = {
+    read station_whole: number,
+    read ai_whole: number,
+    read station_fraction: number,
+    read ai_fraction: number,
 }
 
 export type LedSpec = {
@@ -52,11 +64,51 @@ local PIPE_UA_W_PER_K = 120.0
 local MIN_SINK_MOLES = 1e-9
 local MIN_SINK_HEAT_CAPACITY = 1e-6
 
+local MIN_AI_SHARE_PCT = 0
+local MAX_AI_SHARE_PCT = 100
+local MAX_CHANGER_BYTES = 64
+local ROUND_SECONDS = 2.0
+-- Base output at 100% effective clock on a general blade: 0.25 pts/s
+-- (0.5 pts per 2 s deposit round); specialized blades earn 1.5x (0.375 pts/s,
+-- 0.75 pts per 2 s round). Both are exact binary fractions in IEEE-754 float64.
+local BASE_POINTS_PER_SECOND = 0.25
+local SPECIALIZED_MULTIPLIER = 1.5
+local CARRY_EPSILON = 1e-9
+
 local FIELD_DEPT = "lunatic/tfs:srv_dept"
 local FIELD_CLOCK = "lunatic/tfs:srv_clock"
 local FIELD_ON = "lunatic/tfs:srv_on"
 local FIELD_TEMP_K = "lunatic/tfs:srv_temp_k"
 local FIELD_TRIPPED = "lunatic/tfs:srv_tripped"
+local FIELD_AI_SHARE = "lunatic/tfs:srv_ai_share"
+local FIELD_LAST_CHANGER = "lunatic/tfs:srv_last_changer"
+local FIELD_FRACTION = "lunatic/tfs:srv_fraction"
+local FIELD_AI_FRACTION = "lunatic/tfs:srv_ai_fraction"
+
+local SERVER_FIELDS: { string } = {
+    FIELD_DEPT,
+    FIELD_CLOCK,
+    FIELD_ON,
+    FIELD_TEMP_K,
+    FIELD_TRIPPED,
+    FIELD_AI_SHARE,
+    FIELD_LAST_CHANGER,
+    FIELD_FRACTION,
+    FIELD_AI_FRACTION,
+}
+table.freeze(SERVER_FIELDS)
+
+local DEPT_TO_RESEARCH_DEPT: { [string]: tree.DepartmentKey } = {
+    generic = "general" :: tree.DepartmentKey,
+    engineering = "engineering" :: tree.DepartmentKey,
+    medical = "medical" :: tree.DepartmentKey,
+    security = "security" :: tree.DepartmentKey,
+    cargo = "supply" :: tree.DepartmentKey,
+    science = "science" :: tree.DepartmentKey,
+    service = "general" :: tree.DepartmentKey,
+    ai = "general" :: tree.DepartmentKey,
+}
+table.freeze(DEPT_TO_RESEARCH_DEPT)
 
 server_state.NOMINAL_W = NOMINAL_W
 server_state.MIN_CLOCK_PCT = MIN_CLOCK_PCT
@@ -69,11 +121,36 @@ server_state.AMBIENT_INIT_K = AMBIENT_INIT_K
 server_state.HEAT_CAPACITY_J_PER_K = HEAT_CAPACITY_J_PER_K
 server_state.ROOM_UA_W_PER_K = ROOM_UA_W_PER_K
 server_state.PIPE_UA_W_PER_K = PIPE_UA_W_PER_K
+server_state.MIN_AI_SHARE_PCT = MIN_AI_SHARE_PCT
+server_state.MAX_AI_SHARE_PCT = MAX_AI_SHARE_PCT
+server_state.MAX_CHANGER_BYTES = MAX_CHANGER_BYTES
+server_state.ROUND_SECONDS = ROUND_SECONDS
+server_state.BASE_POINTS_PER_SECOND = BASE_POINTS_PER_SECOND
+server_state.SPECIALIZED_MULTIPLIER = SPECIALIZED_MULTIPLIER
 server_state.FIELD_DEPT = FIELD_DEPT
 server_state.FIELD_CLOCK = FIELD_CLOCK
 server_state.FIELD_ON = FIELD_ON
 server_state.FIELD_TEMP_K = FIELD_TEMP_K
 server_state.FIELD_TRIPPED = FIELD_TRIPPED
+server_state.FIELD_AI_SHARE = FIELD_AI_SHARE
+server_state.FIELD_LAST_CHANGER = FIELD_LAST_CHANGER
+server_state.FIELD_FRACTION = FIELD_FRACTION
+server_state.FIELD_AI_FRACTION = FIELD_AI_FRACTION
+
+local function truncate_utf8(text: string, max_bytes: number): string
+    if #text <= max_bytes then
+        return text
+    end
+    local len = max_bytes
+    while len > 0 do
+        local byte = string.byte(text, len + 1)
+        if byte == nil or byte < 128 or byte >= 192 then
+            break
+        end
+        len -= 1
+    end
+    return string.sub(text, 1, len)
+end
 
 function server_state.clamp_clock(value: number): number
     local rounded = (value + 0.5) // 1
@@ -85,27 +162,161 @@ function server_state.clamp_clock(value: number): number
     return rounded
 end
 
+function server_state.clamp_ai_share(value: number): number
+    if value ~= value or value == math.huge or value == -math.huge then
+        return MIN_AI_SHARE_PCT
+    end
+    local rounded = (value + 0.5) // 1
+    if rounded < MIN_AI_SHARE_PCT then
+        return MIN_AI_SHARE_PCT
+    elseif rounded > MAX_AI_SHARE_PCT then
+        return MAX_AI_SHARE_PCT
+    end
+    return rounded
+end
+
+function server_state.sanitize_changer(raw: string?): string
+    if type(raw) ~= "string" then
+        return ""
+    end
+    local text = raw :: string
+    if #text == 0 then
+        return ""
+    end
+    return truncate_utf8(text, MAX_CHANGER_BYTES)
+end
+
+function server_state.research_department(blade_dept: string): tree.DepartmentKey
+    local mapped = DEPT_TO_RESEARCH_DEPT[blade_dept]
+    if mapped ~= nil then
+        return mapped
+    end
+    return "general" :: tree.DepartmentKey
+end
+
+function server_state.currency_id_for_dept(blade_dept: string): string
+    local research_dept = server_state.research_department(blade_dept)
+    return tree.currency_id(research_dept) or tree.CURRENCY_IDS.general
+end
+
+function server_state.is_specialized(blade_dept: string): boolean
+    return server_state.research_department(blade_dept) ~= "general"
+end
+
+function server_state.dept_multiplier(blade_dept: string): number
+    if server_state.is_specialized(blade_dept) then
+        return SPECIALIZED_MULTIPLIER
+    end
+    return 1.0
+end
+
+function server_state.points_per_second(blade_dept: string, effective_pct: number): number
+    if effective_pct <= 0.0 then
+        return 0.0
+    end
+    return BASE_POINTS_PER_SECOND
+        * server_state.dept_multiplier(blade_dept)
+        * (effective_pct / 100.0)
+end
+
+-- Accumulate fractional points for one blade across passes, routing `ai_share`
+-- to the AI bucket only when an AI is on the network (otherwise 100% goes to
+-- the station, including any carried AI remainder). When `flush` is true,
+-- extract exact whole integers and keep fractional remainders on the blade.
+function server_state.accumulate_points(
+    station_fraction: number,
+    ai_fraction: number,
+    earned: number,
+    ai_share: number,
+    ai_present: boolean,
+    flush: boolean
+): PointStep
+    local next_station = if station_fraction > 0.0 then station_fraction else 0.0
+    local next_ai = if ai_fraction > 0.0 then ai_fraction else 0.0
+    local share = if ai_present then server_state.clamp_ai_share(ai_share) else 0
+    if not ai_present and next_ai > 0.0 then
+        next_station += next_ai
+        next_ai = 0.0
+    end
+    if earned > 0.0 then
+        if share <= 0 then
+            next_station += earned
+        elseif share >= MAX_AI_SHARE_PCT then
+            next_ai += earned
+        else
+            local ai_part = earned * (share / 100.0)
+            next_ai += ai_part
+            next_station += earned - ai_part
+        end
+    end
+    local station_whole = 0
+    local ai_whole = 0
+    if flush then
+        if next_station + CARRY_EPSILON >= 1.0 then
+            station_whole = (next_station + CARRY_EPSILON) // 1
+            next_station -= station_whole
+            if next_station < CARRY_EPSILON then
+                next_station = 0.0
+            end
+        end
+        if next_ai + CARRY_EPSILON >= 1.0 then
+            ai_whole = (next_ai + CARRY_EPSILON) // 1
+            next_ai -= ai_whole
+            if next_ai < CARRY_EPSILON then
+                next_ai = 0.0
+            end
+        end
+    end
+    return {
+        station_whole = station_whole,
+        ai_whole = ai_whole,
+        station_fraction = next_station,
+        ai_fraction = next_ai,
+    }
+end
+
 function server_state.read_server(item: Handle): ServerReading
-    local raw_dept = sim.field.get(item, FIELD_DEPT)
+    local fields = sim.field.read(item, SERVER_FIELDS)
+    local raw_dept = fields[FIELD_DEPT]
     local dept = if type(raw_dept) == "string" and palette.is_department(raw_dept)
         then raw_dept
         else "generic"
-    local raw_clock = sim.field.get(item, FIELD_CLOCK)
+    local raw_clock = fields[FIELD_CLOCK]
     local clock = if type(raw_clock) == "number"
         then server_state.clamp_clock(raw_clock)
         else 100
-    local raw_on = sim.field.get(item, FIELD_ON)
+    local raw_on = fields[FIELD_ON]
     local on = if type(raw_on) == "boolean" then raw_on else true
-    local raw_temp = sim.field.get(item, FIELD_TEMP_K)
+    local raw_temp = fields[FIELD_TEMP_K]
     local temp_k = if type(raw_temp) == "number" then raw_temp else AMBIENT_INIT_K
-    local raw_tripped = sim.field.get(item, FIELD_TRIPPED)
+    local raw_tripped = fields[FIELD_TRIPPED]
     local tripped = raw_tripped == true
+    local raw_ai_share = fields[FIELD_AI_SHARE]
+    local ai_share = if type(raw_ai_share) == "number"
+        then server_state.clamp_ai_share(raw_ai_share)
+        else 0
+    local raw_changer = fields[FIELD_LAST_CHANGER]
+    local last_changer = if type(raw_changer) == "string"
+        then server_state.sanitize_changer(raw_changer)
+        else ""
+    local raw_fraction = fields[FIELD_FRACTION]
+    local fraction = if type(raw_fraction) == "number" and raw_fraction > 0.0
+        then raw_fraction
+        else 0.0
+    local raw_ai_fraction = fields[FIELD_AI_FRACTION]
+    local ai_fraction = if type(raw_ai_fraction) == "number" and raw_ai_fraction > 0.0
+        then raw_ai_fraction
+        else 0.0
     return {
         dept = dept,
         clock = clock,
         on = on,
         temp_k = temp_k,
         tripped = tripped,
+        ai_share = ai_share,
+        last_changer = last_changer,
+        fraction = fraction,
+        ai_fraction = ai_fraction,
     }
 end
 

@@ -1,5 +1,6 @@
 -- Behavior bindings for the Research Server Rack (lib/research/server_rack.luau).
 local server_rack = require("@lib/research/server_rack")
+local server_state = require("@lib/research/server_state")
 
 local content = { id = "research_server_rack" }
 
@@ -19,6 +20,30 @@ if sim ~= nil then
     })
     sim.define("entity_field", server_rack.SINK_FIELD, {
         schema = "str",
+        replicate = "server",
+    })
+    sim.define("entity_field", server_state.FIELD_AI_SHARE, {
+        schema = {
+            kind = "int",
+            min = server_state.MIN_AI_SHARE_PCT,
+            max = server_state.MAX_AI_SHARE_PCT,
+        },
+        default = 0,
+        replicate = "server",
+    })
+    sim.define("entity_field", server_state.FIELD_LAST_CHANGER, {
+        schema = { kind = "str", max_bytes = server_state.MAX_CHANGER_BYTES },
+        default = "",
+        replicate = "server",
+    })
+    sim.define("entity_field", server_state.FIELD_FRACTION, {
+        schema = { kind = "float", min = 0.0 },
+        default = 0.0,
+        replicate = "server",
+    })
+    sim.define("entity_field", server_state.FIELD_AI_FRACTION, {
+        schema = { kind = "float", min = 0.0 },
+        default = 0.0,
         replicate = "server",
     })
     local behavior =

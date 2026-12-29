@@ -372,5 +372,13 @@
   "lunatic/tfs:research.refusal.excluded": "Cette technologie est exclue par un choix déjà effectué.",
   "lunatic/tfs:research.refusal.insufficient_funds": "Points de recherche insuffisants pour débloquer cette technologie.",
   "lunatic/tfs:research.refusal.unknown_node": "Ce nœud de recherche n’est pas reconnu.",
-  "lunatic/tfs:research.refusal.core_lost": "La liaison avec le noyau de recherche a été perdue."
+  "lunatic/tfs:research.refusal.core_lost": "La liaison avec le noyau de recherche a été perdue.",
+  "lunatic/tfs:research.rack.ai_share": "Part IA",
+  "lunatic/tfs:research.rack.changer_console": "Console du rack",
+  "lunatic/tfs:research.rack.changer_none": "Aucun",
+  "lunatic/tfs:research.rack.core_unlinked": "Non lié",
+  "lunatic/tfs:research.rack.efficiency": "Rendement / report",
+  "lunatic/tfs:research.rack.efficiency_value": "{percent}% · +{fraction} pts",
+  "lunatic/tfs:research.rack.last_changer": "Dernière modification",
+  "lunatic/tfs:research.rack.linked_core": "Noyau de recherche"
 }

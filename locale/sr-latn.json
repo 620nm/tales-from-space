@@ -272,5 +272,13 @@
   "lunatic/tfs:research.refusal.excluded": "Ta tehnologija je isključena postojećim izborom.",
   "lunatic/tfs:research.refusal.insufficient_funds": "Nema dovoljno istraživačkih poena za otključavanje te tehnologije.",
   "lunatic/tfs:research.refusal.unknown_node": "Taj istraživački čvor nije prepoznat.",
-  "lunatic/tfs:research.refusal.core_lost": "Veza sa istraživačkim jezgrom je izgubljena."
+  "lunatic/tfs:research.refusal.core_lost": "Veza sa istraživačkim jezgrom je izgubljena.",
+  "lunatic/tfs:research.rack.ai_share": "Udeo VI",
+  "lunatic/tfs:research.rack.changer_console": "Konzola reka",
+  "lunatic/tfs:research.rack.changer_none": "Niko",
+  "lunatic/tfs:research.rack.core_unlinked": "Nepovezano",
+  "lunatic/tfs:research.rack.efficiency": "Učinak / prenos",
+  "lunatic/tfs:research.rack.efficiency_value": "{percent}% · +{fraction} poena",
+  "lunatic/tfs:research.rack.last_changer": "Poslednja izmena",
+  "lunatic/tfs:research.rack.linked_core": "Istraživačko jezgro"
 }

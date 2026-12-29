@@ -29,6 +29,12 @@ return {
     corded = true,
     elastic_draw = true,
     draw_w = 0,
+    link = {
+        device_link_interface = true,
+        role = "endpoint",
+        auto_join = "wire",
+        class = "research",
+    },
     -- Stands east wherever it is put; only a ship that lands another way turns it.
     facings = { "east", "south", "west", "north" },
     default_props = { dir = "east" },

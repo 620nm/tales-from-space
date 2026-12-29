@@ -75,6 +75,13 @@ function headerTone(satisfaction: number, powered: boolean): Tone {
   return "on";
 }
 
+function formatChanger(raw: string | null | undefined): string {
+  const trimmed = typeof raw === "string" ? raw.trim() : "";
+  if (!trimmed) return S.tfs("research.rack.changer_none");
+  if (trimmed.startsWith("lunatic/tfs:")) return S.word(trimmed);
+  return trimmed;
+}
+
 function bayDetail(
   id: string,
   doc: DocumentIdentity,
@@ -118,6 +125,38 @@ function bayDetail(
       disabled: !active,
       onCommit: (to) => scriptAction(doc, "clock", `${bayStr}:${formatDialValue(to)}`),
     }),
+  );
+  controls.push(
+    rangeDial(`${id}/share`, {
+      label: S.tfs("research.rack.ai_share"),
+      value: bay.ai_share ?? 0,
+      min: 0,
+      max: 100,
+      step: 5,
+      decimals: 0,
+      unit: "%",
+      disabled: !active,
+      onCommit: (to) => scriptAction(doc, "share", `${bayStr}:${formatDialValue(to)}`),
+    }),
+  );
+  controls.push(
+    row(`${id}/efficiency-row`, [
+      text(`${id}/efficiency-label`, S.tfs("research.rack.efficiency"), ["grow", "list-label"]),
+      text(
+        `${id}/efficiency-val`,
+        S.tfs("research.rack.efficiency_value", {
+          percent: Math.round(bay.efficiency_pct ?? bay.effective_pct ?? 0),
+          fraction: (bay.fraction ?? 0).toFixed(2),
+        }),
+        ["list-value"],
+      ),
+    ], { cls: ["list-row"] }),
+  );
+  controls.push(
+    row(`${id}/changer-row`, [
+      text(`${id}/changer-label`, S.tfs("research.rack.last_changer"), ["grow", "list-label"]),
+      text(`${id}/changer-val`, formatChanger(bay.last_changer), ["list-value"]),
+    ], { cls: ["list-row"] }),
   );
   controls.push(
     Section(`${id}/dept`, S.tfs("module.server_rack.department"), [
@@ -173,6 +212,7 @@ export function serverRackBody(
   const deliveredW = liveNumber(live, "delivered_w", state.delivered_w);
   const satisfaction = liveNumber(live, "power_satisfaction", state.satisfaction);
   const powered = state.powered || satisfaction > 0;
+  const linkedCoreMac = typeof state.linked_core_mac === "string" ? state.linked_core_mac.trim() : "";
   const rows: ListRow[] = [
     {
       label: S.tfs("module.server_rack.demand"),
@@ -192,6 +232,11 @@ export function serverRackBody(
       label: S.tfs("module.server_rack.heat_sink"),
       value: S.tfs(`module.server_rack.sink.${state.heat_sink}`),
       tone: state.heat_sink === "none" ? "off" : "on",
+    },
+    {
+      label: S.tfs("research.rack.linked_core"),
+      value: linkedCoreMac || S.tfs("research.rack.core_unlinked"),
+      tone: linkedCoreMac ? "on" : "off",
     },
   ];
   const endpoint = {
