@@ -14,6 +14,8 @@
         ("evaporator", "art/machines/evaporator.aseprite"),
         ("electrolyzer", "art/machines/electrolyzer.aseprite"),
         ("pyrolyzer", "art/machines/pyrolyzer.aseprite"),
+        ("server_rack", "art/machines/server_rack.aseprite"),
+        ("research_server", "art/items/electronics/research_server.aseprite"),
     ],
     sprites: [
         // The crusher: a hydraulic press, 32x64 and standing on its tile, with
@@ -144,5 +146,61 @@
         // The pipe collars.
         ("reflection_chamber_flange_west", Anchored(Ase("@reflection_chamber", "flange_west"), Base)),
         ("reflection_chamber_flange_east", Anchored(Ase("@reflection_chamber", "flange_east"), Base)),
+
+        // Research server rack (32x53 Base-anchored) and individual research server
+        // item (32x32 floor + in-hand views). Bays 1..10 expose tintable face, fixed
+        // handle, and emissive steady/blink LED overlay layers.
+        ("research_server_rack", Anchored(Ase("@server_rack", "empty"), Base)),
+        ("research_server", Ase("@research_server", "floor")),
+
+        ("server_rack_face_01", Anchored(AseLayer("@server_rack", "face_01", 2), Base)),
+        ("server_rack_face_02", Anchored(AseLayer("@server_rack", "face_02", 2), Base)),
+        ("server_rack_face_03", Anchored(AseLayer("@server_rack", "face_03", 2), Base)),
+        ("server_rack_face_04", Anchored(AseLayer("@server_rack", "face_04", 2), Base)),
+        ("server_rack_face_05", Anchored(AseLayer("@server_rack", "face_05", 2), Base)),
+        ("server_rack_face_06", Anchored(AseLayer("@server_rack", "face_06", 2), Base)),
+        ("server_rack_face_07", Anchored(AseLayer("@server_rack", "face_07", 2), Base)),
+        ("server_rack_face_08", Anchored(AseLayer("@server_rack", "face_08", 2), Base)),
+        ("server_rack_face_09", Anchored(AseLayer("@server_rack", "face_09", 2), Base)),
+        ("server_rack_face_10", Anchored(AseLayer("@server_rack", "face_10", 2), Base)),
+
+        ("server_rack_handles_01", Anchored(AseLayer("@server_rack", "handles_01", 2), Base)),
+        ("server_rack_handles_02", Anchored(AseLayer("@server_rack", "handles_02", 2), Base)),
+        ("server_rack_handles_03", Anchored(AseLayer("@server_rack", "handles_03", 2), Base)),
+        ("server_rack_handles_04", Anchored(AseLayer("@server_rack", "handles_04", 2), Base)),
+        ("server_rack_handles_05", Anchored(AseLayer("@server_rack", "handles_05", 2), Base)),
+        ("server_rack_handles_06", Anchored(AseLayer("@server_rack", "handles_06", 2), Base)),
+        ("server_rack_handles_07", Anchored(AseLayer("@server_rack", "handles_07", 2), Base)),
+        ("server_rack_handles_08", Anchored(AseLayer("@server_rack", "handles_08", 2), Base)),
+        ("server_rack_handles_09", Anchored(AseLayer("@server_rack", "handles_09", 2), Base)),
+        ("server_rack_handles_10", Anchored(AseLayer("@server_rack", "handles_10", 2), Base)),
+
+        ("server_rack_led_01", Anchored(AseLayer("@server_rack", "led_01", 2), Base)),
+        ("server_rack_led_02", Anchored(AseLayer("@server_rack", "led_02", 2), Base)),
+        ("server_rack_led_03", Anchored(AseLayer("@server_rack", "led_03", 2), Base)),
+        ("server_rack_led_04", Anchored(AseLayer("@server_rack", "led_04", 2), Base)),
+        ("server_rack_led_05", Anchored(AseLayer("@server_rack", "led_05", 2), Base)),
+        ("server_rack_led_06", Anchored(AseLayer("@server_rack", "led_06", 2), Base)),
+        ("server_rack_led_07", Anchored(AseLayer("@server_rack", "led_07", 2), Base)),
+        ("server_rack_led_08", Anchored(AseLayer("@server_rack", "led_08", 2), Base)),
+        ("server_rack_led_09", Anchored(AseLayer("@server_rack", "led_09", 2), Base)),
+        ("server_rack_led_10", Anchored(AseLayer("@server_rack", "led_10", 2), Base)),
+
+        ("server_rack_led_01_blink", Anchored(AseLayerAnim("@server_rack", "led_01", "blink"), Base)),
+        ("server_rack_led_02_blink", Anchored(AseLayerAnim("@server_rack", "led_02", "blink"), Base)),
+        ("server_rack_led_03_blink", Anchored(AseLayerAnim("@server_rack", "led_03", "blink"), Base)),
+        ("server_rack_led_04_blink", Anchored(AseLayerAnim("@server_rack", "led_04", "blink"), Base)),
+        ("server_rack_led_05_blink", Anchored(AseLayerAnim("@server_rack", "led_05", "blink"), Base)),
+        ("server_rack_led_06_blink", Anchored(AseLayerAnim("@server_rack", "led_06", "blink"), Base)),
+        ("server_rack_led_07_blink", Anchored(AseLayerAnim("@server_rack", "led_07", "blink"), Base)),
+        ("server_rack_led_08_blink", Anchored(AseLayerAnim("@server_rack", "led_08", "blink"), Base)),
+        ("server_rack_led_09_blink", Anchored(AseLayerAnim("@server_rack", "led_09", "blink"), Base)),
+        ("server_rack_led_10_blink", Anchored(AseLayerAnim("@server_rack", "led_10", "blink"), Base)),
+    ],
+    groups: [
+        (sheet: "research_server", sprites: [
+            Directions("held_research_server_l", "held_l"),
+            Directions("held_research_server_r", "held_r"),
+        ]),
     ],
 )

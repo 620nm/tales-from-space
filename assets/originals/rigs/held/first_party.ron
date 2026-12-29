@@ -7,6 +7,7 @@
         "art/items/tools/bilge_siphon.aseprite",
         "art/items/tools/gas_bleeder.aseprite",
         "art/items/tools/solid_scrubber.aseprite",
+        "art/items/electronics/research_server.aseprite",
     ],
     states: {
         "held_l": (
