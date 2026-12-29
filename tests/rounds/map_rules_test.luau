@@ -161,7 +161,10 @@ expect_roles(filtered, { "assistant", "engineer", "medic" })
 filtered.mode = "free_build"
 expect_roles(filtered, { "assistant", "captain", "engineer" })
 local general = payload({ spawn(0, { fallback = true }) })
-expect_roles(general, { "assistant", "captain", "engineer", "medic", "security" })
+expect_roles(
+    general,
+    { "assistant", "captain", "engineer", "medic", "security", "research_director", "scientist" }
+)
 general.playtest_role = "not_a_job"
 rows = rules.fallback_spawn_rows(general, keyed)
 assert(rows ~= nil and rows[1].message == rules.NO_ROLE_SPAWN, "a fallback cannot invent a job")
