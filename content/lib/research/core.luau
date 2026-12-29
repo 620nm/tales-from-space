@@ -118,6 +118,7 @@ table.freeze(ALLOWED_REASONS)
 local live_cores: { Handle } = {}
 local payment_callbacks: { PaymentCallback } = {}
 local change_callbacks: { ChangeCallback } = {}
+local before_mutate_callbacks: { ChangeCallback } = {}
 local pending_ops: { PendingConsoleOp } = {}
 local disk_handler: DiskOpHandler? = nil
 local staff_registered = false
@@ -418,6 +419,23 @@ function core.on_change(cb: ChangeCallback): ()
     change_callbacks[#change_callbacks + 1] = cb
 end
 
+-- Register a listener invoked right before `sim.unlocks.*` mutates a core.
+function core.on_before_mutate(cb: ChangeCallback): ()
+    for _, existing in before_mutate_callbacks do
+        if existing == cb then
+            return
+        end
+    end
+    before_mutate_callbacks[#before_mutate_callbacks + 1] = cb
+end
+
+-- Run pre-mutation listeners before queuing `sim.unlocks.*` effects on `entity`.
+function core.notify_before_mutate(entity: Handle?): ()
+    for _, cb in before_mutate_callbacks do
+        cb(entity)
+    end
+end
+
 -- Single batched point deposit onto a core, firing `on_payment_round` callbacks.
 function core.deposit_points(
     core_entity: Handle,
@@ -429,6 +447,7 @@ function core.deposit_points(
     end
     local refusal: UnlockRefusal? = nil
     if type(amount_or_sources) == "number" then
+        core.notify_before_mutate(core_entity)
         refusal = sim.unlocks.deposit({
             carrier = core_entity,
             currency = currency_id,
@@ -439,6 +458,7 @@ function core.deposit_points(
         for _, entry in amount_or_sources do
             list[#list + 1] = entry
         end
+        core.notify_before_mutate(core_entity)
         refusal = sim.unlocks.deposit({
             carrier = core_entity,
             currency = currency_id,
@@ -494,7 +514,7 @@ function core.try_unlock(
     if not sim.is_powered(core_entity) then
         return false, "unpowered"
     end
-    if not actor.alive then
+    if not actor.alive or queue.is_silicon(actor) then
         return false, "unauthorized"
     end
     if not sim.access.check({ actor = actor, requires = tuning.RD_ACCESS }).allowed then
@@ -503,6 +523,7 @@ function core.try_unlock(
     if not is_valid_node_string(node_id) then
         return false, "unknown_node"
     end
+    core.notify_before_mutate(core_entity)
     local refusal = sim.unlocks.unlock({
         carrier = core_entity,
         tree = tree.TREE_ID,

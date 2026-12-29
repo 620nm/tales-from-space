@@ -236,10 +236,14 @@ local queue_mod = ui_controls.record(t.content_module("research/queue"))
 local core_mod = ui_controls.record(t.content_module("research/core"))
 
 local is_silicon_plan = queue_mod.is_silicon_plan :: (unknown) -> boolean
+local is_silicon = queue_mod.is_silicon :: (unknown) -> boolean
+local can_request_dept = queue_mod.can_request_dept :: (unknown, string) -> boolean
 assert(is_silicon_plan("station_ai") == true, "station_ai is classified as silicon")
 assert(is_silicon_plan("android") == true, "android is classified as silicon")
 assert(is_silicon_plan("android_shell") == true, "android_shell is classified as silicon")
 assert(is_silicon_plan("human") == false, "human is not silicon")
+assert(is_silicon(nil) == false, "is_silicon handles nil safely")
+assert(can_request_dept(nil, "science") == false, "can_request_dept rejects nil actor")
 
 local sanitize_reason = queue_mod.sanitize_reason :: (unknown) -> string?
 assert(sanitize_reason("  Save   points\nfor\tTier 3  ") == "Save points for Tier 3", "reason trims and collapses controls")
@@ -510,6 +514,7 @@ local RD_WORLD = [==[(
             ],
             items: [
                 (2, 3, "laptop"),
+                (2, 4, "id_research_director"),
                 (4, 4, "id_scientist"),
             ],
             links: [(4, 1, 5, 2), (4, 1, 3, 3)],
@@ -613,6 +618,18 @@ local remote_console = assert(
 t.remote_click(sci2, 3, 3, remote_console)
 t.run_ticks(3)
 assert(t.ui(sci2, CHANNEL) == nil, "silicon android_shell has no bypass onto research console")
+-- Even after picking up a dropped RD ID card, silicon android_shell is refused.
+local remote_rd_id = assert(
+    t.remote_target_at(sci2, 2, 4, "research director's ID card"),
+    "dropped RD ID card visible to android_shell"
+)
+t.remote_click(sci2, 2, 4, remote_rd_id)
+t.run_ticks(2)
+t.remote_click(sci2, 3, 3, remote_console)
+t.run_ticks(3)
+assert(t.ui(sci2, CHANNEL) == nil, "silicon android_shell holding RD ID still has no bypass onto research console")
+t.remote_drop(sci2)
+t.run_ticks(2)
 local close_scope = assert(t.ui_document(sci2), "laptop scope before close_app")
 t.ui_press(
     sci2,
@@ -702,35 +719,35 @@ local reason_node = assert(
 )
 assert(reason_node.text == refuse_text, "UI readout displays exact sanitized refusal reason")
 
--- Server-side non-RD refusal on stale RD control:
--- RD swaps `id_research_director` for `id_scientist` (retaining console view access
--- while losing RD authority) and presses the stale enabled Approve button.
+-- Immediate RD downgrade on ID swap + immediate close on full ID drop:
+-- RD picks up `id_scientist` first (retaining console view access) then drops
+-- `id_research_director` -> console immediately revokes RD queue controls.
 local approved_before_swap = #t.ledger_rows("lunatic/tfs:research_request_approved")
-t.unequip(rd, "id")
-t.drop(rd)
-t.run_ticks(2)
 local id_target = assert(t.target_at(rd, 4, 4, "id_scientist"), "scientist ID card present")
 t.click(rd, 4, 4, id_target)
 t.run_ticks(2)
-t.equip(rd)
-t.run_ticks(2)
+t.swap_hands(rd)
+t.run_ticks(1)
+t.unequip(rd, "id")
+t.drop(rd)
+t.run_ticks(3)
 
-press_approve(rd, req_t2_id)
+local after_swap = console_data(rd, "after_id_swap")
+assert(after_swap.can_manage_queue == false, "console immediately revokes RD queue controls after ID swap")
 assert(
     #t.ledger_rows("lunatic/tfs:research_request_approved") == approved_before_swap,
-    "stale approve refused server-side without RD access"
-)
-local after_swap = console_data(rd, "after_id_swap")
-assert(after_swap.can_manage_queue == false, "console revokes RD queue controls after ID swap")
-assert(
-    after_swap.refusal == "lunatic/tfs:research.queue.refusal.rd_only",
-    "server returns rd_only queue refusal"
+    "no spurious approvals on ID swap"
 )
 local t2_final = assert(find_queue_row(rd, "stock_parts_t2"), "stock_parts_t2 remains unapproved")
-assert(t2_final.approved == false, "stock_parts_t2 stays unapproved after non-RD refusal")
+assert(t2_final.approved == false, "stock_parts_t2 stays unapproved after RD loses access")
 local rd_post_scope = assert(t.ui_document(rd, CHANNEL), "console remains open with science access")
 assert(
     ui_controls.find(rd, "/queue/item/" .. tostring(req_t2_id) .. "/approve", rd_post_scope) == nil,
-    "RD approve button disappears after refresh"
+    "RD approve button disappears immediately on ID loss"
 )
+-- Dropping the remaining scientist ID closes the console immediately.
+t.swap_hands(rd)
+t.drop(rd)
+t.run_ticks(3)
+assert(t.ui(rd, CHANNEL) == nil, "dropping all authorized IDs closes research console immediately")
 assert(#t.script_errors() == 0, "no script errors in RD/silicon queue bench")

@@ -37,17 +37,6 @@ type DeptEntry = {
     read hex: string,
     read label_key: string,
 }
-type ReadingPatch = {
-    dept: string?,
-    clock: number?,
-    on: boolean?,
-    temp_k: number?,
-    tripped: boolean?,
-    ai_share: number?,
-    last_changer: string?,
-    fraction: number?,
-    ai_fraction: number?,
-}
 type BayView = {
     read bay: number,
     read occupied: boolean,
@@ -164,39 +153,6 @@ local function bay_seat(bay: number): string
     return "bay_" .. tostring(bay)
 end
 
-local function round1(value: number): number
-    local shifted = value * 10.0
-    if shifted >= 0.0 then
-        return ((shifted + 0.5) // 1) / 10.0
-    end
-    return -((-shifted + 0.5) // 1) / 10.0
-end
-
-local function round2(value: number): number
-    local shifted = value * 100.0
-    if shifted >= 0.0 then
-        return ((shifted + 0.5) // 1) / 100.0
-    end
-    return -((-shifted + 0.5) // 1) / 100.0
-end
-
-local function patch_reading(
-    reading: server_state.ServerReading,
-    patch: ReadingPatch
-): server_state.ServerReading
-    return {
-        dept = if patch.dept ~= nil then patch.dept else reading.dept,
-        clock = if patch.clock ~= nil then patch.clock else reading.clock,
-        on = if patch.on ~= nil then patch.on else reading.on,
-        temp_k = if patch.temp_k ~= nil then patch.temp_k else reading.temp_k,
-        tripped = if patch.tripped ~= nil then patch.tripped else reading.tripped,
-        ai_share = if patch.ai_share ~= nil then patch.ai_share else reading.ai_share,
-        last_changer = if patch.last_changer ~= nil then patch.last_changer else reading.last_changer,
-        fraction = if patch.fraction ~= nil then patch.fraction else reading.fraction,
-        ai_fraction = if patch.ai_fraction ~= nil then patch.ai_fraction else reading.ai_fraction,
-    }
-end
-
 local function actor_changer_label(actor: Handle): string
     if actor.alive then
         local mind = actor.mind
@@ -208,28 +164,6 @@ local function actor_changer_label(actor: Handle): string
         end
     end
     return CONSOLE_CHANGER_KEY
-end
-
-local function parse_bay(raw: string?): number?
-    if raw == nil then
-        return nil
-    end
-    local num = tonumber(raw)
-    if num == nil or num ~= num or num % 1 ~= 0 or num < 1 or num > BAY_COUNT then
-        return nil
-    end
-    return num
-end
-
-local function split_pair(raw: string?): (string?, string?)
-    if raw == nil then
-        return nil, nil
-    end
-    local sep = string.find(raw, ":", 1, true)
-    if sep == nil then
-        return nil, nil
-    end
-    return string.sub(raw, 1, sep - 1), string.sub(raw, sep + 1)
 end
 
 local function read_power(rack: Handle): (number, number, number, boolean)
@@ -338,7 +272,7 @@ local function build_view_and_looks(
             local overridden = if overrides ~= nil then overrides[bay] else nil
             local reading = if overridden ~= nil then overridden else server_state.read_server(item)
             local eval = server_state.evaluate(reading, sat, rack_powered)
-            local eff = round1(eval.effective_pct)
+            local eff = server_state.round1(eval.effective_pct)
             total_req_w += eval.requested_w
             looks[#looks + 1] = {
                 bay = bay,
@@ -356,12 +290,12 @@ local function build_view_and_looks(
                 efficiency_pct = eff,
                 ai_share = reading.ai_share,
                 last_changer = reading.last_changer,
-                fraction = round2(reading.fraction + reading.ai_fraction),
+                fraction = server_state.round2(reading.fraction + reading.ai_fraction),
                 on = reading.on,
                 tripped = reading.tripped,
-                temp_c = round1(server_state.temp_c(reading.temp_k)),
-                requested_w = round1(eval.requested_w),
-                delivered_w = round1(eval.delivered_w),
+                temp_c = server_state.round1(server_state.temp_c(reading.temp_k)),
+                requested_w = server_state.round1(eval.requested_w),
+                delivered_w = server_state.round1(eval.delivered_w),
                 led_hex = if eval.led ~= nil then eval.led.hex else nil,
                 led_blink = if eval.led ~= nil then eval.led.blink else false,
                 heat_throttled = eval.heat_throttled,
@@ -371,8 +305,8 @@ local function build_view_and_looks(
     end
     local view: RackView = {
         kind = "server_rack",
-        demand_w = round1(total_req_w),
-        delivered_w = round1(delivered_w),
+        demand_w = server_state.round1(total_req_w),
+        delivered_w = server_state.round1(delivered_w),
         satisfaction = sat,
         powered = rack_powered,
         heat_sink = heat_sink,
@@ -450,7 +384,7 @@ function server_rack.set_ai_share(
     sim.field.set({ entity = item, key = server_state.FIELD_AI_SHARE, value = clamped })
     sim.field.set({ entity = item, key = server_state.FIELD_LAST_CHANGER, value = changer })
     local overrides: { [number]: server_state.ServerReading } = {
-        [bay] = patch_reading(reading, {
+        [bay] = server_state.patch_reading(reading, {
             ai_share = clamped,
             last_changer = changer,
         }),
@@ -478,14 +412,27 @@ local function step_rack_thermal(rack: Handle, dt: number, deposit_round: boolea
     local overrides: { [number]: server_state.ServerReading } = {}
     local station_batch: { [string]: number } = {}
     local ai_batch: { [string]: number } = {}
+    local now_tick = sim.tick()
+    local ticks_per_sec = sim.tick_hz()
 
     for bay = 1, BAY_COUNT do
         local item = sim.seat.contents(rack, bay_seat(bay))[1]
         if item ~= nil and item.alive then
             local reading = server_state.read_server(item)
+            local effective_dt = server_state.step_elapsed_seconds(
+                reading.last_step_tick, now_tick, ticks_per_sec, dt
+            )
+            local next_step_tick = reading.last_step_tick
+            if now_tick > reading.last_step_tick then
+                next_step_tick = now_tick
+                sim.field.set({ entity = item, key = server_state.FIELD_LAST_STEP_TICK, value = now_tick })
+            end
             local eval = server_state.evaluate(reading, sat, rack_powered)
-            local temp_k = reading.temp_k + (eval.delivered_w * dt) / server_state.HEAT_CAPACITY_J_PER_K
-            local sink = server_state.choose_sink(temp_k, room_owner, room_read, pipe_owner, pipe_read, dt)
+            local temp_k = reading.temp_k
+                + (eval.delivered_w * effective_dt) / server_state.HEAT_CAPACITY_J_PER_K
+            local sink = server_state.choose_sink(
+                temp_k, room_owner, room_read, pipe_owner, pipe_read, effective_dt
+            )
             if sink.kind ~= "none" and sink.owner ~= nil and sink.joules > 0.0 then
                 local refused = sim.matter.add_energy({ owner = sink.owner, joules = sink.joules })
                 if refused == nil then
@@ -515,8 +462,10 @@ local function step_rack_thermal(rack: Handle, dt: number, deposit_round: boolea
             local next_ai_fraction = reading.ai_fraction
             if target_core ~= nil then
                 local earned = 0.0
-                if not next_tripped and eval.effective_pct > 0.0 then
-                    earned = server_state.points_per_second(reading.dept, eval.effective_pct) * dt
+                local ai_earned = 0.0
+                if not next_tripped and eval.effective_pct > 0.0 and effective_dt > 0.0 then
+                    earned = server_state.points_per_second(reading.dept, eval.effective_pct) * effective_dt
+                    ai_earned = server_state.base_points_per_second(eval.effective_pct) * effective_dt
                 end
                 local step = server_state.accumulate_points(
                     reading.fraction,
@@ -524,7 +473,8 @@ local function step_rack_thermal(rack: Handle, dt: number, deposit_round: boolea
                     earned,
                     reading.ai_share,
                     ai_present,
-                    deposit_round
+                    deposit_round,
+                    ai_earned
                 )
                 next_fraction = step.station_fraction
                 next_ai_fraction = step.ai_fraction
@@ -554,12 +504,13 @@ local function step_rack_thermal(rack: Handle, dt: number, deposit_round: boolea
                 end
             end
 
-            overrides[bay] = patch_reading(reading, {
+            overrides[bay] = server_state.patch_reading(reading, {
                 on = next_on,
                 temp_k = temp_k,
                 tripped = next_tripped,
                 fraction = next_fraction,
                 ai_fraction = next_ai_fraction,
+                last_step_tick = next_step_tick,
             })
         end
     end
@@ -606,6 +557,13 @@ function server_rack.ensure_watch(rack: Handle): ()
     end
     if sim.field.get(rack, WATCH_FIELD) == true then
         return
+    end
+    local now_tick = sim.tick()
+    for bay = 1, BAY_COUNT do
+        local item = sim.seat.contents(rack, bay_seat(bay))[1]
+        if item ~= nil and item.alive then
+            server_state.stamp_step_tick(item, now_tick)
+        end
     end
     sim.field.set({ entity = rack, key = WATCH_FIELD, value = true })
     sim.spawn_task(rack, function()
@@ -680,9 +638,9 @@ local function sync_bay(
     rack: Handle,
     bay: number,
     reading: server_state.ServerReading,
-    patch: ReadingPatch
+    patch: server_state.ReadingPatch
 ): ()
-    sync_rack(rack, true, nil, { [bay] = patch_reading(reading, patch) })
+    sync_rack(rack, true, nil, { [bay] = server_state.patch_reading(reading, patch) })
 end
 
 -- Read bounded per-bay occupancy and AI share summaries for Station AI network inspection.
@@ -816,6 +774,15 @@ function server_rack.on_transfer(ev: EntityTransferDonePayload): ()
         sync_rack(from_holder, true)
     end
     if to_holder ~= nil and to_holder.alive and to_holder.prototype == "research_server_rack" then
+        if ev.result == "done" then
+            local now_tick = sim.tick()
+            if ev.entity.alive and ev.entity.prototype == "research_server" then
+                server_state.stamp_step_tick(ev.entity, now_tick)
+            end
+            if ev.displaced ~= nil and ev.displaced.alive and ev.displaced.prototype == "research_server" then
+                server_state.stamp_step_tick(ev.displaced, now_tick)
+            end
+        end
         sync_rack(to_holder, true)
         sync_advertisement(to_holder)
     end
@@ -875,8 +842,9 @@ function server_rack.on_act(ev: InteractionActPayload): boolean | { replaced: bo
     end
 
     if action == "move" then
-        local from_raw, to_raw = split_pair(ev.value)
-        local from_bay, to_bay = parse_bay(from_raw), parse_bay(to_raw)
+        local from_raw, to_raw = server_state.split_pair(ev.value)
+        local from_bay = server_state.parse_bay(from_raw, BAY_COUNT)
+        local to_bay = server_state.parse_bay(to_raw, BAY_COUNT)
         if from_bay == nil or to_bay == nil or from_bay == to_bay then
             return true
         end
@@ -894,20 +862,20 @@ function server_rack.on_act(ev: InteractionActPayload): boolean | { replaced: bo
         })
         return true
     elseif action == "eject" then
-        local bay = parse_bay(ev.value)
+        local bay = server_state.parse_bay(ev.value, BAY_COUNT)
         if bay ~= nil then
             media_drive.eject(rack, bay_seat(bay), actor, nil, nil, "eject")
         end
         return true
     elseif action == "insert" then
-        local bay = parse_bay(ev.value)
+        local bay = server_state.parse_bay(ev.value, BAY_COUNT)
         local held = held_research_server(actor)
         if bay ~= nil and held ~= nil and sim.seat.contents(rack, bay_seat(bay))[1] == nil then
             sim.entity.transfer({ entity = held, to = { holder = rack, seat = bay_seat(bay) }, reason = "socket" })
         end
         return true
     elseif action == "toggle" then
-        local bay = parse_bay(ev.value)
+        local bay = server_state.parse_bay(ev.value, BAY_COUNT)
         local item = if bay ~= nil then live_bay_item(rack, bay) else nil
         if bay == nil or item == nil then
             return true
@@ -919,7 +887,7 @@ function server_rack.on_act(ev: InteractionActPayload): boolean | { replaced: bo
         end
         return true
     elseif action == "reset" then
-        local bay = parse_bay(ev.value)
+        local bay = server_state.parse_bay(ev.value, BAY_COUNT)
         local item = if bay ~= nil then live_bay_item(rack, bay) else nil
         if bay ~= nil and item ~= nil then
             local reading = server_state.read_server(item)
@@ -929,18 +897,25 @@ function server_rack.on_act(ev: InteractionActPayload): boolean | { replaced: bo
         end
         return true
     elseif action == "dept" then
-        local bay_raw, dept_id = split_pair(ev.value)
-        local bay = parse_bay(bay_raw)
+        local bay_raw, dept_id = server_state.split_pair(ev.value)
+        local bay = server_state.parse_bay(bay_raw, BAY_COUNT)
         local item = if bay ~= nil then live_bay_item(rack, bay) else nil
         if bay ~= nil and item ~= nil and dept_id ~= nil and palette.is_department(dept_id) then
             local reading = server_state.read_server(item)
             sim.field.set({ entity = item, key = server_state.FIELD_DEPT, value = dept_id })
-            sync_bay(rack, bay, reading, { dept = dept_id })
+            local next_frac: number? = nil
+            if server_state.research_department(reading.dept) ~= server_state.research_department(dept_id) then
+                next_frac = 0.0
+                if reading.fraction ~= 0.0 then
+                    sim.field.set({ entity = item, key = server_state.FIELD_FRACTION, value = 0.0 })
+                end
+            end
+            sync_bay(rack, bay, reading, { dept = dept_id, fraction = next_frac })
         end
         return true
     elseif action == "clock" then
-        local bay_raw, clock_raw = split_pair(ev.value)
-        local bay = parse_bay(bay_raw)
+        local bay_raw, clock_raw = server_state.split_pair(ev.value)
+        local bay = server_state.parse_bay(bay_raw, BAY_COUNT)
         local parsed = if clock_raw ~= nil then tonumber(clock_raw) else nil
         local item = if bay ~= nil then live_bay_item(rack, bay) else nil
         if bay ~= nil and item ~= nil and parsed ~= nil and parsed == parsed then
@@ -951,8 +926,8 @@ function server_rack.on_act(ev: InteractionActPayload): boolean | { replaced: bo
         end
         return true
     elseif action == "share" then
-        local bay_raw, share_raw = split_pair(ev.value)
-        local bay = parse_bay(bay_raw)
+        local bay_raw, share_raw = server_state.split_pair(ev.value)
+        local bay = server_state.parse_bay(bay_raw, BAY_COUNT)
         local parsed = if share_raw ~= nil then tonumber(share_raw) else nil
         if bay ~= nil and parsed ~= nil and parsed == parsed and parsed ~= math.huge and parsed ~= -math.huge then
             server_rack.set_ai_share(rack, bay, parsed, actor_changer_label(actor))

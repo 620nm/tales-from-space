@@ -652,9 +652,7 @@ function queue.is_silicon_plan(plan: unknown): boolean
 end
 
 -- Explicitly identify silicon actors (tags or body plan) to block RD bypasses.
-function queue.is_silicon(actor: Handle?): boolean
-    return is_silicon(actor)
-end
+queue.is_silicon = is_silicon
 
 -- RD queue management authority: requires `station.research_director` directly
 -- via `sim.access.check` and explicitly refuses silicon units.
@@ -664,7 +662,7 @@ end
 
 -- Whether `actor` holds access to file a request under `dept`.
 function queue.can_request_dept(actor: Handle?, dept: string): boolean
-    if actor == nil or not actor.alive then
+    if actor == nil or not actor.alive or is_silicon(actor) then
         return false
     end
     local requirement = DEPT_REQUIREMENTS[dept]
@@ -677,7 +675,7 @@ end
 -- Ordered list of research departments `actor` may file requests for.
 function queue.requestable_depts(actor: Handle?): { tuning.DepartmentKey }
     local out: { tuning.DepartmentKey } = {}
-    if actor == nil or not actor.alive then
+    if actor == nil or not actor.alive or is_silicon(actor) then
         return out
     end
     for _, dept in tuning.CURRENCY_ORDER do

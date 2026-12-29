@@ -86,6 +86,7 @@ local STATUS_UNPOWERED_LABEL = ui_label.pack(tuning.CONSOLE_KEYS.status_unpowere
 
 -- Deterministic insertion-ordered open-console watches (never keyed by Handle).
 local watches: { ConsoleWatch } = {}
+local global_handlers_installed = false
 
 local function is_console(entity: Handle?): boolean
     return entity ~= nil
@@ -104,14 +105,14 @@ local function is_online_link(state: LinkState?): boolean
 end
 
 local function can_view(actor: Handle): boolean
-    if not actor.alive then
+    if not actor.alive or queue.is_silicon(actor) then
         return false
     end
     return sim.access.check({ actor = actor, requires = VIEW_REQUIREMENT }).allowed
 end
 
 local function can_unlock(actor: Handle): boolean
-    if not actor.alive then
+    if not actor.alive or queue.is_silicon(actor) then
         return false
     end
     return sim.access.check({ actor = actor, requires = tuning.RD_ACCESS }).allowed
@@ -300,7 +301,7 @@ local function build_unlock_feed(powered: boolean, target_core: Handle?): UiUnlo
     }
 end
 
-local function refresh_console(machine: Handle): ()
+local function sync_console(machine: Handle, prune_only: boolean): ()
     local watch, watch_idx = find_watch(machine)
     if watch == nil or watch_idx == nil then
         return
@@ -327,42 +328,51 @@ local function refresh_console(machine: Handle): ()
     while idx <= #watch.readers do
         local entry = watch.readers[idx]
         local viewer = entry.viewer
-        if not viewer.alive or not sim.entity.in_reach(viewer, machine, viewer) then
+        if not viewer.alive then
             drop_reader(watch, idx)
-        elseif not can_view(viewer) then
+        elseif not sim.entity.in_reach(viewer, machine, viewer) or not can_view(viewer) then
             ui.close_all({ owner = machine, viewer = viewer, channel = tuning.CONSOLE_CHANNEL })
             drop_reader(watch, idx)
         else
             local viewer_can_unlock = can_unlock(viewer)
-            if entry.view_mode == "ai_inspector" and (not viewer_can_unlock or not ai_present or ai_mind == nil) then
+            local downgrade_ai = entry.view_mode == "ai_inspector"
+                and (not viewer_can_unlock or not ai_present or ai_mind == nil)
+            if downgrade_ai then
                 entry.view_mode = "station"
             end
-            local viewer_feed = if entry.view_mode == "ai_inspector" and ai_mind ~= nil
-                then ai_tree.feed_for_inspector(ai_mind)
-                else station_feed
-            local refused = ui.update({
-                viewer = viewer,
-                owner = machine,
-                channel = tuning.CONSOLE_CHANNEL,
-                view = build_view(
-                    machine,
-                    viewer,
-                    powered,
-                    network_online,
-                    target_core,
-                    core_mac,
-                    entry.view_mode,
-                    ai_present,
-                    ai_mac,
-                    entry.refusal
-                ),
-                actions = tuning.CONSOLE_ACTIONS,
-                unlock_feed = viewer_feed,
-            })
-            if refused ~= nil then
-                drop_reader(watch, idx)
-            else
+            local lost_station = entry.view_mode == "station" and station_feed == nil
+            if prune_only and not downgrade_ai and not lost_station then
                 idx += 1
+            else
+                local viewer_feed: UiUnlockFeed? = if prune_only
+                    then nil
+                    elseif entry.view_mode == "ai_inspector" and ai_mind ~= nil
+                    then ai_tree.feed_for_inspector(ai_mind)
+                    else station_feed
+                local refused = ui.update({
+                    viewer = viewer,
+                    owner = machine,
+                    channel = tuning.CONSOLE_CHANNEL,
+                    view = build_view(
+                        machine,
+                        viewer,
+                        powered,
+                        network_online,
+                        target_core,
+                        core_mac,
+                        entry.view_mode,
+                        ai_present,
+                        ai_mac,
+                        entry.refusal
+                    ),
+                    actions = tuning.CONSOLE_ACTIONS,
+                    unlock_feed = viewer_feed,
+                })
+                if refused ~= nil then
+                    drop_reader(watch, idx)
+                else
+                    idx += 1
+                end
             end
         end
     end
@@ -371,16 +381,31 @@ local function refresh_console(machine: Handle): ()
     end
 end
 
-local function refresh_all_consoles(_changed_core: Handle?): ()
+local function refresh_console(machine: Handle): ()
+    sync_console(machine, false)
+end
+
+local function sync_all_consoles(prune_only: boolean): ()
+    if #watches == 0 then
+        return
+    end
     local idx = 1
     while idx <= #watches do
         local machine = watches[idx].machine
         local before = #watches
-        refresh_console(machine)
+        sync_console(machine, prune_only)
         if #watches == before then
             idx += 1
         end
     end
+end
+
+local function prune_all_console_readers(_changed_core: Handle?): ()
+    sync_all_consoles(true)
+end
+
+local function refresh_all_consoles(_changed_core: Handle?): ()
+    sync_all_consoles(false)
 end
 
 function console.reset(): ()
@@ -425,6 +450,49 @@ function console.on_flow_source(ev: FlowSourceDonePayload): ()
 end
 
 function console.on_directory_changed(): ()
+    refresh_all_consoles(nil)
+end
+
+function console.on_transfer_done(ev: EntityTransferDonePayload): ()
+    if #watches == 0 or ev.result ~= "done" then
+        return
+    end
+    refresh_all_consoles(nil)
+end
+
+function console.on_location_changed(ev: EntityLocationChangedPayload): ()
+    if #watches == 0 then
+        return
+    end
+    local entity = ev.entity
+    local from_holder = ev.from_holder
+    local needs_refresh = ev.from_seat == "card"
+    if not needs_refresh then
+        for _, watch in watches do
+            if watch.machine == entity then
+                needs_refresh = true
+                break
+            end
+            for _, entry in watch.readers do
+                if entry.viewer == entity or entry.viewer == from_holder then
+                    needs_refresh = true
+                    break
+                end
+            end
+            if needs_refresh then
+                break
+            end
+        end
+    end
+    if needs_refresh then
+        refresh_all_consoles(nil)
+    end
+end
+
+function console.on_global_structure_changed(ev: StructureChangedPayload): ()
+    if #watches == 0 or is_console(ev.structure) then
+        return
+    end
     refresh_all_consoles(nil)
 end
 
@@ -516,12 +584,23 @@ local function dispatch_core_op(
     if target_core == nil or core_mac == nil then
         return fail_act(machine, reader, actor, tuning.REFUSAL_KEYS.no_core)
     end
+    local now = sim.tick()
+    local pending_actor = watch.pending_actor
+    if
+        watch.pending_op ~= nil
+        and pending_actor ~= nil
+        and pending_actor ~= actor
+        and pending_actor.alive
+        and now - watch.pending_since <= sim.ticks(tuning.PENDING_SECONDS)
+    then
+        return fail_act(machine, reader, actor, tuning.REFUSAL_KEYS.unreachable)
+    end
     reader.refusal = nil
     watch.pending_actor = actor
     watch.pending_op = op
     watch.pending_node = node_id
     watch.pending_core_mac = core_mac
-    watch.pending_since = sim.tick()
+    watch.pending_since = now
     core.authorize_console_op(own.mac, core_mac, op, target_key, actor)
     sim.link.send({
         subject = machine,
@@ -780,7 +859,14 @@ function console.on_reply(ev: LinkServiceReplyPayload): ()
         refresh_console(machine)
         return
     end
-    if reply.op ~= "status" and reply.op ~= "query_unlocked" then
+    if reply.op == "disk_save" or reply.op == "disk_load" then
+        local actor = watch.pending_actor
+        clear_pending(watch)
+        local reader = if actor ~= nil then find_reader(watch, actor) else nil
+        if reader ~= nil then
+            reader.refusal = if reply.ok then nil else refusal_key_for(reply.reason)
+        end
+    elseif reply.op ~= "status" and reply.op ~= "query_unlocked" then
         local actor = watch.pending_actor
         clear_pending(watch)
         local reader = if actor ~= nil then find_reader(watch, actor) else nil
@@ -794,13 +880,6 @@ function console.on_reply(ev: LinkServiceReplyPayload): ()
                 reader.refusal = key
             end
             notify(actor, key)
-        end
-    elseif reply.op == "disk_save" or reply.op == "disk_load" then
-        local actor = watch.pending_actor
-        clear_pending(watch)
-        local reader = if actor ~= nil then find_reader(watch, actor) else nil
-        if reader ~= nil then
-            reader.refusal = if reply.ok then nil else refusal_key_for(reply.reason)
         end
     end
     refresh_console(machine)
@@ -834,6 +913,16 @@ function console.on_send_done(ev: LinkServiceSendDonePayload): ()
     refresh_console(machine)
 end
 
+local function install_global_handlers(): ()
+    if global_handlers_installed then
+        return
+    end
+    global_handlers_installed = true
+    sim.handle("entity.transfer.done", { kind = "react" }, console.on_transfer_done)
+    sim.handle("entity.location.changed", { kind = "react" }, console.on_location_changed)
+    sim.handle("structure.changed", { kind = "react" }, console.on_global_structure_changed)
+end
+
 -- Bind all `research_console` prototype and global handlers onto `behavior`.
 function console.install(behavior: Definition): ()
     tree.define_messages()
@@ -847,13 +936,23 @@ function console.install(behavior: Definition): ()
     sim.handle("link.service.send.done", { kind = "react" }, console.on_send_done)
     sim.handle("link.directory.changed", { kind = "react" }, console.on_directory_changed)
     sim.handle("round.bootstrap", { kind = "react" }, console.reset)
+    install_global_handlers()
 end
 
--- Keep open consoles refreshed whenever any core or hosted AI changes state.
+-- Prune unauthorized/downgraded readers BEFORE `sim.unlocks.*` buffers effects,
+-- and keep open consoles refreshed whenever any core or hosted AI changes state.
+core.on_before_mutate(prune_all_console_readers)
+ai_tree.on_before_mutate(function()
+    prune_all_console_readers(nil)
+end)
 core.on_change(refresh_all_consoles)
 ai_tree.on_change(function()
     refresh_all_consoles(nil)
 end)
+
+if sim ~= nil then
+    install_global_handlers()
+end
 
 -- Lifecycle aliases matching `console.install` naming conventions.
 console.on_hand = console.on_use

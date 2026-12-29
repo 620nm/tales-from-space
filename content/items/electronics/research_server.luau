@@ -34,6 +34,11 @@ if sim ~= nil then
     sim.define("entity_field", server_state.FIELD_ON, { schema = "bool", replicate = "server" })
     sim.define("entity_field", server_state.FIELD_TEMP_K, { schema = "float", replicate = "server" })
     sim.define("entity_field", server_state.FIELD_TRIPPED, { schema = "bool", replicate = "server" })
+    sim.define("entity_field", server_state.FIELD_LAST_STEP_TICK, {
+        schema = { kind = "int", min = 0 },
+        default = 0,
+        replicate = "server",
+    })
 
     local behavior =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })

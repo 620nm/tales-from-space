@@ -123,7 +123,8 @@ local function apply_unlock_frames(mirror: FeedMirror, frames: { SpecJsonValue }
                 end
             elseif op == "set" then
                 mirror.sets += 1
-                local delta = ui_controls.record(frame.value)
+                local payload = ui_controls.record(frame.value)
+                local delta = if payload.value ~= nil then ui_controls.record(payload.value) else payload
                 if delta.currencies ~= nil then
                     for _, cur in ui_controls.rows(delta.currencies) do
                         local cid = mirror.currency_by_index[ui_controls.number(cur.index)]
@@ -457,16 +458,18 @@ local excl_btn = assert(ui_controls.find(rd, "/tree/unlock", rd_scope), "exclude
 assert(excl_btn.disabled == true, "excluded sibling unlock button is disabled")
 assert(#t.ledger_rows("unlock_acquired") == before_excluded, "excluded sibling cannot be unlocked")
 
--- Drop RD ID card while console stays open: stale enabled button still hits
--- server-side access checks, refuses unlock, and closes the console window.
+-- Drop RD ID card while console is open: location change closes the console
+-- immediately so subsequent core deposits emit zero frames to the ex-RD.
 local before_drop = #t.ledger_rows("unlock_acquired")
-deposit_points(rd, core_id, { general = 200 })
 t.unequip(rd, "id")
 t.drop(rd)
 t.run_ticks(2)
-press_unlock(rd, "stock_parts_t3", rd_mirror)
-assert(#t.ledger_rows("unlock_acquired") == before_drop, "unlock refused after dropping RD ID card")
-assert(t.ui(rd, CHANNEL) == nil, "dropping RD ID card closes research console on act")
+assert(t.ui(rd, CHANNEL) == nil, "dropping RD ID card immediately closes research console")
+drain_unlock_frames(rd, rd_mirror)
+deposit_points(rd, core_id, { general = 200 })
+t.run_ticks(2)
+assert(#t.received(rd, "UnlockTreeSnapshot") == 0, "ex-RD receives zero frames after ID drop")
+assert(#t.ledger_rows("unlock_acquired") == before_drop, "no unlock acquired after dropping RD ID card")
 
 -- Cut the device network by destroying the access point; scientist's open console loses its core.
 drain_unlock_frames(sci, sci_mirror)

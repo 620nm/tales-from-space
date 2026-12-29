@@ -37,11 +37,20 @@ local defined = false
 -- Deterministic insertion-ordered live `station_ai` body list (never keyed by Handle).
 local live_ai_bodies: { Handle } = {}
 local change_callbacks: { ChangeCallback } = {}
+local before_mutate_callbacks: { ChangeCallback } = {}
 
 local function is_station_ai_entity(entity: Handle?): boolean
+    if entity == nil or not entity.alive then
+        return false
+    end
+    local body = sim.body.read(entity)
+    return body ~= nil and body.plan == "station_ai"
+end
+
+local function is_network_box_entity(entity: Handle?): boolean
     return entity ~= nil
         and entity.alive
-        and (entity.base or entity.prototype) == "station_ai"
+        and hosts.is_network_box(entity.base or entity.prototype)
 end
 
 local function is_online_link(state: LinkState?): boolean
@@ -64,6 +73,12 @@ end
 
 local function notify_change(): ()
     for _, cb in change_callbacks do
+        cb()
+    end
+end
+
+local function notify_before_mutate(): ()
+    for _, cb in before_mutate_callbacks do
         cb()
     end
 end
@@ -182,6 +197,7 @@ function ai_tree.try_unlock(actor: Handle, node_id: string): (boolean, string?)
         return false, tuning.REFUSAL_KEYS.unknown_node
     end
     ai_tree.ensure_attached_mind(mind)
+    notify_before_mutate()
     local refusal = sim.unlocks.unlock({
         carrier = mind,
         tree = tuning.AI_TREE_ID,
@@ -204,11 +220,16 @@ function ai_tree.deposit_points(ai_mind: Mind, amount: number): string?
         return "invalid_amount"
     end
     ai_tree.ensure_attached_mind(ai_mind)
-    return sim.unlocks.deposit({
+    notify_before_mutate()
+    local refusal = sim.unlocks.deposit({
         carrier = ai_mind,
         currency = tuning.AI_CURRENCY_ID,
         amount = amount,
     })
+    if refusal == nil then
+        notify_change()
+    end
+    return refusal
 end
 
 -- Find a live online station AI on `subject`'s connected `sim.query.link_tree`
@@ -324,6 +345,16 @@ function ai_tree.on_change(cb: ChangeCallback): ()
     change_callbacks[#change_callbacks + 1] = cb
 end
 
+-- Register a listener invoked right before `sim.unlocks.*` mutates an AI Mind.
+function ai_tree.on_before_mutate(cb: ChangeCallback): ()
+    for _, existing in before_mutate_callbacks do
+        if existing == cb then
+            return
+        end
+    end
+    before_mutate_callbacks[#before_mutate_callbacks + 1] = cb
+end
+
 function ai_tree.reset(): ()
     table.clear(live_ai_bodies)
 end
@@ -366,16 +397,19 @@ local function on_ai_spawn_done(ev: EntitySpawnDonePayload): ()
             ai_tree.ensure_attached_mind(mind)
         end
         notify_change()
+    elseif #live_ai_bodies > 0 and is_network_box_entity(entity) then
+        notify_change()
     end
 end
 
 local function on_ai_initialize(ev: EntityInitializeDonePayload): ()
-    if not is_station_ai_entity(ev.entity) then
-        return
+    if is_station_ai_entity(ev.entity) then
+        track_ai_body(ev.entity)
+        ai_tree.ensure_attached(ev.entity)
+        notify_change()
+    elseif #live_ai_bodies > 0 and is_network_box_entity(ev.entity) then
+        notify_change()
     end
-    track_ai_body(ev.entity)
-    ai_tree.ensure_attached(ev.entity)
-    notify_change()
 end
 
 local function on_ai_despawn(ev: EntityDespawnDonePayload): ()
@@ -389,6 +423,44 @@ end
 
 local function on_ai_threshold(ev: BodyThresholdDonePayload): ()
     if is_station_ai_entity(ev.body) then
+        notify_change()
+    end
+end
+
+local function on_ai_transfer_done(ev: EntityTransferDonePayload): ()
+    if #live_ai_bodies == 0 or ev.result ~= "done" then
+        return
+    end
+    if
+        is_station_ai_entity(ev.entity)
+        or is_network_box_entity(ev.entity)
+        or is_network_box_entity(ev.holder)
+        or is_network_box_entity(ev.from_holder)
+    then
+        notify_change()
+    end
+end
+
+local function on_ai_location_changed(ev: EntityLocationChangedPayload): ()
+    if #live_ai_bodies == 0 then
+        return
+    end
+    local entity = ev.entity
+    if
+        is_station_ai_entity(entity)
+        or is_network_box_entity(entity)
+        or is_network_box_entity(ev.from_holder)
+        or (entity.alive and (entity.base or entity.prototype) == "network_card")
+    then
+        notify_change()
+    end
+end
+
+local function on_ai_structure_changed(ev: StructureChangedPayload): ()
+    if #live_ai_bodies == 0 then
+        return
+    end
+    if is_network_box_entity(ev.structure) then
         notify_change()
     end
 end
@@ -537,6 +609,9 @@ function ai_tree.define(): ()
     sim.handle("entity.initialize.done", { kind = "react" }, on_ai_initialize)
     sim.handle("entity.despawn.done", { kind = "react" }, on_ai_despawn)
     sim.handle("body.threshold.done", { kind = "react" }, on_ai_threshold)
+    sim.handle("entity.transfer.done", { kind = "react" }, on_ai_transfer_done)
+    sim.handle("entity.location.changed", { kind = "react" }, on_ai_location_changed)
+    sim.handle("structure.changed", { kind = "react" }, on_ai_structure_changed)
 
     local deposit_action = sim.define("staff_action", tuning.STAFF_AI_DEPOSIT_ACTION, {
         requires = tuning.STAFF_DEPOSIT_REQUIRES,

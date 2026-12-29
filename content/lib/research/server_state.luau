@@ -18,6 +18,20 @@ export type ServerReading = {
     read last_changer: string,
     read fraction: number,
     read ai_fraction: number,
+    read last_step_tick: number,
+}
+
+export type ReadingPatch = {
+    dept: string?,
+    clock: number?,
+    on: boolean?,
+    temp_k: number?,
+    tripped: boolean?,
+    ai_share: number?,
+    last_changer: string?,
+    fraction: number?,
+    ai_fraction: number?,
+    last_step_tick: number?,
 }
 
 export type PointStep = {
@@ -52,6 +66,7 @@ export type ServerEvaluation = {
 
 local NOMINAL_W = 2000.0
 local MIN_CLOCK_PCT = 50
+local DEFAULT_CLOCK_PCT = 100
 local MAX_CLOCK_PCT = 150
 local THROTTLE_START_C = 90.0
 local WARN_RED_C = 110.0
@@ -84,6 +99,7 @@ local FIELD_AI_SHARE = "lunatic/tfs:srv_ai_share"
 local FIELD_LAST_CHANGER = "lunatic/tfs:srv_last_changer"
 local FIELD_FRACTION = "lunatic/tfs:srv_fraction"
 local FIELD_AI_FRACTION = "lunatic/tfs:srv_ai_fraction"
+local FIELD_LAST_STEP_TICK = "lunatic/tfs:srv_last_step_tick"
 
 local SERVER_FIELDS: { string } = {
     FIELD_DEPT,
@@ -95,6 +111,7 @@ local SERVER_FIELDS: { string } = {
     FIELD_LAST_CHANGER,
     FIELD_FRACTION,
     FIELD_AI_FRACTION,
+    FIELD_LAST_STEP_TICK,
 }
 table.freeze(SERVER_FIELDS)
 
@@ -112,6 +129,7 @@ table.freeze(DEPT_TO_RESEARCH_DEPT)
 
 server_state.NOMINAL_W = NOMINAL_W
 server_state.MIN_CLOCK_PCT = MIN_CLOCK_PCT
+server_state.DEFAULT_CLOCK_PCT = DEFAULT_CLOCK_PCT
 server_state.MAX_CLOCK_PCT = MAX_CLOCK_PCT
 server_state.THROTTLE_START_C = THROTTLE_START_C
 server_state.WARN_RED_C = WARN_RED_C
@@ -136,6 +154,7 @@ server_state.FIELD_AI_SHARE = FIELD_AI_SHARE
 server_state.FIELD_LAST_CHANGER = FIELD_LAST_CHANGER
 server_state.FIELD_FRACTION = FIELD_FRACTION
 server_state.FIELD_AI_FRACTION = FIELD_AI_FRACTION
+server_state.FIELD_LAST_STEP_TICK = FIELD_LAST_STEP_TICK
 
 local function truncate_utf8(text: string, max_bytes: number): string
     if #text <= max_bytes then
@@ -153,6 +172,9 @@ local function truncate_utf8(text: string, max_bytes: number): string
 end
 
 function server_state.clamp_clock(value: number): number
+    if value ~= value or value == math.huge or value == -math.huge then
+        return DEFAULT_CLOCK_PCT
+    end
     local rounded = (value + 0.5) // 1
     if rounded < MIN_CLOCK_PCT then
         return MIN_CLOCK_PCT
@@ -211,6 +233,13 @@ function server_state.dept_multiplier(blade_dept: string): number
     return 1.0
 end
 
+function server_state.base_points_per_second(effective_pct: number): number
+    if effective_pct <= 0.0 then
+        return 0.0
+    end
+    return BASE_POINTS_PER_SECOND * (effective_pct / 100.0)
+end
+
 function server_state.points_per_second(blade_dept: string, effective_pct: number): number
     if effective_pct <= 0.0 then
         return 0.0
@@ -220,17 +249,45 @@ function server_state.points_per_second(blade_dept: string, effective_pct: numbe
         * (effective_pct / 100.0)
 end
 
+-- Bounded elapsed seconds since `last_step_tick`, clamped to `[0.0, max_dt]`,
+-- preventing cross-rack blade hopping from multiplying per-blade compute rate.
+function server_state.step_elapsed_seconds(
+    last_step_tick: number,
+    now_tick: number,
+    ticks_per_sec: number,
+    max_dt: number
+): number
+    if
+        last_step_tick ~= last_step_tick
+        or now_tick ~= now_tick
+        or ticks_per_sec ~= ticks_per_sec
+        or max_dt ~= max_dt
+        or last_step_tick <= 0
+        or ticks_per_sec <= 0
+        or max_dt <= 0
+        or now_tick <= last_step_tick
+        or now_tick == math.huge
+        or last_step_tick == math.huge
+    then
+        return 0.0
+    end
+    local elapsed = (now_tick - last_step_tick) / ticks_per_sec
+    return if elapsed > max_dt then max_dt else elapsed
+end
+
 -- Accumulate fractional points for one blade across passes, routing `ai_share`
 -- to the AI bucket only when an AI is on the network (otherwise 100% goes to
--- the station, including any carried AI remainder). When `flush` is true,
--- extract exact whole integers and keep fractional remainders on the blade.
+-- the station, including any carried AI remainder). Optional `ai_earned` caps
+-- the AI share pool to the 1.0x base rate while preserving specialized station
+-- rates. When `flush` is true, extract exact whole integers and retain carry.
 function server_state.accumulate_points(
     station_fraction: number,
     ai_fraction: number,
     earned: number,
     ai_share: number,
     ai_present: boolean,
-    flush: boolean
+    flush: boolean,
+    ai_earned: number?
 ): PointStep
     local next_station = if station_fraction > 0.0 then station_fraction else 0.0
     local next_ai = if ai_fraction > 0.0 then ai_fraction else 0.0
@@ -239,15 +296,30 @@ function server_state.accumulate_points(
         next_station += next_ai
         next_ai = 0.0
     end
-    if earned > 0.0 then
+    local ai_pool = if ai_earned ~= nil then ai_earned else earned
+    if earned > 0.0 or ai_pool > 0.0 then
         if share <= 0 then
-            next_station += earned
+            if earned > 0.0 then
+                next_station += earned
+            end
         elseif share >= MAX_AI_SHARE_PCT then
-            next_ai += earned
+            if ai_pool > 0.0 then
+                next_ai += ai_pool
+            end
         else
-            local ai_part = earned * (share / 100.0)
-            next_ai += ai_part
-            next_station += earned - ai_part
+            local ratio = share / 100.0
+            if ai_earned ~= nil then
+                if earned > 0.0 then
+                    next_station += earned * (1.0 - ratio)
+                end
+                if ai_pool > 0.0 then
+                    next_ai += ai_pool * ratio
+                end
+            else
+                local ai_part = earned * ratio
+                next_ai += ai_part
+                next_station += earned - ai_part
+            end
         end
     end
     local station_whole = 0
@@ -285,7 +357,7 @@ function server_state.read_server(item: Handle): ServerReading
     local raw_clock = fields[FIELD_CLOCK]
     local clock = if type(raw_clock) == "number"
         then server_state.clamp_clock(raw_clock)
-        else 100
+        else DEFAULT_CLOCK_PCT
     local raw_on = fields[FIELD_ON]
     local on = if type(raw_on) == "boolean" then raw_on else true
     local raw_temp = fields[FIELD_TEMP_K]
@@ -308,6 +380,13 @@ function server_state.read_server(item: Handle): ServerReading
     local ai_fraction = if type(raw_ai_fraction) == "number" and raw_ai_fraction > 0.0
         then raw_ai_fraction
         else 0.0
+    local raw_last_step = fields[FIELD_LAST_STEP_TICK]
+    local last_step_tick = if type(raw_last_step) == "number"
+            and raw_last_step == raw_last_step
+            and raw_last_step > 0
+            and raw_last_step < math.huge
+        then raw_last_step
+        else 0
     return {
         dept = dept,
         clock = clock,
@@ -318,7 +397,74 @@ function server_state.read_server(item: Handle): ServerReading
         last_changer = last_changer,
         fraction = fraction,
         ai_fraction = ai_fraction,
+        last_step_tick = last_step_tick,
     }
+end
+
+function server_state.patch_reading(reading: ServerReading, patch: ReadingPatch): ServerReading
+    return {
+        dept = if patch.dept ~= nil then patch.dept else reading.dept,
+        clock = if patch.clock ~= nil then patch.clock else reading.clock,
+        on = if patch.on ~= nil then patch.on else reading.on,
+        temp_k = if patch.temp_k ~= nil then patch.temp_k else reading.temp_k,
+        tripped = if patch.tripped ~= nil then patch.tripped else reading.tripped,
+        ai_share = if patch.ai_share ~= nil then patch.ai_share else reading.ai_share,
+        last_changer = if patch.last_changer ~= nil then patch.last_changer else reading.last_changer,
+        fraction = if patch.fraction ~= nil then patch.fraction else reading.fraction,
+        ai_fraction = if patch.ai_fraction ~= nil then patch.ai_fraction else reading.ai_fraction,
+        last_step_tick = if patch.last_step_tick ~= nil
+            then patch.last_step_tick
+            else reading.last_step_tick,
+    }
+end
+
+function server_state.stamp_step_tick(item: Handle, now_tick: number): ()
+    local reading = server_state.read_server(item)
+    if now_tick > reading.last_step_tick then
+        sim.field.set({
+            entity = item,
+            key = FIELD_LAST_STEP_TICK,
+            value = now_tick,
+        })
+    end
+end
+
+function server_state.round1(value: number): number
+    local shifted = value * 10.0
+    if shifted >= 0.0 then
+        return ((shifted + 0.5) // 1) / 10.0
+    end
+    return -((-shifted + 0.5) // 1) / 10.0
+end
+
+function server_state.round2(value: number): number
+    local shifted = value * 100.0
+    if shifted >= 0.0 then
+        return ((shifted + 0.5) // 1) / 100.0
+    end
+    return -((-shifted + 0.5) // 1) / 100.0
+end
+
+function server_state.parse_bay(raw: string?, bay_count: number): number?
+    if raw == nil then
+        return nil
+    end
+    local num = tonumber(raw)
+    if num == nil or num ~= num or num % 1 ~= 0 or num < 1 or num > bay_count then
+        return nil
+    end
+    return num
+end
+
+function server_state.split_pair(raw: string?): (string?, string?)
+    if raw == nil then
+        return nil, nil
+    end
+    local sep = string.find(raw, ":", 1, true)
+    if sep == nil then
+        return nil, nil
+    end
+    return string.sub(raw, 1, sep - 1), string.sub(raw, sep + 1)
 end
 
 function server_state.temp_c(temp_k: number): number

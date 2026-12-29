@@ -4,6 +4,7 @@
 -- unrecognized-line reporting, and the core's drive management script panel.
 local core = require("@lib/research/core")
 local media_drive = require("@lib/media_drive")
+local queue = require("@lib/research/queue")
 local tree = require("@lib/research/tree")
 local tuning = require("@lib/research/tuning")
 local ui_label = require("@lib/ui_label")
@@ -101,11 +102,13 @@ local function notify(
 end
 
 local function is_rd(actor: Handle): boolean
-    if not actor.alive then
+    if not actor.alive or queue.is_silicon(actor) then
         return false
     end
     return sim.access.check({ actor = actor, requires = tuning.RD_ACCESS }).allowed
 end
+
+disk.is_rd = is_rd
 
 -- Clamp a raw line to valid UTF-8 within `MAX_LINE_DISPLAY_BYTES` with control
 -- bytes stripped so corrupted bytes cannot violate message placeholder limits.
@@ -536,6 +539,7 @@ function disk.load(core_entity: Handle, actor: Handle): (boolean, string?)
     local unknown_nodes: { string } = {}
     local refused_nodes: { UnlockRefusedImportNode } = {}
     if parsed.unlocked_count > 0 then
+        core.notify_before_mutate(core_entity)
         local report = sim.unlocks.import(core_entity, {
             tree = tree.TREE_ID,
             version = tree.VERSION,
@@ -586,6 +590,7 @@ function disk.load(core_entity: Handle, actor: Handle): (boolean, string?)
         notify(actor, KEYS.refused_node, { node = sanitize_line(refused.node) })
     end
     if applied_count > 0 then
+        queue.reconcile_core(core_entity)
         notify(actor, KEYS.loaded, { count = applied_count })
         core.notify_changed(core_entity)
     else

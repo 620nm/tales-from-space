@@ -2,6 +2,7 @@
 -- carry, batched core deposits, AI share / last_changer handling, thermal
 -- throttling / trip pause, and elastic power satisfaction across 1/4/8/10
 -- nominal blades against an 8000 W area supply.
+local laptop = require("@helpers/laptop")
 local ui_controls = require("@helpers/ui_controls")
 
 local PTS_GENERAL = "lunatic/tfs:research.pts.general"
@@ -205,6 +206,9 @@ local currency_id_for_dept = server_state.currency_id_for_dept :: (string) -> st
 local is_specialized = server_state.is_specialized :: (string) -> boolean
 local dept_multiplier = server_state.dept_multiplier :: (string) -> number
 local points_per_second = server_state.points_per_second :: (string, number) -> number
+local base_points_per_second = server_state.base_points_per_second :: (number) -> number
+local clamp_clock = server_state.clamp_clock :: (number) -> number
+local step_elapsed_seconds = server_state.step_elapsed_seconds :: (number, number, number, number) -> number
 local sanitize_changer = server_state.sanitize_changer :: (string?) -> string
 local accumulate_points = server_state.accumulate_points :: (
     number,
@@ -212,7 +216,8 @@ local accumulate_points = server_state.accumulate_points :: (
     number,
     number,
     boolean,
-    boolean
+    boolean,
+    number?
 ) -> PointStepResult
 
 assert(research_department("generic") == "general", "generic maps to general")
@@ -246,6 +251,31 @@ assert(points_per_second("generic", 0) == 0.0, "0% effective earns 0 pts/s")
 assert(points_per_second("generic", 100) == 0.25, "nominal generic earns 0.25 pts/s")
 assert(points_per_second("science", 100) == 0.375, "nominal specialized earns 0.375 pts/s")
 assert(points_per_second("science", 50) == 0.1875, "50% specialized scales linearly")
+assert(base_points_per_second(100) == 0.25, "base rate at 100% is 0.25 pts/s")
+assert(base_points_per_second(50) == 0.125, "base rate scales linearly")
+assert(base_points_per_second(0) == 0.0, "base rate at 0% is 0")
+
+-- NaN / inf clock inputs fall back to nominal default clock cleanly.
+assert(clamp_clock(0 / 0) == 100, "clamp_clock guards NaN")
+assert(clamp_clock(math.huge) == 100, "clamp_clock guards +inf")
+assert(clamp_clock(-math.huge) == 100, "clamp_clock guards -inf")
+
+-- Per-blade step elapsed bounds block cross-rack blade hopping rate multiplication.
+assert(step_elapsed_seconds(0, 20, 20, 1.0) == 0.0, "unstamped blade returns 0 dt")
+assert(step_elapsed_seconds(20, 20, 20, 1.0) == 0.0, "same-tick step returns 0 dt")
+assert(step_elapsed_seconds(25, 20, 20, 1.0) == 0.0, "backward tick returns 0 dt")
+assert(step_elapsed_seconds(0 / 0, 20, 20, 1.0) == 0.0, "NaN tick returns 0 dt")
+assert(step_elapsed_seconds(10, 20, 20, 1.0) == 0.5, "partial tick window scales proportionally")
+assert(step_elapsed_seconds(10, 50, 20, 1.0) == 1.0, "elapsed dt clamps to max_dt")
+
+-- With ai_earned passed, specialized blades cap AI share to 1.0x base rate.
+local ai_cap_100 = accumulate_points(0.0, 0.0, 0.375, 100, true, false, 0.25)
+assert(ai_cap_100.station_fraction == 0.0 and ai_cap_100.ai_fraction == 0.25, "100% AI share on specialized blade earns 1.0x base rate")
+local ai_cap_50 = accumulate_points(0.0, 0.0, 0.375, 50, true, false, 0.25)
+assert(
+    math.abs(ai_cap_50.station_fraction - 0.1875) < 1e-9 and math.abs(ai_cap_50.ai_fraction - 0.125) < 1e-9,
+    "50% AI share on specialized blade splits 1.5x station and 1.0x AI"
+)
 
 -- With no AI on the network, 100% of AI share routes to station.
 local no_ai_step = accumulate_points(0.5, 0.0, 0.5, 100, false, true)
@@ -275,15 +305,7 @@ assert(sanitize_changer(nil) == "", "nil changer defaults to empty string")
 -- ---------------------------------------------------------------
 -- 2. Unpowered rack earns 0 points across multiple rounds
 -- ---------------------------------------------------------------
-t.world(
-    make_lab_map({
-        rack_powered = false,
-        solar_power = false,
-        vacuum = false,
-        ew_pipes = false,
-    }),
-    0
-)
+t.world(make_lab_map({ rack_powered = false, solar_power = false, vacuum = false, ew_pipes = false }), 0)
 local p_unpow = t.join()
 t.run_seconds(2)
 -- Socket physically via interaction.use: UI acts on an unpowered corded
@@ -313,15 +335,7 @@ assert(#t.script_errors() == 0, "no script errors in unpowered rack spec")
 -- 3. Fractional carry persistence, ai_share / last_changer UI,
 --    and no-AI station routing
 -- ---------------------------------------------------------------
-t.world(
-    make_lab_map({
-        rack_powered = true,
-        solar_power = false,
-        vacuum = false,
-        ew_pipes = false,
-    }),
-    0
-)
+t.world(make_lab_map({ rack_powered = true, solar_power = false, vacuum = false, ew_pipes = false }), 0)
 local p_carry = t.join()
 t.run_seconds(2)
 local _rack_carry, pre_carry = open_rack(p_carry)
@@ -389,15 +403,7 @@ assert(#t.script_errors() == 0, "no script errors in fractional carry & ai_share
 -- 4. Specialized > general rate, cargo -> supply mapping, and
 --    single batched deposit per currency per round
 -- ---------------------------------------------------------------
-t.world(
-    make_lab_map({
-        rack_powered = true,
-        solar_power = false,
-        vacuum = false,
-        ew_pipes = true,
-    }),
-    0
-)
+t.world(make_lab_map({ rack_powered = true, solar_power = false, vacuum = false, ew_pipes = true }), 0)
 local p_spec = t.join()
 t.run_seconds(2)
 local _rack_spec, pre_spec = open_rack(p_spec)
@@ -473,15 +479,7 @@ assert(#t.script_errors() == 0, "no script errors in specialization & batching s
 -- 5. Vacuum overheat -> thermal throttle drops output -> trips at
 --    120 C and earns 0; E/W pipe cooling restores full output
 -- ---------------------------------------------------------------
-t.world(
-    make_lab_map({
-        rack_powered = true,
-        solar_power = false,
-        vacuum = true,
-        ew_pipes = false,
-    }),
-    0
-)
+t.world(make_lab_map({ rack_powered = true, solar_power = false, vacuum = true, ew_pipes = false }), 0)
 local p_vac = t.join()
 t.set_round_flag("lunatic/tfs:breathing", false)
 t.run_seconds(2)
@@ -553,15 +551,7 @@ assert(bay_at(rack_data(p_vac, "vac_reset"), 1).tripped == false, "manual reset 
 assert(#t.script_errors() == 0, "no script errors in vacuum overheat spec")
 
 -- E/W piped cooling in vacuum maintains full output and steady deposits.
-t.world(
-    make_lab_map({
-        rack_powered = true,
-        solar_power = false,
-        vacuum = true,
-        ew_pipes = true,
-    }),
-    0
-)
+t.world(make_lab_map({ rack_powered = true, solar_power = false, vacuum = true, ew_pipes = true }), 0)
 local p_pipe = t.join()
 t.set_round_flag("lunatic/tfs:breathing", false)
 t.run_seconds(2)
@@ -595,15 +585,7 @@ assert(#t.script_errors() == 0, "no script errors in piped cooling spec")
 --      8 blades -> demand 16000 W, delivered 8000 W, sat 0.50, eff 50%
 --     10 blades -> demand 20000 W, delivered 8000 W, sat 0.40, eff 40%
 -- ---------------------------------------------------------------
-t.world(
-    make_lab_map({
-        rack_powered = true,
-        solar_power = true,
-        vacuum = false,
-        ew_pipes = true,
-    }),
-    0
-)
+t.world(make_lab_map({ rack_powered = true, solar_power = true, vacuum = false, ew_pipes = true }), 0)
 local p_pow = t.join()
 t.run_seconds(2)
 local rack_pow_id, pre_pow = open_rack(p_pow)
@@ -764,15 +746,7 @@ local function pause_with_partial_carry(
     error("bay " .. tostring(bay) .. " failed to freeze with distinct partial fractional carry")
 end
 
-t.world(
-    make_lab_map({
-        rack_powered = true,
-        solar_power = false,
-        vacuum = false,
-        ew_pipes = true,
-    }),
-    0
-)
+t.world(make_lab_map({ rack_powered = true, solar_power = false, vacuum = false, ew_pipes = true }), 0)
 local p_drop = t.join()
 t.run_seconds(2)
 local _rack_drop, pre_drop = open_rack(p_drop)
@@ -897,3 +871,126 @@ assert(
     "resumed swapped medical blade deposited expected medical points: " .. tostring(med_gained)
 )
 assert(#t.script_errors() == 0, "no script errors in ui_drop rack spec")
+
+-- ---------------------------------------------------------------
+-- 8. Anti-exploit regressions: dept-switch fraction reset (MINOR #4)
+--    and staggered cross-rack blade hopping cap (MAJOR #4)
+-- ---------------------------------------------------------------
+local b7_launder = pause_with_partial_carry(p_drop, pre_drop, drop_scope, 7, nil)
+assert(b7_launder.dept == "cargo" and ui_controls.number(b7_launder.fraction) > 0.0, "cargo blade holds partial carry")
+local gen_before_switch = currency_total(PTS_GENERAL)
+ensure_bay_selected(p_drop, pre_drop, drop_scope, 7)
+t.ui_press(p_drop, pre_drop .. "/bay/7/dept/generic")
+t.run_seconds(0.6)
+assert(ui_controls.number(bay_at(rack_data(p_drop, "dept_switch_reset"), 7).fraction) == 0.0, "dept switch resets fractional carry")
+assert(currency_total(PTS_GENERAL) == gen_before_switch, "dept switch deposits zero laundered general points")
+
+local HOP_MAP = [==[(
+    name: "cross-rack blade hop bench",
+    environment: (kind: Exact(terrestrial), gravity_m_s2: Exact(9.80665), surface_temperature_k: Exact(293.15)),
+    legend: {
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+    },
+    levels: [(
+        rows: ["#########", "#.......#", "#.......#", "#.......#", "#########"],
+        painted: [(3, 2, "room")],
+        structures: [
+            (1, 2, "generator"), (2, 2, "utility_outlet_port"), (6, 1, "utility_outlet_port"),
+            (4, 1, "access_point", { "device_link_1": "network_card", "mount": "north" }),
+            (3, 2, "research_server_rack"),
+            (4, 2, "player_spawn", { "jobs": "research_director" }),
+        ],
+        machines: [(6, 2, "research_core")],
+        items: [(4, 2, "laptop")],
+        conduits: [
+            (x: 1, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            (x: 2, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            (x: 3, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            (x: 4, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            (x: 5, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            (x: 6, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            (x: 6, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            (x: 4, y: 1, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+        ],
+        links: [(4, 1, 6, 2), (4, 1, 3, 2)],
+    )],
+    roof: [".........", ".........", ".........", ".........", "........."],
+    blends: { "room": (rows: [("o2", 26.19), ("n2", 98.53)], temperature_k: 293.15, amount: total) },
+)]==]
+
+t.world(HOP_MAP, 0)
+local p_hop = t.join("research_director")
+t.run_seconds(0.5)
+t.staff_edit({ Spawn = { kind = "structure", prototype = "research_server_rack", pos = { x = 5, y = 2, z = 0 } } })
+t.run_seconds(1.0)
+laptop.ready(p_hop, 4, 2)
+laptop.connect(p_hop, 4, 1, "access_point")
+laptop.unlock(p_hop)
+t.run_ticks(2)
+for _, row in ui_controls.pressable(laptop.ui(p_hop), "link_join") do
+    local subj = row.subject
+    if type(subj) ~= "table" or (subj :: { name: unknown }).name ~= "laptop" then
+        laptop.toggle(p_hop, "link_join", row.option :: ui_controls.Option?)
+        t.run_ticks(2)
+    end
+end
+laptop.close(p_hop)
+t.drop(p_hop)
+t.run_seconds(0.5)
+
+local function open_rack_at(player: number, rx: number): string
+    local rack_target = assert(t.target_at(player, rx, 2, "research_server_rack"), "rack visible")
+    t.click(player, rx, 2, rack_target)
+    t.run_ticks(2)
+    return doc_prefix(player)
+end
+
+local _pre_r2 = open_rack_at(p_hop, 5)
+assert(type(rack_data(p_hop, "hop_r2").linked_core_mac) == "string", "staggered Rack 2 linked to core")
+t.ui_close(p_hop)
+t.run_ticks(1)
+
+local pre_r1 = open_rack_at(p_hop, 3)
+insert_server(p_hop, pre_r1, 1)
+select_bay(p_hop, pre_r1, 1)
+t.ui_press(p_hop, pre_r1 .. "/bay/1/dept/science")
+t.run_seconds(1.0)
+local hop_pts_start = currency_total(PTS_SCIENCE)
+local hop_frac_start = ui_controls.number(bay_at(rack_data(p_hop, "hop_start"), 1).fraction)
+t.ui_close(p_hop)
+
+for hop = 1, 8 do
+    local src_x = if hop % 2 == 1 then 3 else 5
+    local dst_x = if hop % 2 == 1 then 5 else 3
+    local pre_src = open_rack_at(p_hop, src_x)
+    select_bay(p_hop, pre_src, 1)
+    t.ui_press(p_hop, pre_src .. "/bay/1/eject")
+    t.run_ticks(2)
+    t.ui_close(p_hop)
+    assert(t.hands(p_hop).held == "research_server", "blade ejected for hop " .. tostring(hop))
+    local dst_target = assert(t.target_at(p_hop, dst_x, 2, "research_server_rack"), "dst rack")
+    t.click(p_hop, dst_x, 2, dst_target)
+    t.run_ticks(2)
+    t.run_seconds(0.15)
+end
+local _pre_end = open_rack_at(p_hop, 3)
+local hop_frac_end = ui_controls.number(bay_at(rack_data(p_hop, "hop_end"), 1).fraction)
+local hop_gained = (currency_total(PTS_SCIENCE) - hop_pts_start) + hop_frac_end - hop_frac_start
+assert(hop_gained >= 0.0 and hop_gained <= 1.85, "cross-rack blade hopping capped: gained=" .. tostring(hop_gained))
+t.run_seconds(2.0)
+local _pre_settled = open_rack_at(p_hop, 3)
+local hop_settled_bay = bay_at(rack_data(p_hop, "hop_settled"), 1)
+local hop_settled_frac = ui_controls.number(hop_settled_bay.fraction)
+local hop_settled_gain = (currency_total(PTS_SCIENCE) - hop_pts_start) + hop_settled_frac - hop_frac_start
+assert(
+    hop_settled_gain > 0.0 and hop_settled_gain <= 2.25,
+    "blade still earns normally once stationary: gained=" .. tostring(hop_settled_gain)
+        .. " start=" .. tostring(hop_frac_start)
+        .. " end=" .. tostring(hop_frac_end)
+        .. " settled=" .. tostring(hop_settled_frac)
+        .. " on=" .. tostring(hop_settled_bay.on)
+        .. " tripped=" .. tostring(hop_settled_bay.tripped)
+        .. " occ=" .. tostring(hop_settled_bay.occupied)
+)
+assert(#t.script_errors() == 0, "no script errors in anti-exploit rack spec")

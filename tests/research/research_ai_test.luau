@@ -662,6 +662,118 @@ assert(
         and not rd_ai_mirror_after.ever_saw_affordable,
     "RD inspector stays leak-free after Mind round-trip"
 )
+
+-- (g) `ai_tree.deposit_points` notifies and updates open AI Research feeds cleanly.
+local bal_before_live_dep = ai_mirror_after.balances[PTS_AI] or 0
+local dep_live = t.staff_action(rd, "lunatic/tfs:research_ai_deposit", {
+    target = t.body_id(ai),
+    args = { amount = 20 },
+})
+assert(dep_live.ok, "live AI point deposit succeeded")
+t.run_ticks(3)
+drain_unlock_frames(ai, ai_mirror_after)
+assert(
+    ai_mirror_after.balances[PTS_AI] == bal_before_live_dep + 20,
+    "ai_tree.deposit_points refreshes AI unlock feed balance immediately"
+)
+
+-- (h) Pack MAJOR #1: RD swapping RD ID for scientist ID immediately downgrades
+--     `ai_inspector` -> `station` BEFORE AI mutation, leaking zero AI frames;
+--     dropping the remaining ID closes the console immediately before mutation.
+t.give(rd, "id_scientist", 2)
+t.run_ticks(2)
+t.unequip(rd, "id")
+t.drop(rd)
+t.run_ticks(3)
+local rd_after_swap = console_data(rd, "rd_id_swap_downgrade")
+assert(
+    rd_after_swap.view_mode == "station" and rd_after_swap.can_unlock == false,
+    "dropping RD ID while holding scientist ID downgrades ai_inspector to station immediately"
+)
+local _ = t.received(rd, "UnlockTreeSnapshot")
+local diag_node = assert(ai_mirror_after.nodes.ai_diag_bus, "AI sees ai_diag_bus")
+t.ui_press(ai, "ai/research/tree/node/" .. tostring(diag_node.display_index))
+t.ui_press(ai, "ai/research/tree/unlock")
+t.run_seconds(0.6)
+drain_unlock_frames(ai, ai_mirror_after)
+assert(ai_mirror_after.nodes.ai_diag_bus.status == "unlocked", "AI unlocked ai_diag_bus")
+local rd_leaked_after_swap = t.received(rd, "UnlockTreeSnapshot")
+assert(
+    #rd_leaked_after_swap == 0,
+    "downgraded ex-RD receives ZERO AI unlock frames on AI unlock, got "
+        .. tostring(#rd_leaked_after_swap)
+)
+
+-- Drop remaining scientist ID -> console closes immediately; AI deposit leaks 0 frames.
+t.swap_hands(rd)
+t.drop(rd)
+t.run_ticks(3)
+assert(t.ui(rd, CONSOLE_CHANNEL) == nil, "dropping all IDs closes research_console immediately")
+local _ = t.received(rd, "UnlockTreeSnapshot")
+local dep_after_drop = t.staff_action(rd, "lunatic/tfs:research_ai_deposit", {
+    target = t.body_id(ai),
+    args = { amount = 15 },
+})
+assert(dep_after_drop.ok, "AI deposit after RD ID drop succeeded")
+t.run_ticks(3)
+assert(
+    #t.received(rd, "UnlockTreeSnapshot") == 0,
+    "ex-RD receives ZERO UnlockTreeSnapshot frames after console closed on ID drop"
+)
+
+-- (i) Pack MAJOR #2: Relocating the `station_ai` body off its host hub
+--     immediately revokes an open RD `ai_inspector` console feed.
+local dropped_id_target = assert(t.target_at(rd, 4, 3, "id_research_director"), "dropped RD ID on floor")
+t.click(rd, 4, 3, dropped_id_target)
+t.run_ticks(2)
+t.equip(rd)
+t.run_ticks(2)
+local rd_reopen_prefix = open_console(rd, 3, 3)
+t.ui_press(rd, rd_reopen_prefix .. "/view-mode/ai_inspector")
+t.run_ticks(4)
+assert(console_data(rd, "rd_before_reloc").view_mode == "ai_inspector", "RD re-entered ai_inspector")
+local _ = t.received(rd, "UnlockTreeSnapshot")
+
+t.staff_edit({ Move = { target = t.body_id(ai), pos = { x = 2, y = 1, z = 0 } } })
+t.run_ticks(4)
+local rd_after_reloc = console_data(rd, "rd_after_ai_reloc")
+assert(
+    rd_after_reloc.ai_present == false and rd_after_reloc.view_mode == "station",
+    "relocating station_ai off its host hub revokes ai_inspector immediately"
+)
+local _ = t.received(rd, "UnlockTreeSnapshot")
+local dep_after_reloc = t.staff_action(rd, "lunatic/tfs:research_ai_deposit", {
+    target = t.body_id(ai),
+    args = { amount = 10 },
+})
+assert(dep_after_reloc.ok, "AI deposit after AI relocation succeeded")
+t.run_ticks(3)
+local post_reloc_frames = t.received(rd, "UnlockTreeSnapshot")
+for _, raw in post_reloc_frames do
+    local frame = ui_controls.record(raw)
+    local op = ui_controls.text(frame.op)
+    local payload = ui_controls.record(frame.value)
+    if op == "replace" then
+        assert(
+            ui_controls.text(payload.tree_id) ~= AI_TREE_ID,
+            "RD must not receive AI tree Replace after AI relocation"
+        )
+    elseif op == "set" then
+        local delta = if payload.value ~= nil then ui_controls.record(payload.value) else payload
+        -- `rd_inspector` has `visible_currencies = {}`, so currency-only deltas
+        -- can only originate from the live station rack on `research.station`.
+        assert(
+            delta.nodes == nil or #ui_controls.rows(delta.nodes) == 0,
+            "RD must not receive node deltas on AI deposit after AI relocation"
+        )
+    end
+end
+local reloc_scope = assert(t.ui_document(rd, CONSOLE_CHANNEL), "RD console scope after AI relocation")
+local insp_tab = ui_controls.find(rd, "/view-mode/ai_inspector", reloc_scope)
+assert(
+    insp_tab == nil or insp_tab.disabled == true,
+    "ai_inspector tab is disabled while station_ai is off its host hub"
+)
 assert(#t.script_errors() == 0, "no script errors in dual-network AI research spec")
 
 -- ---------------------------------------------------------------

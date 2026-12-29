@@ -452,13 +452,41 @@ t.run_ticks(2)
 -- Destroy core and rebuild + pair a fresh core via laptop.
 destroy_and_rebuild_core(rd, 3, 2)
 
--- Fresh core starts empty with zero points.
+-- Fresh core starts empty with zero points; file queued requests for `root`
+-- and `stock_parts_t3` so `disk.load` must reconcile queue entries immediately.
 local rebuilt_mirror = new_mirror()
 open_console(rd, 3, 3)
 drain_unlock_frames(rd, rebuilt_mirror)
 assert(rebuilt_mirror.active and rebuilt_mirror.tree_id == TREE_ID, "rebuilt core streams station tree")
 assert(rebuilt_mirror.nodes.root.status == "available" and rebuilt_mirror.nodes.root.rank == 0, "fresh core starts without unlocks")
 assert_all_balances_zero(rebuilt_mirror, "fresh core before load")
+
+local function queue_row_for(player: number, node_id: string): ui_controls.Record?
+    for _, row in ui_controls.rows(console_data(player).queue or {}) do
+        if row.node == node_id then
+            return row
+        end
+    end
+    return nil
+end
+
+local function file_console_request(player: number, mirror: FeedMirror, dept: string, node_id: string): ()
+    local scope = assert(t.ui_document(player, CONSOLE_CHANNEL), "console scope for request")
+    local prefix = "doc/" .. tostring(scope.document) .. "/" .. tostring(scope.generation)
+    local node = assert(mirror.nodes[node_id], "known request node: " .. node_id)
+    t.ui_press(player, prefix .. "/tree/node/" .. tostring(node.display_index))
+    t.run_ticks(1)
+    t.ui_edit(player, prefix .. "/queue/dept", dept)
+    t.ui_press(player, prefix .. "/queue/dept", "change")
+    t.run_ticks(1)
+    t.ui_press(player, prefix .. "/queue/request")
+    t.run_seconds(0.6)
+end
+
+file_console_request(rd, rebuilt_mirror, "science", "root")
+file_console_request(rd, rebuilt_mirror, "engineering", "stock_parts_t3")
+assert(assert(queue_row_for(rd, "root")).status == "pending", "queued root starts pending before disk load")
+assert(assert(queue_row_for(rd, "stock_parts_t3")).status == "waiting", "queued t3 starts waiting before disk load")
 t.ui_close(rd, CONSOLE_CHANNEL)
 t.run_ticks(2)
 
@@ -482,6 +510,8 @@ assert(
     "stock_parts_t2 restored from floppy"
 )
 assert(rebuilt_mirror.nodes.stock_parts_t3.status == "available", "dependent node opens after restore")
+assert(assert(queue_row_for(rd, "root")).status == "unlocked", "disk.load reconciles queued root to unlocked immediately")
+assert(assert(queue_row_for(rd, "stock_parts_t3")).status == "pending", "disk.load reconciles waiting t3 to pending immediately")
 assert_all_balances_zero(rebuilt_mirror, "restored core keeps points at 0")
 assert(#t.script_errors() == 0, "no script errors in backup/restore scenario")
 
@@ -793,3 +823,100 @@ assert(corrupt_mirror.nodes.root.status == "unlocked", "root imported despite ba
 assert(corrupt_mirror.nodes.stock_parts_t2.status == "unlocked", "stock_parts_t2 imported despite bad lines")
 assert_all_balances_zero(corrupt_mirror, "points line ignored; balances stay 0")
 assert(#t.script_errors() == 0, "no script errors in corrupt-line scenario")
+
+-- ---------------------------------------------------------------
+-- 6. Silicon holding a dropped RD ID card is denied `disk.save` & `disk.load`.
+-- ---------------------------------------------------------------
+local SILICON_DISK_WORLD = [==[(
+    name: "silicon research disk refusal bench",
+    environment: (gravity_m_s2: Exact(9.80665)),
+    files: {
+        "valid_rd": (
+            name: "research_backup",
+            ext: "rd",
+            body: r#"RD1
+root
+"#,
+        ),
+    },
+    legend: {
+        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+        'G': (composition: (components: [(component: "station_base")]), fixture: Some(Generator)),
+        'o': (composition: (components: [(component: "station_base")]), fixture: Some(Outlet)),
+    },
+    levels: [(
+        rows: ["#######", "#G....#", "#..o..#", "#.....#", "#######"],
+        conduits: [
+            (x: 1, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+            (x: 1, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+            (x: 1, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            (x: 2, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            (x: 3, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+            (x: 4, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+        ],
+        structures: [
+            (1, 2, "apn"),
+            (2, 3, "player_spawn", { "jobs": "scientist" }),
+            (4, 3, "player_spawn", { "jobs": "research_director" }),
+        ],
+        machines: [(4, 2, "research_core")],
+        mobs: [(3, 2, "android_shell")],
+        items: [
+            (2, 2, "laptop"),
+            (3, 2, "id_research_director"),
+            (5, 3, "floppy_disk", { "file.valid_rd": true }),
+        ],
+    )],
+    roof: [".......", ".......", ".......", ".......", "......."],
+)]==]
+
+t.world(SILICON_DISK_WORLD, 0)
+local sil_sci = t.join("scientist")
+local sil_rd = t.join("research_director")
+t.run_seconds(2.0)
+
+-- Seat the valid backup floppy in the core before the silicon attempts access.
+t.click(sil_rd, 5, 3, assert(t.target_at(sil_rd, 5, 3, "floppy_disk")))
+t.run_ticks(2)
+t.click(sil_rd, 4, 2, assert(t.target_at(sil_rd, 4, 2, "research_core")))
+t.run_ticks(3)
+assert(t.hands(sil_rd).held == nil, "RD inserted valid backup floppy into core")
+
+-- Scientist pilots adjacent `android_shell`, opens the core panel, then picks up
+-- the dropped `id_research_director` and presses `load` and `save`.
+laptop.ready(sil_sci, 2, 2)
+local shell_target = assert(t.target_at(sil_sci, 3, 2, "name:android shell"), "android shell visible")
+t.click(sil_sci, 3, 2, shell_target)
+t.run_ticks(2)
+t.use_self(sil_sci)
+t.run_ticks(2)
+local sil_desk = ui_controls.record(assert(t.ui(sil_sci), "laptop desktop open"))
+local sil_script = if sil_desk.script then ui_controls.record(sil_desk.script) else sil_desk
+local sil_app_uid: number? = nil
+for _, app in ui_controls.rows(ui_controls.record(sil_script.data).apps) do
+    if app.app_id == "android" then
+        sil_app_uid = ui_controls.number(app.uid)
+    end
+end
+assert(sil_app_uid ~= nil, "android.app available on laptop")
+local sil_lap = assert(t.ui_document(sil_sci), "laptop scope")
+t.ui_press(
+    sil_sci,
+    "doc/" .. tostring(sil_lap.document) .. "/" .. tostring(sil_lap.generation)
+        .. "/app/" .. tostring(sil_app_uid) .. "/launch"
+)
+t.run_ticks(3)
+assert(t.remote(sil_sci) ~= nil, "piloting android_shell")
+local core_target = assert(t.remote_target_at(sil_sci, 4, 2, "research core"), "core visible to android_shell")
+t.remote_click(sil_sci, 4, 2, core_target)
+t.run_ticks(3)
+local id_target = assert(t.remote_target_at(sil_sci, 3, 2, "research director's ID card"), "RD ID visible to android_shell")
+t.remote_click(sil_sci, 3, 2, id_target)
+t.run_ticks(2)
+t.remote_ui_press(sil_sci, "load", nil, CORE_CHANNEL)
+t.run_ticks(4)
+t.remote_ui_press(sil_sci, "save", nil, CORE_CHANNEL)
+t.run_ticks(4)
+assert(#t.ledger_rows("unlock_granted") == 0, "silicon holding RD ID cannot load research backup disk")
+assert(#t.script_errors() == 0, "no script errors in silicon disk refusal spec")
