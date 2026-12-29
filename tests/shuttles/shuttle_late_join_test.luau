@@ -18,7 +18,7 @@ local function full_cohort(): ()
     local core = t.connect()
     assert(t.prepare(core, { name = "Blocked Core", choices = { ranked = { "ai" } } }))
     assert(t.ready(core))
-    assert(t.set_composition(9, 18, "wall"), "block the AI host after the draft")
+    assert(t.set_composition(9, 18, "wall", 0), "block the AI host after the draft")
     for index = 1, 9 do
         local player = crew[index] or t.connect()
         crew[index] = player
