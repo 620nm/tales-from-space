@@ -257,44 +257,55 @@
     "lunatic/tfs/ai/tab/alerts": [
       {
         "start": 0,
-        "x": 47.234375,
+        "x": 35.9375,
         "y": 76.59375,
         "w": 26.296875,
         "h": 12,
-        "slack": 58.46875,
+        "slack": 35.890625,
         "need": null
       }
     ],
     "lunatic/tfs/ai/tab/cameras": [
       {
         "start": 0,
-        "x": 254.296875,
+        "x": 197.828125,
         "y": 76.59375,
         "w": 38.875,
         "h": 12,
-        "slack": 58.46875,
+        "slack": 35.890625,
         "need": null
       }
     ],
     "lunatic/tfs/ai/tab/laws": [
       {
         "start": 0,
-        "x": 364.65625,
+        "x": 285.59375,
         "y": 76.59375,
         "w": 22.109375,
         "h": 12,
-        "slack": 58.46875,
+        "slack": 35.890625,
         "need": null
       }
     ],
     "lunatic/tfs/ai/tab/network": [
       {
         "start": 0,
-        "x": 145,
+        "x": 111.125,
         "y": 76.59375,
         "w": 37.828125,
         "h": 12,
-        "slack": 58.46875,
+        "slack": 35.890625,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/ai/tab/research": [
+      {
+        "start": 0,
+        "x": 356.59375,
+        "y": 76.59375,
+        "w": 41.453125,
+        "h": 12,
+        "slack": 35.890625,
         "need": null
       }
     ],
