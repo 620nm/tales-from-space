@@ -379,5 +379,21 @@
   "lunatic/tfs:research.queue.refusal.full": "研究请求队列已满。",
   "lunatic/tfs:research.queue.refusal.invalid_move": "该请求无法继续朝该方向移动。",
   "lunatic/tfs:research.queue.refusal.not_found": "该研究请求已不再有效。",
-  "lunatic/tfs:research.queue.refusal.rd_only": "只有科研主管可以管理研究队列。"
+  "lunatic/tfs:research.queue.refusal.rd_only": "只有科研主管可以管理研究队列。",
+  "lunatic/tfs:research.currency.ai": "AI点数",
+  "lunatic/tfs:research.ai.tree_name": "AI系统",
+  "lunatic/tfs:research.ai.node.ai_core_link.name": "核心链路",
+  "lunatic/tfs:research.ai.node.ai_core_link.desc": "空间站AI解锁树的结构根节点。",
+  "lunatic/tfs:research.ai.node.ai_diag_bus.name": "诊断总线",
+  "lunatic/tfs:research.ai.node.ai_diag_bus.desc": "诊断分支结构占位节点；暂无运行时加成。",
+  "lunatic/tfs:research.ai.node.ai_telemetry_bus.name": "遥测总线",
+  "lunatic/tfs:research.ai.node.ai_telemetry_bus.desc": "遥测分支结构占位节点；暂无运行时加成。",
+  "lunatic/tfs:research.rack.ai_tamper_refused": "AI点数分成修改被拒绝。",
+  "lunatic/tfs:ui.ai.tab.research": "科研",
+  "lunatic/tfs:research.ai.unlock": "解锁",
+  "lunatic/tfs:research.ai.empty": "暂无可用的AI解锁树。",
+  "lunatic/tfs:research.console.view_station": "空间站科技树",
+  "lunatic/tfs:research.console.view_ai": "检视AI",
+  "lunatic/tfs:research.console.ai_inspector_notice": "检视视图：仅显示常规AI树已解锁项；隐藏点数余额。",
+  "lunatic/tfs:research.console.ai_unavailable": "当前网络中未找到空间站AI核心。"
 }

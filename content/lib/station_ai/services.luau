@@ -1,20 +1,24 @@
--- Read-only diagnostics for live same-tree network services.
+-- Read-only diagnostics for live same-tree network services and rack share choices.
 local atmos = require("@lib/station_ai/atmos")
 local device_link = require("@lib/device_link")
 local light_flags = require("@lib/light_flags")
 local radio = require("@lib/radio")
+local server_rack = require("@lib/research/server_rack")
 local ui_label = require("@lib/ui_label")
 
 local services = {}
 
 local UI = "lunatic/tfs:ui.station_ai."
 
-type DeviceKind = "transceiver" | "fax" | "laptop"
+type DeviceKind = "transceiver" | "fax" | "laptop" | "research_server_rack"
 type FaxSupply = "paper" | "toner"
 export type HandAction = "apply" | "lift_bin"
+export type Operation = atmos.Operation
 -- The array carries zero-based `active_hand` metadata; hand row slots use that index.
 type PilotInventory = { InventoryItem } & { active_hand: number }
 export type Condition = "healthy" | "alert" | { instruction: ui_label.PackLabel }
+
+local RACK_SHARE_STEPS: { number } = table.freeze({ 0, 50, 100 })
 
 local function label(key: string): ui_label.PackLabel
     return ui_label.pack(UI .. key)
@@ -34,6 +38,8 @@ local function device_kind(target: Handle, link: LinkState): DeviceKind?
         return "fax"
     elseif prototype == "laptop" then
         return "laptop"
+    elseif prototype == "research_server_rack" then
+        return "research_server_rack"
     end
     return nil
 end
@@ -271,6 +277,8 @@ function services.status(
             return label("fax.out_of_stock"), { instruction = label(instruction) }, nil
         end
         return label("fax.supplied"), "healthy", nil
+    elseif kind == "research_server_rack" then
+        return label("device.online"), "healthy", nil
     end
     local state = target.state
     if state == "closed" then
@@ -313,12 +321,51 @@ function services.detail(
         local paper, toner = fax_stock(target)
         append_number(out, "reading.fax.paper", "count", paper)
         append_number(out, "reading.fax.toner", "count", toner)
+    elseif kind == "research_server_rack" then
+        local occupied = 0
+        for _, entry in server_rack.bay_summaries(target) do
+            if entry.occupied then
+                occupied += 1
+            end
+        end
+        out[#out + 1] = {
+            keyed = {
+                reference = { pack = "lunatic/tfs:research.rack.examine_bays" },
+                args = {
+                    { name = "occupied", value = { plain = tostring(occupied) } },
+                    { name = "total", value = { plain = tostring(server_rack.BAY_COUNT) } },
+                },
+            },
+        }
     else
         local state = target.state
         local value = if state == "closed" then "value.closed"
             elseif state == "on" then "value.powered"
             else "value.unpowered"
         append_reference(out, "reading.laptop.state", "state", value)
+    end
+    return out
+end
+
+-- Return bounded AI share operations for occupied bays on a live `research_server_rack`.
+function services.rack_operations(target: Handle, link: LinkState): { Operation }
+    local out: { Operation } = {}
+    if not target.alive or (target.base or target.prototype) ~= "research_server_rack" or not online(link) then
+        return out
+    end
+    for _, entry in server_rack.bay_summaries(target) do
+        if entry.occupied then
+            for _, pct in RACK_SHARE_STEPS do
+                if entry.ai_share ~= pct then
+                    local action = ui_label.pack("lunatic/tfs:module.server_rack.percent_value")
+                    action.keyed.args = { { name = "percent", value = { plain = tostring(pct) } } }
+                    out[#out + 1] = {
+                        id = "rack.share." .. tostring(entry.bay) .. "." .. tostring(pct),
+                        label = action,
+                    }
+                end
+            end
+        end
     end
     return out
 end

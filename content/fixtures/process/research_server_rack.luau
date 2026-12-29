@@ -54,6 +54,16 @@ if sim ~= nil then
         server_rack.on_initialize
     )
     behavior:handle(
+        "entity.despawn.done",
+        { kind = "react" },
+        server_rack.on_despawn
+    )
+    behavior:handle(
+        "structure.changed",
+        { kind = "react" },
+        server_rack.on_changed
+    )
+    behavior:handle(
         "entity.transfer.done",
         { kind = "react" },
         server_rack.on_transfer
@@ -62,6 +72,11 @@ if sim ~= nil then
         "flow.source.done",
         { kind = "react" },
         server_rack.on_flow_source
+    )
+    behavior:handle(
+        "link.service.delivery",
+        { kind = "react" },
+        server_rack.on_delivery
     )
     behavior:handle(
         "interaction.use",
@@ -74,6 +89,8 @@ if sim ~= nil then
         server_rack.on_act
     )
     behavior:handle("examine.lines", { kind = "transform" }, server_rack.examine_lines)
+    sim.handle("link.directory.changed", { kind = "react" }, server_rack.on_directory_changed)
+    sim.handle("round.bootstrap", { kind = "react" }, server_rack.reset)
 end
 
 return content

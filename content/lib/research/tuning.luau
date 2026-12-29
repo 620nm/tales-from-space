@@ -59,11 +59,24 @@ export type AwardSpec = {
     read threshold: number?,
 }
 
+export type RackReply = {
+    read kind: string,
+    read op: string,
+    read ok: boolean,
+    read reason: string?,
+    read bay: number?,
+    read ai_share: number?,
+    read last_changer: string?,
+}
+
 -- Machine prototypes and device-network addressed service identifiers.
 tuning.CORE_PROTOTYPE = "research_core"
 tuning.CONSOLE_PROTOTYPE = "research_console"
 tuning.SERVICE = "research.core"
 tuning.REPLY_KIND = "research.status"
+tuning.RACK_PROTOTYPE = "research_server_rack"
+tuning.RACK_SERVICE = "research.rack"
+tuning.RACK_REPLY_KIND = "research.rack.status"
 
 -- Scripted console and core disk-drive window channels and action ceilings.
 tuning.CONSOLE_CHANNEL = "research_console"
@@ -87,6 +100,7 @@ local CONSOLE_ACTIONS: { [string]: number } = {
     queue_reorder = 32,
     queue_approve = 16,
     queue_refuse = 160,
+    view_mode = 16,
 }
 table.freeze(CONSOLE_ACTIONS)
 tuning.CONSOLE_ACTIONS = CONSOLE_ACTIONS
@@ -125,9 +139,24 @@ tuning.TREE_ID = "lunatic/tfs:research.station"
 tuning.TREE_VERSION = 1
 tuning.VIEWER_PERSPECTIVE = "viewer"
 
--- Staff deposit action for administrative and spec-harness point grants.
+-- AI Mind unlock tree, hidden test-only tree, and AI currency identity.
+tuning.AI_TREE_ID = "lunatic/tfs:research.ai"
+tuning.AI_HIDDEN_TREE_ID = "lunatic/tfs:research.ai_hidden"
+tuning.AI_TREE_VERSION = 1
+tuning.AI_CURRENCY_ID = "lunatic/tfs:research.pts.ai"
+tuning.AI_CURRENCY_LABEL_KEY = "lunatic/tfs:research.currency.ai"
+tuning.AI_TREE_NAME_KEY = "lunatic/tfs:research.ai.tree_name"
+tuning.AI_OWNER_PERSPECTIVE = "owner"
+tuning.AI_RD_INSPECTOR_PERSPECTIVE = "rd_inspector"
+tuning.AI_HIDDEN_PERSPECTIVE = "secret_owner"
+tuning.AI_TAMPER_REFUSED_KEY = "lunatic/tfs:research.rack.ai_tamper_refused"
+
+-- Staff deposit and AI harness actions.
 tuning.STAFF_DEPOSIT_ACTION = "lunatic/tfs:research_deposit"
 tuning.STAFF_DEPOSIT_REQUIRES = "tfs_staff.restore"
+tuning.STAFF_AI_DEPOSIT_ACTION = "lunatic/tfs:research_ai_deposit"
+tuning.STAFF_AI_HIDDEN_UNLOCK_ACTION = "lunatic/tfs:research_ai_hidden_unlock"
+tuning.STAFF_AI_RACK_SHARE_ACTION = "lunatic/tfs:research_ai_rack_share"
 
 -- Station access words: RD unlocks directly; any listed department may view.
 tuning.RD_ACCESS = "station.research_director"
@@ -373,6 +402,60 @@ local NODES: { NodeSpec } = {
 table.freeze(NODES)
 tuning.NODES = NODES
 
+-- Structural AI Mind unlock tree (Ruling A3: scaffolding only, zero runtime perks).
+local AI_NODES: { NodeSpec } = {
+    node_spec({
+        id = "ai_core_link",
+        label_key = "lunatic/tfs:research.ai.node.ai_core_link.name",
+        description_key = "lunatic/tfs:research.ai.node.ai_core_link.desc",
+        icon = "station_ai_core",
+        pos = { x = 0, y = 1 },
+        max_rank = 1,
+        costs = single_cost(10, { tuning.AI_CURRENCY_ID }),
+        grants = { "ai_core_link" },
+    }),
+    node_spec({
+        id = "ai_diag_bus",
+        label_key = "lunatic/tfs:research.ai.node.ai_diag_bus.name",
+        description_key = "lunatic/tfs:research.ai.node.ai_diag_bus.desc",
+        icon = "network_card",
+        pos = { x = 1, y = 0 },
+        max_rank = 1,
+        costs = single_cost(15, { tuning.AI_CURRENCY_ID }),
+        requirements = require_node("ai_core_link"),
+        grants = { "ai_diag_bus" },
+    }),
+    node_spec({
+        id = "ai_telemetry_bus",
+        label_key = "lunatic/tfs:research.ai.node.ai_telemetry_bus.name",
+        description_key = "lunatic/tfs:research.ai.node.ai_telemetry_bus.desc",
+        icon = "research_server",
+        pos = { x = 1, y = 2 },
+        max_rank = 1,
+        costs = single_cost(15, { tuning.AI_CURRENCY_ID }),
+        requirements = require_node("ai_core_link"),
+        grants = { "ai_telemetry_bus" },
+    }),
+}
+table.freeze(AI_NODES)
+tuning.AI_NODES = AI_NODES
+
+-- Authority-only hidden AI tree for RD inspector non-interference verification.
+local AI_HIDDEN_NODES: { NodeSpec } = {
+    node_spec({
+        id = "hidden_probe",
+        label_key = "lunatic/tfs:research.ai_hidden.node.hidden_probe.name",
+        description_key = "lunatic/tfs:research.ai_hidden.node.hidden_probe.desc",
+        icon = "network_card",
+        pos = { x = 0, y = 0 },
+        max_rank = 1,
+        costs = single_cost(5, { tuning.AI_CURRENCY_ID }),
+        grants = { "ai_hidden_probe" },
+    }),
+}
+table.freeze(AI_HIDDEN_NODES)
+tuning.AI_HIDDEN_NODES = AI_HIDDEN_NODES
+
 -- Console and refusal locale keys shared by `core.luau` and `console.luau`.
 local CONSOLE_KEYS = {
     title = "lunatic/tfs:research.console.title",
@@ -602,5 +685,90 @@ local AWARDS: { [string]: AwardSpec } = {
 }
 table.freeze(AWARDS)
 tuning.AWARDS = AWARDS
+
+local RACK_BAY_COUNT = 10
+local RACK_OPS: { [string]: boolean } = { status = true, set_ai_share = true }
+table.freeze(RACK_OPS)
+local RACK_REQUEST_KEYS: { [string]: boolean } = { op = true, bay = true, pct = true }
+table.freeze(RACK_REQUEST_KEYS)
+local RACK_REASONS: { [string]: boolean } = {
+    unpowered = true,
+    unreachable = true,
+    unauthorized = true,
+    bad_request = true,
+    empty_bay = true,
+}
+table.freeze(RACK_REASONS)
+tuning.RACK_OPS = RACK_OPS
+
+-- Validate an addressed `research.rack` request payload; rejects extra keys or out-of-range values.
+function tuning.valid_rack_request(payload: unknown): boolean
+    if type(payload) ~= "table" then
+        return false
+    end
+    local fields = payload :: { [unknown]: unknown }
+    for key in fields do
+        if type(key) ~= "string" or not RACK_REQUEST_KEYS[key] then
+            return false
+        end
+    end
+    local op = fields.op
+    if type(op) ~= "string" or not RACK_OPS[op] then
+        return false
+    end
+    if op == "status" then
+        return fields.bay == nil and fields.pct == nil
+    end
+    local bay, pct = fields.bay, fields.pct
+    if type(bay) ~= "number" or bay ~= bay or bay % 1 ~= 0 or bay < 1 or bay > RACK_BAY_COUNT then
+        return false
+    end
+    return type(pct) == "number" and pct == pct and pct >= 0 and pct <= 100
+end
+
+-- Sanitize a `research.rack.status` service reply into plain data, or nil.
+function tuning.sanitize_rack_reply(payload: unknown): RackReply?
+    if type(payload) ~= "table" then
+        return nil
+    end
+    local fields = payload :: { [string]: unknown }
+    local op = fields.op
+    if
+        fields.kind ~= tuning.RACK_REPLY_KIND
+        or type(op) ~= "string"
+        or not RACK_OPS[op]
+        or type(fields.ok) ~= "boolean"
+    then
+        return nil
+    end
+    local reason = fields.reason
+    if reason ~= nil and (type(reason) ~= "string" or not RACK_REASONS[reason]) then
+        return nil
+    end
+    local bay = if type(fields.bay) == "number"
+            and fields.bay >= 1
+            and fields.bay <= RACK_BAY_COUNT
+            and fields.bay % 1 == 0
+        then fields.bay
+        else nil
+    local share = if type(fields.ai_share) == "number"
+            and fields.ai_share >= 0
+            and fields.ai_share <= 100
+        then fields.ai_share
+        else nil
+    local changer = if type(fields.last_changer) == "string"
+            and #(fields.last_changer :: string) <= 64
+        then fields.last_changer :: string
+        else nil
+    return {
+        kind = tuning.RACK_REPLY_KIND,
+        op = op,
+        ok = fields.ok,
+        reason = reason :: string?,
+        bay = bay,
+        ai_share = share,
+        last_changer = changer,
+    }
+end
 
 return table.freeze(tuning)

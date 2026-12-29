@@ -182,5 +182,8 @@
   "lunatic/tfs:lib.camera_console.disconnected": "Disconnected from the security camera network.",
   "lunatic/tfs:items.turbine_part.plate": "Its plate is stamped {rpm} and {temp}.",
   "lunatic/tfs:structure.meter.reads": "The pressure gauge reads {pressure}; {temperature}.",
-  "lunatic/tfs:structure.meter.blind": "The connect error light is blinking."
+  "lunatic/tfs:structure.meter.blind": "The connect error light is blinking.",
+  "lunatic/tfs:research.ai_hidden.tree_name": "Hidden AI Subsystem",
+  "lunatic/tfs:research.ai_hidden.node.hidden_probe.name": "Covert Bus Probe",
+  "lunatic/tfs:research.ai_hidden.node.hidden_probe.desc": "Authority-only hidden tree verification probe; no runtime perk."
 }

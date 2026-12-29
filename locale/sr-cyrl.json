@@ -379,5 +379,21 @@
   "lunatic/tfs:research.queue.refusal.full": "Ред захтева за истраживање је пун.",
   "lunatic/tfs:research.queue.refusal.invalid_move": "Тај захтев не може да се помери даље у том смеру.",
   "lunatic/tfs:research.queue.refusal.not_found": "Тај захтев за истраживање више није активан.",
-  "lunatic/tfs:research.queue.refusal.rd_only": "Само директор истраживања може да управља редом истраживања."
+  "lunatic/tfs:research.queue.refusal.rd_only": "Само директор истраживања може да управља редом истраживања.",
+  "lunatic/tfs:research.currency.ai": "ВИ поени",
+  "lunatic/tfs:research.ai.tree_name": "ВИ системи",
+  "lunatic/tfs:research.ai.node.ai_core_link.name": "Веза језгра",
+  "lunatic/tfs:research.ai.node.ai_core_link.desc": "Структурни коренски чвор стабла откључавања станичне ВИ.",
+  "lunatic/tfs:research.ai.node.ai_diag_bus.name": "Магистрала дијагностике",
+  "lunatic/tfs:research.ai.node.ai_diag_bus.desc": "Структурни носач гране дијагностике; још без активног ефекта.",
+  "lunatic/tfs:research.ai.node.ai_telemetry_bus.name": "Магистрала телеметрије",
+  "lunatic/tfs:research.ai.node.ai_telemetry_bus.desc": "Структурни носач гране телеметрије; још без активног ефекта.",
+  "lunatic/tfs:research.rack.ai_tamper_refused": "Промена удела ВИ је одбијена.",
+  "lunatic/tfs:ui.ai.tab.research": "Истраживање",
+  "lunatic/tfs:research.ai.unlock": "Откључај",
+  "lunatic/tfs:research.ai.empty": "Стабло откључавања ВИ није доступно.",
+  "lunatic/tfs:research.console.view_station": "Стабло станице",
+  "lunatic/tfs:research.console.view_ai": "Преглед ВИ",
+  "lunatic/tfs:research.console.ai_inspector_notice": "Инспекцијски преглед: само редовна откључавања ВИ стабла; стања поена су скривена.",
+  "lunatic/tfs:research.console.ai_unavailable": "На овој мрежи нема станичног ВИ језгра."
 }

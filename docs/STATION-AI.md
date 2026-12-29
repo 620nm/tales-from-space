@@ -100,18 +100,24 @@ you to the core. A foreign hub cannot restore **Deploy**.
   engineering access and its usual interlocks. Check the door state after
   a request. A busy, unprogrammed or isolated controller may do nothing.
 * Select a turbine core for a fresh `turbine.control` reading. Check
-  the shaft speed, output, integrity and temperature before operating
-  the switch or changing intake. Each intake button moves the regulator
-  by five percentage points within its limits. A disconnected assembly
-  has no controls. A fast rotor can refuse a stop. Wait for the new
-  reading and check the actual operating state after each order.
-  [Turbine controls](power/steam-turbine.md) describes the interlocks.
-* Hardware without a remote operation has an inventory entry. Physical
-  operations and local-only data stay at the device. Use the shell for
-  local work under its ordinary reach, access and movement rules.
+  shaft speed, output, integrity and temperature before switching or
+  stepping intake (5 percentage points within limits). A disconnected
+  assembly has no controls; a fast rotor can refuse a stop. Wait for the
+  fresh reading ([turbine controls](power/steam-turbine.md)).
+* Select a linked `research_server_rack` to adjust occupied bay AI shares
+  over `research.rack`. Each order rechecks same-tree membership and a
+  live hosted AI; the rack window always displays true share and changer
+  MAC. With no AI on the rack's network, 100% routes to station points.
+* **Research** displays the AI's Mind-carried unlock tree and `AI Points`
+  balance (`lunatic/tfs:research.ai`), which follow the Mind across body
+  changes. The Research Director may open the RD inspector on a linked
+  `research_console` to see unlocks on the normal AI tree only (zero
+  balances or affordable marks).
+* Hardware without remote controls stays local; use a shell under its
+  ordinary reach, access and movement rules.
 
-The operator stays on the original core access point. Losing the operator,
-shell, either original box, network card or route between them ends control.
+The operator stays on the original core box (`access_point` or `apn`).
+Losing the operator, shell, either box, card or route ends control.
 The core and shell keep separate inventories and views.
 
 ## Commission a map
@@ -186,15 +192,9 @@ in chat, readings, scene or controls wake it without polling the model.
 
 ## Design references
 
-The local reference checkout pinned by `assets/tg-revision` supplies the
-station AI concepts in `code/modules/mob/living/silicon/ai/ai.dm:12-64`
-and `code/_onclick/ai.dm:9-50,84-87`. The shell handoff draws on
-`ai.dm:998-1044,1064-1069` in that AI directory and
-`code/modules/mob/living/silicon/robot/robot.dm:888-911,928-952`.
-Here the game keeps the Mind in the core and uses a live device connection
-for access to the remote body. For radio use see
-`code/modules/mob/living/silicon/ai/ai_say.dm:25-42`. Silicon access to
-alarms and breakers follows
-`code/modules/atmospherics/machinery/air_alarm/_air_alarm.dm:365-372`
-and `code/modules/power/apc/apc_main.dm:477-501` with this game's network
-membership and hardware checks.
+Local `tgstation` reference (`assets/tg-revision`): AI core & shell
+handoff (`code/modules/mob/living/silicon/ai/ai.dm:12-64,998-1069`,
+`code/_onclick/ai.dm:9-50,84-87`, `robot/robot.dm:888-952`), AI radio
+(`ai_say.dm:25-42`), and silicon alarm/breaker access
+(`_air_alarm.dm:365-372`, `apc_main.dm:477-501`). Here the Mind stays in
+the core (carrying its unlock tree) and uses live device-link routing.

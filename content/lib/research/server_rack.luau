@@ -8,7 +8,9 @@ local media_drive = require("@lib/media_drive")
 local palette = require("@lib/colors/palette")
 local server_rack_look = require("@lib/research/server_rack_look")
 local server_state = require("@lib/research/server_state")
+local station_ai_hosts = require("@lib/station_ai/hosts")
 local tree = require("@lib/research/tree")
+local tuning = require("@lib/research/tuning")
 
 local server_rack = {}
 
@@ -19,6 +21,15 @@ export type AiDepositFn = (
     currency_id: string,
     amount: number
 ) -> ()
+export type UplinkOrderCheck = (Handle, LinkServiceDeliveryPayload) -> Handle?
+export type RackReply = tuning.RackReply
+export type BaySummary = {
+    read bay: number,
+    read occupied: boolean,
+    read dept: string?,
+    read ai_share: number?,
+    read last_changer: string?,
+}
 
 type ReadNumber = { value: number }
 type DeptEntry = {
@@ -94,7 +105,10 @@ table.freeze(PANEL_ACTIONS)
 local MESSAGE_KEYS: { string } = table.freeze({
     "lunatic/tfs:research.rack.full",
     "lunatic/tfs:research.rack.access_refused",
+    tuning.AI_TAMPER_REFUSED_KEY,
 })
+
+local DEFAULT_RACK_NAME = "research server rack"
 
 local DEPT_LIST: { DeptEntry } = {}
 for _, dept_id in palette.DEPARTMENT_ORDER do
@@ -111,7 +125,12 @@ table.freeze(DEPT_LIST)
 
 local ai_presence_fn: AiPresenceFn? = nil
 local ai_deposit_fn: AiDepositFn? = nil
+local uplink_order_check: UplinkOrderCheck? = nil
+local live_racks: { Handle } = {}
 
+server_rack.PROTOTYPE = tuning.RACK_PROTOTYPE
+server_rack.SERVICE = tuning.RACK_SERVICE
+server_rack.REPLY_KIND = tuning.RACK_REPLY_KIND
 server_rack.BAY_COUNT = BAY_COUNT
 server_rack.PASS_SECONDS = PASS_SECONDS
 server_rack.DEPOSIT_PASS_INTERVAL = DEPOSIT_PASS_INTERVAL
@@ -134,6 +153,11 @@ end
 -- Register a receiver for batched per-currency AI-share point deposits.
 function server_rack.set_ai_deposit_fn(fn: AiDepositFn?): ()
     ai_deposit_fn = fn
+end
+
+-- Register the single-use AI uplink order verifier for `research.rack` deliveries.
+function server_rack.on_uplink_order(check: UplinkOrderCheck?): ()
+    uplink_order_check = check
 end
 
 local function bay_seat(bay: number): string
@@ -542,6 +566,7 @@ local function step_rack_thermal(rack: Handle, dt: number, deposit_round: boolea
 
     if deposit_round and target_core ~= nil then
         local deposit_ai = ai_deposit_fn
+        local ai_total = 0
         for _, dept in tree.CURRENCY_ORDER do
             local currency_id = tree.CURRENCY_IDS[dept]
             local station_amt = station_batch[dept]
@@ -549,9 +574,12 @@ local function step_rack_thermal(rack: Handle, dt: number, deposit_round: boolea
                 core.deposit_points(target_core, currency_id, station_amt)
             end
             local ai_amt = ai_batch[dept]
-            if ai_amt ~= nil and ai_amt >= 1 and deposit_ai ~= nil then
-                deposit_ai(rack, target_core, currency_id, ai_amt)
+            if ai_amt ~= nil and ai_amt >= 1 then
+                ai_total += ai_amt
             end
+        end
+        if ai_total >= 1 and deposit_ai ~= nil then
+            deposit_ai(rack, target_core, tuning.AI_CURRENCY_ID, ai_total)
         end
     end
 
@@ -593,8 +621,191 @@ function server_rack.ensure_watch(rack: Handle): ()
     end)
 end
 
+local function prune_dead_racks(): ()
+    local write_idx = 1
+    for read_idx = 1, #live_racks do
+        local entry = live_racks[read_idx]
+        if entry.alive then
+            if write_idx ~= read_idx then
+                live_racks[write_idx] = entry
+            end
+            write_idx += 1
+        end
+    end
+    for idx = write_idx, #live_racks do
+        live_racks[idx] = nil
+    end
+end
+
+local function register_rack(rack: Handle): ()
+    prune_dead_racks()
+    if table.find(live_racks, rack) == nil then
+        live_racks[#live_racks + 1] = rack
+    end
+end
+
+local function sync_advertisement(rack: Handle): ()
+    if not rack.alive or sim.link_state(rack) == nil then
+        return
+    end
+    local _draw_w, _del, _sat, powered = read_power(rack)
+    if powered or sim.is_powered(rack) then
+        sim.link.advertise({ subject = rack, service = tuning.RACK_SERVICE, name = rack.name or DEFAULT_RACK_NAME })
+    else
+        sim.link.advertise({ subject = rack })
+    end
+end
+
+local function find_link_sender(rack: Handle, mac: string): (Handle?, LinkState?)
+    for _, node in sim.query.link_tree(rack) do
+        if node.alive then
+            local state = sim.link_state(node)
+            if state ~= nil and state.mac == mac then
+                return node, state
+            end
+        end
+    end
+    return nil, nil
+end
+
+server_rack.valid_request = tuning.valid_rack_request
+server_rack.sanitize_reply = tuning.sanitize_rack_reply
+
+local function live_bay_item(rack: Handle, bay: number): Handle?
+    local item = sim.seat.contents(rack, bay_seat(bay))[1]
+    return if item ~= nil and item.alive then item else nil
+end
+
+local function sync_bay(
+    rack: Handle,
+    bay: number,
+    reading: server_state.ServerReading,
+    patch: ReadingPatch
+): ()
+    sync_rack(rack, true, nil, { [bay] = patch_reading(reading, patch) })
+end
+
+-- Read bounded per-bay occupancy and AI share summaries for Station AI network inspection.
+function server_rack.bay_summaries(rack: Handle): { BaySummary }
+    local out: { BaySummary } = {}
+    if not rack.alive or rack.prototype ~= tuning.RACK_PROTOTYPE then
+        return out
+    end
+    for bay = 1, BAY_COUNT do
+        local item = live_bay_item(rack, bay)
+        if item == nil then
+            out[#out + 1] = { bay = bay, occupied = false }
+        else
+            local reading = server_state.read_server(item)
+            out[#out + 1] = {
+                bay = bay,
+                occupied = true,
+                dept = reading.dept,
+                ai_share = reading.ai_share,
+                last_changer = reading.last_changer,
+            }
+        end
+    end
+    return out
+end
+
+-- Addressed `research.rack` delivery handler: validates same-tree live AI host and single-use order.
+function server_rack.on_delivery(ev: LinkServiceDeliveryPayload): ()
+    local rack = ev.self
+    if ev.service ~= tuning.RACK_SERVICE or not rack.alive or rack.prototype ~= tuning.RACK_PROTOTYPE then
+        return
+    end
+    local payload: unknown = ev.payload
+    local op = if type(payload) == "table" and tuning.RACK_OPS[tostring((payload :: { [string]: unknown }).op)]
+        then (payload :: { [string]: unknown }).op :: string
+        else "status"
+    local correlation = ev.reply
+    local function reply(ok: boolean, reason: string?, bay: number?, ai_share: number?, changer: string?): ()
+        if correlation ~= nil then
+            sim.link.reply({
+                subject = rack,
+                correlation = correlation,
+                payload = {
+                    kind = tuning.RACK_REPLY_KIND, op = op, ok = ok,
+                    reason = reason, bay = bay, ai_share = ai_share, last_changer = changer,
+                },
+            })
+        end
+    end
+    local _draw_w, _del, _sat, powered = read_power(rack)
+    if not powered and not sim.is_powered(rack) then
+        reply(false, "unpowered")
+        return
+    end
+    local own = sim.link_state(rack)
+    if own == nil or own.suspended or own.state ~= "online" or own.parent == nil or ev.from == own.mac then
+        reply(false, "unreachable")
+        return
+    end
+    local sender, sender_state = find_link_sender(rack, ev.from)
+    if sender == nil or sender_state == nil or sender_state.suspended or sender_state.state ~= "online" then
+        reply(false, "unreachable")
+        return
+    end
+    local ai_body, ai_mind = station_ai_hosts.hosted_ai(sender)
+    if ai_body == nil or ai_mind == nil then
+        reply(false, "unauthorized")
+        return
+    end
+    if not tuning.valid_rack_request(payload) then
+        reply(false, "bad_request")
+        return
+    end
+    if op == "status" then
+        reply(true)
+        return
+    end
+    local check = uplink_order_check
+    local authorized = if check ~= nil and ev.result == "done" and correlation ~= nil
+        then check(sender, ev)
+        else nil
+    if authorized == nil or authorized ~= ai_body then
+        reply(false, "unauthorized")
+        return
+    end
+    local req = payload :: { op: string, bay: number, pct: number }
+    local clamped = server_state.clamp_ai_share(req.pct)
+    if live_bay_item(rack, req.bay) == nil then
+        reply(false, "empty_bay", req.bay)
+        return
+    end
+    local ok = server_rack.set_ai_share(rack, req.bay, clamped, sender_state.mac)
+    reply(ok, if ok then nil else "bad_request", req.bay, clamped, sender_state.mac)
+end
+
+function server_rack.reset(): ()
+    table.clear(live_racks)
+end
+
+function server_rack.on_despawn(ev: EntityDespawnDonePayload): ()
+    if ev.result == "done" then
+        prune_dead_racks()
+    end
+end
+
+function server_rack.on_changed(ev: StructureChangedPayload): ()
+    if ev.structure.alive and ev.structure.prototype == tuning.RACK_PROTOTYPE then
+        sync_rack(ev.structure, true)
+        sync_advertisement(ev.structure)
+    end
+end
+
+function server_rack.on_directory_changed(): ()
+    prune_dead_racks()
+    for _, rack in live_racks do
+        sync_advertisement(rack)
+    end
+end
+
 function server_rack.on_initialize(ev: EntityInitializeDonePayload): ()
+    register_rack(ev.entity)
     sync_rack(ev.entity, false)
+    sync_advertisement(ev.entity)
     server_rack.ensure_watch(ev.entity)
 end
 
@@ -606,12 +817,14 @@ function server_rack.on_transfer(ev: EntityTransferDonePayload): ()
     end
     if to_holder ~= nil and to_holder.alive and to_holder.prototype == "research_server_rack" then
         sync_rack(to_holder, true)
+        sync_advertisement(to_holder)
     end
 end
 
 function server_rack.on_flow_source(ev: FlowSourceDonePayload): ()
     if ev.subject.alive and ev.subject.prototype == "research_server_rack" then
         sync_rack(ev.subject, true)
+        sync_advertisement(ev.subject)
     end
 end
 
@@ -653,16 +866,7 @@ function server_rack.on_act(ev: InteractionActPayload): boolean | { replaced: bo
     local rack = ev.subject
     local actor = ev.actor
     local action = ev.action
-    if
-        action ~= "move"
-        and action ~= "eject"
-        and action ~= "insert"
-        and action ~= "toggle"
-        and action ~= "reset"
-        and action ~= "dept"
-        and action ~= "clock"
-        and action ~= "share"
-    then
+    if PANEL_ACTIONS[action] == nil then
         return { replaced = false }
     end
     if not server_rack.can_physically_access(actor, rack) then
@@ -672,139 +876,87 @@ function server_rack.on_act(ev: InteractionActPayload): boolean | { replaced: bo
 
     if action == "move" then
         local from_raw, to_raw = split_pair(ev.value)
-        local from_bay = parse_bay(from_raw)
-        local to_bay = parse_bay(to_raw)
+        local from_bay, to_bay = parse_bay(from_raw), parse_bay(to_raw)
         if from_bay == nil or to_bay == nil or from_bay == to_bay then
             return true
         end
-        local src_seat = bay_seat(from_bay)
-        local dst_seat = bay_seat(to_bay)
-        local src_item = sim.seat.contents(rack, src_seat)[1]
-        if src_item == nil or not src_item.alive then
+        local src_item = live_bay_item(rack, from_bay)
+        if src_item == nil then
             return true
         end
-        local dst_item = sim.seat.contents(rack, dst_seat)[1]
+        local src_seat, dst_seat = bay_seat(from_bay), bay_seat(to_bay)
+        local dst_item = live_bay_item(rack, to_bay)
         sim.entity.transfer({
             entity = src_item,
             to = { holder = rack, seat = dst_seat },
-            displace_to = if dst_item ~= nil and dst_item.alive
-                then { holder = rack, seat = src_seat }
-                else nil,
+            displace_to = if dst_item ~= nil then { holder = rack, seat = src_seat } else nil,
             reason = "reorder",
         })
         return true
     elseif action == "eject" then
         local bay = parse_bay(ev.value)
-        if bay == nil then
-            return true
+        if bay ~= nil then
+            media_drive.eject(rack, bay_seat(bay), actor, nil, nil, "eject")
         end
-        media_drive.eject(rack, bay_seat(bay), actor, nil, nil, "eject")
         return true
     elseif action == "insert" then
         local bay = parse_bay(ev.value)
         local held = held_research_server(actor)
-        if bay == nil or held == nil then
-            return true
+        if bay ~= nil and held ~= nil and sim.seat.contents(rack, bay_seat(bay))[1] == nil then
+            sim.entity.transfer({ entity = held, to = { holder = rack, seat = bay_seat(bay) }, reason = "socket" })
         end
-        if sim.seat.contents(rack, bay_seat(bay))[1] ~= nil then
-            return true
-        end
-        sim.entity.transfer({
-            entity = held,
-            to = { holder = rack, seat = bay_seat(bay) },
-            reason = "socket",
-        })
         return true
     elseif action == "toggle" then
         local bay = parse_bay(ev.value)
-        if bay == nil then
-            return true
-        end
-        local item = sim.seat.contents(rack, bay_seat(bay))[1]
-        if item == nil or not item.alive then
+        local item = if bay ~= nil then live_bay_item(rack, bay) else nil
+        if bay == nil or item == nil then
             return true
         end
         local reading = server_state.read_server(item)
-        if reading.tripped then
-            return true
+        if not reading.tripped then
+            sim.field.set({ entity = item, key = server_state.FIELD_ON, value = not reading.on })
+            sync_bay(rack, bay, reading, { on = not reading.on })
         end
-        sim.field.set({ entity = item, key = server_state.FIELD_ON, value = not reading.on })
-        local overrides: { [number]: server_state.ServerReading } = {
-            [bay] = patch_reading(reading, { on = not reading.on }),
-        }
-        sync_rack(rack, true, nil, overrides)
         return true
     elseif action == "reset" then
         local bay = parse_bay(ev.value)
-        if bay == nil then
-            return true
+        local item = if bay ~= nil then live_bay_item(rack, bay) else nil
+        if bay ~= nil and item ~= nil then
+            local reading = server_state.read_server(item)
+            sim.field.set({ entity = item, key = server_state.FIELD_TRIPPED, value = false })
+            sim.field.set({ entity = item, key = server_state.FIELD_ON, value = true })
+            sync_bay(rack, bay, reading, { on = true, tripped = false })
         end
-        local item = sim.seat.contents(rack, bay_seat(bay))[1]
-        if item == nil or not item.alive then
-            return true
-        end
-        local reading = server_state.read_server(item)
-        sim.field.set({ entity = item, key = server_state.FIELD_TRIPPED, value = false })
-        sim.field.set({ entity = item, key = server_state.FIELD_ON, value = true })
-        local overrides: { [number]: server_state.ServerReading } = {
-            [bay] = patch_reading(reading, { on = true, tripped = false }),
-        }
-        sync_rack(rack, true, nil, overrides)
         return true
     elseif action == "dept" then
         local bay_raw, dept_id = split_pair(ev.value)
         local bay = parse_bay(bay_raw)
-        if bay == nil or dept_id == nil or not palette.is_department(dept_id) then
-            return true
+        local item = if bay ~= nil then live_bay_item(rack, bay) else nil
+        if bay ~= nil and item ~= nil and dept_id ~= nil and palette.is_department(dept_id) then
+            local reading = server_state.read_server(item)
+            sim.field.set({ entity = item, key = server_state.FIELD_DEPT, value = dept_id })
+            sync_bay(rack, bay, reading, { dept = dept_id })
         end
-        local item = sim.seat.contents(rack, bay_seat(bay))[1]
-        if item == nil or not item.alive then
-            return true
-        end
-        local reading = server_state.read_server(item)
-        sim.field.set({ entity = item, key = server_state.FIELD_DEPT, value = dept_id })
-        local overrides: { [number]: server_state.ServerReading } = {
-            [bay] = patch_reading(reading, { dept = dept_id }),
-        }
-        sync_rack(rack, true, nil, overrides)
         return true
     elseif action == "clock" then
         local bay_raw, clock_raw = split_pair(ev.value)
         local bay = parse_bay(bay_raw)
         local parsed = if clock_raw ~= nil then tonumber(clock_raw) else nil
-        if bay == nil or parsed == nil or parsed ~= parsed then
-            return true
+        local item = if bay ~= nil then live_bay_item(rack, bay) else nil
+        if bay ~= nil and item ~= nil and parsed ~= nil and parsed == parsed then
+            local reading = server_state.read_server(item)
+            local clamped = server_state.clamp_clock(parsed)
+            sim.field.set({ entity = item, key = server_state.FIELD_CLOCK, value = clamped })
+            sync_bay(rack, bay, reading, { clock = clamped })
         end
-        local item = sim.seat.contents(rack, bay_seat(bay))[1]
-        if item == nil or not item.alive then
-            return true
-        end
-        local reading = server_state.read_server(item)
-        local clamped = server_state.clamp_clock(parsed)
-        sim.field.set({
-            entity = item,
-            key = server_state.FIELD_CLOCK,
-            value = clamped,
-        })
-        local overrides: { [number]: server_state.ServerReading } = {
-            [bay] = patch_reading(reading, { clock = clamped }),
-        }
-        sync_rack(rack, true, nil, overrides)
         return true
     elseif action == "share" then
         local bay_raw, share_raw = split_pair(ev.value)
         local bay = parse_bay(bay_raw)
         local parsed = if share_raw ~= nil then tonumber(share_raw) else nil
-        if
-            bay == nil
-            or parsed == nil
-            or parsed ~= parsed
-            or parsed == math.huge
-            or parsed == -math.huge
-        then
-            return true
+        if bay ~= nil and parsed ~= nil and parsed == parsed and parsed ~= math.huge and parsed ~= -math.huge then
+            server_rack.set_ai_share(rack, bay, parsed, actor_changer_label(actor))
         end
-        server_rack.set_ai_share(rack, bay, parsed, actor_changer_label(actor))
         return true
     end
     return { replaced = false }

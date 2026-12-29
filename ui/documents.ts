@@ -415,7 +415,9 @@ export function documents(
         width = WIDTH.server_rack;
         body = serverRackBody(id, doc, selected.value, (state as Partial<ScriptState>).live, active);
       } else if (selected.kind === "research_console") {
-        const queueNode = researchQueueSection(id, doc, selected.value, active);
+        const queueNode = selected.value.view_mode === "ai_inspector"
+          ? null
+          : researchQueueSection(id, doc, selected.value, active);
         const parts = researchConsoleParts(id, doc, selected.value, active, {
           ...(queueNode ? { bodyExtra: [queueNode] } : {}),
         });

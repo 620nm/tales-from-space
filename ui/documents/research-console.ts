@@ -60,7 +60,12 @@ const capped = (value: string, max: number): string =>
 
 /** Retain transient `UnlockTreeState` and queue picker state only for open documents. */
 export function retainResearchConsoleState(open: readonly PanelDocument[], prefix = "doc"): void {
-  const keep = new Set(open.map((doc) => docKey(prefix, doc)));
+  const keep = new Set<string>();
+  for (const doc of open) {
+    const base = docKey(prefix, doc);
+    keep.add(base);
+    keep.add(`${base}/ai`);
+  }
   const scopePrefix = `${prefix}/`;
   for (const key of treeStateByDoc.keys()) {
     if (key.startsWith(scopePrefix) && !keep.has(key)) treeStateByDoc.delete(key);
@@ -190,6 +195,82 @@ function wireUnlockTree(node: UiNode, handleEvent: Handler, opts: WireTreeOption
   return next;
 }
 
+/** Options for building a bound `UnlockTree` shared by research and station AI consoles. */
+export interface WiredUnlockTreeOptions {
+  treeId: string;
+  feed: UnlockFeed;
+  state: UnlockTreeState;
+  getState?: () => UnlockTreeState;
+  canUnlock: boolean;
+  unlockLabel: string;
+  emptyPrompt: string;
+  detailWidth?: number;
+  palette?: Record<string, string>;
+  onStatePatch: (patch: Partial<UnlockTreeState>) => void;
+  onUnlock: (nodeId: string) => Command | undefined;
+}
+
+/** Render and bind a shared `UnlockTree` with optional palette accents and unlock gating. */
+export function buildWiredUnlockTree(opts: WiredUnlockTreeOptions): UiNode {
+  const { treeId, feed, state: localState, canUnlock } = opts;
+  const handleTreeEvent: Handler = (e: UiEvent): Command | undefined =>
+    dispatchUnlockTreeEvent<Command>(treeId, e, feed, opts.getState?.() ?? localState, {
+      onSelect: (displayIndex) => {
+        opts.onStatePatch({ selected: displayIndex });
+        return undefined;
+      },
+      onMode: (mode) => {
+        opts.onStatePatch({ mode });
+        return undefined;
+      },
+      onZoom: (zoom) => {
+        opts.onStatePatch({ zoom });
+        return undefined;
+      },
+      onUnlock: (nodeId) => (canUnlock ? opts.onUnlock(nodeId) : undefined),
+    });
+
+  const currencies = Array.isArray(feed.cur) ? feed.cur : [];
+  const currencyAccents = new Map<string, string>();
+  if (opts.palette) {
+    currencies.forEach((cur, index) => {
+      const hex = paletteHexForCurrency(cur.id, opts.palette);
+      if (hex) currencyAccents.set(`${treeId}/cur/${index}`, hex);
+    });
+  }
+  const selectedNode = resolveSelectedNode(feed, localState.selected);
+  const costAccents = new Map<string, string>();
+  if (
+    opts.palette
+    && selectedNode?.v === "full"
+    && Array.isArray(selectedNode.c)
+    && selectedNode.c.length > 0
+    && currencies.length > 0
+  ) {
+    selectedNode.c.forEach((clause, index) => {
+      const primary = clause.c[0] !== undefined ? currencies[clause.c[0]] : undefined;
+      const hex = primary ? paletteHexForCurrency(primary.id, opts.palette) : undefined;
+      if (hex) costAccents.set(`${treeId}/detail/costs/list/${index}`, hex);
+    });
+  }
+
+  const rawTree = UnlockTree(treeId, {
+    feed,
+    state: localState,
+    event: treeId,
+    resolveText: resolveResearchFeedText,
+    emptyPrompt: opts.emptyPrompt,
+    ...(opts.detailWidth !== undefined ? { detailWidth: opts.detailWidth } : {}),
+  });
+  return wireUnlockTree(rawTree, handleTreeEvent, {
+    treeId,
+    canUnlock,
+    unlockCaption: unlockCaptionFor(selectedNode, opts.unlockLabel),
+    currencyAccents,
+    costAccents,
+  });
+}
+
 function paletteStrip(id: string, palette: Record<string, string> | undefined): UiNode | null {
   if (!palette) return null;
   const chips: UiNode[] = [];
@@ -235,6 +316,11 @@ export function researchConsoleParts(
       ? resolveCatalogKey(state.refusal)
       : "");
 
+  const viewMode = state.view_mode === "ai_inspector" ? "ai_inspector" : "station";
+  const isAiInspector = viewMode === "ai_inspector";
+  const aiPresent = state.ai_present === true;
+  const aiMac = typeof state.ai_mac === "string" ? state.ai_mac.trim() : "";
+
   const coreName = typeof state.core_name === "string" ? state.core_name.trim() : "";
   const coreMac = typeof state.core_mac === "string" ? state.core_mac.trim() : "";
   const coreMeta = connected && (coreName || coreMac)
@@ -245,10 +331,35 @@ export function researchConsoleParts(
       ), { dir: "row", gap: 6, align: "center" })
     : null;
 
+  const canSwitchStation = active && state.can_unlock === true;
+  const canSwitchAi = active && state.can_unlock === true && aiPresent;
+  const viewModeControls = Stack(`${id}/view-mode`, [
+    press(
+      `${id}/view-mode/station`,
+      S.tfs("research.console.view_station"),
+      scriptAction(doc, "view_mode", "station"),
+      {
+        variant: !isAiInspector ? "selected" : "default",
+        disabled: !canSwitchStation,
+      },
+    ),
+    press(
+      `${id}/view-mode/ai_inspector`,
+      S.tfs("research.console.view_ai"),
+      scriptAction(doc, "view_mode", "ai_inspector"),
+      {
+        variant: isAiInspector ? "selected" : "default",
+        disabled: !canSwitchAi,
+      },
+    ),
+  ], { dir: "row", gap: 4, align: "center" });
+
   const diskLoaded = connected && state.can_unlock === true && state.disk_loaded === true;
   const toolbar: UiNode[] = some(
     text(`${id}/connection`, statusText, ["doc-heading-state", `tone-${statusTone}`]),
     coreMeta,
+    isAiInspector && aiPresent && aiMac ? text(`${id}/ai-mac`, aiMac, ["doc-heading-meta", "mono"]) : null,
+    viewModeControls,
     ...(extensions?.toolbarExtra ?? []),
     diskLoaded
       ? press(`${id}/disk-save`, S.tfs("research.disk.action_save"), scriptAction(doc, "disk_save", ""), {
@@ -273,61 +384,46 @@ export function researchConsoleParts(
   if (!state.can_unlock) {
     body.push(Notice(`${id}/read-only`, S.tfs("research.console.read_only"), { tone: "idle" }));
   }
+  if (isAiInspector) {
+    body.push(
+      Notice(
+        `${id}/ai-inspector-notice`,
+        S.tfs(aiPresent ? "research.console.ai_inspector_notice" : "research.console.ai_unavailable"),
+        { tone: aiPresent ? "idle" : "off" },
+      ),
+    );
+  }
   if (refusalText) {
     body.push(Notice(`${id}/refusal-notice`, refusalText, { tone: "off" }));
   }
 
-  const feed = unlockFeedFromDocument(doc);
+  const feed = isAiInspector && !aiPresent ? undefined : unlockFeedFromDocument(doc);
   if (feed) {
     const treeId = `${id}/tree`;
-    const localState = treeStateByDoc.get(id) ?? {};
-    const canUnlock = active && state.can_unlock === true && connected;
-    const updateTreeState = (patch: Partial<UnlockTreeState>): undefined => {
-      treeStateByDoc.set(id, { ...(treeStateByDoc.get(id) ?? {}), ...patch });
-      return undefined;
-    };
-    const handleTreeEvent: Handler = (e: UiEvent): Command | undefined =>
-      dispatchUnlockTreeEvent<Command>(treeId, e, feed, treeStateByDoc.get(id) ?? localState, {
-        onSelect: (displayIndex) => updateTreeState({ selected: displayIndex }),
-        onMode: (mode) => updateTreeState({ mode }),
-        onZoom: (zoom) => updateTreeState({ zoom }),
-        onUnlock: (nodeId) => (canUnlock ? scriptAction(doc, "unlock", nodeId) : undefined),
-      });
-
-    const currencyAccents = new Map<string, string>();
-    (feed.cur ?? []).forEach((cur, index) => {
-      const hex = paletteHexForCurrency(cur.id, state.palette);
-      if (hex) currencyAccents.set(`${treeId}/cur/${index}`, hex);
-    });
-    const selectedNode = resolveSelectedNode(feed, localState.selected);
-    const costAccents = new Map<string, string>();
-    if (selectedNode?.v === "full" && selectedNode.c?.length) {
-      selectedNode.c.forEach((clause, index) => {
-        const primary = clause.c[0] !== undefined ? feed.cur?.[clause.c[0]] : undefined;
-        const hex = primary ? paletteHexForCurrency(primary.id, state.palette) : undefined;
-        if (hex) costAccents.set(`${treeId}/detail/costs/list/${index}`, hex);
-      });
-    }
-
-    const rawTree = UnlockTree(treeId, {
+    const stateKey = isAiInspector ? `${id}/ai` : id;
+    const localState = treeStateByDoc.get(stateKey) ?? {};
+    const canUnlock = !isAiInspector && active && state.can_unlock === true && connected;
+    body.push(buildWiredUnlockTree({
+      treeId,
       feed,
       state: localState,
-      event: treeId,
-      resolveText: resolveResearchFeedText,
-      emptyPrompt: S.tfs("ui.document.empty"),
-      ...(extensions?.detailWidth !== undefined ? { detailWidth: extensions.detailWidth } : {}),
-    });
-    body.push(wireUnlockTree(rawTree, handleTreeEvent, {
-      treeId,
+      getState: () => treeStateByDoc.get(stateKey) ?? localState,
       canUnlock,
-      unlockCaption: unlockCaptionFor(selectedNode, unlockLabel),
-      currencyAccents,
-      costAccents,
+      unlockLabel,
+      emptyPrompt: S.tfs(isAiInspector ? "research.ai.empty" : "ui.document.empty"),
+      ...(extensions?.detailWidth !== undefined ? { detailWidth: extensions.detailWidth } : {}),
+      palette: isAiInspector ? undefined : state.palette,
+      onStatePatch: (patch) => {
+        treeStateByDoc.set(stateKey, { ...(treeStateByDoc.get(stateKey) ?? {}), ...patch });
+      },
+      onUnlock: (nodeId) => scriptAction(doc, "unlock", nodeId),
     }));
-  } else {
+  } else if (!isAiInspector) {
     body.push(Notice(`${id}/offline`, statusText, { tone: statusTone }));
     const legend = paletteStrip(id, state.palette);
     if (legend) body.push(legend);
+  } else if (aiPresent) {
+    body.push(Notice(`${id}/ai-empty`, S.tfs("research.ai.empty"), { tone: "idle" }));
   }
 
   if (extensions?.bodyExtra?.length) body.push(...extensions.bodyExtra);
@@ -449,13 +545,14 @@ export function researchQueueSection(
   state: ResearchConsoleState,
   active: boolean,
 ): UiNode | null {
-  if (state.powered === false || state.connected !== true) return null;
+  if (state.powered === false || state.connected !== true || state.view_mode === "ai_inspector") {
+    return null;
+  }
   const feed = unlockFeedFromDocument(doc);
   const selectedNode = feed ? resolveSelectedNode(feed, treeStateByDoc.get(id)?.selected) : undefined;
   const targetNodeId = selectedNode?.v === "full" ? selectedNode.id : undefined;
-  const targetNodeLabel = selectedNode?.t
-    ? resolveResearchFeedText(selectedNode.t)
-    : S.tfs("research.queue.select_node");
+  const targetNodeLabel = (selectedNode?.l ? resolveResearchFeedText(selectedNode.l) : "")
+    || S.tfs("research.queue.select_node");
 
   const requestableDepts = (Array.isArray(state.requestable_depts) ? state.requestable_depts : [])
     .filter((dept): dept is string => typeof dept === "string" && Object.prototype.hasOwnProperty.call(PALETTE_DEPT_KEYS, dept));

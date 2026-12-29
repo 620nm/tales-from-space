@@ -379,5 +379,21 @@
   "lunatic/tfs:research.queue.refusal.full": "Red zahteva za istraživanje je pun.",
   "lunatic/tfs:research.queue.refusal.invalid_move": "Taj zahtev ne može da se pomeri dalje u tom smeru.",
   "lunatic/tfs:research.queue.refusal.not_found": "Taj zahtev za istraživanje više nije aktivan.",
-  "lunatic/tfs:research.queue.refusal.rd_only": "Samo direktor istraživanja može da upravlja redom istraživanja."
+  "lunatic/tfs:research.queue.refusal.rd_only": "Samo direktor istraživanja može da upravlja redom istraživanja.",
+  "lunatic/tfs:research.currency.ai": "VI poeni",
+  "lunatic/tfs:research.ai.tree_name": "VI sistemi",
+  "lunatic/tfs:research.ai.node.ai_core_link.name": "Veza jezgra",
+  "lunatic/tfs:research.ai.node.ai_core_link.desc": "Strukturni korenski čvor stabla otključavanja stanične VI.",
+  "lunatic/tfs:research.ai.node.ai_diag_bus.name": "Magistrala dijagnostike",
+  "lunatic/tfs:research.ai.node.ai_diag_bus.desc": "Strukturni nosač grane dijagnostike; još bez aktivnog efekta.",
+  "lunatic/tfs:research.ai.node.ai_telemetry_bus.name": "Magistrala telemetrije",
+  "lunatic/tfs:research.ai.node.ai_telemetry_bus.desc": "Strukturni nosač grane telemetrije; još bez aktivnog efekta.",
+  "lunatic/tfs:research.rack.ai_tamper_refused": "Promena udela VI je odbijena.",
+  "lunatic/tfs:ui.ai.tab.research": "Istraživanje",
+  "lunatic/tfs:research.ai.unlock": "Otključaj",
+  "lunatic/tfs:research.ai.empty": "Stablo otključavanja VI nije dostupno.",
+  "lunatic/tfs:research.console.view_station": "Stablo stanice",
+  "lunatic/tfs:research.console.view_ai": "Pregled VI",
+  "lunatic/tfs:research.console.ai_inspector_notice": "Inspekcijski pregled: samo redovna otključavanja VI stabla; stanja poena su skrivena.",
+  "lunatic/tfs:research.console.ai_unavailable": "Na ovoj mreži nema staničnog VI jezgra."
 }

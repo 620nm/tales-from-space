@@ -468,6 +468,9 @@ export interface ResearchConsoleState {
   core_name?: string | null;
   tree_id?: string;
   perspective?: string;
+  view_mode?: "station" | "ai_inspector";
+  ai_present?: boolean;
+  ai_mac?: string | null;
   palette?: Record<string, string>;
   status?: UiLabel;
   refusal?: string | null;

@@ -1,5 +1,6 @@
 -- The Mind keeps its job and fixed body while the Cyborg is deployed.
 -- tgstation code/modules/mob/living/silicon/ai/ai.dm:998-1044,1064-1069.
+local ai_tree = require("@lib/research/ai_tree")
 local join_board = require("@lib/crew/join_board")
 local camera_network = require("@lib/security/camera_network")
 local door_order = require("@lib/station_ai/door_order")
@@ -9,6 +10,7 @@ local panel = require("@lib/station_ai/panel")
 local shell = require("@lib/station_ai/shell")
 local telemetry = require("@lib/station_ai/telemetry")
 local turbine_service = require("@lib/power/turbine_service")
+local ui_label = require("@lib/ui_label")
 
 local console = {}
 local CAMERA = "station_ai.watch"
@@ -132,14 +134,39 @@ local function open_or_refresh(player: Player, reopen: boolean): ()
     show_console(player, core, reopen)
 end
 
+local function parse_tab(value: string): panel.Tab?
+    if value == "alerts" then
+        return "alerts"
+    elseif value == "cameras" then
+        return "cameras"
+    elseif value == "network" then
+        return "network"
+    elseif value == "laws" then
+        return "laws"
+    elseif value == "research" then
+        return "research"
+    end
+    return nil
+end
+
 local function select_tab(screen: panel.Screen, value: string): boolean
-    if value ~= "alerts" and value ~= "cameras" and value ~= "network" and value ~= "laws" then
+    local tab = parse_tab(value)
+    if tab == nil then
         return false
     end
     screen.selected = nil
     screen.page = 1
-    screen.tab = value
+    screen.tab = tab
     return true
+end
+
+local function try_ai_unlock(screen: panel.Screen, core: Handle, value: string): boolean
+    local ok, refusal = ai_tree.try_unlock(core, value)
+    if not ok and refusal ~= nil and string.sub(refusal, 1, 12) == "lunatic/tfs:" then
+        screen.note = ui_label.pack(refusal)
+        return false
+    end
+    return ok
 end
 
 local function act(
@@ -166,6 +193,8 @@ local function act(
     elseif action == "stop_watch" then
         close_camera(screen)
         return true
+    elseif action == "ai_unlock" then
+        return try_ai_unlock(screen, core, value)
     end
 
     local uplink = directory.uplink
@@ -195,6 +224,8 @@ local function act(
         local op = string.sub(value, #prefix + 1)
         if op == "watch" then
             return watch(screen, node, uplink)
+        elseif node.target.alive and node.target.prototype == "research_server_rack" then
+            return ai_tree.operate_rack(core, node.link.mac, op)
         elseif node.target.prototype == "steam_core" then
             local rotor = node.target
             return instruments.operate_turbine(uplink, rotor, op, function(): Handle?
@@ -230,8 +261,11 @@ local function on_action(ev: UiActionPayload): ()
     end
     screen.next_input = tick + math.max(1, math.floor(sim.tick_hz() / 10))
     local directory = refresh_network(screen, core)
+    screen.note = nil
     local accepted = act(screen, directory, core, ev.action, ev.value or "")
-    screen.note = if accepted then nil else panel.label("refused")
+    if not accepted and screen.note == nil then
+        screen.note = panel.label("refused")
+    end
     send(screen, directory)
 end
 

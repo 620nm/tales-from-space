@@ -2,6 +2,7 @@
 -- locates the live `research_core` on its own `sim.query.link_tree` network,
 -- opens the `research_console` UI with `unlock_feed`, and routes RD unlocks
 -- over the addressed `research.core` service.
+local ai_tree = require("@lib/research/ai_tree")
 local core = require("@lib/research/core")
 local queue = require("@lib/research/queue")
 local tree = require("@lib/research/tree")
@@ -9,6 +10,8 @@ local tuning = require("@lib/research/tuning")
 local ui_label = require("@lib/ui_label")
 
 local console = {}
+
+export type ViewMode = "station" | "ai_inspector"
 
 export type ConsoleLabels = {
     read refresh: ui_label.PackLabel,
@@ -29,6 +32,9 @@ export type ConsoleView = {
     read queue: { queue.QueueEntryView },
     read core_mac: string?,
     read core_name: string?,
+    read view_mode: ViewMode,
+    read ai_present: boolean,
+    read ai_mac: string?,
     read tree_id: string,
     read perspective: string,
     read palette: { [string]: string },
@@ -40,6 +46,7 @@ export type ConsoleView = {
 
 type ReaderEntry = {
     viewer: Handle,
+    view_mode: ViewMode,
     refusal: string?,
 }
 
@@ -186,6 +193,7 @@ local function ensure_reader(watch: ConsoleWatch, viewer: Handle): ReaderEntry
     end
     local created: ReaderEntry = {
         viewer = viewer,
+        view_mode = "station",
         refusal = nil,
     }
     watch.readers[#watch.readers + 1] = created
@@ -233,9 +241,16 @@ local function build_view(
     network_online: boolean,
     target_core: Handle?,
     core_mac: string?,
+    view_mode: ViewMode,
+    ai_present: boolean,
+    ai_mac: string?,
     refusal: string?
 ): ConsoleView
     local connected = powered and network_online and target_core ~= nil
+    local viewer_can_unlock = can_unlock(viewer)
+    local effective_mode: ViewMode = if view_mode == "ai_inspector" and viewer_can_unlock and ai_present
+        then "ai_inspector"
+        else "station"
     local status_label = if not powered
         then STATUS_UNPOWERED_LABEL
         elseif connected then STATUS_ONLINE_LABEL
@@ -246,7 +261,7 @@ local function build_view(
         powered = powered,
         network_online = network_online,
         connected = connected,
-        can_unlock = can_unlock(viewer),
+        can_unlock = viewer_can_unlock,
         disk_loaded = connected and target_core ~= nil and core.has_disk(target_core),
         can_manage_queue = queue.can_manage(viewer),
         rd_present = queue.rd_present(),
@@ -258,8 +273,13 @@ local function build_view(
         core_name = if connected and target_core ~= nil
             then (target_core.name or DEFAULT_CORE_NAME)
             else nil,
-        tree_id = tree.TREE_ID,
-        perspective = tree.VIEWER_PERSPECTIVE,
+        view_mode = effective_mode,
+        ai_present = ai_present,
+        ai_mac = if ai_present then ai_mac else nil,
+        tree_id = if effective_mode == "ai_inspector" then ai_tree.TREE_ID else tree.TREE_ID,
+        perspective = if effective_mode == "ai_inspector"
+            then ai_tree.RD_INSPECTOR_PERSPECTIVE
+            else tree.VIEWER_PERSPECTIVE,
         palette = tree.palette_hexes(),
         status = status_label,
         refusal = refusal,
@@ -293,10 +313,15 @@ local function refresh_console(machine: Handle): ()
     local network_online = is_online_link(own)
     local target_core: Handle? = nil
     local core_mac: string? = nil
+    local ai_body: Handle? = nil
+    local ai_mind: Mind? = nil
+    local ai_mac: string? = nil
     if powered and network_online then
         target_core, core_mac = core.find_on_network(machine)
+        ai_body, ai_mind, ai_mac = ai_tree.find_ai_on_network(machine)
     end
-    local feed = build_unlock_feed(powered, target_core)
+    local ai_present = powered and network_online and ai_body ~= nil and ai_mind ~= nil
+    local station_feed = build_unlock_feed(powered, target_core)
     local idx = 1
     while idx <= #watch.readers do
         local entry = watch.readers[idx]
@@ -307,6 +332,13 @@ local function refresh_console(machine: Handle): ()
             ui.close_all({ owner = machine, viewer = viewer, channel = tuning.CONSOLE_CHANNEL })
             drop_reader(watch, idx)
         else
+            local viewer_can_unlock = can_unlock(viewer)
+            if entry.view_mode == "ai_inspector" and (not viewer_can_unlock or not ai_present or ai_mind == nil) then
+                entry.view_mode = "station"
+            end
+            local viewer_feed = if entry.view_mode == "ai_inspector" and ai_mind ~= nil
+                then ai_tree.feed_for_inspector(ai_mind)
+                else station_feed
             local refused = ui.update({
                 viewer = viewer,
                 owner = machine,
@@ -318,10 +350,13 @@ local function refresh_console(machine: Handle): ()
                     network_online,
                     target_core,
                     core_mac,
+                    entry.view_mode,
+                    ai_present,
+                    ai_mac,
                     entry.refusal
                 ),
                 actions = tuning.CONSOLE_ACTIONS,
-                unlock_feed = feed,
+                unlock_feed = viewer_feed,
             })
             if refused ~= nil then
                 drop_reader(watch, idx)
@@ -415,18 +450,35 @@ function console.on_use(ev: InteractionUsePayload): boolean | { replaced: boolea
     local network_online = is_online_link(own)
     local target_core: Handle? = nil
     local core_mac: string? = nil
+    local ai_body: Handle? = nil
+    local ai_mind: Mind? = nil
+    local ai_mac: string? = nil
     if network_online then
         target_core, core_mac = core.find_on_network(machine)
+        ai_body, ai_mind, ai_mac = ai_tree.find_ai_on_network(machine)
     end
+    local ai_present = network_online and ai_body ~= nil and ai_mind ~= nil
     local watch = ensure_watch(machine)
     local reader = ensure_reader(watch, actor)
+    reader.view_mode = "station"
     reader.refusal = nil
     ui.open({
         viewer = actor,
         owner = machine,
         channel = tuning.CONSOLE_CHANNEL,
         presentation_key = tuning.CONSOLE_PRESENTATION,
-        view = build_view(machine, actor, true, network_online, target_core, core_mac, nil),
+        view = build_view(
+            machine,
+            actor,
+            true,
+            network_online,
+            target_core,
+            core_mac,
+            "station",
+            ai_present,
+            ai_mac,
+            nil
+        ),
         actions = tuning.CONSOLE_ACTIONS,
         unlock_feed = build_unlock_feed(true, target_core),
     })
@@ -531,6 +583,31 @@ function console.on_act(ev: InteractionActPayload): boolean | { replaced: boolea
                 })
             end
         end
+        return true
+    end
+    if ev.action == "view_mode" then
+        local requested = ev.value
+        if requested ~= "station" and requested ~= "ai_inspector" then
+            return fail_act(machine, reader, actor, tuning.REFUSAL_KEYS.bad_request)
+        end
+        if requested == "ai_inspector" then
+            if not can_unlock(actor) then
+                return fail_act(machine, reader, actor, tuning.REFUSAL_KEYS.unauthorized)
+            end
+            local own = sim.link_state(machine)
+            if not is_online_link(own) then
+                return fail_act(machine, reader, actor, tuning.REFUSAL_KEYS.no_network)
+            end
+            local ai_body, ai_mind = ai_tree.find_ai_on_network(machine)
+            if ai_body == nil or ai_mind == nil then
+                return fail_act(machine, reader, actor, tuning.REFUSAL_KEYS.unreachable)
+            end
+            reader.view_mode = "ai_inspector"
+        else
+            reader.view_mode = "station"
+        end
+        reader.refusal = nil
+        refresh_console(machine)
         return true
     end
     if ev.action == "disk_save" or ev.action == "disk_load" then
@@ -771,8 +848,11 @@ function console.install(behavior: Definition): ()
     sim.handle("round.bootstrap", { kind = "react" }, console.reset)
 end
 
--- Keep open consoles refreshed whenever any core initializes, unlocks, loses power, or despawns.
+-- Keep open consoles refreshed whenever any core or hosted AI changes state.
 core.on_change(refresh_all_consoles)
+ai_tree.on_change(function()
+    refresh_all_consoles(nil)
+end)
 
 -- Lifecycle aliases matching `console.install` naming conventions.
 console.on_hand = console.on_use
