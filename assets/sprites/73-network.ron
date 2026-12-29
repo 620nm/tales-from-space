@@ -21,6 +21,7 @@
         ("circuitry", "obj/devices/circuitry_n_data.dmi"),
         ("camera", "obj/machines/camera.dmi"),
         ("computer", "obj/machines/computer.dmi"),
+        ("research", "obj/machines/research.dmi"),
     ],
     sprites: [
         // The interface card. A wired network card off tg's circuitry
@@ -261,6 +262,30 @@
         ("security_camera_console_off", DmiLayers([
             ("@computer", "computer"),
             ("@computer", "security_key"),
+        ], 0)),
+
+        // ---- research core and research console ----
+        // Research core: tg `icons/obj/machines/research.dmi` server chassis
+        // (`server`, `server-on`, `server-off`, `server-nopower`, `server_t`).
+        ("research_core", Dmi("@research", "server", 0)),
+        ("research_core_on", DmiAnim("@research", "server-on", 0)),
+        ("research_core_off", DmiAnim("@research", "server-off", 0)),
+        ("research_core_nopower", Dmi("@research", "server-nopower", 0)),
+        ("research_core_open", Dmi("@research", "server_t", 0)),
+
+        // Research console: distinct from `programming_terminal` (`rd_key` +
+        // `rdcomp`, assets/sprites/74-files.ron) and `turbine_computer`
+        // (`tech_key` + `turbinecomp`, assets/sprites/63-steam-turbine.ron).
+        // Composites `computer` + `teleport_key` + 6-frame `mecha` screen when
+        // powered, and `computer` + `teleport_key_off` when dark.
+        ("research_console", DmiAnimLayers([
+            ("@computer", "computer"),
+            ("@computer", "teleport_key"),
+            ("@computer", "mecha"),
+        ], 0)),
+        ("research_console_off", DmiLayers([
+            ("@computer", "computer"),
+            ("@computer", "teleport_key_off"),
         ], 0)),
     ],
 )

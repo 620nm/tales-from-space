@@ -1,4 +1,4 @@
-import type { CompassSlot, Json, Tone, UiBitmapNode, UiLabel } from "@lunatic/ui";
+import type { CompassSlot, Json, Tone, UiBitmapNode, UiLabel, UnlockFeed } from "@lunatic/ui";
 
 // Consumed document fields: lunatic crates/lunatic-server/src/sim/ui/settings.rs
 // (`to_json`, `push_json`), ui/settings/files.rs,
@@ -14,6 +14,7 @@ export interface DocumentIdentity {
 // incomplete rather than trusting the shape below.
 export type PanelDocument = DocumentIdentity & {
   state?: Partial<DocumentState>;
+  unlockFeed?: UnlockFeed;
 };
 export type DocumentState = ScriptState | ModuleState;
 
@@ -421,6 +422,28 @@ export interface ServerRackState {
   heat_sink: "none" | "room" | "pipe";
   departments: ServerRackDepartment[];
   bays: ServerRackBay[];
+}
+export interface ResearchConsoleLabels {
+  refresh?: UiLabel;
+  unlock?: UiLabel;
+}
+/** Station research console view (`content/lib/research/console.luau`). */
+export interface ResearchConsoleState {
+  kind: "research_console";
+  title?: UiLabel;
+  powered?: boolean;
+  network_online?: boolean;
+  connected?: boolean;
+  can_unlock?: boolean;
+  core_mac?: string | null;
+  core_name?: string | null;
+  tree_id?: string;
+  perspective?: string;
+  palette?: Record<string, string>;
+  status?: UiLabel;
+  refusal?: string | null;
+  refusal_label?: UiLabel | null;
+  labels?: ResearchConsoleLabels;
 }
 /** The pyrolyzer's view (`content/lib/process/pyrolyzer.luau`). */
 export interface PyrolyzerState {

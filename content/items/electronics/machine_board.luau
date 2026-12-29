@@ -216,6 +216,27 @@ return {
                 },
             },
         },
+        research_core = {
+            name_label = "lunatic/tfs:entity.machine_board.research_core.name",
+            name = "machine board (research core)",
+            -- tg machine_circuitboards.dm:1076-1083 asks for two lengths of
+            -- cable and a scanning module; the core carries no stock-part
+            -- sockets yet, so the cable stays on the board.
+            board = {
+                machine = "research_core",
+                parts = { cable_coil = 2 },
+            },
+        },
+        research_console = {
+            name_label = "lunatic/tfs:entity.machine_board.research_console.name",
+            name = "machine board (research console)",
+            -- tg computer_circuitboards.dm:471-479 on tg's computer frame and
+            -- its two glass panels, matching the other consoles above.
+            board = {
+                machine = "research_console",
+                parts = { glass = 2 },
+            },
+        },
         thermomachine = {
             name_label = "lunatic/tfs:entity.machine_board.thermomachine.name",
             name = "machine board (temperature control unit)",

@@ -1,0 +1,368 @@
+-- Research core, console, service, currency, and station unlock-tree tuning.
+-- Tier costs copy tg `code/__DEFINES/research.dm:25-29`
+-- (`TECHWEB_TIER_1_POINTS` through `TECHWEB_TIER_5_POINTS`).
+
+local tuning = {}
+
+export type DepartmentKey =
+    "general"
+    | "engineering"
+    | "medical"
+    | "security"
+    | "supply"
+    | "science"
+
+export type NodePos = {
+    read x: number,
+    read y: number,
+}
+
+export type CostClauseSpec = {
+    read amount: number,
+    read accepts: { string },
+}
+
+export type RankCostSpec = {
+    read clauses: { CostClauseSpec },
+}
+
+export type RequirementTargetSpec = {
+    read node: string?,
+    read group: string?,
+}
+
+export type RequirementSpec = {
+    read kind: "all" | "any" | "at_least",
+    read count: number?,
+    read targets: { RequirementTargetSpec },
+}
+
+export type NodeSpec = {
+    read id: string,
+    read label_key: string,
+    read description_key: string,
+    read icon: string,
+    read pos: NodePos,
+    read max_rank: number,
+    read group: string?,
+    read costs: { RankCostSpec },
+    read requirements: { RequirementSpec }?,
+    read grants: { string },
+}
+
+-- Machine prototypes and device-network addressed service identifiers.
+tuning.CORE_PROTOTYPE = "research_core"
+tuning.CONSOLE_PROTOTYPE = "research_console"
+tuning.SERVICE = "research.core"
+tuning.REPLY_KIND = "research.status"
+
+-- Scripted console window channel, presentation, discriminator, and action ceilings.
+tuning.CONSOLE_CHANNEL = "research_console"
+tuning.CONSOLE_PRESENTATION = "research/console"
+tuning.CONSOLE_VIEW_KIND = "research_console"
+
+local CONSOLE_ACTIONS: { [string]: number } = {
+    refresh = 4,
+    unlock = 64,
+}
+table.freeze(CONSOLE_ACTIONS)
+tuning.CONSOLE_ACTIONS = CONSOLE_ACTIONS
+
+-- Station unlock tree identity and default viewer perspective.
+tuning.TREE_ID = "lunatic/tfs:research.station"
+tuning.TREE_VERSION = 1
+tuning.VIEWER_PERSPECTIVE = "viewer"
+
+-- Staff deposit action for administrative and spec-harness point grants.
+tuning.STAFF_DEPOSIT_ACTION = "lunatic/tfs:research_deposit"
+tuning.STAFF_DEPOSIT_REQUIRES = "tfs_staff.restore"
+
+-- Station access words: RD unlocks directly; any listed department may view.
+tuning.RD_ACCESS = "station.research_director"
+local VIEW_ACCESS: { string } = {
+    "station.science",
+    "station.research_director",
+    "station.engineering",
+    "station.medical",
+    "station.security",
+    "station.supply",
+}
+table.freeze(VIEW_ACCESS)
+tuning.VIEW_ACCESS = VIEW_ACCESS
+
+-- Service and request bounds.
+tuning.MAX_NODE_ID_BYTES = 64
+tuning.MAX_MAC_BYTES = 32
+tuning.PENDING_SECONDS = 5
+tuning.MAX_BALANCE = 1000000
+
+-- tg `code/__DEFINES/research.dm:25-29` tier point costs.
+tuning.TIER_1_COST = 40
+tuning.TIER_2_COST = 80
+tuning.TIER_3_COST = 120
+tuning.TIER_4_COST = 160
+tuning.TIER_5_COST = 200
+
+local CURRENCY_ORDER: { DepartmentKey } = {
+    "general",
+    "engineering",
+    "medical",
+    "security",
+    "supply",
+    "science",
+}
+table.freeze(CURRENCY_ORDER)
+
+local CURRENCY_IDS: { [string]: string } = {
+    general = "lunatic/tfs:research.pts.general",
+    engineering = "lunatic/tfs:research.pts.engineering",
+    medical = "lunatic/tfs:research.pts.medical",
+    security = "lunatic/tfs:research.pts.security",
+    supply = "lunatic/tfs:research.pts.supply",
+    science = "lunatic/tfs:research.pts.science",
+}
+table.freeze(CURRENCY_IDS)
+
+local CURRENCY_LIST: { string } = {
+    CURRENCY_IDS.general,
+    CURRENCY_IDS.engineering,
+    CURRENCY_IDS.medical,
+    CURRENCY_IDS.security,
+    CURRENCY_IDS.supply,
+    CURRENCY_IDS.science,
+}
+table.freeze(CURRENCY_LIST)
+
+local CURRENCY_LABEL_KEYS: { [string]: string } = {
+    general = "lunatic/tfs:research.currency.general",
+    engineering = "lunatic/tfs:research.currency.engineering",
+    medical = "lunatic/tfs:research.currency.medical",
+    security = "lunatic/tfs:research.currency.security",
+    supply = "lunatic/tfs:research.currency.supply",
+    science = "lunatic/tfs:research.currency.science",
+}
+table.freeze(CURRENCY_LABEL_KEYS)
+
+tuning.CURRENCY_ORDER = CURRENCY_ORDER
+tuning.CURRENCY_IDS = CURRENCY_IDS
+tuning.CURRENCY_LIST = CURRENCY_LIST
+tuning.CURRENCY_LABEL_KEYS = CURRENCY_LABEL_KEYS
+
+-- Choice group: pick 1 of 2 server compute architectures.
+tuning.CHOICE_GROUP_ID = "compute_architecture"
+tuning.CHOICE_GROUP_MIN = 1
+tuning.CHOICE_GROUP_MAX = 1
+local CHOICE_GROUP_MEMBERS: { string } = {
+    "branch_efficiency",
+    "branch_throughput",
+}
+table.freeze(CHOICE_GROUP_MEMBERS)
+tuning.CHOICE_GROUP_MEMBERS = CHOICE_GROUP_MEMBERS
+
+local PTS_GEN = CURRENCY_IDS.general
+local PTS_ENG = CURRENCY_IDS.engineering
+local PTS_MED = CURRENCY_IDS.medical
+local PTS_SEC = CURRENCY_IDS.security
+local PTS_SUP = CURRENCY_IDS.supply
+local PTS_SCI = CURRENCY_IDS.science
+
+local function cost_clause(amount: number, accepts: { string }): CostClauseSpec
+    table.freeze(accepts)
+    local clause: CostClauseSpec = {
+        amount = amount,
+        accepts = accepts,
+    }
+    return table.freeze(clause)
+end
+
+local function rank_cost(clauses: { CostClauseSpec }): { RankCostSpec }
+    table.freeze(clauses)
+    local rank: RankCostSpec = { clauses = clauses }
+    table.freeze(rank)
+    local ranks: { RankCostSpec } = { rank }
+    return table.freeze(ranks)
+end
+
+local function single_cost(amount: number, accepts: { string }): { RankCostSpec }
+    return rank_cost({ cost_clause(amount, accepts) })
+end
+
+local function require_node(node_id: string): { RequirementSpec }
+    local target: RequirementTargetSpec = { node = node_id }
+    table.freeze(target)
+    local targets: { RequirementTargetSpec } = { target }
+    table.freeze(targets)
+    local req: RequirementSpec = {
+        kind = "all",
+        targets = targets,
+    }
+    table.freeze(req)
+    local list: { RequirementSpec } = { req }
+    return table.freeze(list)
+end
+
+local function node_spec(spec: NodeSpec): NodeSpec
+    table.freeze(spec.pos)
+    table.freeze(spec.grants)
+    return table.freeze(spec)
+end
+
+-- First station tree: integer grid coordinates cleanly laid out for `UnlockTree`
+-- (non-negative, zero overlaps, zero crossing edges), unlocking only things
+-- that exist: stock-part tiers 2-4, server upgrades, and one pick-1-of-2 choice.
+local NODES: { NodeSpec } = {
+    node_spec({
+        id = "root",
+        label_key = "lunatic/tfs:research.node.root.name",
+        description_key = "lunatic/tfs:research.node.root.desc",
+        icon = "research_core",
+        pos = { x = 0, y = 1 },
+        max_rank = 1,
+        costs = single_cost(tuning.TIER_1_COST, { PTS_SCI, PTS_GEN }),
+        grants = { "research_baseline" },
+    }),
+    node_spec({
+        id = "stock_parts_t2",
+        label_key = "lunatic/tfs:research.node.stock_parts_t2.name",
+        description_key = "lunatic/tfs:research.node.stock_parts_t2.desc",
+        icon = "adv_capacitor",
+        pos = { x = 1, y = 0 },
+        max_rank = 1,
+        costs = single_cost(tuning.TIER_2_COST, { PTS_ENG, PTS_GEN }),
+        requirements = require_node("root"),
+        grants = { "stock_tier2" },
+    }),
+    node_spec({
+        id = "stock_parts_t3",
+        label_key = "lunatic/tfs:research.node.stock_parts_t3.name",
+        description_key = "lunatic/tfs:research.node.stock_parts_t3.desc",
+        icon = "super_matter_bin",
+        pos = { x = 2, y = 0 },
+        max_rank = 1,
+        costs = rank_cost({
+            cost_clause(tuning.TIER_2_COST, { PTS_ENG, PTS_GEN }),
+            cost_clause(tuning.TIER_1_COST, { PTS_SUP, PTS_GEN }),
+        }),
+        requirements = require_node("stock_parts_t2"),
+        grants = { "stock_tier3" },
+    }),
+    node_spec({
+        id = "stock_parts_t4",
+        label_key = "lunatic/tfs:research.node.stock_parts_t4.name",
+        description_key = "lunatic/tfs:research.node.stock_parts_t4.desc",
+        icon = "quadratic_capacitor",
+        pos = { x = 3, y = 0 },
+        max_rank = 1,
+        costs = rank_cost({
+            cost_clause(tuning.TIER_3_COST, { PTS_SCI, PTS_GEN }),
+            cost_clause(tuning.TIER_2_COST, { PTS_ENG, PTS_GEN }),
+        }),
+        requirements = require_node("stock_parts_t3"),
+        grants = { "stock_tier4" },
+    }),
+    node_spec({
+        id = "server_overclock",
+        label_key = "lunatic/tfs:research.node.server_overclock.name",
+        description_key = "lunatic/tfs:research.node.server_overclock.desc",
+        icon = "research_server",
+        pos = { x = 1, y = 1 },
+        max_rank = 1,
+        costs = single_cost(tuning.TIER_2_COST, { PTS_SEC, PTS_GEN }),
+        requirements = require_node("root"),
+        grants = { "server_overclock" },
+    }),
+    node_spec({
+        id = "server_cooling",
+        label_key = "lunatic/tfs:research.node.server_cooling.name",
+        description_key = "lunatic/tfs:research.node.server_cooling.desc",
+        icon = "research_server",
+        pos = { x = 1, y = 2 },
+        max_rank = 1,
+        costs = single_cost(tuning.TIER_2_COST, { PTS_MED, PTS_GEN }),
+        requirements = require_node("root"),
+        grants = { "server_cooling" },
+    }),
+    node_spec({
+        id = "branch_throughput",
+        label_key = "lunatic/tfs:research.node.branch_throughput.name",
+        description_key = "lunatic/tfs:research.node.branch_throughput.desc",
+        icon = "research_server_rack",
+        pos = { x = 2, y = 1 },
+        max_rank = 1,
+        group = tuning.CHOICE_GROUP_ID,
+        costs = single_cost(tuning.TIER_4_COST, { PTS_SCI, PTS_GEN }),
+        requirements = require_node("server_overclock"),
+        grants = { "server_throughput" },
+    }),
+    node_spec({
+        id = "branch_efficiency",
+        label_key = "lunatic/tfs:research.node.branch_efficiency.name",
+        description_key = "lunatic/tfs:research.node.branch_efficiency.desc",
+        icon = "research_server_rack",
+        pos = { x = 2, y = 2 },
+        max_rank = 1,
+        group = tuning.CHOICE_GROUP_ID,
+        costs = single_cost(tuning.TIER_4_COST, { PTS_SUP, PTS_GEN }),
+        requirements = require_node("server_cooling"),
+        grants = { "server_efficiency" },
+    }),
+}
+table.freeze(NODES)
+tuning.NODES = NODES
+
+-- Console and refusal locale keys shared by `core.luau` and `console.luau`.
+local CONSOLE_KEYS = {
+    title = "lunatic/tfs:research.console.title",
+    refresh = "lunatic/tfs:research.console.refresh",
+    unlock = "lunatic/tfs:research.console.unlock",
+    read_only = "lunatic/tfs:research.console.read_only",
+    status_online = "lunatic/tfs:research.console.status_online",
+    status_offline = "lunatic/tfs:research.console.status_offline",
+    status_unpowered = "lunatic/tfs:research.console.status_unpowered",
+    balances = "lunatic/tfs:research.console.balances",
+    core_label = "lunatic/tfs:research.console.core_label",
+}
+table.freeze(CONSOLE_KEYS)
+tuning.CONSOLE_KEYS = CONSOLE_KEYS
+
+local REFUSAL_KEYS: { [string]: string } = {
+    access_denied = "lunatic/tfs:research.refusal.access_denied",
+    already_unlocked = "lunatic/tfs:research.refusal.already_unlocked",
+    max_rank_reached = "lunatic/tfs:research.refusal.already_unlocked",
+    core_lost = "lunatic/tfs:research.refusal.core_lost",
+    excluded = "lunatic/tfs:research.refusal.excluded",
+    group_full = "lunatic/tfs:research.refusal.group_full",
+    insufficient_funds = "lunatic/tfs:research.refusal.insufficient_funds",
+    missing_requirement = "lunatic/tfs:research.refusal.missing_requirement",
+    no_core = "lunatic/tfs:research.refusal.no_core",
+    not_attached = "lunatic/tfs:research.refusal.no_core",
+    no_network = "lunatic/tfs:research.refusal.no_network",
+    no_power = "lunatic/tfs:research.refusal.no_power",
+    unpowered = "lunatic/tfs:research.refusal.no_power",
+    unauthorized = "lunatic/tfs:research.refusal.rd_only",
+    rd_only = "lunatic/tfs:research.refusal.rd_only",
+    unknown_node = "lunatic/tfs:research.refusal.unknown_node",
+    unreachable = "lunatic/tfs:research.refusal.unreachable",
+}
+table.freeze(REFUSAL_KEYS)
+tuning.REFUSAL_KEYS = REFUSAL_KEYS
+
+local MESSAGE_KEYS: { string } = {
+    "lunatic/tfs:research.refusal.access_denied",
+    "lunatic/tfs:research.refusal.already_unlocked",
+    "lunatic/tfs:research.refusal.core_lost",
+    "lunatic/tfs:research.refusal.excluded",
+    "lunatic/tfs:research.refusal.group_full",
+    "lunatic/tfs:research.refusal.insufficient_funds",
+    "lunatic/tfs:research.refusal.missing_requirement",
+    "lunatic/tfs:research.refusal.no_core",
+    "lunatic/tfs:research.refusal.no_network",
+    "lunatic/tfs:research.refusal.no_power",
+    "lunatic/tfs:research.refusal.rd_only",
+    "lunatic/tfs:research.refusal.unknown_node",
+    "lunatic/tfs:research.refusal.unreachable",
+}
+table.freeze(MESSAGE_KEYS)
+tuning.MESSAGE_KEYS = MESSAGE_KEYS
+
+return table.freeze(tuning)
