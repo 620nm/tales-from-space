@@ -33,6 +33,7 @@ local body_gib = require("@lib/staff_actions/body_gib")
 local body_kill = require("@lib/staff_actions/body_kill")
 local body_possess = require("@lib/staff_actions/body_possess")
 local body_restore = require("@lib/staff_actions/body_restore")
+local weather_staff = require("@lib/staff_actions/weather")
 local strip = require("@lib/strip")
 local surgery = require("@lib/medical/surgery")
 local vessel = require("@lib/vessel")
@@ -312,11 +313,12 @@ shift_end_timer:handle("timer.fire", { kind = "react" }, shift.on_timer_fire)
 breathing.register()
 surgery.register()
 
--- Staff body actions the pack declares and draws (`lib/staff_actions/`).
+-- Staff actions the pack declares and draws (`lib/staff_actions/`).
 body_kill.register()
 body_gib.register()
 body_possess.register()
 body_restore.register()
+weather_staff.register()
 
 -- Bypassed pipe transfers that have nowhere open to leak jam, re-engage
 -- their limiters natively, and emit `transfer.jammed`.

@@ -176,4 +176,7 @@ return {
     -- (explosions.dm:535), and a level here is a deck of the same hull, so
     -- the echo carries two decks up and down.
     explosion = { asset = "explosion", range = 32, carry_levels = 2 },
+    -- Outdoor weather ambient loops (`weathers/rain.luau`, `weathers/storm.luau`).
+    weather_rain = { asset = "weather_rain" },
+    weather_wind = { asset = "weather_wind" },
 }

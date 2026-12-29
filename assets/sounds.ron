@@ -305,4 +305,8 @@
     // to either running position, and back to stop.
     ("lever_start", "machines/lever/lever_start.ogg"),
     ("lever_stop", "machines/lever/lever_stop.ogg"),
+    // Weather ambient loops: tg rain (`code/datums/looping_sounds/weather.dm:104`)
+    // and wind (`code/modules/mob/living/living.dm:1111`).
+    ("weather_rain", "ambience/weather/rain/rain_mid.ogg"),
+    ("weather_wind", "effects/space_wind.ogg"),
 ]

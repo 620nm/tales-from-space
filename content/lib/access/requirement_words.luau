@@ -16,6 +16,7 @@ requirement_words.WORDS = table.freeze({
     "any:station.captain",
     "tfs_staff.kill",
     "tfs_staff.gib",
+    "tfs_staff.weather",
 }) :: { string }
 
 return requirement_words

@@ -42,7 +42,7 @@ local SNOW = {
 
 return {
     blend = "cryo_air",
-    fallout = SNOW,
+    precipitation = { hcn_snow = SNOW },
     strata = {
         { id = "lowland", at_or_below = -1, blend = "cryo_low_air" },
     },

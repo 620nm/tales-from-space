@@ -103,6 +103,7 @@ native_edges = [
     "camera.command",
     "rig.play",
     "conveyance.run",
+    "weather.events",
 ]
 
 [paths]
