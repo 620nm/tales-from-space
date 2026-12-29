@@ -1,5 +1,6 @@
 local physical_profiles = require("@lib/physical_profiles")
 local action_rules = require("@lib/action_rules")
+local research_awards = require("@lib/research/awards")
 local surgery = require("@lib/medical/surgery")
 local surgery_execution = require("@lib/medical/surgery_execution")
 local surgery_tools = require("@lib/medical/surgery_tools")
@@ -204,6 +205,11 @@ local function run_shock(user: Handle, patient: Handle, implement: Handle): ()
     sim.message.send({
         recipient = user,
         message = sim.msg("lunatic/tfs:items.defib.the_patient_s_heart_restarts", {}),
+    })
+    research_awards.grant("med_defib", {
+        actor = user,
+        site = patient.tile or user.tile,
+        target_key = tostring(patient),
     })
 end
 

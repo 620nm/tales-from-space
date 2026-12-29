@@ -5,6 +5,7 @@
 local phase_flush_policy = require("@lib/matter/phase_flush_policy")
 local pipe_sides = require("@lib/process/pipe_sides")
 local chamber_look = require("@lib/process/reflection_chamber_look")
+local research_awards = require("@lib/research/awards")
 
 local reflection_chamber = {}
 
@@ -238,7 +239,13 @@ local function step_chamber(chamber: Handle, add_heat: boolean, dressed: Dressed
         if n_uf6 >= MIN_UF6_MOL then
             watts = QUAD_W_PER_MOL2 * n_uf6 * n_uf6 + LINEAR_W_PER_MOL * n_uf6
             if add_heat then
-                sim.matter.add_energy({ owner = chamber, joules = watts * PASS_SECONDS })
+                local joules = watts * PASS_SECONDS
+                if sim.matter.add_energy({ owner = chamber, joules = joules }) == nil then
+                    research_awards.record_progress("sci_reflection_heat", joules, {
+                        site = chamber.tile,
+                        target_key = tostring(chamber),
+                    })
+                end
             end
             next_state = state_for_temperature(reading.temp_k)
         end

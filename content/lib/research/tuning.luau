@@ -50,6 +50,15 @@ export type NodeSpec = {
     read grants: { string },
 }
 
+export type AwardSpec = {
+    read id: string,
+    read dept: DepartmentKey,
+    read amount: number,
+    read per_target_cap: number?,
+    read per_shift_cap: number,
+    read threshold: number?,
+}
+
 -- Machine prototypes and device-network addressed service identifiers.
 tuning.CORE_PROTOTYPE = "research_core"
 tuning.CONSOLE_PROTOTYPE = "research_console"
@@ -347,7 +356,10 @@ local REFUSAL_KEYS: { [string]: string } = {
 table.freeze(REFUSAL_KEYS)
 tuning.REFUSAL_KEYS = REFUSAL_KEYS
 
+tuning.AWARDS_NO_CORE_KEY = "lunatic/tfs:research.awards.no_core"
+
 local MESSAGE_KEYS: { string } = {
+    "lunatic/tfs:research.awards.no_core",
     "lunatic/tfs:research.refusal.access_denied",
     "lunatic/tfs:research.refusal.already_unlocked",
     "lunatic/tfs:research.refusal.core_lost",
@@ -364,5 +376,106 @@ local MESSAGE_KEYS: { string } = {
 }
 table.freeze(MESSAGE_KEYS)
 tuning.MESSAGE_KEYS = MESSAGE_KEYS
+
+local function award_spec(spec: AwardSpec): AwardSpec
+    return table.freeze(spec)
+end
+
+-- Exact 10 departmental point sources (2 per department: engineering, medical,
+-- security, supply, science). Caps are point ceilings per distinct target and
+-- per shift; thresholds convert continuous/batched work (liters, joules, mol)
+-- into discrete point deposits.
+local AWARD_ORDER: { string } = {
+    "eng_light_refit",
+    "eng_phase_flush",
+    "med_surgery_step",
+    "med_defib",
+    "sec_camera_restore",
+    "sec_blood_forensics",
+    "sup_tanker_unload",
+    "sup_ripley_crate_load",
+    "sci_reflection_heat",
+    "sci_electrolyzer_split",
+}
+table.freeze(AWARD_ORDER)
+tuning.AWARD_ORDER = AWARD_ORDER
+
+local AWARDS: { [string]: AwardSpec } = {
+    eng_light_refit = award_spec({
+        id = "eng_light_refit",
+        dept = "engineering",
+        amount = 10,
+        per_target_cap = 10,
+        per_shift_cap = 120,
+    }),
+    eng_phase_flush = award_spec({
+        id = "eng_phase_flush",
+        dept = "engineering",
+        amount = 15,
+        per_target_cap = 15,
+        per_shift_cap = 150,
+    }),
+    med_surgery_step = award_spec({
+        id = "med_surgery_step",
+        dept = "medical",
+        amount = 10,
+        per_target_cap = 10,
+        per_shift_cap = 160,
+    }),
+    med_defib = award_spec({
+        id = "med_defib",
+        dept = "medical",
+        amount = 20,
+        per_target_cap = 20,
+        per_shift_cap = 120,
+    }),
+    sec_camera_restore = award_spec({
+        id = "sec_camera_restore",
+        dept = "security",
+        amount = 15,
+        per_target_cap = 15,
+        per_shift_cap = 120,
+    }),
+    sec_blood_forensics = award_spec({
+        id = "sec_blood_forensics",
+        dept = "security",
+        amount = 15,
+        per_target_cap = 15,
+        per_shift_cap = 120,
+    }),
+    sup_tanker_unload = award_spec({
+        id = "sup_tanker_unload",
+        dept = "supply",
+        amount = 15,
+        per_target_cap = 240,
+        per_shift_cap = 240,
+        threshold = 250,
+    }),
+    sup_ripley_crate_load = award_spec({
+        id = "sup_ripley_crate_load",
+        dept = "supply",
+        amount = 10,
+        per_target_cap = 10,
+        per_shift_cap = 120,
+    }),
+    sci_reflection_heat = award_spec({
+        id = "sci_reflection_heat",
+        dept = "science",
+        amount = 10,
+        per_target_cap = 160,
+        per_shift_cap = 200,
+        threshold = 200000,
+    }),
+    sci_electrolyzer_split = award_spec({
+        id = "sci_electrolyzer_split",
+        dept = "science",
+        amount = 10,
+        per_target_cap = 100,
+        per_shift_cap = 160,
+        threshold = 0.25,
+    }),
+}
+table.freeze(AWARDS)
+tuning.AWARDS = AWARDS
 
 return table.freeze(tuning)

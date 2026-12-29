@@ -5,6 +5,7 @@ local preserved_organ = require("@lib/medical/preserved_organ")
 local catalog = require("@lib/medical/surgery_catalog")
 local tools = require("@lib/medical/surgery_tools")
 local types = require("@lib/medical/surgery_types")
+local research_awards = require("@lib/research/awards")
 
 local execution = {}
 
@@ -301,6 +302,22 @@ local function handle_failure(
     )
 end
 
+local function award_surgery_step(
+    surgeon: Handle,
+    patient: Handle,
+    op_id: string,
+    fallback_site: TileAddress?
+): ()
+    local site = (if patient.alive then patient.tile else nil)
+        or (if surgeon.alive then surgeon.tile else nil)
+        or fallback_site
+    research_awards.grant("med_surgery_step", {
+        actor = surgeon,
+        site = site,
+        target_key = tostring(patient) .. ":" .. op_id,
+    })
+end
+
 local function apply_success(
     surgeon: Handle,
     patient: Handle,
@@ -314,7 +331,8 @@ local function apply_success(
 ): boolean
     local op = candidate.op
     local p_name = patient.name or ""
-    play_sound(op.success_sound, patient.tile)
+    local initial_site = patient.tile or surgeon.tile
+    play_sound(op.success_sound, initial_site)
     if op.tend ~= nil then
         -- tg asks about the chest whatever zone is aimed at (`operation_healing.dm:192`).
         local covered = tools.is_covered(patient, "chest")
@@ -332,6 +350,9 @@ local function apply_success(
                 patient = p_name,
                 zone = zone_label,
             })
+        end
+        if heal > 0 and patient.alive then
+            award_surgery_step(surgeon, patient, op.id, initial_site)
         end
         return (loss - heal) > 1e-6
     end
@@ -385,6 +406,9 @@ local function apply_success(
             organ = candidate.organ_name or socket_id,
             patient = p_name,
         })
+        if mended > 0 then
+            award_surgery_step(surgeon, patient, op.id, initial_site)
+        end
         return op.looping == true and (sock.damage - mended) > 1e-6
     elseif op.limb == "amputate" then
         local item = part.item
@@ -440,6 +464,7 @@ local function apply_success(
                 apply_brain_cap_damage(patient, brain_sock, REVIVE_BRAIN_OK_DAMAGE, REVIVE_BRAIN_OK_CAP)
             end
             send_msg(surgeon, "lunatic/tfs:lib.surgery.msg.revival_success", { patient = p_name })
+            award_surgery_step(surgeon, patient, op.id, initial_site)
         else
             if brain_sock ~= nil then
                 apply_brain_cap_damage(patient, brain_sock, REVIVE_BRAIN_FAIL_DAMAGE, REVIVE_BRAIN_FAIL_CAP)
@@ -453,6 +478,7 @@ local function apply_success(
         op_msg_key(op.id, "success"),
         if op.self_only then { zone = zone_label } else { patient = p_name, zone = zone_label }
     )
+    award_surgery_step(surgeon, patient, op.id, initial_site)
     return false
 end
 

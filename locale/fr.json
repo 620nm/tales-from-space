@@ -380,5 +380,6 @@
   "lunatic/tfs:research.rack.efficiency": "Rendement / report",
   "lunatic/tfs:research.rack.efficiency_value": "{percent}% · +{fraction} pts",
   "lunatic/tfs:research.rack.last_changer": "Dernière modification",
-  "lunatic/tfs:research.rack.linked_core": "Noyau de recherche"
+  "lunatic/tfs:research.rack.linked_core": "Noyau de recherche",
+  "lunatic/tfs:research.awards.no_core": "Aucun noyau de recherche alimenté n’est joignable ; ce travail n’a rapporté aucun point de recherche."
 }

@@ -3,6 +3,7 @@
 --   code/modules/vehicles/mecha/equipment/tools/work_tools.dm:8-9,20,71-93,131-140.
 local action_rules = require("@lib/action_rules")
 local piloting = require("@lib/remote/piloting")
+local research_awards = require("@lib/research/awards")
 
 local EQUIP_COOLDOWN_SECONDS = 1.5 -- work_tools.dm:9 (equip_cooldown = 15 deciseconds)
 local CLAMP_DAMAGE = 20 -- work_tools.dm:20 (clamp_damage = 20)
@@ -196,6 +197,11 @@ if sim ~= nil then
         if ev.result == "done" then
             notify(actor, MSG_LOAD_DONE)
             piloting.refresh(actor)
+            research_awards.grant("sup_ripley_crate_load", {
+                actor = piloting.pilot_of(actor),
+                site = actor.tile,
+                target_key = tostring(ev.entity),
+            })
         else
             notify(actor, MSG_LOAD_ABORTED)
         end

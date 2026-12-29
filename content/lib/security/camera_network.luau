@@ -5,8 +5,15 @@
 -- nearest reachable online access point.
 
 local device_networking = require("@lib/device_networking")
+local research_awards = require("@lib/research/awards")
 
 local camera_network = {}
+
+type PendingRestore = {
+    camera: Handle,
+    actor: Handle,
+    tick: number,
+}
 
 export type CameraEntry = {
     mac: string,
@@ -32,6 +39,7 @@ camera_network.MSG_STATUS = MESSAGE_PREFIX .. "status"
 camera_network.MSG_STATUS_OFFLINE = MESSAGE_PREFIX .. "status_offline"
 
 local MAX_DIRECTORY_CURSOR = 32 * 32
+local RESTORE_ACTOR_TTL_SECONDS = 30
 
 local spawned_cameras: { [string]: Handle } = {}
 local cameras_by_mac: { [string]: Handle } = {}
@@ -39,6 +47,59 @@ local watcher_counts: { [string]: number } = {}
 local advertised_mac: { [string]: string } = {}
 local advertised_label: { [string]: string } = {}
 local unavailable_listeners: { (string) -> () } = {}
+-- Deterministic insertion-ordered initiating actors for async camera joins
+-- (never keyed by Handle).
+local pending_restores: { PendingRestore } = {}
+
+local function prune_pending_restores(now: number): ()
+    local max_age = sim.ticks(RESTORE_ACTOR_TTL_SECONDS)
+    local write_idx = 1
+    for read_idx = 1, #pending_restores do
+        local entry = pending_restores[read_idx]
+        if entry.camera.alive and entry.actor.alive and now - entry.tick <= max_age then
+            if write_idx ~= read_idx then
+                pending_restores[write_idx] = entry
+            end
+            write_idx += 1
+        end
+    end
+    for idx = write_idx, #pending_restores do
+        pending_restores[idx] = nil
+    end
+end
+
+local function remember_restore_actor(camera: Handle, actor: Handle): ()
+    local now = sim.tick()
+    prune_pending_restores(now)
+    for _, entry in pending_restores do
+        if entry.camera == camera then
+            entry.actor = actor
+            entry.tick = now
+            return
+        end
+    end
+    pending_restores[#pending_restores + 1] = {
+        camera = camera,
+        actor = actor,
+        tick = now,
+    }
+end
+
+local function take_restore_actor(camera: Handle): Handle?
+    prune_pending_restores(sim.tick())
+    for idx = 1, #pending_restores do
+        local entry = pending_restores[idx]
+        if entry.camera == camera then
+            local actor = entry.actor
+            for shift = idx, #pending_restores - 1 do
+                pending_restores[shift] = pending_restores[shift + 1]
+            end
+            pending_restores[#pending_restores] = nil
+            return actor
+        end
+    end
+    return nil
+end
 
 local function notify_unavailable(mac: string): ()
     for _, listener in unavailable_listeners do
@@ -100,6 +161,7 @@ function camera_network.reset(): ()
     table.clear(watcher_counts)
     table.clear(advertised_mac)
     table.clear(advertised_label)
+    table.clear(pending_restores)
 end
 
 function camera_network.camera_mac(camera: Handle): string?
@@ -368,6 +430,33 @@ function camera_network.remove_watcher(camera: Handle): ()
     end
 end
 
+function camera_network.on_join_done(ev: LinkJoinDonePayload): ()
+    local camera = ev.subject
+    if
+        camera == nil
+        or not camera.alive
+        or (camera.base or camera.prototype) ~= camera_network.PROTOTYPE
+    then
+        return
+    end
+    local actor = take_restore_actor(camera)
+    if actor == nil or ev.result ~= "done" then
+        return
+    end
+    if not camera_network.is_feed_live(camera) then
+        return
+    end
+    local link = sim.link_state(camera)
+    if link == nil or link.suspended or link.state ~= "online" then
+        return
+    end
+    research_awards.grant("sec_camera_restore", {
+        actor = actor,
+        site = camera.tile or ev.at,
+        target_key = tostring(camera),
+    })
+end
+
 function camera_network.on_use(ev: InteractionUsePayload): boolean | { replaced: boolean }
     local camera = ev.subject
     local actor = ev.actor
@@ -394,8 +483,21 @@ function camera_network.on_use(ev: InteractionUsePayload): boolean | { replaced:
             value = next_deactivated,
         })
         camera_network.sync_camera(camera)
-        if not next_deactivated then
-            camera_network.auto_connect(camera)
+        if next_deactivated then
+            take_restore_actor(camera)
+        else
+            local link = sim.link_state(camera)
+            local already_online = link ~= nil and not link.suspended and link.state == "online"
+            if already_online then
+                research_awards.grant("sec_camera_restore", {
+                    actor = actor,
+                    site = camera.tile,
+                    target_key = tostring(camera),
+                })
+            else
+                remember_restore_actor(camera, actor)
+                camera_network.auto_connect(camera)
+            end
         end
         sim.message.send({
             recipient = actor,
@@ -408,7 +510,10 @@ function camera_network.on_use(ev: InteractionUsePayload): boolean | { replaced:
         })
         return true
     elseif proto == "multitool" then
-        camera_network.auto_connect(camera)
+        local queued = camera_network.auto_connect(camera)
+        if queued then
+            remember_restore_actor(camera, actor)
+        end
         camera_network.sync_camera(camera)
         local mac = camera_network.camera_mac(camera) or "none"
         local label = camera_network.camera_label(camera)

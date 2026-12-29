@@ -23,6 +23,7 @@ local liquid_splash = require("@lib/liquid_splash")
 local matter_examine = require("@lib/matter_examine")
 local mind_resume = require("@lib/crew/mind_resume")
 local preserved_organ = require("@lib/medical/preserved_organ")
+local research_awards = require("@lib/research/awards")
 local research_core = require("@lib/research/core")
 local research_tree = require("@lib/research/tree")
 local shift = require("@lib/shift")
@@ -38,6 +39,7 @@ local welding = require("@lib/closets/welding")
 matter_examine.define()
 research_tree.define()
 research_core.define()
+research_awards.define()
 
 local function examine_matter(ev: ExamineLinesPayload): { lines: { ExamineLineRow } }
     return { lines = matter_examine.append(ev) }

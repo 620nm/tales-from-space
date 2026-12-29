@@ -280,5 +280,6 @@
   "lunatic/tfs:research.rack.efficiency": "Učinak / prenos",
   "lunatic/tfs:research.rack.efficiency_value": "{percent}% · +{fraction} poena",
   "lunatic/tfs:research.rack.last_changer": "Poslednja izmena",
-  "lunatic/tfs:research.rack.linked_core": "Istraživačko jezgro"
+  "lunatic/tfs:research.rack.linked_core": "Istraživačko jezgro",
+  "lunatic/tfs:research.awards.no_core": "Nijedno napajano istraživačko jezgro nije dostupno; ovaj rad nije doneo istraživačke poene."
 }

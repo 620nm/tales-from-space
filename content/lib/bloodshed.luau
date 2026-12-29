@@ -32,6 +32,7 @@
 -- and no script can read it, so blood numbers there would be dead
 -- text that looks live.
 local blood_identity = require("@lib/blood_identity")
+local research_awards = require("@lib/research/awards")
 
 local bloodshed = {}
 
@@ -129,6 +130,7 @@ end
 
 local function record_forensics(
     instance: number,
+    at: TileAddress,
     victim: string,
     dna: number?,
     blood_type: number?,
@@ -160,6 +162,11 @@ local function record_forensics(
             dna = dna,
             blood_type = blood_identity.name_of(blood_type),
         },
+    })
+    local target_key = if dna ~= nil then "dna:" .. tostring(dna) else "victim:" .. victim
+    research_awards.grant("sec_blood_forensics", {
+        site = at,
+        target_key = target_key,
     })
 end
 
@@ -230,6 +237,7 @@ function bloodshed.flush_pending(): ()
             if decal ~= nil then
                 record_forensics(
                     decal.instance,
+                    pending.at,
                     pending.victim,
                     pending.dna,
                     pending.blood_type,
@@ -378,7 +386,7 @@ function bloodshed.spill(target: Handle, at: TileAddress, moles: number): ()
             pending.blood_type = blood_type
             return
         end
-        record_forensics(existing.instance, victim, dna, blood_type, nil)
+        record_forensics(existing.instance, at, victim, dna, blood_type, nil)
         return
     end
     sim.decal.place({ at = at, decal = "blood", color = "blood", facing = facing })

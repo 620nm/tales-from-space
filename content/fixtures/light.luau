@@ -2,6 +2,7 @@ local ignition = require("@lib/ignition")
 local light_flags = require("@lib/light_flags")
 local light_page = require("@lib/light_page")
 local light_program = require("@lib/light_program")
+local research_awards = require("@lib/research/awards")
 
 -- The ceiling light: what is in its socket, what a tube or a replacer does to
 -- that socket, and what happens when somebody swings something at the glass. No
@@ -83,9 +84,9 @@ if sim ~= nil then
                 return
             end
             local fitting = refit.fitting
+            local at = fitting.tile
             light_flags.fit_tube(fitting, TUBE_COLOR)
             if refit.replacer then
-                local at = fitting.tile
                 if at ~= nil then
                     sim.sound.play({ sound = "click", at = at })
                 end
@@ -99,6 +100,11 @@ if sim ~= nil then
                     message = sim.msg("lunatic/tfs:fixtures.light.you_fit_the_new_tube", {}),
                 })
             end
+            research_awards.grant("eng_light_refit", {
+                actor = refit.user,
+                site = at,
+                target_key = tostring(fitting),
+            })
         end
     )
 

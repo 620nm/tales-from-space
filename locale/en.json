@@ -1921,6 +1921,7 @@
   "lunatic/tfs:observe.return": "Return to body",
   "lunatic/tfs:observe.stranded": "Your body is gone, dead or taken; you remain an observer.",
   "lunatic/tfs:observe.title": "Observe",
+  "lunatic/tfs:research.awards.no_core": "No powered research core is reachable; departmental research work earned no points.",
   "lunatic/tfs:research.bay.1": "Bay 1",
   "lunatic/tfs:research.bay.10": "Bay 10",
   "lunatic/tfs:research.bay.2": "Bay 2",

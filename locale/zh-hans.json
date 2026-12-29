@@ -280,5 +280,6 @@
   "lunatic/tfs:research.rack.efficiency": "效率 / 结转",
   "lunatic/tfs:research.rack.efficiency_value": "{percent}% · +{fraction} 点",
   "lunatic/tfs:research.rack.last_changer": "上次修改者",
-  "lunatic/tfs:research.rack.linked_core": "科研核心"
+  "lunatic/tfs:research.rack.linked_core": "科研核心",
+  "lunatic/tfs:research.awards.no_core": "未找到通电的科研核心，本次部门工作未获得科研点数。"
 }

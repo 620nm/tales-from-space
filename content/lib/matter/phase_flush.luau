@@ -2,6 +2,8 @@
 -- and the opt-in container flushing template. Runs repeating `sim.do_after`
 -- cycles transferring selected phases onto the actor's current tile.
 local policy = require("@lib/matter/phase_flush_policy")
+local research_awards = require("@lib/research/awards")
+local tile_key = require("@lib/tile_key")
 
 local phase_flush = {}
 
@@ -418,6 +420,25 @@ local function begin_flush(
             else
                 send_msg(actor, MSG_INTERRUPTED, {})
             end
+        end
+        if not op.canceled and cycles_done > 0 and (completed or cycles_done >= policy.MAX_CYCLES) then
+            local target_key: string
+            local site: TileAddress?
+            if target.kind == "pipe" then
+                target_key = "pipe:" .. tile_key.of(target.at) .. ":" .. tostring(target.instance)
+                site = target.at
+            else
+                target_key = "container:" .. tostring(target.entity)
+                site = if target.entity.alive then target.entity.tile else nil
+            end
+            if site == nil and actor.alive then
+                site = actor.tile
+            end
+            research_awards.grant("eng_phase_flush", {
+                actor = actor,
+                site = site,
+                target_key = target_key,
+            })
         end
     end)
     op.task = spawned
