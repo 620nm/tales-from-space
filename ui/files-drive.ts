@@ -69,6 +69,13 @@ export function drivePane(id: string, doc: DocumentIdentity, state: Partial<Modu
   }, { cls: ["workspace-frame"] });
 }
 
+function fileIcon(ext: string, appSprite?: string): string {
+  if (appSprite) return appSprite;
+  if (ext === "app") return "file_disl";
+  if (ext === "rd") return "floppy_disk_dna";
+  return `file_${ext}`;
+}
+
 /** A file uses eight nodes, plus Launch on a plain desktop's host drive.
  *  Compact rows keep two full drives inside the tree and bridge budgets. */
 function fileRow(
@@ -80,7 +87,7 @@ function fileRow(
   const app = appFile ? appFiles?.byUid.get(file.uid) : undefined;
   return column(item, [
     row(`${item}/head`, some(
-      icon(`${item}/icon`, app?.sprite ?? (file.ext === "app" ? "file_disl" : `file_${file.ext}`)),
+      icon(`${item}/icon`, fileIcon(file.ext, app?.sprite)),
       press(`${item}/open`, S.fileName(file.name, file.ext), guard(id, documentAction(doc, "toggle", { field: "file_open", option })),
         { variant: file.open ? "selected" : "default", disabled: !active, submit: bodyId(id), cls: ["workspace-file-name"] }),
       text(`${item}/size`, S.bytes(file.size), ["fsize"]),

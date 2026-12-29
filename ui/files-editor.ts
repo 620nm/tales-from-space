@@ -68,7 +68,9 @@ export function editorPane(
   const conflict = current.revision !== open.revision;
   const editor = editorOf(state.editor);
   const isAppFile = open.ext === "app";
-  const readOnly = editor?.read_only === true || isAppFile;
+  const isRdFile = open.ext === "rd";
+  const noSourceView = isAppFile || isRdFile;
+  const readOnly = editor?.read_only === true || noSourceView;
   const matchedApp = isAppFile && open.store === "host"
     ? desktopApps?.find((app) => app.uid === open.uid)
     : undefined;
@@ -85,9 +87,9 @@ export function editorPane(
     : fileReader(`${id}/reader/content`, open.ext, current.text, readerNodes,
         current.dirty ? undefined : open.fragments,
         current.dirty ? undefined : open.reader_output);
-  if (isAppFile) current.sourceView = false;
+  if (noSourceView) current.sourceView = false;
   else if (!reader) current.sourceView = true;
-  const showSource = !isAppFile && current.sourceView === true;
+  const showSource = !noSourceView && current.sourceView === true;
   current.sourceVisible = showSource;
   const submitBody = showSource ? bodyId : undefined;
   const locked = !active || conflict || readOnly;
@@ -114,7 +116,7 @@ export function editorPane(
           (e) => documentAction(doc, "text", { field: "file_rename", option, text: e.value ?? open.name }),
           { submit: `${id}/editor/name`, disabled: !active || editor?.read_only }),
       ], { gap: 4, align: "center", style: { width: "100%" } }),
-      reader && !isAppFile ? modeTabs(id, doc, open, current, readOnly, showSource, submitBody) : null,
+      reader && !noSourceView ? modeTabs(id, doc, open, current, readOnly, showSource, submitBody) : null,
     ),
     body: showSource
       ? [sourceArea(id, doc, bodyId, current, option, active, editor, open.ext)]

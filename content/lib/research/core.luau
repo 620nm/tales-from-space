@@ -8,7 +8,11 @@ local tuning = require("@lib/research/tuning")
 
 local core = {}
 
-export type OpKind = "status" | "query_unlocked" | "unlock"
+export type OpKind = "status" | "query_unlocked" | "unlock" | "disk_save" | "disk_load"
+
+export type DiskOpKind = "disk_save" | "disk_load"
+
+export type DiskOpHandler = (Handle, Handle, DiskOpKind) -> (boolean, string?)
 
 export type Reply = {
     kind: string,
@@ -24,10 +28,11 @@ export type Reply = {
 type PaymentCallback = (Handle) -> ()
 type ChangeCallback = (Handle?) -> ()
 
-type PendingConsoleUnlock = {
+type PendingConsoleAction = {
     console_mac: string,
     core_mac: string,
-    node_id: string,
+    op: "unlock" | "disk_save" | "disk_load",
+    node_id: string?,
     actor: Handle,
     tick: number,
 }
@@ -46,6 +51,8 @@ local OPS: { [string]: boolean } = {
     status = true,
     query_unlocked = true,
     unlock = true,
+    disk_save = true,
+    disk_load = true,
 }
 table.freeze(OPS)
 
@@ -71,6 +78,14 @@ local ALLOWED_REASONS: { [string]: boolean } = {
     hidden = true,
     no_core = true,
     core_lost = true,
+    no_disk = true,
+    no_rd_file = true,
+    bad_format = true,
+    not_writable = true,
+    no_store = true,
+    too_large = true,
+    write_failed = true,
+    import_failed = true,
 }
 table.freeze(ALLOWED_REASONS)
 
@@ -78,7 +93,8 @@ table.freeze(ALLOWED_REASONS)
 local live_cores: { Handle } = {}
 local payment_callbacks: { PaymentCallback } = {}
 local change_callbacks: { ChangeCallback } = {}
-local pending_unlocks: { PendingConsoleUnlock } = {}
+local pending_actions: { PendingConsoleAction } = {}
+local disk_handler: DiskOpHandler? = nil
 local staff_registered = false
 
 local function is_positive_whole(value: unknown): boolean
@@ -191,42 +207,44 @@ local function find_sender(core_entity: Handle, mac: string): (Handle?, LinkStat
     return nil, nil
 end
 
-local function prune_stale_unlocks(now: number): ()
+local function prune_stale_actions(now: number): ()
     local max_age = sim.ticks(tuning.PENDING_SECONDS)
     local write_idx = 1
-    for read_idx = 1, #pending_unlocks do
-        local entry = pending_unlocks[read_idx]
+    for read_idx = 1, #pending_actions do
+        local entry = pending_actions[read_idx]
         if entry.actor.alive and now - entry.tick <= max_age then
             if write_idx ~= read_idx then
-                pending_unlocks[write_idx] = entry
+                pending_actions[write_idx] = entry
             end
             write_idx += 1
         end
     end
-    for idx = write_idx, #pending_unlocks do
-        pending_unlocks[idx] = nil
+    for idx = write_idx, #pending_actions do
+        pending_actions[idx] = nil
     end
 end
 
-local function consume_console_unlock(
+local function consume_console_action(
     console_mac: string,
     core_mac: string,
-    node_id: string
+    op: "unlock" | "disk_save" | "disk_load",
+    node_id: string?
 ): Handle?
     local now = sim.tick()
-    prune_stale_unlocks(now)
-    for idx = 1, #pending_unlocks do
-        local entry = pending_unlocks[idx]
+    prune_stale_actions(now)
+    for idx = 1, #pending_actions do
+        local entry = pending_actions[idx]
         if
             entry.console_mac == console_mac
             and entry.core_mac == core_mac
+            and entry.op == op
             and entry.node_id == node_id
         then
             local actor = entry.actor
-            for shift = idx, #pending_unlocks - 1 do
-                pending_unlocks[shift] = pending_unlocks[shift + 1]
+            for shift = idx, #pending_actions - 1 do
+                pending_actions[shift] = pending_actions[shift + 1]
             end
-            pending_unlocks[#pending_unlocks] = nil
+            pending_actions[#pending_actions] = nil
             return actor
         end
     end
@@ -283,6 +301,22 @@ function core.is_core(entity: Handle?): boolean
     return entity ~= nil
         and entity.alive
         and (entity.base or entity.prototype) == tuning.CORE_PROTOTYPE
+end
+
+function core.has_disk(core_entity: Handle?): boolean
+    if not core.is_core(core_entity) or core_entity == nil then
+        return false
+    end
+    local floppy = sim.seat.contents(core_entity, "drive")[1]
+    return floppy ~= nil and floppy.alive
+end
+
+function core.notify_changed(entity: Handle?): ()
+    notify_change(entity)
+end
+
+function core.set_disk_handler(handler: DiskOpHandler): ()
+    disk_handler = handler
 end
 
 function core.tree_id(): string
@@ -465,12 +499,33 @@ function core.authorize_console_unlock(
     actor: Handle
 ): ()
     local now = sim.tick()
-    prune_stale_unlocks(now)
+    prune_stale_actions(now)
     core.clear_console_unlock(console_mac)
-    pending_unlocks[#pending_unlocks + 1] = {
+    pending_actions[#pending_actions + 1] = {
         console_mac = console_mac,
         core_mac = core_mac,
+        op = "unlock",
         node_id = node_id,
+        actor = actor,
+        tick = now,
+    }
+end
+
+-- Bind a single-use console disk save/load authorization for `on_delivery`.
+function core.authorize_console_disk(
+    console_mac: string,
+    core_mac: string,
+    op: DiskOpKind,
+    actor: Handle
+): ()
+    local now = sim.tick()
+    prune_stale_actions(now)
+    core.clear_console_unlock(console_mac)
+    pending_actions[#pending_actions + 1] = {
+        console_mac = console_mac,
+        core_mac = core_mac,
+        op = op,
+        node_id = nil,
         actor = actor,
         tick = now,
     }
@@ -478,17 +533,17 @@ end
 
 function core.clear_console_unlock(console_mac: string): ()
     local write_idx = 1
-    for read_idx = 1, #pending_unlocks do
-        local entry = pending_unlocks[read_idx]
+    for read_idx = 1, #pending_actions do
+        local entry = pending_actions[read_idx]
         if entry.console_mac ~= console_mac then
             if write_idx ~= read_idx then
-                pending_unlocks[write_idx] = entry
+                pending_actions[write_idx] = entry
             end
             write_idx += 1
         end
     end
-    for idx = write_idx, #pending_unlocks do
-        pending_unlocks[idx] = nil
+    for idx = write_idx, #pending_actions do
+        pending_actions[idx] = nil
     end
 end
 
@@ -557,7 +612,7 @@ end
 
 function core.reset(): ()
     table.clear(live_cores)
-    table.clear(pending_unlocks)
+    table.clear(pending_actions)
 end
 
 function core.on_initialize(ev: EntityInitializeDonePayload): ()
@@ -685,14 +740,35 @@ function core.on_delivery(ev: LinkServiceDeliveryPayload): ()
         reply(true, nil, nil, core.unlocked_words(entity))
         return
     end
-    -- `unlock` requires a live `research_console` sender backed by a pending RD authorization.
+    -- `unlock`, `disk_save`, and `disk_load` require a live `research_console`
+    -- sender backed by a pending single-use RD authorization.
     local sender_proto = sender.base or sender.prototype
-    local node_id = request.node
-    if sender_proto ~= tuning.CONSOLE_PROTOTYPE or node_id == nil then
-        reply(false, "unauthorized", node_id, nil)
+    if sender_proto ~= tuning.CONSOLE_PROTOTYPE then
+        reply(false, "unauthorized", request.node, nil)
         return
     end
-    local actor = consume_console_unlock(ev.from, own.mac, node_id)
+    if request.op == "disk_save" or request.op == "disk_load" then
+        local disk_op: DiskOpKind = request.op :: DiskOpKind
+        local actor = consume_console_action(ev.from, own.mac, disk_op, nil)
+        if actor == nil or not actor.alive or not sim.entity.in_reach(actor, sender, actor) then
+            reply(false, "unauthorized", nil, nil)
+            return
+        end
+        local handler = disk_handler
+        if handler == nil then
+            reply(false, "unreachable", nil, nil)
+            return
+        end
+        local ok, refusal = handler(entity, actor, disk_op)
+        reply(ok, refusal, nil, nil)
+        return
+    end
+    local node_id = request.node
+    if node_id == nil then
+        reply(false, "unauthorized", nil, nil)
+        return
+    end
+    local actor = consume_console_action(ev.from, own.mac, "unlock", node_id)
     if actor == nil or not actor.alive or not sim.entity.in_reach(actor, sender, actor) then
         reply(false, "unauthorized", node_id, nil)
         return

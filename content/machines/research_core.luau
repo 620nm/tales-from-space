@@ -8,6 +8,7 @@
 -- `server-on`, `server-off`, `server-nopower`, `server_t`), baked in
 -- `assets/sprites/73-network.ron`.
 local assembly = require("@lib/assembly")
+local media_drive = require("@lib/media_drive")
 
 return {
     id = "research_core",
@@ -27,10 +28,18 @@ return {
         },
     },
     script = "research_core",
+    actions = {
+        media_drive.action("floppy"),
+        media_drive.panel_action(),
+    },
     examine = {
         flavor = "A shielded research mainframe carrying the station's unlock "
             .. "tree and point reserves. Taking it apart erases what it holds.",
     },
+    seats = {
+        drive = { accepts = { tags = { "floppy" } } },
+    },
+    drive = { seat = "drive", reads = { "rd" } },
     occupancy = { "machine" },
     corded = true,
     link = {

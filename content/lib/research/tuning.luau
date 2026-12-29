@@ -65,17 +65,35 @@ tuning.CONSOLE_PROTOTYPE = "research_console"
 tuning.SERVICE = "research.core"
 tuning.REPLY_KIND = "research.status"
 
--- Scripted console window channel, presentation, discriminator, and action ceilings.
+-- Scripted console and core disk-drive window channels and action ceilings.
 tuning.CONSOLE_CHANNEL = "research_console"
 tuning.CONSOLE_PRESENTATION = "research/console"
 tuning.CONSOLE_VIEW_KIND = "research_console"
+tuning.CORE_CHANNEL = "research_core"
+
+-- Portable station research backup file contract (`.rd`).
+tuning.DISK_EXT = "rd"
+tuning.DISK_HEADER = "RD1"
+tuning.DISK_BACKUP_STEM = "research_backup"
+tuning.DISK_MAX_FILE_BYTES = 8192
+tuning.DISK_MAX_REPORTED_LINES = 32
 
 local CONSOLE_ACTIONS: { [string]: number } = {
     refresh = 4,
     unlock = 64,
+    disk_save = 4,
+    disk_load = 4,
 }
 table.freeze(CONSOLE_ACTIONS)
 tuning.CONSOLE_ACTIONS = CONSOLE_ACTIONS
+
+local CORE_ACTIONS: { [string]: number } = {
+    save = 0,
+    load = 0,
+    eject = 0,
+}
+table.freeze(CORE_ACTIONS)
+tuning.CORE_ACTIONS = CORE_ACTIONS
 
 -- Station unlock tree identity and default viewer perspective.
 tuning.TREE_ID = "lunatic/tfs:research.station"
@@ -334,6 +352,36 @@ local CONSOLE_KEYS = {
 table.freeze(CONSOLE_KEYS)
 tuning.CONSOLE_KEYS = CONSOLE_KEYS
 
+local DISK_KEYS = {
+    panel_title = "lunatic/tfs:research.disk.panel_title",
+    status_powered = "lunatic/tfs:research.disk.status_powered",
+    status_unpowered = "lunatic/tfs:research.disk.status_unpowered",
+    drive_empty = "lunatic/tfs:research.disk.drive_empty",
+    drive_loaded = "lunatic/tfs:research.disk.drive_loaded",
+    drive_backup = "lunatic/tfs:research.disk.drive_backup",
+    rd_required = "lunatic/tfs:research.disk.rd_required",
+    action_save = "lunatic/tfs:research.disk.action_save",
+    action_load = "lunatic/tfs:research.disk.action_load",
+    action_eject = "lunatic/tfs:research.disk.action_eject",
+    unpowered = "lunatic/tfs:research.disk.unpowered",
+    rd_only = "lunatic/tfs:research.disk.rd_only",
+    no_disk = "lunatic/tfs:research.disk.no_disk",
+    not_writable = "lunatic/tfs:research.disk.not_writable",
+    too_large = "lunatic/tfs:research.disk.too_large",
+    write_failed = "lunatic/tfs:research.disk.write_failed",
+    saved = "lunatic/tfs:research.disk.saved",
+    saved_empty = "lunatic/tfs:research.disk.saved_empty",
+    no_rd_file = "lunatic/tfs:research.disk.no_rd_file",
+    bad_format = "lunatic/tfs:research.disk.bad_format",
+    unrecognized_line = "lunatic/tfs:research.disk.unrecognized_line",
+    refused_node = "lunatic/tfs:research.disk.refused_node",
+    loaded = "lunatic/tfs:research.disk.loaded",
+    loaded_none = "lunatic/tfs:research.disk.loaded_none",
+    import_failed = "lunatic/tfs:research.disk.import_failed",
+}
+table.freeze(DISK_KEYS)
+tuning.DISK_KEYS = DISK_KEYS
+
 local REFUSAL_KEYS: { [string]: string } = {
     access_denied = "lunatic/tfs:research.refusal.access_denied",
     already_unlocked = "lunatic/tfs:research.refusal.already_unlocked",
@@ -352,6 +400,14 @@ local REFUSAL_KEYS: { [string]: string } = {
     rd_only = "lunatic/tfs:research.refusal.rd_only",
     unknown_node = "lunatic/tfs:research.refusal.unknown_node",
     unreachable = "lunatic/tfs:research.refusal.unreachable",
+    no_disk = DISK_KEYS.no_disk,
+    no_rd_file = DISK_KEYS.no_rd_file,
+    bad_format = DISK_KEYS.bad_format,
+    not_writable = DISK_KEYS.not_writable,
+    no_store = DISK_KEYS.not_writable,
+    too_large = DISK_KEYS.too_large,
+    write_failed = DISK_KEYS.write_failed,
+    import_failed = DISK_KEYS.import_failed,
 }
 table.freeze(REFUSAL_KEYS)
 tuning.REFUSAL_KEYS = REFUSAL_KEYS

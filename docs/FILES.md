@@ -35,9 +35,19 @@ Application packages (`.app`) are non-creatable and read-only
 requiring `app` and `service`, with optional `target_mac` and `label_key`;
 `appFileReader` renders a read-only package card (never falling back to
 editable text) with a Launch press on the laptop's own `host` (A:) store or a
-copy-to-launch hint on other drives. Strange-disk `.HC` bitmaps (`validBitmap`)
-accept up to 128×128 pixels (at most 16,384 pixels) and 1–16 `#RRGGBB` palette
-entries.
+copy-to-launch hint on other drives.
+
+Research backups (`.rd`) are non-creatable and read-only
+(`content/filetypes.luau`, `content/lib/research/disk.luau`). Line 1 is the
+`RD1` version header; each non-empty line after it names one unlocked
+`lunatic/tfs:research.station` node id (or `node_id:rank` when rank exceeds 1),
+never points, queues, or AI trees. `researchDiskReader` resolves known station
+node ids through `research.node.<id>.name` and marks unknown or malformed lines
+as unrecognized; `ui/files-editor.ts` suppresses the Source tab so `.rd` files
+stay read-only while remaining copyable across floppies.
+
+Strange-disk `.HC` bitmaps (`validBitmap`) accept up to 128×128 pixels (at most
+16,384 pixels) and 1–16 `#RRGGBB` palette entries.
 
 Reader and buffer regression checks use the engine checkout's installed esbuild:
 

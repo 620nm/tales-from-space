@@ -223,10 +223,23 @@ export function researchConsoleParts(
       ), { dir: "row", gap: 6, align: "center" })
     : null;
 
+  const diskLoaded = connected && state.can_unlock === true && state.disk_loaded === true;
   const toolbar: UiNode[] = some(
     text(`${id}/connection`, statusText, ["doc-heading-state", `tone-${statusTone}`]),
     coreMeta,
     ...(extensions?.toolbarExtra ?? []),
+    diskLoaded
+      ? press(`${id}/disk-save`, S.tfs("research.disk.action_save"), scriptAction(doc, "disk_save", ""), {
+          variant: "default",
+          disabled: !active,
+        })
+      : null,
+    diskLoaded
+      ? press(`${id}/disk-load`, S.tfs("research.disk.action_load"), scriptAction(doc, "disk_load", ""), {
+          variant: "default",
+          disabled: !active,
+        })
+      : null,
     press(`${id}/refresh`, refreshLabel, scriptAction(doc, "refresh", ""), {
       variant: "ghost",
       cls: ["at-end"],

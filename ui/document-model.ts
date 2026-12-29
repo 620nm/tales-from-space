@@ -440,6 +440,7 @@ export interface ResearchConsoleState {
   network_online?: boolean;
   connected?: boolean;
   can_unlock?: boolean;
+  disk_loaded?: boolean;
   core_mac?: string | null;
   core_name?: string | null;
   tree_id?: string;

@@ -21,6 +21,7 @@ export type ConsoleView = {
     read network_online: boolean,
     read connected: boolean,
     read can_unlock: boolean,
+    read disk_loaded: boolean,
     read core_mac: string?,
     read core_name: string?,
     read tree_id: string,
@@ -41,6 +42,7 @@ type ConsoleWatch = {
     machine: Handle,
     readers: { ReaderEntry },
     pending_actor: Handle?,
+    pending_op: core.OpKind?,
     pending_node: string?,
     pending_core_mac: string?,
     pending_since: number,
@@ -147,6 +149,7 @@ local function ensure_watch(machine: Handle): ConsoleWatch
         machine = machine,
         readers = {},
         pending_actor = nil,
+        pending_op = nil,
         pending_node = nil,
         pending_core_mac = nil,
         pending_since = 0,
@@ -193,6 +196,7 @@ end
 
 local function clear_pending(watch: ConsoleWatch): ()
     watch.pending_actor = nil
+    watch.pending_op = nil
     watch.pending_node = nil
     watch.pending_core_mac = nil
     watch.pending_since = 0
@@ -219,6 +223,7 @@ local function build_view(
         network_online = network_online,
         connected = connected,
         can_unlock = can_unlock(viewer),
+        disk_loaded = connected and target_core ~= nil and core.has_disk(target_core),
         core_mac = if connected then core_mac else nil,
         core_name = if connected and target_core ~= nil
             then (target_core.name or DEFAULT_CORE_NAME)
@@ -450,6 +455,45 @@ function console.on_act(ev: InteractionActPayload): boolean | { replaced: boolea
         end
         return true
     end
+    if ev.action == "disk_save" or ev.action == "disk_load" then
+        if not can_unlock(actor) then
+            reader.refusal = tuning.REFUSAL_KEYS.unauthorized
+            notify(actor, tuning.REFUSAL_KEYS.unauthorized)
+            refresh_console(machine)
+            return true
+        end
+        local own = sim.link_state(machine)
+        if not is_online_link(own) or own == nil then
+            reader.refusal = tuning.REFUSAL_KEYS.no_network
+            notify(actor, tuning.REFUSAL_KEYS.no_network)
+            refresh_console(machine)
+            return true
+        end
+        local target_core, core_mac = core.find_on_network(machine)
+        if target_core == nil or core_mac == nil then
+            reader.refusal = tuning.REFUSAL_KEYS.no_core
+            notify(actor, tuning.REFUSAL_KEYS.no_core)
+            refresh_console(machine)
+            return true
+        end
+        local disk_op: core.DiskOpKind = ev.action :: core.DiskOpKind
+        reader.refusal = nil
+        watch.pending_actor = actor
+        watch.pending_op = disk_op
+        watch.pending_node = nil
+        watch.pending_core_mac = core_mac
+        watch.pending_since = sim.tick()
+        core.authorize_console_disk(own.mac, core_mac, disk_op, actor)
+        sim.link.send({
+            subject = machine,
+            to = core_mac,
+            service = tuning.SERVICE,
+            payload = { op = disk_op },
+            request = true,
+            token = { kind = disk_op },
+        })
+        return true
+    end
     if ev.action ~= "unlock" then
         return true
     end
@@ -487,6 +531,7 @@ function console.on_act(ev: InteractionActPayload): boolean | { replaced: boolea
     end
     reader.refusal = nil
     watch.pending_actor = actor
+    watch.pending_op = "unlock"
     watch.pending_node = node_id
     watch.pending_core_mac = core_mac
     watch.pending_since = sim.tick()
@@ -533,6 +578,13 @@ function console.on_reply(ev: LinkServiceReplyPayload): ()
             end
             notify(actor, key)
         end
+    elseif reply.op == "disk_save" or reply.op == "disk_load" then
+        local actor = watch.pending_actor
+        clear_pending(watch)
+        local reader = if actor ~= nil then find_reader(watch, actor) else nil
+        if reader ~= nil then
+            reader.refusal = if reply.ok then nil else refusal_key_for(reply.reason)
+        end
     end
     refresh_console(machine)
 end
@@ -552,9 +604,11 @@ function console.on_send_done(ev: LinkServiceSendDonePayload): ()
         return
     end
     local actor = watch.pending_actor
-    local was_unlock = watch.pending_node ~= nil
+    local was_action = watch.pending_op == "unlock"
+        or watch.pending_op == "disk_save"
+        or watch.pending_op == "disk_load"
     clear_pending(watch)
-    if was_unlock then
+    if was_action then
         local key = tuning.REFUSAL_KEYS.core_lost
         local reader = if actor ~= nil then find_reader(watch, actor) else nil
         if reader ~= nil then
