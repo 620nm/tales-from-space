@@ -237,6 +237,17 @@ return {
                 parts = { glass = 2 },
             },
         },
+        protolathe = {
+            name_label = "lunatic/tfs:entity.machine_board.protolathe.name",
+            name = "machine board (protolathe)",
+            -- tg machine_circuitboards.dm:561-568 asks for two matter bins and
+            -- two servos; the protolathe carries no stock-part sockets yet, so
+            -- two cable lengths remain on the board like `research_core`.
+            board = {
+                machine = "protolathe",
+                parts = { cable_coil = 2 },
+            },
+        },
         thermomachine = {
             name_label = "lunatic/tfs:entity.machine_board.thermomachine.name",
             name = "machine board (temperature control unit)",

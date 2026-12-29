@@ -451,6 +451,49 @@ export interface ResearchConsoleState {
   refusal_label?: UiLabel | null;
   labels?: ResearchConsoleLabels;
 }
+/** One available design row streamed by `content/lib/research/protolathe.luau`. */
+export interface ProtolatheDesign {
+  id: string;
+  item: string;
+  category: string;
+  sprite?: string | null;
+  label_key: string;
+  tier: number;
+  print_seconds: number;
+  requires_word?: string | null;
+}
+/** One queued or active print job streamed by `content/lib/research/protolathe.luau`. */
+export interface ProtolatheQueueItem {
+  id: number;
+  design_id: string;
+  item: string;
+  sprite?: string | null;
+  label_key: string;
+  active: boolean;
+  print_seconds: number;
+}
+/** Research protolathe view (`content/lib/research/protolathe.luau`). */
+export interface ProtolatheState {
+  kind: "protolathe";
+  title?: UiLabel;
+  powered?: boolean;
+  panel_open?: boolean;
+  network_online?: boolean;
+  connected?: boolean;
+  synced?: boolean;
+  core_mac?: string | null;
+  core_name?: string | null;
+  status?: UiLabel;
+  printing?: boolean;
+  queue_cap?: number;
+  queue?: ProtolatheQueueItem[];
+  categories?: string[];
+  designs?: ProtolatheDesign[];
+  notice?: string | null;
+  notice_label?: UiLabel | null;
+  refusal?: string | null;
+  refusal_label?: UiLabel | null;
+}
 /** The pyrolyzer's view (`content/lib/process/pyrolyzer.luau`). */
 export interface PyrolyzerState {
   kind: "pyrolyzer";

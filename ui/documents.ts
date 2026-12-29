@@ -27,6 +27,7 @@ import type {
   PaperState,
   PipePanelState,
   PowerState,
+  ProtolatheState,
   PyrolyzerState,
   ResearchConsoleState,
   ScrubberState,
@@ -102,6 +103,11 @@ import {
   retainResearchConsoleState,
   sweepRemoteResearchConsoleState,
 } from "./documents/research-console";
+import {
+  protolatheParts,
+  retainProtolatheState,
+  sweepRemoteProtolatheState,
+} from "./documents/protolathe";
 import { airAlarmBody, airAlarmView } from "./documents/air-alarm";
 import { isStationAiDocument } from "./documents/station-ai";
 
@@ -134,6 +140,7 @@ const WIDTH: Record<string, number> = {
   electrolyzer: 460,
   server_rack: 500,
   research_console: 960,
+  protolathe: 580,
   air_alarm: 460,
 };
 
@@ -151,6 +158,7 @@ type ScriptPanel =
   | { kind: "electrolyzer"; value: ElectrolyzerState }
   | { kind: "server_rack"; value: ServerRackState }
   | { kind: "research_console"; value: ResearchConsoleState }
+  | { kind: "protolathe"; value: ProtolatheState }
   | { kind: "air_alarm"; value: AirAlarmState }
   | { kind: "dials"; value: DialsState }
   | { kind: "status_display"; value: StatusDisplayState }
@@ -188,6 +196,7 @@ function scriptPanel(data: Json | undefined): ScriptPanel {
     case "electrolyzer": return { kind, value: data as unknown as ElectrolyzerState };
     case "server_rack": return { kind, value: data as unknown as ServerRackState };
     case "research_console": return { kind, value: data as unknown as ResearchConsoleState };
+    case "protolathe": return { kind, value: data as unknown as ProtolatheState };
     case "air_alarm": return { kind, value: record as unknown as AirAlarmState };
     case "dials": return { kind, value: data as unknown as DialsState };
     case "status_display": return { kind, value: data as unknown as StatusDisplayState };
@@ -323,6 +332,7 @@ export function sweepRemoteDocumentState(activePrefix: string | null): void {
   sweepRemoteRefusals(activePrefix);
   sweepRemoteServerRackState(activePrefix);
   sweepRemoteResearchConsoleState(activePrefix);
+  sweepRemoteProtolatheState(activePrefix);
 }
 
 export function documents(
@@ -344,6 +354,7 @@ export function documents(
     retainRefusals(open, prefix);
     retainServerRackState(open, prefix);
     retainResearchConsoleState(open, prefix);
+    retainProtolatheState(open, prefix);
     const panels: (ScriptPanel | undefined)[] = [];
     return open.map((doc) => {
       const id = `${prefix}/${doc.id}/${doc.generation}`;
@@ -419,6 +430,11 @@ export function documents(
           cls: ["screen", "pane", "doc-pane"],
           style: { width: "100%", height: "100%", minWidth: 0, minHeight: 0 },
         });
+      } else if (selected.kind === "protolathe") {
+        width = WIDTH.protolathe;
+        const parts = protolatheParts(id, doc, selected.value, active);
+        extraToolbar = parts.toolbar;
+        body = parts.body;
       } else if (selected.kind === "air_alarm") {
         width = WIDTH.air_alarm;
         body = airAlarmBody(id, doc, selected.value, active);

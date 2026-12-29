@@ -19,7 +19,7 @@ local decal_paints = require("@lib/decal_paints")
 -- refuses when it is empty, and carries an Alt-Click to pull it. This
 -- one paints free and unlimited the way `piping/pipe_painter.luau`
 -- does, because a consumable needs a supply chain to mean anything and
--- this pack has no lathe to print toner at. A FOLLOW-UP, not a
+-- the protolathe does not carry a toner design yet. A FOLLOW-UP, not a
 -- decision against it.
 --
 -- tg picks decal, color and direction out of a tgui window with a live

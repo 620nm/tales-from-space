@@ -9,6 +9,7 @@
 (
     sheets: [
         ("stock_parts", "obj/devices/stock_parts.dmi"),
+        ("research", "obj/machines/research.dmi"),
     ],
     sprites: [
         // Capacitors (stock_parts.dm:30-34, 63-69, 105-111, 146-152).
@@ -40,5 +41,12 @@
         ("advanced_matter_bin", Dmi("@stock_parts", "advanced_matter_bin", 0)),
         ("super_matter_bin", Dmi("@stock_parts", "super_matter_bin", 0)),
         ("bluespace_matter_bin", Dmi("@stock_parts", "bluespace_matter_bin", 0)),
+
+        // Research protolathe (protolathe.dm:1-26; icons/obj/machines/research.dmi).
+        // `protolathe` is the idle body, `protolathe_n` the 13-frame working
+        // animation overlay, and `protolathe_t` the open maintenance panel.
+        ("protolathe", Dmi("@research", "protolathe", 0)),
+        ("protolathe_n", DmiAnim("@research", "protolathe_n", 0)),
+        ("protolathe_t", Dmi("@research", "protolathe_t", 0)),
     ],
 )
