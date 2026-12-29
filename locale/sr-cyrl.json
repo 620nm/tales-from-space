@@ -397,5 +397,8 @@
   "lunatic/tfs:research.console.view_station": "Стабло станице",
   "lunatic/tfs:research.console.view_ai": "Преглед ВИ",
   "lunatic/tfs:research.console.ai_inspector_notice": "Инспекцијски преглед: само редовна откључавања ВИ стабла; стања поена су скривена.",
-  "lunatic/tfs:research.console.ai_unavailable": "На овој мрежи нема станичног ВИ језгра."
+  "lunatic/tfs:research.console.ai_unavailable": "На овој мрежи нема станичног ВИ језгра.",
+  "lunatic/tfs:blends.helium_gas.name": "гасовити хелијум",
+  "lunatic/tfs:blends.liquid_helium.name": "течни хелијум",
+  "lunatic/tfs:entity.helium_cryocooler.name": "хелијумски криохладњак"
 }

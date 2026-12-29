@@ -397,5 +397,8 @@
   "lunatic/tfs:research.console.view_station": "Stablo stanice",
   "lunatic/tfs:research.console.view_ai": "Pregled VI",
   "lunatic/tfs:research.console.ai_inspector_notice": "Inspekcijski pregled: samo redovna otključavanja VI stabla; stanja poena su skrivena.",
-  "lunatic/tfs:research.console.ai_unavailable": "Na ovoj mreži nema staničnog VI jezgra."
+  "lunatic/tfs:research.console.ai_unavailable": "Na ovoj mreži nema staničnog VI jezgra.",
+  "lunatic/tfs:blends.helium_gas.name": "gasoviti helijum",
+  "lunatic/tfs:blends.liquid_helium.name": "tečni helijum",
+  "lunatic/tfs:entity.helium_cryocooler.name": "helijumski kriohladnjak"
 }

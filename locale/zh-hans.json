@@ -397,5 +397,8 @@
   "lunatic/tfs:research.console.view_station": "空间站科技树",
   "lunatic/tfs:research.console.view_ai": "检视AI",
   "lunatic/tfs:research.console.ai_inspector_notice": "检视视图：仅显示常规AI树已解锁项；隐藏点数余额。",
-  "lunatic/tfs:research.console.ai_unavailable": "当前网络中未找到空间站AI核心。"
+  "lunatic/tfs:research.console.ai_unavailable": "当前网络中未找到空间站AI核心。",
+  "lunatic/tfs:blends.helium_gas.name": "氦气",
+  "lunatic/tfs:blends.liquid_helium.name": "液氦",
+  "lunatic/tfs:entity.helium_cryocooler.name": "氦气深冷机"
 }

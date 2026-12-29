@@ -497,5 +497,8 @@
   "lunatic/tfs:research.console.view_station": "Arbre station",
   "lunatic/tfs:research.console.view_ai": "Inspecter l’IA",
   "lunatic/tfs:research.console.ai_inspector_notice": "Vue d’inspection : déblocages normaux de l’arbre IA uniquement ; soldes masqués.",
-  "lunatic/tfs:research.console.ai_unavailable": "Aucun noyau d’IA de la station sur ce réseau."
+  "lunatic/tfs:research.console.ai_unavailable": "Aucun noyau d’IA de la station sur ce réseau.",
+  "lunatic/tfs:blends.helium_gas.name": "hélium gazeux",
+  "lunatic/tfs:blends.liquid_helium.name": "hélium liquide",
+  "lunatic/tfs:entity.helium_cryocooler.name": "cryorefroidisseur à hélium"
 }
