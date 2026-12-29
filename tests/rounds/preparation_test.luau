@@ -141,21 +141,43 @@ assert(jobs.assistant == 1, "the opted-in candidate receives assistant fallback"
 
 -- A draft from another map can name jobs the current board does not
 -- offer. Skip those ranks, including AI on an unmarked fitted host.
+-- With consent the fallback can use the clear floor beside the engineer.
 local engineering_bay = string.format(BAY, [==[
     (1, 1, "player_spawn", { "jobs": "engineering" }),
     (3, 1, "access_point", { "device_link_1": "network_card" }),
 ]==])
 t.world(engineering_bay, 29, "space_station")
 local next_rank = t.connect()
-local no_fallback = t.connect()
+local opted_in = t.connect()
+local spare = t.connect()
 t.prepare(next_rank, { name = "Next Rank", choices = { ranked = { "ai", "engineer" } } })
-t.prepare(no_fallback, { name = "No Fallback", choices = { ranked = { "captain" }, fallback = true } })
+t.prepare(opted_in, { name = "Opted In", choices = { ranked = { "captain" }, fallback = true } })
+t.prepare(spare, { name = "Standby", choices = { ranked = {}, fallback = true } })
 t.ready(next_rank)
-t.ready(no_fallback)
+t.ready(opted_in)
+t.ready(spare)
 t.operator("start_now")
 t.run_ticks(1)
-assert(status().phase == "playing" and job_rows().engineer == 1, "the eligible second rank starts the round")
-assert(not pcall(t.body, no_fallback), "a missing fallback spawn leaves its candidate on the board")
+local bay_jobs = job_rows()
+assert(status().phase == "playing" and bay_jobs.engineer == 1, "the eligible second rank starts the round")
+assert(t.pos(next_rank) == 1, "the engineer takes the engineering marker")
+local admitted = if pcall(t.body, opted_in) then opted_in else spare
+local waiting = if admitted == opted_in then spare else opted_in
+assert(bay_jobs.assistant == 1 and t.worn(admitted).id == "id_assistant", "consent admits an assistant")
+assert(not pcall(t.body, waiting) and t.ui(waiting, "crew") ~= nil, "one open tile admits one fallback")
+local x, y = t.pos(admitted)
+assert(x == 2 and y == 1, "the assistant takes the clear tile between the marker and the fitted host")
+
+-- A blocked first choice must not cancel admission for the whole cohort.
+t.world(engineering_bay, 29, "space_station")
+local blocked = t.connect()
+t.prepare(blocked, { name = "Blocked Bay", choices = { ranked = { "engineer" }, fallback = true } })
+t.ready(blocked)
+assert(t.set_composition(1, 1, "wall"), "close the only engineering marker after the draft")
+t.operator("start_now")
+t.run_ticks(1)
+assert(status().phase == "playing" and job_rows().assistant == 1, "a blocked first choice yields to consent")
+assert(t.pos(blocked) == 2, "the assistant takes the only safe ground")
 
 -- The silicon role has one cohort slot; the other consenting claimant falls
 -- through to assistant, and the selected kit supplies its own body plan.

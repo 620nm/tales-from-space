@@ -20,7 +20,6 @@ import * as S from "./strings";
 
 type LobbyView = GameplayView;
 
-const FALLBACK_ROLE = "assistant";
 const EMPTY_DRAFT: CharacterDraft = { name: "", choices: {} };
 
 /** Fallback bounds mirroring engine `PreparationDraftLimits::DEFAULT` for
@@ -142,7 +141,7 @@ function localDraftChoicesFit(view: LobbyView, draft: CharacterDraft, crew = cre
     ranked.length > limits.choices_max_array_len
     || new Set(ranked).size !== ranked.length
     || ranked.some((role) => !known.has(role) || utf8Bytes(role) > limits.choices_max_string_bytes)
-    || (fallback && !known.has(crew.fallback ?? FALLBACK_ROLE))
+    || (fallback && !crew.fallback)
     || limits.choices_max_object_keys < 2
     || limits.choices_max_depth < 2
     || limits.choices_max_key_bytes < "fallback".length
@@ -286,15 +285,15 @@ function characterEditor(view: LobbyView, crew: CrewScreen | null, local: Charac
   const locked = !editable || followOnLocked(view);
   const offered = new Map<string, string>();
   for (const role of crew?.roles ?? []) offered.set(role.id, role.name);
-  const fallback = crew?.fallback ?? FALLBACK_ROLE;
-  const fallbackName = offered.get(fallback);
+  // The crew board can offer a fallback independently of the ranked jobs.
+  const fallback = crew?.fallback ?? "";
   // A saved or previously accepted draft may name jobs absent on this map.
   // Render and edit the same filtered list so row positions stay aligned.
   function choicesFor(current: CharacterDraft): RoleChoices {
     return {
       name: current.name,
       ranked: [...new Set(rankedOf(current).filter((job) => offered.has(job)))],
-      fallback: fallbackName !== undefined && fallbackOf(current),
+      fallback: fallback.length > 0 && fallbackOf(current),
     };
   }
   const editChoices: EditChoices = (edit) => changeDraft(view, (current) => edit(choicesFor(current)));
@@ -306,8 +305,8 @@ function characterEditor(view: LobbyView, crew: CrewScreen | null, local: Charac
   }
   const fallbackValue = fallbackChosen ? fallback : "__lobby__";
   const fallbackChoices = [{ value: "__lobby__", text: S.tfs("ui.lobby.fallback_lobby") }];
-  if (fallbackName !== undefined) {
-    fallbackChoices.push({ value: fallback, text: S.tfs("ui.lobby.fallback_job", { job: fallbackName }) });
+  if (fallback) {
+    fallbackChoices.push({ value: fallback, text: S.tfs("ui.lobby.fallback_job", { job: offered.get(fallback) ?? fallback }) });
   }
   return column("preparation/editor", some(
     text("preparation/editor/title", S.tfs("ui.lobby.preparation.character"), ["lobby-section-title"]),
@@ -329,7 +328,7 @@ function characterEditor(view: LobbyView, crew: CrewScreen | null, local: Charac
       : null,
     text("preparation/ranked-title", S.tfs("ui.lobby.preparation.ranked"), ["lobby-section-title"]),
     column("preparation/ranked", rankRows(editChoices, rankedList, offered, locked), { cls: ["lobby-ranked"] }),
-    rankedList.length ? null : text("preparation/ranked-empty", offered.size
+    rankedList.length ? null : text("preparation/ranked-empty", offered.size || fallback
       ? S.tfs("ui.lobby.preparation.ranked_empty")
       : crew ? S.tfs("ui.crew.empty") : S.tfs("ui.crew.waiting"), ["hint"]),
     row("preparation/add-row", [
@@ -342,9 +341,9 @@ function characterEditor(view: LobbyView, crew: CrewScreen | null, local: Charac
     text("preparation/fallback-title", S.tfs("ui.lobby.preparation.fallback"), ["lobby-section-title"]),
     row("preparation/fallback-row", [
       select("preparation/fallback", fallbackValue, fallbackChoices, (value) => {
-        if (fallbackName === undefined || (value !== "__lobby__" && value !== fallback)) return undefined;
+        if (!fallback || (value !== "__lobby__" && value !== fallback)) return undefined;
         return editChoices((current) => withChoices(current.name, current.ranked, value === fallback));
-      }, { label: S.tfs("ui.lobby.preparation.fallback"), disabled: locked || !fallbackName, cls: ["lobby-fallback-select"] }),
+      }, { label: S.tfs("ui.lobby.preparation.fallback"), disabled: locked || !fallback, cls: ["lobby-fallback-select"] }),
     ], { cls: ["lobby-field"] }),
     issueNotice(view),
     preparationPending(view)
@@ -516,7 +515,7 @@ function restorableDraft(view: LobbyView, crew: CrewScreen | null): CharacterDra
   const ranked = [...new Set(stored.ranked.filter((job) => known.has(job)))];
   if (ranked.length > limits.choices_max_array_len) return null;
   if (ranked.some((job) => utf8Bytes(job) > limits.choices_max_string_bytes)) return null;
-  const candidate = withChoices(name, ranked, stored.fallback && known.has(crew.fallback));
+  const candidate = withChoices(name, ranked, stored.fallback && crew.fallback.length > 0);
   if (utf8Bytes(JSON.stringify(candidate.choices)) > limits.choices_max_bytes) return null;
   return candidate;
 }

@@ -36,7 +36,7 @@ The crew cannot redirect a scheduled flight by console or helm.
 | 58:00 | B leaves, even with passengers still on the platform. |
 | 60:00 | The round ends. |
 
-Without A, humans start at their ordinary spawn markers. If A fills up,
+Without A, humans use [direct placement](../MAP-MARKERS.md). If A fills up,
 unassigned players can join from the crew screen. A late joiner can use a
 free arrivals marker until A heads back, then joins on the station.
 

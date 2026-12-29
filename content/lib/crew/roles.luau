@@ -16,6 +16,8 @@ local TOKEN_PATTERN = "^[a-z0-9_]+$"
 
 local roles = {}
 
+-- The human job available even without a compatible spawn marker. Set
+-- this to an empty string to require authored spawns for every job.
 roles.fallback = "assistant"
 
 roles.list = {
@@ -109,6 +111,10 @@ end
 
 function roles.get(id: string): RoleSpec
     return assert(roles.by_id[id], "unknown crew role: " .. id)
+end
+
+if roles.fallback ~= "" then
+    assert(roles.get(roles.fallback).body == "human", "the crew fallback must be a human job")
 end
 
 return roles

@@ -1,6 +1,7 @@
 -- Run both modes' map rules with authored placements and plain message keys.
 local rules = t.content_module("rounds/map_rules") :: any
-local roster = t.content_module("crew/roles").list :: { PlaytestRole }
+local config = t.content_module("crew/roles") :: any
+local roster = config.list :: { PlaytestRole }
 
 local function keyed(key: string): string
     return key
@@ -44,10 +45,10 @@ local function payload(placements: { MapValidationPlacement }, prior: { any }?):
     }
 end
 
--- No fallback marker refuses the whole map, and prior rows are kept.
+-- Space Station can place its fallback job on unmarked ground.
 local prior = { severity = "warning", message = "earlier" }
 local rows = rules.fallback_spawn_rows(payload({ spawn(0, { jobs = "medic" }) }, { prior }), keyed)
-assert(rows ~= nil and #rows == 2, "a map without a fallback spawn is refused")
+assert(rows ~= nil and #rows == 2 and rows[2].severity == "warning", "a missing station fallback warns")
 assert(rows[1] == prior, "an earlier transform's rows stay first")
 assert(rows[2].message == rules.NO_FALLBACK_SPAWN and rows[2].placement == nil, "the row is map-wide")
 
@@ -55,14 +56,20 @@ assert(rows[2].message == rules.NO_FALLBACK_SPAWN and rows[2].placement == nil, 
 rows = rules.fallback_spawn_rows(payload({ spawn(1, { fallback = true, arrivals = true }) }), keyed)
 assert(rows ~= nil and rows[1].message == rules.NO_FALLBACK_SPAWN, "an arrivals marker is no fallback")
 
--- A fallback weighted 0 is never chosen; the row names its weight.
-rows = rules.fallback_spawn_rows(payload({ spawn(3, { fallback = true, weight = 0 }) }), keyed)
-assert(rows ~= nil and #rows == 1, "a weight-0 fallback is refused")
+-- A fallback weighted 0 is never chosen. The row names its weight.
+local unweighted = payload({ spawn(3, { fallback = true, weight = 0 }) })
+rows = rules.fallback_spawn_rows(unweighted, keyed)
+assert(rows ~= nil and #rows == 1 and rows[1].severity == "warning", "a weight-0 station fallback warns")
 assert(rows[1].message == rules.UNWEIGHTED_FALLBACK, "the weight row")
 assert(rows[1].placement.index == 3 and rows[1].property == "weight", "it points at the weight")
+unweighted.mode = "free_build"
+rows = rules.fallback_spawn_rows(unweighted, keyed)
+assert(
+    rows ~= nil and rows[1].severity == "error" and rows[1].message == rules.UNWEIGHTED_FALLBACK,
+    "unassigned builders need a positive-weight fallback"
+)
 
--- A fallback with a malformed or unknown filter is unusable at runtime, so
--- map validation refuses a map whose only fallbacks carry invalid filters.
+-- A malformed or unknown filter makes the marker unusable at runtime.
 rows = rules.fallback_spawn_rows(
     payload({
         spawn(1, { fallback = true, jobs = "not_a_job" }),
@@ -73,17 +80,20 @@ rows = rules.fallback_spawn_rows(
     }),
     keyed
 )
-assert(rows ~= nil and #rows == 1, "malformed-filter fallbacks are refused")
+assert(rows ~= nil and #rows == 1 and rows[1].severity == "warning", "malformed filters leave no fallback")
 assert(rows[1].message == rules.NO_FALLBACK_SPAWN, "no usable fallback row")
 
--- Ordinary validation requires a fallback open to every human job in the mode.
+-- A general fallback must be open to every human job in the mode.
 rows = rules.fallback_spawn_rows(payload({ spawn(0, { fallback = true }) }), keyed)
 assert(rows == nil, "a fallback spawn accepts the map")
 local crew = payload({ spawn(0, { fallback = true, roles = "crew" }) })
 assert(rules.fallback_spawn_rows(crew, keyed) == nil, "crew is the station's mode role")
 crew.mode = "free_build"
 rows = rules.fallback_spawn_rows(crew, keyed)
-assert(rows ~= nil and rows[1].message == rules.NO_FALLBACK_SPAWN, "builders cannot use a crew fallback")
+assert(
+    rows ~= nil and rows[1].severity == "error" and rows[1].message == rules.NO_FALLBACK_SPAWN,
+    "builders cannot use a crew fallback"
+)
 local filtered = payload({
     spawn(0, { fallback = true, jobs = "engineering" }),
     spawn(1, { jobs = "medic", roles = "crew" }),
@@ -121,9 +131,35 @@ local function expect_roles(ev: MapValidatePayload, expected: { string }): ()
     ev.playtest_role = nil
 end
 
-expect_roles(filtered, { "engineer", "medic" })
+local empty = payload({})
+expect_roles(empty, { "assistant" })
+rows = rules.fallback_spawn_rows(empty, keyed)
+assert(
+    rows ~= nil and rows[1].severity == "warning" and rows[1].message == rules.NO_FALLBACK_SPAWN,
+    "the station warns about a markerless map and lets the fallback try to find safe ground"
+)
+empty.mode = "free_build"
+expect_roles(empty, { "assistant" })
+rows = rules.fallback_spawn_rows(empty, keyed)
+assert(
+    rows ~= nil and rows[1].severity == "error" and rows[1].message == rules.NO_FALLBACK_SPAWN,
+    "a markerless map supports the selected assistant but cannot place an unassigned builder"
+)
+-- This spec's pure modules share one roster. Change the one setting
+-- and check both the picker and the decision on each submitted role.
+local default = config.fallback
+config.fallback = "engineer"
+expect_roles(payload({}), { "engineer" })
+config.fallback = ""
+local disabled = payload({})
+expect_roles(disabled, {})
+rows = rules.fallback_spawn_rows(disabled, keyed)
+assert(rows ~= nil and rows[1].severity == "error", "a disabled fallback requires an authored point")
+config.fallback = default
+
+expect_roles(filtered, { "assistant", "engineer", "medic" })
 filtered.mode = "free_build"
-expect_roles(filtered, { "captain", "engineer" })
+expect_roles(filtered, { "assistant", "captain", "engineer" })
 local general = payload({ spawn(0, { fallback = true }) })
 expect_roles(general, { "assistant", "captain", "engineer", "medic", "security" })
 general.playtest_role = "not_a_job"
@@ -137,14 +173,14 @@ local ai = spawn(1, { jobs = "ai", roles = "crew" })
 local other = at(2, "apn", 2, 1)
 local second_ai = spawn(3, { jobs = "ai" }, 2)
 local captain = spawn(4, { jobs = "captain" })
-expect_roles(payload({ host, ai, other, captain }), { "captain", "ai" })
-expect_roles(payload({ other, second_ai }), { "ai" })
-expect_roles(payload({ host, ai, other, second_ai, captain }), { "captain" })
-expect_roles(payload({ host, ai, at(2, "apn", 1, 1) }), {})
-expect_roles(payload({ ai, at(0, "apn", 1, 1, nil, 1) }), {})
+expect_roles(payload({ host, ai, other, captain }), { "assistant", "captain", "ai" })
+expect_roles(payload({ other, second_ai }), { "assistant", "ai" })
+expect_roles(payload({ host, ai, other, second_ai, captain }), { "assistant", "captain" })
+expect_roles(payload({ host, ai, at(2, "apn", 1, 1) }), { "assistant" })
+expect_roles(payload({ ai, at(0, "apn", 1, 1, nil, 1) }), { "assistant" })
 local unfitted = at(0, "access_point", 1, 1)
 unfitted.properties = { { key = "device_link_1", value = "" } }
-expect_roles(payload({ unfitted, ai }), {})
+expect_roles(payload({ unfitted, ai }), { "assistant" })
 local restricted = payload({
     host,
     spawn(1, { jobs = "silicon" }),
@@ -155,9 +191,9 @@ local restricted = payload({
     spawn(6, { jobs = "medic,unknown" }),
     spawn(7, { jobs = "captain" }),
 })
-expect_roles(restricted, { "captain" })
+expect_roles(restricted, { "assistant", "captain" })
 restricted.mode = "free_build"
-expect_roles(restricted, { "captain", "ai" })
+expect_roles(restricted, { "assistant", "captain", "ai" })
 
 -- A berth console wants its berth to itself, and its gate on the next tile.
 local door = at(0, "airlock", 5, 5)

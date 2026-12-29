@@ -2,8 +2,10 @@
 -- tile addresses and mob spawning; this file owns the pack's policy.
 local arrivals = require("@lib/shuttles/arrivals")
 local breathing = require("@lib/breathing")
+local fallback_spawn = require("@lib/rounds/fallback_spawn")
 local map_rules = require("@lib/rounds/map_rules")
 local hosts = require("@lib/station_ai/hosts")
+local roles = require("@lib/crew/roles")
 local spawn_rules = require("@lib/rounds/spawn_rules")
 local tile_key = require("@lib/tile_key")
 
@@ -78,21 +80,27 @@ end
 -- Tiles already given out this round, by `tile_key`: an unused
 -- point beats a used one at the same tier, and a tile no body stands on
 -- beats an occupied one, for cohort, late-join and respawn draws alike.
-local used: { [string]: boolean } = {}
+local used: { [string]: number } = {}
+local cohort_ground: { places: { TileAddress }, next_index: number }? = nil
 
 function map_markers.on_round_bootstrap(): ()
     table.clear(used)
+    fallback_spawn.reset()
+    cohort_ground = nil
     table.clear(refused)
     arrivals.reset_cohort()
 end
 
 function map_markers.reset_round_start_used(): ()
     table.clear(used)
+    cohort_ground = nil
     arrivals.reset_cohort()
 end
 
 function map_markers.on_round_end(): ()
     table.clear(used)
+    fallback_spawn.reset()
+    cohort_ground = nil
     table.clear(refused)
     arrivals.reset_cohort()
 end
@@ -108,13 +116,24 @@ local function player_spawns(instance: MapInstance?, cursor: number?): EntityPag
     })
 end
 
--- Read all jobs together. Temporary obstructions are checked at the actual
--- spawn, so a repaired tile can accept a retry on the same crew screen.
-local function live_roles(join: MapInstance?, role: string): ({ [string]: boolean }, TileAddress?)
-    local openings = spawn_rules.openings()
+local function walkable(at: TileAddress): boolean
+    local state = sim.tile_state(at)
+    return state ~= nil and state.walkable
+end
+
+type Placement = "ground" | "shuttle"
+
+-- Board visibility survives temporary obstructions. At allocation only
+-- riders skip the walkability check, since they board a reserved seat.
+local function live_roles(
+    join: MapInstance?,
+    role: string,
+    placement: Placement?
+): ({ [string]: boolean }, TileAddress?)
     if join == nil then
-        return openings.available, nil
+        return {}, nil
     end
+    local openings = spawn_rules.openings()
     local tiles: { [string]: TileAddress } = {}
     local cursor: number? = nil
     repeat
@@ -133,7 +152,8 @@ local function live_roles(join: MapInstance?, role: string): ({ [string]: boolea
             end
             local key = tile_key.of(at)
             local fallback = sim.field.get(marker, FALLBACK_FIELD) == true
-            spawn_rules.offer(openings, jobs, fallback, key)
+            local human_point = placement ~= "ground" or walkable(at)
+            spawn_rules.offer(openings, jobs, fallback, key, human_point)
             local marked = openings.ai_markers
             if marked and marked[key] and not tiles[key] then
                 tiles[key] = at
@@ -145,15 +165,17 @@ local function live_roles(join: MapInstance?, role: string): ({ [string]: boolea
         cursor = page.next_cursor
     until cursor == nil
     local selected = spawn_rules.ai_host(openings)
-    if selected == nil then
+    -- Resolve every marked host before checking access. A wall cannot
+    -- turn an ambiguous pair into one valid host.
+    if selected == nil or (placement and not walkable(tiles[selected])) then
         return openings.available, nil
     end
     openings.available.ai = true
     return openings.available, tiles[selected]
 end
 
-function map_markers.available_roles(join: MapInstance?, role: string?): { [string]: boolean }
-    local available = live_roles(join, role or "crew")
+function map_markers.available_roles(join: MapInstance?, role: string?, placement: Placement?): { [string]: boolean }
+    local available = live_roles(join, role or "crew", placement)
     return available
 end
 
@@ -222,7 +244,7 @@ local function draw(candidates: { Candidate }, stream: string): TileAddress?
         end
         pick -= candidate.weight
     end
-    used[tile_key.of(chosen)] = true
+    used[tile_key.of(chosen)] = sim.tick()
     return chosen
 end
 
@@ -233,8 +255,9 @@ local function human_candidates(
     join: MapInstance?,
     deck: arrivals.OnDeck?,
     first_only: boolean?
-): { Candidate }
+): ({ Candidate }, TileAddress?)
     local best: { Candidate } = {}
+    local nearby: TileAddress? = nil
     local best_score = -1
     local cursor: number? = nil
     repeat
@@ -253,6 +276,9 @@ local function human_candidates(
             if not answers then
                 continue
             end
+            if not nearby and not arriving then
+                nearby = at
+            end
             local jobs = marker_jobs(marker, role)
             if jobs == nil then
                 continue
@@ -270,7 +296,7 @@ local function human_candidates(
                 continue
             end
             local occupied = state.body_occupied
-            if arriving and (occupied or not breathing.is_fit(at)) then
+            if arriving and (occupied or not breathing.is_fit(sim.matter_read(at.matter))) then
                 continue
             end
             if score > best_score then
@@ -286,28 +312,57 @@ local function human_candidates(
                 order = #best + 1,
             }
             if first_only then
-                return best
+                return best, nearby
             end
         end
         cursor = page.next_cursor
     until cursor == nil
-    return best
+    return best, nearby
+end
+
+-- An unplaceable assignment would refuse the entire prepared cohort.
+-- Reserve distinct safe tiles before allocating any markerless fallback.
+function map_markers.reserve_fallback(join: MapInstance, count: number): number
+    local authored, nearby = human_candidates(roles.fallback, "crew", join, nil, true)
+    if #authored > 0 then
+        return count
+    end
+    local anchor = nearby or join:tile(0, 0)
+    local places = if anchor then fallback_spawn.find(anchor, count, used) else {}
+    cohort_ground = { places = places, next_index = 1 }
+    return #places
 end
 
 local function pick_player_spawn(
     job: string?,
     default_role: string,
     join: MapInstance?,
-    deck: arrivals.OnDeck?
+    deck: arrivals.OnDeck?,
+    posted: TileAddress?,
+    poster: string?
 ): TileAddress?
     if job == "ai" then
         local _, host = live_roles(join, default_role)
         if host ~= nil then
-            used[tile_key.of(host)] = true
+            used[tile_key.of(host)] = sim.tick()
         end
         return host
     end
-    return draw(human_candidates(job, default_role, join, deck), "map_markers.player_spawn")
+    local candidates, nearby = human_candidates(job, default_role, join, deck)
+    local chosen = draw(candidates, "map_markers.player_spawn")
+    if chosen or not join or job ~= roles.fallback or roles.fallback == "" then
+        return chosen
+    end
+    -- The posted address also works on private instances, where
+    -- MapInstance:tile is unavailable.
+    local anchor = nearby or posted or join:tile(0, 0)
+    if anchor then
+        chosen = fallback_spawn.find(anchor, 1, used, poster)[1]
+        if chosen then
+            used[tile_key.of(chosen)] = sim.tick()
+        end
+    end
+    return chosen
 end
 
 -- Reserve a seat only for the prepared cohort. A full ship refuses boarding.
@@ -323,8 +378,13 @@ function map_markers.player_spawn(
     if cohort and ev.map == nil and ev.tag ~= "ai" then
         chosen, has_ship = arrivals.cohort_seat(join, ev.mind)
     end
-    if not has_ship then
-        chosen = pick_player_spawn(ev.tag, default_role, join, nil)
+    local reserved = cohort_ground
+    if not has_ship and cohort and ev.map == nil and reserved and ev.tag == roles.fallback then
+        chosen = reserved.places[reserved.next_index]
+        reserved.next_index += 1
+    elseif not has_ship then
+        local player = if ev.map and ev.mind then ev.mind.player else nil
+        chosen = pick_player_spawn(ev.tag, default_role, join, nil, ev.map, if player then player.key else nil)
     end
     if chosen == nil then
         if ev.mind ~= nil then
@@ -342,7 +402,7 @@ end
 -- Where somebody who joins a round in play arrives: aboard the arrivals ship,
 -- wherever it is, else on the join map.
 function map_markers.late_player_spawn(job: string, default_role: string): TileAddress?
-    return pick_player_spawn(job, default_role, sim.join_instance(), arrivals.deck())
+    return pick_player_spawn(job, default_role, sim.join_instance(), arrivals.deck(), nil)
 end
 
 -- A status probe must not draw from the spawn stream or reserve a tile.
@@ -352,7 +412,7 @@ end
 
 -- Where somebody who died on the way starts over: on the join map, on foot.
 function map_markers.respawn_place(default_role: string): TileAddress?
-    return pick_player_spawn(nil, default_role, sim.join_instance(), nil)
+    return pick_player_spawn(nil, default_role, sim.join_instance(), nil, nil)
 end
 
 function map_markers.threat_location(): TileAddress?

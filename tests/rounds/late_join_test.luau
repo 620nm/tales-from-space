@@ -316,30 +316,30 @@ assert(
     "L-A: bodiless Mind with no prior body passes join_refusal"
 )
 
--- R4: a second assistant cannot use the only marker after its floor opens to space.
--- The first keeps the claim, and the second can retry on the repaired floor.
+-- R4: two more engineers try the only marker. The second must wait for
+-- repairs after the floor opens to space. Grace keeps her earlier claim.
 assert(t.set_composition(2, 1, "wall"), "block second spawn marker so both target (1, 1)")
 local c1 = t.connect()
 local c2 = t.connect()
 t.run_ticks(1)
-t.ui_press(c1, "job/assistant")
+t.ui_press(c1, "job/engineer")
 t.run_ticks(1)
-assert(assert(t.body(c1)).animate, "first assistant claimant seats on (1, 1)")
+assert(assert(t.body(c1)).animate, "first new engineer seats on (1, 1)")
 step(c1, "south")
 
 assert(t.set_composition(1, 1, "bare"), "open (1, 1) to bare space")
-t.ui_press(c2, "job/assistant")
+t.ui_press(c2, "job/engineer")
 t.run_seconds(1)
-assert(not pcall(t.body, c2), "second assistant claimant on (1, 1) has no walkable marker")
+assert(not pcall(t.body, c2), "second new engineer has no walkable marker")
 assert(note_key(c2) == "lunatic/tfs:ui.crew.no_spawn_point", "unwalkable marker surfaces no_spawn_point")
-assert(role_taken(joiner, "assistant") == 1, "only the seated claimant has a role (R4)")
+assert(role_taken(joiner, "engineer") == 2, "only Grace and the first new engineer hold claims (R4)")
 
 -- Restore floor on (1, 1): c2's next press seats cleanly (R4).
 assert(t.set_composition(1, 1, "floor"), "restore floor on (1, 1)")
-t.ui_press(c2, "job/assistant")
+t.ui_press(c2, "job/engineer")
 t.run_seconds(1)
 assert(assert(t.body(c2)).animate, "the refused claimant seats on retry")
-assert(role_taken(joiner, "assistant") == 2, "both assistants now hold claims")
+assert(role_taken(joiner, "engineer") == 3, "the repaired marker admits the third engineer")
 step(c2, "south")
 
 -- A same-tick AI role claim seats one station AI core and refuses the other
@@ -365,8 +365,9 @@ assert(#t.ledger_rows("ItemSpawned") == ai_items_before + 1, "both claims mint o
 -- C7: block both spawn markers and verify `late_player_spawn` refuses with `no_spawn_point`.
 t.run_seconds(1)
 assert(t.set_composition(1, 1, "wall") and t.set_composition(2, 1, "wall"), "block both spawn markers")
-t.ui_press(joiner, "job/assistant")
+t.ui_press(joiner, "job/engineer")
 t.run_ticks(1)
+assert(not pcall(t.body, joiner), "engineers need a usable marker")
 assert(note_key(joiner) == "lunatic/tfs:ui.crew.no_spawn_point", "blocked markers report no_spawn_point")
 
 -- R8: bodiless flooding a full role across 5 s triggers silent cooldown drops
@@ -405,6 +406,25 @@ for _, session in { captain, joiner, medic_a, c1, c2, ai_a, ai_b } do
     assert(not contains_secret(t.ui(session, "crew")), "crew document never discloses server-only crew vars")
 end
 
+-- Repeat the blocked-marker case in a sealed bay with its original air.
+t.world(MAP, 11, "space_station")
+local leader = t.connect()
+prepare_captain(leader)
+t.operator("start_now")
+t.run_ticks(1)
+step(leader, "south")
+assert(t.set_composition(1, 1, "wall") and t.set_composition(2, 1, "wall"), "block both crew markers")
+local assistant = t.connect()
+t.run_ticks(1)
+t.ui_press(assistant, "job/assistant")
+t.run_seconds(1)
+assert(assert(t.body(assistant), "the fallback finds a safe tile").animate)
+assert(role_taken(leader, "assistant") == 1, "the fallback claims its crew slot")
+local x, y = t.pos(assistant)
+assert(y ~= 1 or (x ~= 1 and x ~= 2 and x ~= 5), "the assistant lands off all markers, including the AI host")
+assert(#t.bodies_at(x, y) == 1, "the assistant has a tile to themselves")
+assert(assert(t.room_pressure(x, y)) > 90 and (assert(t.room_gas(x, y)).o2 or 0) > 0, "the tile holds station air")
+
 -- Keep census timing independent of the admission cases above. A marked,
 -- fitted access point can lose its floor between selection and admission.
 local FITTED_HOST = [==[(
@@ -428,7 +448,8 @@ local FITTED_HOST = [==[(
 t.world(FITTED_HOST, 11, "space_station")
 local holder = t.connect()
 local observer = t.connect()
-assert(role_taken(observer, "assistant") == nil, "the draft board hides roles without a matching spawn")
+assert(role_taken(observer, "assistant") == 0, "the draft offers the fallback without a matching marker")
+assert(role_taken(observer, "engineer") == nil, "the draft hides other jobs without a matching marker")
 assert(role_taken(observer, "ai") == 0, "the draft board offers a marked fitted host")
 prepare_captain(holder)
 t.operator("start_now")
@@ -480,7 +501,8 @@ t.run_ticks(1)
 assert(not pcall(t.body, observer), "the stale AI button cannot seat a body")
 assert(note_key(observer) == "lunatic/tfs:ui.crew.no_spawn_point", "the missing AI host is reported")
 assert(role_taken(observer, "ai") == nil, "the refreshed board drops the AI role")
-assert(role_taken(observer, "assistant") == nil, "late join also hides jobs with no matching marker")
+assert(role_taken(observer, "assistant") == 0, "late join keeps the fallback after the host disappears")
+assert(role_taken(observer, "engineer") == nil, "late join also hides other jobs with no matching marker")
 t.run_seconds(1)
 assert(role_taken(waiting, "ai") == nil, "a waiting participant sees the lost host without a role count change")
 local refreshed = assert(t.ui_document(waiting, "crew"))

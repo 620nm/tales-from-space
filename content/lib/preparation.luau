@@ -13,16 +13,21 @@ type Capacity = { slots: { [string]: number }, harnesses: number? }
 local MAX_RANKED_CHOICES = 64
 local MAX_CHOICE_ID_BYTES = 64
 
-local function capacity(count: number): Capacity
+local function capacity(count: number, fallback_demand: number): Capacity
     local join = sim.join_instance()
-    local available = map_markers.available_roles(join)
+    local harnesses = arrivals.cohort_capacity(join)
+    local available = map_markers.available_roles(join, "crew", if harnesses == nil then "ground" else "shuttle")
     local slots: { [string]: number } = {}
     for _, spec in roles.list do
         if available[spec.id] then
             slots[spec.id] = spec.cap or count
         end
     end
-    return { slots = slots, harnesses = arrivals.cohort_capacity(join) }
+    local fallback = roles.fallback
+    if join and harnesses == nil and fallback_demand > 0 and slots[fallback] then
+        slots[fallback] = map_markers.reserve_fallback(join, math.min(fallback_demand, slots[fallback]))
+    end
+    return { slots = slots, harnesses = harnesses }
 end
 
 local function claim(remaining: Capacity, key: string): boolean
@@ -91,11 +96,16 @@ function preparation.allocate(ev: RoundAllocatePayload): { assignments: { Alloca
     local candidates = ev.candidates
     local assignments = table.create(#candidates) :: { AllocationAssignment }
     local ranked_by_candidate = table.create(#candidates) :: { { string } }
-    local remaining = capacity(#candidates)
     local max_rank = 0
+    local fallback = roles.fallback
+    local demand = 0
 
     for index = 1, #candidates do
-        local ranked = ranked_choices(candidates[index])
+        local candidate = candidates[index]
+        local ranked = ranked_choices(candidate)
+        if fallback_consent(candidate) or table.find(ranked, fallback) then
+            demand += 1
+        end
         ranked_by_candidate[index] = ranked
         max_rank = math.max(max_rank, #ranked)
     end
@@ -104,6 +114,7 @@ function preparation.allocate(ev: RoundAllocatePayload): { assignments: { Alloca
     -- lower preference never gets an advantage from a second random draw.
     -- Bound the next pass by the first and last unassigned candidates
     -- with another choice. Fallback sees the original shuffled order.
+    local remaining = capacity(#candidates, demand)
     local order = shuffled_order(#candidates)
     local first = 1
     local last = #order
@@ -135,7 +146,6 @@ function preparation.allocate(ev: RoundAllocatePayload): { assignments: { Alloca
         last = next_last
     end
 
-    local fallback = roles.fallback
     if unassigned > 0 then
         for _, index in order do
             if assignments[index] == nil then

@@ -23,10 +23,11 @@ from player views.
 
 Each mode binds a `round.spawn` transform. `content/lib/map_markers.luau`
 uses the round's join map unless the request names another instance in
-`ev.map`, as a playtest handoff does. Only that map's ordinary
-`player_spawn` markers determine which jobs it supports. Admission follows
-every page of the live marker index. The AI host check looks at the fitted
-boxes on each marked tile, independent of the number elsewhere on the map.
+`ev.map`, as a playtest handoff does. Its ordinary `player_spawn` markers
+determine the jobs it supports, with one [configurable exception](#fallback-job).
+Admission follows every page of the live marker index. The AI host check
+looks at the fitted boxes on each marked tile, independent of the number
+elsewhere on the map.
 
 | Property | How to use it |
 |---|---|
@@ -53,6 +54,27 @@ Free Build offers respawn only when a walkable point admits a jobless
 builder. The check neither reserves a tile nor advances the random stream.
 Repairing a blocked point allows a retry.
 
+### Fallback job
+
+Set `roles.fallback` in `content/lib/crew/roles.luau` to a human job ID.
+The default is `"assistant"`. An empty string disables both fallback consent
+and automatic placement. The crew board and both modes' Playtest pickers
+offer the configured job even on a map without markers. A player can rank
+it directly or consent to it after their other preferences run out.
+
+The job uses eligible authored points first. If none is walkable,
+`rounds/fallback_spawn.luau` pages through vacant ground on that same
+instance. It skips every marked tile, requires breathable air free of
+standard air alarm hazards, and prefers a tile with a walkable exit.
+The search keeps a cursor for a retry when it reaches the handler's fuel
+budget. A private retry by the same player on matching map bounds keeps
+only the offset and checks the new tiles. With no safe tile the player waits.
+
+On a direct lobby start the allocator skips blocked choices and reserves
+distinct unmarked tiles before assigning this job. An extra player waits
+on the crew screen.
+Automatic placement cannot bypass a full shuttle or take an AI host.
+
 ### Station AI
 
 Put a positive-weight `player_spawn` with `jobs = "ai"` on the same tile
@@ -70,8 +92,8 @@ See [Station AI](STATION-AI.md) for the console and network.
 With an [arrivals shuttle](SHUTTLES.md), each human admitted from the
 Space Station lobby starts harnessed in a separate free `shuttle_seat`.
 The ship's usable seats limit the initial human cohort. The AI starts at
-its host. Without that ship the lobby uses the join map's ordinary markers.
-Playtest uses the posted map's markers directly. Both harnesses and late
+its host. Without that ship the lobby uses direct placement on the join
+map. Playtest uses the posted map directly. Both harnesses and late
 boarding points need a deck under them (`station_base`, `catwalk` or `lattice`).
 The ground below a damaged hull cannot provide that support.
 
@@ -89,18 +111,20 @@ Both modes bind `map_markers.validate_map` to `map.validate`. The rules in
 `content/lib/rounds/spawn_rules.luau`. Validation checks authored placements.
 At admission the live world must still support a body on the chosen tile.
 
-Ordinary validation and a playtest without a selected job require a
-positive-weight `player_spawn` with `fallback = true`, no `jobs` filter,
-a compatible `roles` filter and `arrivals` off. A missing fallback produces
-`lib.map_markers.no_fallback_spawn`. When every otherwise suitable fallback
-has weight zero, each diagnostic points to that marker's `weight`.
+Without a selected job, validation checks for a positive-weight
+`player_spawn` with `fallback = true`, no `jobs` filter, a compatible
+`roles` filter and `arrivals` off. A missing point produces
+`lib.map_markers.no_fallback_spawn`. When every suitable point has weight
+zero, each diagnostic points to its `weight`. Space Station reports a
+warning while a fallback job is configured. Free Build's jobless builder
+and a station without a fallback job require the point.
 
 The editor's **Playtest** picker gets `playtest_roles` in crew roster order.
 Each row has the job `id` and its catalog key in `label`. The list is available
 even when the general fallback check fails. Selecting a job sends its ID as
-`playtest_role`. The spawn check then requires only a marker eligible for
-that job. For example, a map with just a `jobs = "medic"` point can be
-playtested as a medic. An unknown or unavailable choice produces
+`playtest_role`. The spawn check applies only that job's requirements.
+A map with just a `jobs = "medic"` point offers Medic and the fallback
+job. An unknown or unavailable choice produces
 `lib.map_markers.no_role_spawn`.
 
 A [shuttle](SHUTTLE-ROUTES.md) `berth_console` that shares its state with another,

@@ -71,8 +71,7 @@ assert(
     "under a generated crew name: " .. tostring(assigned_name)
 )
 
--- No assignment can invent a spawn point: a playtest map with no
--- player_spawn marker admits nobody, and the round still plays.
+-- The station's fallback job can start on safe floor without a marker.
 local MARKERLESS = [==[(
     name: "playtest markerless",
     legend: {
@@ -94,9 +93,22 @@ local MARKERLESS = [==[(
 
 t.world(MARKERLESS, 7, "space_station", { playtest = true })
 assert(t.round_status().phase == "playing", "the markerless playtest still plays")
+local assistant = t.connect()
+t.run_ticks(10)
+assert(assert(t.body(assistant)).animate and t.worn(assistant).id == "id_assistant", "the assistant stands in kit")
+x, y = t.pos(assistant)
+assert(y == 1 and x >= 1 and x <= 3, "the assistant starts on the enclosed floor")
+joined = t.ledger_rows("lunatic/tfs:joined_job")
+assert(#joined == 1 and ui_controls.record(joined[1].fields).job == "assistant", "the fallback takes a job")
+
+-- With no safe floor left, even the fallback job must wait.
+t.world(MARKERLESS, 7, "space_station", { playtest = true })
+for column = 1, 3 do
+    assert(t.set_composition(column, 1, "wall"), "block every floor tile before the join")
+end
 local unseated = t.connect()
 t.run_ticks(10)
-assert(bodiless(unseated), "no marker, no body: the joiner stays bodiless")
+assert(bodiless(unseated), "the fallback cannot put a body inside a wall")
 assert(#t.ledger_rows("lunatic/tfs:joined_job") == 0, "and no job admission is rowed")
 local heard = table.concat(t.messages(unseated), " | ")
 assert(
@@ -104,8 +116,32 @@ assert(
     "and the joiner is told why, in words: " .. heard
 )
 
--- The same words when markers exist but none fits this ask and none
--- is authored fallback: silence here was the defect.
+-- The first 4,096 cells are empty space. The next page holds a sealed
+-- pocket, a contaminated room and two clear tiles with a way out.
+local void = string.rep(" ", 64)
+local rows = table.create(67, string.format("%q", void))
+local roof = table.create(67, string.format("%q", string.rep(".", 64)))
+rows[65] = string.format("%q", "##########" .. string.rep(" ", 54))
+rows[66] = string.format("%q", "#.#..##..#" .. string.rep(" ", 54))
+rows[67] = rows[65]
+local sparse = string.format([==[(
+    name: "outer rooms",
+    legend: {
+        ' ': (composition: (substrate: Named("space"))),
+        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+    },
+    levels: [(rows: [%s])],
+    roof: [%s],
+)]==], table.concat(rows, ","), table.concat(roof, ","))
+t.world(sparse, 7, "space_station", { playtest = true })
+assert(t.foul_room(3, 65, "co2", 500) and t.foul_room(4, 65, "co2", 500))
+local visitor = t.connect()
+t.run_ticks(1)
+x, y = t.pos(visitor)
+assert((x == 7 or x == 8) and y == 65, "the fallback reaches the clear room past an empty page")
+
+-- A jobless Free Build join still needs a matching marker.
 local MEDIC_ONLY = [==[(
     name: "playtest medic only",
     legend: {
@@ -189,10 +225,22 @@ local function refuses(map: string, job: string): ()
     assert(not refusal.accepted and refusal.instance == nil, `no install for ineligible {job}`)
     assert(t.body_id(mapper) == medic_body, "a refused selection keeps the current body")
 end
-refuses(MEDIC_ONLY, "assistant")
+refuses(MEDIC_ONLY, "engineer")
 refuses(FOREIGN_MARKER, "medic")
 refuses(ROOM, "unknown")
 refuses(ROOM, "ai")
+
+-- Give the new clinic its own name so the mapper's save identifies it.
+local repost = string.gsub(MEDIC_ONLY, "playtest medic only", "second clinic")
+local posted = t.post_playtest(mapper, repost, "assistant")
+assert(posted.accepted, `the assistant can enter the clinic: {posted.reason}`)
+local origin = assert(posted.origin, "the reposted clinic has an origin")
+assert(t.saved_map(mapper):find("second clinic", 1, true), "the assistant stands in the newly posted clinic")
+x, y = t.pos(mapper)
+assert(y == origin.y + 1 and (x == origin.x + 1 or x == origin.x + 3), "only unmarked floor is eligible")
+assert(t.worn(mapper).id == "id_assistant", "the new body has the assistant kit")
+admissions = t.ledger_rows("lunatic/tfs:joined_job")
+assert(#admissions == 2 and ui_controls.record(admissions[2].fields).job == "assistant", "assistant admitted")
 
 -- An AI needs the fixed core, its radio, and a working private console.
 local workshop_map = { file = "relay_workshop.ron" }
@@ -205,7 +253,10 @@ assert(assert(t.body(mapper)).plan == "station_ai", "the AI controls its core")
 assert(t.worn(mapper).back == "radio_pack", "the core wears its radio")
 t.run_seconds(3)
 local duplicate = t.post_playtest(neighbor, workshop_map, "ai")
-assert(not duplicate.accepted, "a second playtester cannot take over the occupied console")
+assert(
+    not duplicate.accepted and duplicate.fault == "handoff_refused",
+    `a second playtester cannot take over the occupied console: {duplicate.reason}`
+)
 t.ui_press(mapper, "ai/tab/cameras")
 t.run_ticks(2)
 local panel = ui_controls.record(t.ui(mapper, "station_ai"))
@@ -224,7 +275,9 @@ assert(t.remote(mapper) ~= nil, "the playtester can pilot the posted shell")
 t.ui_press(mapper, "ai/recall")
 t.run_ticks(2)
 assert(t.remote(mapper) == nil, "the playtester can recall to the core")
-assert(t.post_playtest(mapper, workshop_map, "ai").accepted, "the current AI may repost as AI")
-assert(t.post_playtest(mapper, MEDIC_ONLY, "medic").accepted, "the mapper can change jobs again")
+local again = t.post_playtest(mapper, workshop_map, "ai")
+assert(again.accepted, `the current AI may repost as AI: {again.reason}`)
+local returned = t.post_playtest(mapper, MEDIC_ONLY, "medic")
+assert(returned.accepted, `the mapper can change jobs again: {returned.reason}`)
 t.run_seconds(1)
 assert(t.ui(mapper, "station_ai") == nil, "leaving the AI role closes the private console")

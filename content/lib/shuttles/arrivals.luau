@@ -53,7 +53,7 @@ local function free_seats(frame: berths.Frame): { EntityRef }
             continue
         end
         local tile = sim.tile_state(at)
-        if tile and tile.walkable and has_deck(at) and breathing.is_fit(at) then
+        if tile and tile.walkable and has_deck(at) and breathing.is_fit(sim.matter_read(at.matter)) then
             taken[key] = true
             free[#free + 1] = seat:ref()
         end

@@ -74,11 +74,21 @@ function spawn_rules.rank(jobs: { string }, job: string?, fallback: boolean): nu
 end
 
 function spawn_rules.openings(): Openings
-    return { available = {}, ai_markers = nil, hosts = {} }
+    local available: { [string]: boolean } = {}
+    if roles.fallback ~= "" then
+        available[roles.fallback] = true
+    end
+    return { available = available, ai_markers = nil, hosts = {} }
 end
 
 -- AI markers need a matching host before they open a slot.
-function spawn_rules.offer(openings: Openings, jobs: { string }, fallback: boolean, key: string): ()
+function spawn_rules.offer(
+    openings: Openings,
+    jobs: { string },
+    fallback: boolean,
+    key: string,
+    human_point: boolean?
+): ()
     for _, spec in roles.list do
         local id = spec.id
         if not openings.available[id] and spawn_rules.rank(jobs, id, fallback) ~= nil then
@@ -86,7 +96,7 @@ function spawn_rules.offer(openings: Openings, jobs: { string }, fallback: boole
                 local marked: { [string]: boolean } = openings.ai_markers or {}
                 marked[key] = true
                 openings.ai_markers = marked
-            else
+            elseif human_point ~= false then
                 openings.available[id] = true
             end
         end

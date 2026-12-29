@@ -34,11 +34,12 @@ which is why it runs the same hour and the same map refresh.
 `space_station` declares `preparation = { countdown_seconds = 120 }`.
 
 The countdown begins when the first ready setup is present. A player submits a
-name and `choices` (`{ ranked, fallback }`), opting into the Assistant fallback
-(`content/lib/crew/roles.luau`) when the ranked list cannot be assigned. The
+name and `choices` (`{ ranked, fallback }`), optionally accepting the
+[fallback job](MAP-MARKERS.md#fallback-job) if no ranked job is available. The
 engine validates only the draft's name and bounded JSON `choices` shape;
 `content/lib/preparation.luau` reads role capacities from `roles.list`, shuffles
-the cohort once, reserves available arrivals harnesses for human jobs, runs preference passes in rank order, assigns opted-in fallback
+the cohort once, reserves arrivals harnesses or safe ground where needed,
+runs preference passes in rank order, assigns opted-in fallback
 afterward, and returns `{ kit, tag }` rows on `round.allocate`. An unassignable
 cohort waits for changed choices (`no_assignments`) instead of starting empty.
 `round.spawn` stages each admitted player's `ev.tag` on `join_board` and
@@ -134,8 +135,9 @@ role against the [spawn markers](MAP-MARKERS.md) at validation and admission.
 the poster. The AI uses its fitted host even on maps with passenger shuttles.
 
 Posted rounds skip preparation. Without a selection, Free Build issues its
-default kit and Space Station assigns Assistant. Both modes track assigned
-roles through `player.join.done` and support the Station AI console.
+default kit and Space Station uses the configured fallback job if present.
+Both modes track assigned roles through `player.join.done` and support
+the Station AI console.
 
 ## Both files are evaluated twice
 
@@ -145,5 +147,5 @@ behavior with `prototype = content.id`.
 
 ## Spawn markers
 
-Both modes route body admission through `round.spawn` (`ev.tag`) and `player_spawn`
-markers (`crew` in Space Station, `builder` in Free Build; see [`MAP-MARKERS.md`](MAP-MARKERS.md)).
+Both modes route body admission through `round.spawn` (`ev.tag`). See the
+[marker and fallback rules](MAP-MARKERS.md) for `crew` and `builder`.

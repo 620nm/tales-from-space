@@ -73,8 +73,8 @@ function map_rules.playtest_roles(ev: MapValidatePayload): { PlaytestRole }
     return options
 end
 
--- A role-specific playtest needs only a spawn for that role. General
--- validation needs a positive-weight fallback open to every ordinary job.
+-- The station's default job can find its own ground. An unassigned
+-- builder still needs an authored marker. A selected job stands alone.
 function map_rules.fallback_spawn_rows(
     ev: MapValidatePayload,
     message: (string) -> Message,
@@ -93,6 +93,7 @@ function map_rules.fallback_spawn_rows(
         return rows
     end
     local role = mode_role(ev.mode)
+    local severity = if role == "crew" and roles.fallback ~= "" then DOUBTED else REFUSED
     local unweighted: { MapValidationDiagnostic } = {}
     for _, placed in ev.placements do
         if placed.reference.kind ~= "structure" or placed.id ~= "player_spawn" then
@@ -109,7 +110,7 @@ function map_rules.fallback_spawn_rows(
             return nil
         end
         unweighted[#unweighted + 1] = {
-            severity = REFUSED,
+            severity = severity,
             message = message(map_rules.UNWEIGHTED_FALLBACK),
             placement = placed.reference,
             property = "weight",
@@ -117,7 +118,7 @@ function map_rules.fallback_spawn_rows(
     end
     local rows = table.clone(ev.diagnostics)
     if #unweighted == 0 then
-        rows[#rows + 1] = { severity = REFUSED, message = message(map_rules.NO_FALLBACK_SPAWN) }
+        rows[#rows + 1] = { severity = severity, message = message(map_rules.NO_FALLBACK_SPAWN) }
     end
     for _, row in unweighted do
         rows[#rows + 1] = row

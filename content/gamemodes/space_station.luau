@@ -13,6 +13,7 @@ local observe = require("@lib/observation/observe")
 local playtest_entry = require("@lib/rounds/playtest_entry")
 local preparation = require("@lib/preparation")
 local respawn = require("@lib/rounds/respawn")
+local roles = require("@lib/crew/roles")
 local shift = require("@lib/shift")
 local station_ai = require("@lib/station_ai/console")
 local vending = require("@lib/vending")
@@ -90,8 +91,7 @@ if sim ~= nil then
     respawn.install(behavior, "inanimate")
     join_board.install(behavior)
     station_ai.install_mode(behavior)
-    -- A playtest without an explicit role uses the assistant kit.
-    playtest_entry.install(behavior, "assistant")
+    playtest_entry.install(behavior, if roles.fallback ~= "" then roles.fallback else nil)
 
     local function spawn_player(ev: RoundSpawnPayload)
         local answer = map_markers.player_spawn(ev, "crew", ev.map == nil)

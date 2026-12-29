@@ -76,7 +76,7 @@ export function crewScreenOf(
   const data = isRecord(raw) ? raw : {};
   const title = isRecord(data.title) ? renderLabel(data.title as UiLabel) : S.tfs("ui.crew.title");
   const hint = isRecord(data.hint) ? renderLabel(data.hint as UiLabel) : S.tfs("ui.crew.hint");
-  const fallback = typeof data.fallback === "string" && data.fallback ? data.fallback : "assistant";
+  const fallback = typeof data.fallback === "string" ? data.fallback : "";
   const playing = data.playing !== false;
   const generatedName = data.generated_name === true;
   const reply = typeof data.reply === "number" && Number.isFinite(data.reply) ? data.reply : 0;

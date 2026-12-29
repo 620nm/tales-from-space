@@ -10,7 +10,15 @@ local PLACES = { [-2] = true, [-1] = true, [1] = true, [2] = true }
 -- On a turned ship all eight harnesses count, even the four without markers.
 -- A ninth player requesting fallback can still join from the crew screen.
 local function full_cohort(): ()
-    local crew = { bench.world("a", 7, 11, { mode = "space_station", terminal_faces_east = true }) }
+    local crew = { bench.world("a", 7, 11, {
+        mode = "space_station",
+        terminal_faces_east = true,
+        ground = '(9,18,"player_spawn",{"jobs":"ai"}),(9,18,"access_point",{"device_link_1":"network_card"}),',
+    }) }
+    local core = t.connect()
+    assert(t.prepare(core, { name = "Blocked Core", choices = { ranked = { "ai" } } }))
+    assert(t.ready(core))
+    assert(t.set_composition(9, 18, "wall"), "block the AI host after the draft")
     for index = 1, 9 do
         local player = crew[index] or t.connect()
         crew[index] = player
@@ -22,6 +30,7 @@ local function full_cohort(): ()
     end
     t.preparation_steps(120 * t.tick_hz())
     assert(t.round_status().phase == "playing", "the full flight starts")
+    assert(not pcall(t.body, core), "a blocked AI host leaves the riders free to board")
     assert(#t.ledger_rows("lunatic/tfs:joined_job") == 8, "only passengers with a place board")
     assert(#t.ledger_rows("BodyFastened") == 8, "one harness for each passenger")
     local taken: { [string]: boolean } = {}

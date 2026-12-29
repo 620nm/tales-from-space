@@ -124,8 +124,9 @@ The package emits typed semantic actions:
 Each draft or ready action echoes the currently disclosed round and revision;
 the engine validates both again. OOC is available in every phase and appears
 in the log with `kind = "ooc"`, an opaque display name and the sanitized player
-text. Role labels and fallback id come from the pack's `crew` participant
-document (`content/lib/crew/join_board.luau`), which also drives late join once
+text. The `crew` document supplies ranked jobs and a separate [fallback
+job](MAP-MARKERS.md#fallback-job). An empty fallback disables consent.
+`content/lib/crew/join_board.luau` also drives late join once
 `playing` begins (`{ kind: "document", act: "join", payload: { value: role } }`,
 re-pressing once if a live count refresh advances the document generation); a
 bodiless playing session with no `crew` document sees a keyed waiting card,

@@ -252,11 +252,13 @@ test("preparation parses the real crew roster once and preserves role order and 
   assert.equal(tree.find((node) => node.id === "preparation/ranked/captain/down")?.disabled, true);
 });
 
-test("the board filters unavailable ranked jobs and fallback on restore, display and edit", () => {
+test("the board filters unavailable ranked jobs and a disabled fallback on restore, display and edit", () => {
   resetDraftSync();
   const draft = { name: "Ada", choices: { ranked: ["ai", "engineer", "captain"], fallback: true } };
   const view = lobbyView({ recordDraft: draft });
+  view.documents["9"].state.data.fallback = "";
   view.documents["9"].state.data.roles = [
+    { id: "assistant", name: "Assistant", taken: 0 },
     { id: "engineer", name: "Engineer", taken: 0, cap: 2 },
     { id: "captain", name: "Captain", taken: 0, cap: 1 },
   ];
@@ -269,10 +271,43 @@ test("the board filters unavailable ranked jobs and fallback on restore, display
   assert.ok(!tree.some((node) => node.id === "preparation/ranked/ai"));
   assert.deepEqual(optionRows(tree, "preparation/fallback").map((row) => row.value), ["__lobby__"]);
   assert.equal(tree.find((node) => node.id === "preparation/fallback")?.disabled, true);
+  assert.equal(event({ id: "preparation/fallback", type: "change", value: "assistant" }, view).action, undefined);
   assert.equal(event({ id: "preparation/add", type: "change", value: "ai" }, view).action, undefined);
   assert.deepEqual(event({ id: "preparation/ranked/engineer/remove" }, view).action?.draft, {
     name: "Ada", choices: { ranked: ["captain"], fallback: false },
   });
+  resetDraftSync();
+});
+
+test("a custom fallback can be selected and restored without offering it as a ranked job", () => {
+  resetDraftSync();
+  const view = lobbyView();
+  const crew = view.documents["9"].state.data;
+  crew.fallback = "reserve";
+  begin();
+  const tree = preparationPanels(view).flatMap(flatten);
+  const fallback = tree.find((node) => node.id === "preparation/fallback");
+  assert.equal(fallback?.disabled, undefined);
+  assert.deepEqual(optionRows(tree, "preparation/fallback").map(({ value, text }) => [value, text]), [
+    ["__lobby__", locale["lunatic/tfs:ui.lobby.fallback_lobby"]],
+    ["reserve", locale["lunatic/tfs:ui.lobby.fallback_job"].replace("{job}", "reserve")],
+  ]);
+  assert.ok(!optionRows(tree, "preparation/add").some((row) => row.value === "reserve"));
+  event({ id: "preparation/fallback", type: "change", value: "reserve" }, view);
+  assert.deepEqual(event({ id: "preparation/name", type: "change", value: "Ada" }, view).action?.draft, {
+    name: "Ada", choices: { ranked: [], fallback: true },
+  });
+
+  resetDraftSync();
+  const stored = lobbyView({ recordDraft: {
+    name: "Ada", choices: { ranked: ["reserve", "engineer"], fallback: true },
+  } });
+  stored.documents["9"].state.data.fallback = "reserve";
+  const offer = draftOnView(stored);
+  assert.deepEqual(offer?.draft.choices, { ranked: ["engineer"], fallback: true });
+  stored.state.preparation.draft = offer.draft;
+  stored.state.preparation.revision++;
+  assert.equal(draftOnView(stored), undefined, "the saved ranking survives the filtered restore");
   resetDraftSync();
 });
 
@@ -298,8 +333,8 @@ test("restoring on a restricted map preserves preferences for the next map until
   const draft = { name: "Ada", choices: { ranked: ["ai", "engineer"], fallback: true } };
   const view = lobbyView({ recordDraft: draft });
   const prep = view.state.preparation;
-  const roles = view.documents["9"].state.data.roles;
-  const assistant = roles.shift();
+  const crew = view.documents["9"].state.data;
+  crew.fallback = "";
   const offer = draftOnView(view);
   assert.deepEqual(offer?.draft.choices, { ranked: ["engineer"], fallback: false });
   prep.draft = offer.draft;
@@ -311,7 +346,8 @@ test("restoring on a restricted map preserves preferences for the next map until
   prep.draft = { name: "", choices: {} };
   prep.revision = 0;
   prep.round = ++view.state.round.round;
-  roles.push(assistant, { id: "ai", name: "Station AI", taken: 0, cap: 1 });
+  crew.fallback = "assistant";
+  crew.roles.push({ id: "ai", name: "Station AI", taken: 0, cap: 1 });
   assert.deepEqual(draftOnView(view)?.draft, draft, "the next map can offer AI and Assistant again");
   prep.draft = { name: "Ada", choices: { ranked: ["assistant"], fallback: false } };
   prep.revision = 1;

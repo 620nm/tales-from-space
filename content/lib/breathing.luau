@@ -577,8 +577,7 @@ end
 
 -- Whether somebody without a mask or a suit can breathe the air on a tile, by
 -- the limits a breath is judged by.
-function breathing.is_fit(at: TileAddress): boolean
-    local read = sim.matter_read(at.matter)
+function breathing.is_fit(read: MatterRead?): boolean
     if read == nil or read.pressure_kpa <= LOW_PRESSURE_BELOW_KPA then
         return false
     end
