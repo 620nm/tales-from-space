@@ -432,6 +432,25 @@ export interface ResearchConsoleLabels {
   refresh?: UiLabel;
   unlock?: UiLabel;
 }
+/** One queued research request entry (`content/lib/research/queue.luau`). */
+export interface ResearchQueueEntry {
+  id: number;
+  node: string;
+  node_label?: UiLabel;
+  dept: string;
+  dept_hex?: string;
+  dept_label?: UiLabel;
+  requester: string;
+  status: "pending" | "waiting" | "refused" | "closed" | "unlocked" | string;
+  status_label?: UiLabel;
+  approved?: boolean;
+  reason?: string | null;
+  reason_label?: UiLabel | null;
+  missing?: string[];
+  missing_labels?: UiLabel[];
+  active_index?: number | null;
+  active_count?: number | null;
+}
 /** Station research console view (`content/lib/research/console.luau`). */
 export interface ResearchConsoleState {
   kind: "research_console";
@@ -441,6 +460,10 @@ export interface ResearchConsoleState {
   connected?: boolean;
   can_unlock?: boolean;
   disk_loaded?: boolean;
+  can_manage_queue?: boolean;
+  rd_present?: boolean;
+  requestable_depts?: string[];
+  queue?: ResearchQueueEntry[];
   core_mac?: string | null;
   core_name?: string | null;
   tree_id?: string;

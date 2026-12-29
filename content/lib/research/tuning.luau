@@ -83,6 +83,10 @@ local CONSOLE_ACTIONS: { [string]: number } = {
     unlock = 64,
     disk_save = 4,
     disk_load = 4,
+    request = 96,
+    queue_reorder = 32,
+    queue_approve = 16,
+    queue_refuse = 160,
 }
 table.freeze(CONSOLE_ACTIONS)
 tuning.CONSOLE_ACTIONS = CONSOLE_ACTIONS
@@ -95,6 +99,27 @@ local CORE_ACTIONS: { [string]: number } = {
 table.freeze(CORE_ACTIONS)
 tuning.CORE_ACTIONS = CORE_ACTIONS
 
+-- Entity-field keys and caps for the core-stored research request queue.
+tuning.QUEUE_FIELD = "lunatic/tfs:research_queue"
+tuning.QUEUE_SEQ_FIELD = "lunatic/tfs:research_queue_seq"
+tuning.QUEUE_MAX_ENTRIES = 256
+tuning.QUEUE_MAX_ACTIVE = 64
+tuning.QUEUE_MAX_SETTLED = 16
+tuning.MAX_REQUESTER_BYTES = 64
+tuning.MAX_REASON_BYTES = 128
+tuning.MAX_MISSING_BYTES = 256
+
+local LEDGER_KINDS = {
+    filed = "lunatic/tfs:research_request_filed",
+    approved = "lunatic/tfs:research_request_approved",
+    reordered = "lunatic/tfs:research_request_reordered",
+    refused = "lunatic/tfs:research_request_refused",
+    closed = "lunatic/tfs:research_request_closed",
+    fulfilled = "lunatic/tfs:research_request_fulfilled",
+}
+table.freeze(LEDGER_KINDS)
+tuning.LEDGER_KINDS = LEDGER_KINDS
+
 -- Station unlock tree identity and default viewer perspective.
 tuning.TREE_ID = "lunatic/tfs:research.station"
 tuning.TREE_VERSION = 1
@@ -106,6 +131,7 @@ tuning.STAFF_DEPOSIT_REQUIRES = "tfs_staff.restore"
 
 -- Station access words: RD unlocks directly; any listed department may view.
 tuning.RD_ACCESS = "station.research_director"
+tuning.COMMAND_ACCESS = "station.command"
 local VIEW_ACCESS: { string } = {
     "station.science",
     "station.research_director",
@@ -116,6 +142,16 @@ local VIEW_ACCESS: { string } = {
 }
 table.freeze(VIEW_ACCESS)
 tuning.VIEW_ACCESS = VIEW_ACCESS
+
+local DEPT_ACCESS: { [string]: string } = {
+    engineering = "station.engineering",
+    medical = "station.medical",
+    security = "station.security",
+    supply = "station.supply",
+    science = "station.science",
+}
+table.freeze(DEPT_ACCESS)
+tuning.DEPT_ACCESS = DEPT_ACCESS
 
 -- Service and request bounds.
 tuning.MAX_NODE_ID_BYTES = 64
@@ -382,22 +418,48 @@ local DISK_KEYS = {
 table.freeze(DISK_KEYS)
 tuning.DISK_KEYS = DISK_KEYS
 
+local QUEUE_KEYS = {
+    title = "lunatic/tfs:research.queue.title",
+    empty = "lunatic/tfs:research.queue.empty",
+    auto_mode = "lunatic/tfs:research.queue.auto_mode",
+    rd_mode = "lunatic/tfs:research.queue.rd_mode",
+    status_pending = "lunatic/tfs:research.queue.status.pending",
+    status_waiting = "lunatic/tfs:research.queue.status.waiting",
+    status_refused = "lunatic/tfs:research.queue.status.refused",
+    status_closed = "lunatic/tfs:research.queue.status.closed",
+    status_unlocked = "lunatic/tfs:research.queue.status.unlocked",
+    reason_excluded = "lunatic/tfs:research.queue.reason.excluded",
+    reason_missing_requirement = "lunatic/tfs:research.queue.reason.missing_requirement",
+    reason_insufficient_funds = "lunatic/tfs:research.queue.reason.insufficient_funds",
+    reason_holding_general = "lunatic/tfs:research.queue.reason.holding_general",
+    reason_refused = "lunatic/tfs:research.queue.reason.refused",
+}
+table.freeze(QUEUE_KEYS)
+tuning.QUEUE_KEYS = QUEUE_KEYS
+
 local REFUSAL_KEYS: { [string]: string } = {
     access_denied = "lunatic/tfs:research.refusal.access_denied",
     already_unlocked = "lunatic/tfs:research.refusal.already_unlocked",
     max_rank_reached = "lunatic/tfs:research.refusal.already_unlocked",
+    bad_request = "lunatic/tfs:research.queue.refusal.bad_request",
     core_lost = "lunatic/tfs:research.refusal.core_lost",
+    dept_denied = "lunatic/tfs:research.queue.refusal.dept_denied",
+    duplicate = "lunatic/tfs:research.queue.refusal.duplicate",
     excluded = "lunatic/tfs:research.refusal.excluded",
     group_full = "lunatic/tfs:research.refusal.group_full",
     insufficient_funds = "lunatic/tfs:research.refusal.insufficient_funds",
+    invalid_move = "lunatic/tfs:research.queue.refusal.invalid_move",
     missing_requirement = "lunatic/tfs:research.refusal.missing_requirement",
     no_core = "lunatic/tfs:research.refusal.no_core",
     not_attached = "lunatic/tfs:research.refusal.no_core",
+    not_found = "lunatic/tfs:research.queue.refusal.not_found",
     no_network = "lunatic/tfs:research.refusal.no_network",
     no_power = "lunatic/tfs:research.refusal.no_power",
+    queue_full = "lunatic/tfs:research.queue.refusal.full",
     unpowered = "lunatic/tfs:research.refusal.no_power",
     unauthorized = "lunatic/tfs:research.refusal.rd_only",
     rd_only = "lunatic/tfs:research.refusal.rd_only",
+    rd_queue_only = "lunatic/tfs:research.queue.refusal.rd_only",
     unknown_node = "lunatic/tfs:research.refusal.unknown_node",
     unreachable = "lunatic/tfs:research.refusal.unreachable",
     no_disk = DISK_KEYS.no_disk,
@@ -429,6 +491,13 @@ local MESSAGE_KEYS: { string } = {
     "lunatic/tfs:research.refusal.rd_only",
     "lunatic/tfs:research.refusal.unknown_node",
     "lunatic/tfs:research.refusal.unreachable",
+    "lunatic/tfs:research.queue.refusal.bad_request",
+    "lunatic/tfs:research.queue.refusal.dept_denied",
+    "lunatic/tfs:research.queue.refusal.duplicate",
+    "lunatic/tfs:research.queue.refusal.full",
+    "lunatic/tfs:research.queue.refusal.invalid_move",
+    "lunatic/tfs:research.queue.refusal.not_found",
+    "lunatic/tfs:research.queue.refusal.rd_only",
 }
 table.freeze(MESSAGE_KEYS)
 tuning.MESSAGE_KEYS = MESSAGE_KEYS

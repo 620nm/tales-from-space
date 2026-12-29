@@ -6,15 +6,20 @@ import type {
   UnlockFeed, UnlockFeedNode, UnlockFeedText, UnlockTreeState,
 } from "@lunatic/ui";
 import {
-  Notice, Stack, UnlockTree, color, dispatchUnlockTreeEvent,
+  IconButton, Notice, Scroll, Section, Stack, UnlockTree, color, dispatchUnlockTreeEvent,
   sortNodesReadingOrder, unlockFeedFromDocument,
 } from "@lunatic/ui";
 import { scriptAction } from "../document-action";
-import type { DocumentIdentity, PanelDocument, ResearchConsoleState } from "../document-model";
+import type {
+  DocumentIdentity, PanelDocument, ResearchConsoleState, ResearchQueueEntry,
+} from "../document-model";
 import { isStaleRemoteKey } from "../hud-scope";
 import { readoutText } from "../labels";
 import * as S from "../strings";
-import { bind, press, row, some, text, type Command, type Handler } from "../view";
+import {
+  bind, column, entry, press, row, select, some, text,
+  type Choice, type Command, type Handler,
+} from "../view";
 
 /** Toolbar and non-scrolling height-chained body rendered inside `doc-pane`. */
 export interface ResearchConsoleParts {
@@ -31,6 +36,7 @@ export interface ResearchConsoleExtensions {
 }
 
 const TFS_PREFIX = "lunatic/tfs:";
+const MAX_REFUSE_REASON_BYTES = 128;
 const PALETTE_DEPT_ORDER = ["general", "engineering", "medical", "security", "supply", "science"] as const;
 const PALETTE_DEPT_KEYS: Readonly<Record<string, string>> = {
   general: "research.dept.general",
@@ -46,14 +52,21 @@ const PALETTE_DEPT_KEYS: Readonly<Record<string, string>> = {
 };
 
 const treeStateByDoc = new Map<string, UnlockTreeState>();
+const selectedDeptByDoc = new Map<string, string>();
 const docKey = (prefix: string, doc: DocumentIdentity): string => `${prefix}/${doc.id}/${doc.generation}`;
 
-/** Retain transient `UnlockTreeState` only for currently open documents. */
+const capped = (value: string, max: number): string =>
+  [...value].slice(0, Math.max(0, max)).join("");
+
+/** Retain transient `UnlockTreeState` and queue picker state only for open documents. */
 export function retainResearchConsoleState(open: readonly PanelDocument[], prefix = "doc"): void {
   const keep = new Set(open.map((doc) => docKey(prefix, doc)));
   const scopePrefix = `${prefix}/`;
   for (const key of treeStateByDoc.keys()) {
     if (key.startsWith(scopePrefix) && !keep.has(key)) treeStateByDoc.delete(key);
+  }
+  for (const key of selectedDeptByDoc.keys()) {
+    if (key.startsWith(scopePrefix) && !keep.has(key)) selectedDeptByDoc.delete(key);
   }
 }
 
@@ -68,6 +81,14 @@ export function sweepRemoteResearchConsoleState(activePrefix: string | null): vo
       treeStateByDoc.delete(key);
     }
   }
+  for (const key of selectedDeptByDoc.keys()) {
+    if (
+      isStaleRemoteKey(key, activePrefix) ||
+      (key.startsWith("remote/") && (!keepPrefix || !key.startsWith(keepPrefix)))
+    ) {
+      selectedDeptByDoc.delete(key);
+    }
+  }
 }
 
 function resolveCatalogKey(key: string): string {
@@ -78,7 +99,8 @@ function resolveCatalogKey(key: string): string {
 }
 
 /** Resolve an `UnlockFeedText` entry using pack-scoped keys when unprefixed. */
-export function resolveResearchFeedText(value: UnlockFeedText): string {
+export function resolveResearchFeedText(value: UnlockFeedText | null | undefined): string {
+  if (!value || typeof value !== "object") return "";
   if ("t" in value && typeof value.t === "string") return value.t;
   if ("k" in value && typeof value.k === "string") return resolveCatalogKey(value.k);
   return "";
@@ -310,4 +332,191 @@ export function researchConsoleParts(
 
   if (extensions?.bodyExtra?.length) body.push(...extensions.bodyExtra);
   return { toolbar, body };
+}
+
+function queueStatusTone(req: ResearchQueueEntry): Tone {
+  if (req.status === "unlocked") return "on";
+  if (req.status === "refused" || req.status === "closed") return "off";
+  if (req.approved === true) return "on";
+  return "idle";
+}
+
+function queueMissingText(req: ResearchQueueEntry): string {
+  if (Array.isArray(req.missing_labels) && req.missing_labels.length > 0) {
+    const names = req.missing_labels.map((item) => labelOrEmpty(item)).filter((name) => name.length > 0);
+    if (names.length > 0) return names.join(", ");
+  }
+  if (Array.isArray(req.missing) && req.missing.length > 0) {
+    return req.missing
+      .map((nodeId) => resolveCatalogKey(`research.node.${nodeId}.name`))
+      .filter((name) => name.length > 0)
+      .join(", ");
+  }
+  return "";
+}
+
+function queueRowNode(
+  id: string,
+  doc: PanelDocument,
+  state: ResearchConsoleState,
+  req: ResearchQueueEntry,
+  canManage: boolean,
+  active: boolean,
+): UiNode {
+  const rowId = `${id}/queue/item/${req.id}`;
+  const hex = (typeof req.dept_hex === "string" ? color(req.dept_hex) : undefined)
+    ?? paletteHex(state.palette, req.dept);
+  const nodeLabel = labelOrEmpty(req.node_label) || resolveCatalogKey(`research.node.${req.node}.name`);
+  const deptLabel = labelOrEmpty(req.dept_label)
+    || S.tfs(PALETTE_DEPT_KEYS[req.dept] ?? "research.dept.general");
+  const statusLabel = labelOrEmpty(req.status_label)
+    || S.tfs(`research.queue.status.${req.status}`);
+  const missingSummary = req.status === "waiting" ? queueMissingText(req) : "";
+  const reasonText = labelOrEmpty(req.reason_label)
+    || (typeof req.reason === "string" ? req.reason.trim() : "");
+  const isActive = req.status === "pending" || req.status === "waiting";
+  const canUp = isActive && typeof req.active_index === "number" && req.active_index > 1;
+  const canDown = isActive
+    && typeof req.active_index === "number"
+    && typeof req.active_count === "number"
+    && req.active_index < req.active_count;
+  const refuseBox = `${rowId}/refuse/reason`;
+
+  const head = row(`${rowId}/head`, some(
+    text(`${rowId}/node`, nodeLabel, ["grow", "list-value"]),
+    text(`${rowId}/dept`, deptLabel, ["chip", "chip-key"]),
+    text(`${rowId}/status`, statusLabel, ["chip", `tone-${queueStatusTone(req)}`]),
+    req.approved === true
+      ? text(`${rowId}/approved`, S.tfs("research.queue.approved_badge"), ["chip", "tone-on"])
+      : null,
+  ), { cls: ["list-row"] });
+
+  const controls = isActive && canManage
+    ? row(`${rowId}/controls`, [
+        IconButton(`${rowId}/up`, "\u2191", S.tfs("research.queue.move_up"), {
+          event: bind(`${rowId}/up`, scriptAction(doc, "queue_reorder", `${req.id}:up`)),
+          disabled: !active || !canUp,
+        }),
+        IconButton(`${rowId}/down`, "\u2193", S.tfs("research.queue.move_down"), {
+          event: bind(`${rowId}/down`, scriptAction(doc, "queue_reorder", `${req.id}:down`)),
+          disabled: !active || !canDown,
+        }),
+        press(`${rowId}/approve`, S.tfs("research.queue.approve"), scriptAction(doc, "queue_approve", String(req.id)), {
+          variant: "primary",
+          disabled: !active || (req.approved === true && req.active_index === 1),
+        }),
+        entry(refuseBox, "", () => undefined, {
+          submitOnly: true,
+          clearOnSubmit: true,
+          disabled: !active,
+          label: S.tfs("research.queue.refuse_placeholder"),
+        }),
+        press(
+          `${rowId}/refuse`,
+          S.tfs("research.queue.refuse"),
+          (e) => scriptAction(doc, "queue_refuse", `${req.id}:${capped(e.value ?? "", MAX_REFUSE_REASON_BYTES)}`),
+          { submit: refuseBox, variant: "danger", disabled: !active },
+        ),
+      ], { cls: ["list-row"] })
+    : null;
+
+  const children = some(
+    head,
+    text(`${rowId}/requester`, S.tfs("research.queue.requested_by", { requester: req.requester }), ["hint"]),
+    missingSummary
+      ? text(`${rowId}/missing`, S.tfs("research.queue.missing_prereqs", { missing: missingSummary }), ["hint"])
+      : null,
+    reasonText && !(missingSummary && req.reason === `${TFS_PREFIX}research.queue.reason.missing_requirement`)
+      ? text(`${rowId}/reason`, reasonText, ["hint"])
+      : null,
+    controls,
+  );
+
+  if (hex) {
+    return column(rowId, children, {
+      cls: ["card"],
+      // theme-lint: allow
+      style: { borderLeft: accentBorder(hex, 4) },
+    });
+  }
+  return column(rowId, children, { cls: ["card"] });
+}
+
+/** Compact request queue section for `ResearchConsoleExtensions.bodyExtra`. */
+export function researchQueueSection(
+  id: string,
+  doc: PanelDocument,
+  state: ResearchConsoleState,
+  active: boolean,
+): UiNode | null {
+  if (state.powered === false || state.connected !== true) return null;
+  const feed = unlockFeedFromDocument(doc);
+  const selectedNode = feed ? resolveSelectedNode(feed, treeStateByDoc.get(id)?.selected) : undefined;
+  const targetNodeId = selectedNode?.v === "full" ? selectedNode.id : undefined;
+  const targetNodeLabel = selectedNode?.t
+    ? resolveResearchFeedText(selectedNode.t)
+    : S.tfs("research.queue.select_node");
+
+  const requestableDepts = (Array.isArray(state.requestable_depts) ? state.requestable_depts : [])
+    .filter((dept): dept is string => typeof dept === "string" && Object.prototype.hasOwnProperty.call(PALETTE_DEPT_KEYS, dept));
+  const defaultDept = requestableDepts.find((dept) => dept !== "general") ?? requestableDepts[0];
+  const savedDept = selectedDeptByDoc.get(id);
+  const activeDept = savedDept && requestableDepts.includes(savedDept) ? savedDept : defaultDept;
+
+  const deptSelectId = `${id}/queue/dept`;
+  const canFile = active
+    && !!activeDept
+    && !!targetNodeId
+    && selectedNode?.s !== "unlocked"
+    && selectedNode?.s !== "excluded";
+  const composer = activeDept
+    ? row(`${id}/queue/composer`, [
+        select(
+          deptSelectId,
+          activeDept,
+          requestableDepts.map((dept): Choice => ({
+            value: dept,
+            text: S.tfs(PALETTE_DEPT_KEYS[dept] ?? "research.dept.general"),
+          })),
+          (val) => {
+            if (requestableDepts.includes(val)) selectedDeptByDoc.set(id, val);
+            return undefined;
+          },
+          { label: S.tfs("research.queue.dept_label"), disabled: !active },
+        ),
+        text(`${id}/queue/target`, targetNodeLabel, ["grow", "list-label"]),
+        press(
+          `${id}/queue/request`,
+          S.tfs("research.queue.request"),
+          (e) => {
+            const picked = e.values?.dept?.value;
+            const dept = typeof picked === "string" && requestableDepts.includes(picked)
+              ? picked
+              : activeDept;
+            return targetNodeId ? scriptAction(doc, "request", `${dept}:${targetNodeId}`) : undefined;
+          },
+          {
+            variant: "primary",
+            disabled: !canFile,
+            submitValues: { dept: deptSelectId },
+          },
+        ),
+      ], { cls: ["list-row"] })
+    : null;
+
+  const canManage = state.can_manage_queue === true;
+  const entries = Array.isArray(state.queue) ? state.queue : [];
+  const rows = entries.map((req) => queueRowNode(id, doc, state, req, canManage, active));
+
+  return Section(`${id}/queue`, S.tfs("research.queue.title"), some(
+    text(
+      `${id}/queue/mode`,
+      S.tfs(state.rd_present ? "research.queue.rd_mode" : "research.queue.auto_mode"),
+      ["hint"],
+    ),
+    composer,
+    rows.length > 0
+      ? Scroll(`${id}/queue/list`, rows, { style: { maxHeight: 150 } })
+      : text(`${id}/queue/empty`, S.tfs("research.queue.empty"), ["hint"]),
+  ));
 }

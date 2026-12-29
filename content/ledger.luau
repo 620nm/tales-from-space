@@ -162,6 +162,76 @@ return {
         ["lunatic/tfs:deck_blood_forensics"] = {
             fields = { instance = "int", victim = "text", dna = "int?", blood_type = "text?" },
         },
+        -- A department filing a research request on a research core
+        -- (lib/research/queue.luau).
+        ["lunatic/tfs:research_request_filed"] = {
+            fields = {
+                core = "entity",
+                request_id = "int",
+                node = "text",
+                dept = "text",
+                requester = "text",
+                actor = "body?",
+                mind = "mind?",
+            },
+        },
+        -- The Research Director approving and promoting a queued request to the front
+        -- (lib/research/queue.luau).
+        ["lunatic/tfs:research_request_approved"] = {
+            fields = {
+                core = "entity",
+                request_id = "int",
+                node = "text",
+                actor = "body?",
+                mind = "mind?",
+            },
+        },
+        -- The Research Director moving a queued request to another slot
+        -- (lib/research/queue.luau).
+        ["lunatic/tfs:research_request_reordered"] = {
+            fields = {
+                core = "entity",
+                request_id = "int",
+                node = "text",
+                from_index = "int",
+                to_index = "int",
+                actor = "body?",
+                mind = "mind?",
+            },
+        },
+        -- The Research Director refusing a queued request with a reason
+        -- (lib/research/queue.luau).
+        ["lunatic/tfs:research_request_refused"] = {
+            fields = {
+                core = "entity",
+                request_id = "int",
+                node = "text",
+                reason = "text",
+                actor = "body?",
+                mind = "mind?",
+            },
+        },
+        -- A queued research request auto-closed because a choice group or tree rule
+        -- made the node impossible (lib/research/queue.luau).
+        ["lunatic/tfs:research_request_closed"] = {
+            fields = {
+                core = "entity",
+                request_id = "int",
+                node = "text",
+                reason = "text",
+            },
+        },
+        -- A queued research request fulfilled when its node unlocks
+        -- (lib/research/queue.luau).
+        ["lunatic/tfs:research_request_fulfilled"] = {
+            fields = {
+                core = "entity",
+                request_id = "int",
+                node = "text",
+                dept = "text",
+                auto = "bool",
+            },
+        },
     },
     streams = {
         audit = { scope = "round", select = { groups = { "all" } } },

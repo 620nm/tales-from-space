@@ -34,6 +34,7 @@ table.freeze(PALETTE_MAP)
 
 local CURRENCY_TO_DEPT: { [string]: DepartmentKey } = {}
 local NODE_SET: { [string]: boolean } = {}
+local NODE_LABEL_KEYS: { [string]: string } = {}
 local NODE_ID_LIST: { string } = {}
 local CURRENCY_PALETTE: { CurrencyPaletteRow } = {}
 local PALETTE_HEX_BY_DEPT: { [string]: string } = {}
@@ -59,9 +60,11 @@ table.freeze(PALETTE_HEX_BY_DEPT)
 
 for _, node in tuning.NODES do
     NODE_SET[node.id] = true
+    NODE_LABEL_KEYS[node.id] = node.label_key
     NODE_ID_LIST[#NODE_ID_LIST + 1] = node.id
 end
 table.freeze(NODE_SET)
+table.freeze(NODE_LABEL_KEYS)
 table.freeze(NODE_ID_LIST)
 
 local defined = false
@@ -111,6 +114,10 @@ end
 
 function tree.has_node(node_id: string): boolean
     return NODE_SET[node_id] == true
+end
+
+function tree.node_label_key(node_id: string): string?
+    return NODE_LABEL_KEYS[node_id]
 end
 
 function tree.node_ids(): { string }

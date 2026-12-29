@@ -3,12 +3,22 @@
 -- addressed service `research.core` on the device network with strict sender
 -- and payload validation, and exposes Wave-6 entry points for servers, queues,
 -- awards, disks, and the protolathe.
+local queue = require("@lib/research/queue")
 local tree = require("@lib/research/tree")
 local tuning = require("@lib/research/tuning")
 
 local core = {}
 
-export type OpKind = "status" | "query_unlocked" | "unlock" | "disk_save" | "disk_load"
+export type OpKind =
+    "status"
+    | "query_unlocked"
+    | "unlock"
+    | "disk_save"
+    | "disk_load"
+    | "request"
+    | "queue_reorder"
+    | "queue_approve"
+    | "queue_refuse"
 
 export type DiskOpKind = "disk_save" | "disk_load"
 
@@ -22,17 +32,18 @@ export type Reply = {
     powered: boolean?,
     tree: string?,
     node: string?,
+    request_id: number?,
     words: { string }?,
 }
 
 type PaymentCallback = (Handle) -> ()
 type ChangeCallback = (Handle?) -> ()
 
-type PendingConsoleAction = {
+type PendingConsoleOp = {
     console_mac: string,
     core_mac: string,
-    op: "unlock" | "disk_save" | "disk_load",
-    node_id: string?,
+    op: OpKind,
+    target_key: string,
     actor: Handle,
     tick: number,
 }
@@ -53,12 +64,20 @@ local OPS: { [string]: boolean } = {
     unlock = true,
     disk_save = true,
     disk_load = true,
+    request = true,
+    queue_reorder = true,
+    queue_approve = true,
+    queue_refuse = true,
 }
 table.freeze(OPS)
 
 local ALLOWED_REQUEST_KEYS: { [string]: boolean } = {
     op = true,
     node = true,
+    dept = true,
+    request_id = true,
+    direction = true,
+    reason = true,
 }
 table.freeze(ALLOWED_REQUEST_KEYS)
 
@@ -67,6 +86,12 @@ local ALLOWED_REASONS: { [string]: boolean } = {
     unreachable = true,
     unpowered = true,
     unauthorized = true,
+    rd_queue_only = true,
+    dept_denied = true,
+    duplicate = true,
+    queue_full = true,
+    not_found = true,
+    invalid_move = true,
     not_attached = true,
     unknown_node = true,
     already_unlocked = true,
@@ -93,7 +118,7 @@ table.freeze(ALLOWED_REASONS)
 local live_cores: { Handle } = {}
 local payment_callbacks: { PaymentCallback } = {}
 local change_callbacks: { ChangeCallback } = {}
-local pending_actions: { PendingConsoleAction } = {}
+local pending_ops: { PendingConsoleOp } = {}
 local disk_handler: DiskOpHandler? = nil
 local staff_registered = false
 
@@ -207,44 +232,44 @@ local function find_sender(core_entity: Handle, mac: string): (Handle?, LinkStat
     return nil, nil
 end
 
-local function prune_stale_actions(now: number): ()
+local function prune_stale_ops(now: number): ()
     local max_age = sim.ticks(tuning.PENDING_SECONDS)
     local write_idx = 1
-    for read_idx = 1, #pending_actions do
-        local entry = pending_actions[read_idx]
+    for read_idx = 1, #pending_ops do
+        local entry = pending_ops[read_idx]
         if entry.actor.alive and now - entry.tick <= max_age then
             if write_idx ~= read_idx then
-                pending_actions[write_idx] = entry
+                pending_ops[write_idx] = entry
             end
             write_idx += 1
         end
     end
-    for idx = write_idx, #pending_actions do
-        pending_actions[idx] = nil
+    for idx = write_idx, #pending_ops do
+        pending_ops[idx] = nil
     end
 end
 
-local function consume_console_action(
+local function consume_console_op(
     console_mac: string,
     core_mac: string,
-    op: "unlock" | "disk_save" | "disk_load",
-    node_id: string?
+    op: OpKind,
+    target_key: string
 ): Handle?
     local now = sim.tick()
-    prune_stale_actions(now)
-    for idx = 1, #pending_actions do
-        local entry = pending_actions[idx]
+    prune_stale_ops(now)
+    for idx = 1, #pending_ops do
+        local entry = pending_ops[idx]
         if
             entry.console_mac == console_mac
             and entry.core_mac == core_mac
             and entry.op == op
-            and entry.node_id == node_id
+            and entry.target_key == target_key
         then
             local actor = entry.actor
-            for shift = idx, #pending_actions - 1 do
-                pending_actions[shift] = pending_actions[shift + 1]
+            for shift = idx, #pending_ops - 1 do
+                pending_ops[shift] = pending_ops[shift + 1]
             end
-            pending_actions[#pending_actions] = nil
+            pending_ops[#pending_ops] = nil
             return actor
         end
     end
@@ -487,8 +512,46 @@ function core.try_unlock(
     if refusal ~= nil then
         return false, refusal
     end
+    queue.reconcile_core(core_entity)
     notify_change(core_entity)
     return true, nil
+end
+
+-- Bind a single-use console authorization for `on_delivery` verification.
+function core.authorize_console_op(
+    console_mac: string,
+    core_mac: string,
+    op: OpKind,
+    target_key: string,
+    actor: Handle
+): ()
+    local now = sim.tick()
+    prune_stale_ops(now)
+    core.clear_console_op(console_mac)
+    pending_ops[#pending_ops + 1] = {
+        console_mac = console_mac,
+        core_mac = core_mac,
+        op = op,
+        target_key = target_key,
+        actor = actor,
+        tick = now,
+    }
+end
+
+function core.clear_console_op(console_mac: string): ()
+    local write_idx = 1
+    for read_idx = 1, #pending_ops do
+        local entry = pending_ops[read_idx]
+        if entry.console_mac ~= console_mac then
+            if write_idx ~= read_idx then
+                pending_ops[write_idx] = entry
+            end
+            write_idx += 1
+        end
+    end
+    for idx = write_idx, #pending_ops do
+        pending_ops[idx] = nil
+    end
 end
 
 -- Bind a single-use console unlock authorization for `on_delivery` verification.
@@ -498,17 +561,7 @@ function core.authorize_console_unlock(
     node_id: string,
     actor: Handle
 ): ()
-    local now = sim.tick()
-    prune_stale_actions(now)
-    core.clear_console_unlock(console_mac)
-    pending_actions[#pending_actions + 1] = {
-        console_mac = console_mac,
-        core_mac = core_mac,
-        op = "unlock",
-        node_id = node_id,
-        actor = actor,
-        tick = now,
-    }
+    core.authorize_console_op(console_mac, core_mac, "unlock", node_id, actor)
 end
 
 -- Bind a single-use console disk save/load authorization for `on_delivery`.
@@ -518,33 +571,11 @@ function core.authorize_console_disk(
     op: DiskOpKind,
     actor: Handle
 ): ()
-    local now = sim.tick()
-    prune_stale_actions(now)
-    core.clear_console_unlock(console_mac)
-    pending_actions[#pending_actions + 1] = {
-        console_mac = console_mac,
-        core_mac = core_mac,
-        op = op,
-        node_id = nil,
-        actor = actor,
-        tick = now,
-    }
+    core.authorize_console_op(console_mac, core_mac, op, op, actor)
 end
 
 function core.clear_console_unlock(console_mac: string): ()
-    local write_idx = 1
-    for read_idx = 1, #pending_actions do
-        local entry = pending_actions[read_idx]
-        if entry.console_mac ~= console_mac then
-            if write_idx ~= read_idx then
-                pending_actions[write_idx] = entry
-            end
-            write_idx += 1
-        end
-    end
-    for idx = write_idx, #pending_actions do
-        pending_actions[idx] = nil
-    end
+    core.clear_console_op(console_mac)
 end
 
 -- Validate addressed `research.core` request payload; rejects any extra keys.
@@ -564,8 +595,46 @@ function core.valid_request(payload: unknown): boolean
     end
     if op == "unlock" then
         return is_valid_node_string(fields.node)
+            and fields.dept == nil
+            and fields.request_id == nil
+            and fields.direction == nil
+            and fields.reason == nil
+    end
+    if op == "request" then
+        return is_valid_node_string(fields.node)
+            and queue.is_valid_dept(fields.dept)
+            and fields.request_id == nil
+            and fields.direction == nil
+            and fields.reason == nil
+    end
+    if op == "queue_reorder" then
+        return is_positive_whole(fields.request_id)
+            and (fields.direction == "up" or fields.direction == "down")
+            and fields.node == nil
+            and fields.dept == nil
+            and fields.reason == nil
+    end
+    if op == "queue_approve" then
+        return is_positive_whole(fields.request_id)
+            and fields.node == nil
+            and fields.dept == nil
+            and fields.direction == nil
+            and fields.reason == nil
+    end
+    if op == "queue_refuse" then
+        local reason_ok = fields.reason == nil
+            or (type(fields.reason) == "string" and #(fields.reason :: string) <= tuning.MAX_REASON_BYTES)
+        return is_positive_whole(fields.request_id)
+            and reason_ok
+            and fields.node == nil
+            and fields.dept == nil
+            and fields.direction == nil
     end
     return fields.node == nil
+        and fields.dept == nil
+        and fields.request_id == nil
+        and fields.direction == nil
+        and fields.reason == nil
 end
 
 -- Sanitize a `research.status` service reply into fresh plain data, or nil.
@@ -591,6 +660,10 @@ function core.sanitize_reply(payload: unknown): Reply?
     if node ~= nil and not is_valid_node_string(node) then
         return nil
     end
+    local request_id = fields.request_id
+    if request_id ~= nil and not is_positive_whole(request_id) then
+        return nil
+    end
     local words: { string }? = nil
     if fields.words ~= nil then
         words = clean_words(fields.words)
@@ -606,13 +679,14 @@ function core.sanitize_reply(payload: unknown): Reply?
         powered = if type(fields.powered) == "boolean" then fields.powered else nil,
         tree = if type(fields.tree) == "string" then fields.tree else nil,
         node = node :: string?,
+        request_id = request_id :: number?,
         words = words,
     }
 end
 
 function core.reset(): ()
     table.clear(live_cores)
-    table.clear(pending_actions)
+    table.clear(pending_ops)
 end
 
 function core.on_initialize(ev: EntityInitializeDonePayload): ()
@@ -688,7 +762,8 @@ function core.on_delivery(ev: LinkServiceDeliveryPayload): ()
         ok: boolean,
         reason: string?,
         node_id: string?,
-        words: { string }?
+        words: { string }?,
+        request_id: number?
     ): ()
         if correlation == nil then
             return
@@ -707,6 +782,9 @@ function core.on_delivery(ev: LinkServiceDeliveryPayload): ()
         if words ~= nil then
             body.words = words
         end
+        if request_id ~= nil then
+            body.request_id = request_id
+        end
         sim.link.reply({
             subject = entity,
             correlation = correlation,
@@ -714,72 +792,119 @@ function core.on_delivery(ev: LinkServiceDeliveryPayload): ()
         })
     end
     if not sim.is_powered(entity) then
-        reply(false, "unpowered", nil, nil)
+        reply(false, "unpowered", nil, nil, nil)
         return
     end
     local own = sim.link_state(entity)
     if not is_online_link(own) or own == nil or ev.from == own.mac then
-        reply(false, "unreachable", nil, nil)
+        reply(false, "unreachable", nil, nil, nil)
         return
     end
     local sender, sender_state = find_sender(entity, ev.from)
     if sender == nil or not is_online_link(sender_state) then
-        reply(false, "unreachable", nil, nil)
+        reply(false, "unreachable", nil, nil, nil)
         return
     end
     if not core.valid_request(payload) then
-        reply(false, "bad_request", nil, nil)
+        reply(false, "bad_request", nil, nil, nil)
         return
     end
-    local request = payload :: { op: OpKind, node: string? }
+    local request = payload :: {
+        op: OpKind,
+        node: string?,
+        dept: string?,
+        request_id: number?,
+        direction: queue.ReorderDirection?,
+        reason: string?,
+    }
     if request.op == "status" then
-        reply(true, nil, nil, nil)
+        reply(true, nil, nil, nil, nil)
         return
     end
     if request.op == "query_unlocked" then
-        reply(true, nil, nil, core.unlocked_words(entity))
+        reply(true, nil, nil, core.unlocked_words(entity), nil)
         return
     end
-    -- `unlock`, `disk_save`, and `disk_load` require a live `research_console`
-    -- sender backed by a pending single-use RD authorization.
+    -- Mutating ops require a live `research_console` sender backed by a single-use actor auth.
     local sender_proto = sender.base or sender.prototype
     if sender_proto ~= tuning.CONSOLE_PROTOTYPE then
-        reply(false, "unauthorized", request.node, nil)
+        reply(false, "unauthorized", request.node, nil, request.request_id)
+        return
+    end
+    local target_key: string? = nil
+    if request.op == "disk_save" or request.op == "disk_load" then
+        target_key = request.op
+    elseif request.op == "unlock" and request.node ~= nil then
+        target_key = request.node
+    elseif request.op == "request" and request.dept ~= nil and request.node ~= nil then
+        target_key = request.dept .. ":" .. request.node
+    elseif
+        request.op == "queue_reorder"
+        and request.request_id ~= nil
+        and request.direction ~= nil
+    then
+        target_key = tostring(request.request_id) .. ":" .. request.direction
+    elseif
+        (request.op == "queue_approve" or request.op == "queue_refuse")
+        and request.request_id ~= nil
+    then
+        target_key = tostring(request.request_id)
+    end
+    if target_key == nil then
+        reply(false, "bad_request", request.node, nil, request.request_id)
+        return
+    end
+    local actor = consume_console_op(ev.from, own.mac, request.op, target_key)
+    if actor == nil or not actor.alive or not sim.entity.in_reach(actor, sender, actor) then
+        reply(false, "unauthorized", request.node, nil, request.request_id)
         return
     end
     if request.op == "disk_save" or request.op == "disk_load" then
-        local disk_op: DiskOpKind = request.op :: DiskOpKind
-        local actor = consume_console_action(ev.from, own.mac, disk_op, nil)
-        if actor == nil or not actor.alive or not sim.entity.in_reach(actor, sender, actor) then
-            reply(false, "unauthorized", nil, nil)
-            return
-        end
         local handler = disk_handler
         if handler == nil then
-            reply(false, "unreachable", nil, nil)
+            reply(false, "unreachable", nil, nil, nil)
             return
         end
-        local ok, refusal = handler(entity, actor, disk_op)
-        reply(ok, refusal, nil, nil)
+        local ok, refusal = handler(entity, actor, request.op :: DiskOpKind)
+        reply(ok, refusal, nil, nil, nil)
         return
     end
-    local node_id = request.node
-    if node_id == nil then
-        reply(false, "unauthorized", nil, nil)
+    if request.op == "unlock" and request.node ~= nil then
+        local ok, refusal = core.try_unlock(entity, actor, request.node)
+        reply(ok, refusal, request.node, nil, nil)
         return
     end
-    local actor = consume_console_action(ev.from, own.mac, "unlock", node_id)
-    if actor == nil or not actor.alive or not sim.entity.in_reach(actor, sender, actor) then
-        reply(false, "unauthorized", node_id, nil)
+    if request.op == "request" and request.dept ~= nil and request.node ~= nil then
+        local ok, refusal, req_id = queue.file_request(entity, actor, request.dept, request.node)
+        reply(ok, refusal, request.node, nil, req_id)
         return
     end
-    local ok, refusal = core.try_unlock(entity, actor, node_id)
-    reply(ok, refusal, node_id, nil)
+    if
+        request.op == "queue_reorder"
+        and request.request_id ~= nil
+        and request.direction ~= nil
+    then
+        local ok, refusal = queue.reorder(entity, actor, request.request_id, request.direction)
+        reply(ok, refusal, nil, nil, request.request_id)
+        return
+    end
+    if request.op == "queue_approve" and request.request_id ~= nil then
+        local ok, refusal = queue.approve(entity, actor, request.request_id)
+        reply(ok, refusal, nil, nil, request.request_id)
+        return
+    end
+    if request.op == "queue_refuse" and request.request_id ~= nil then
+        local ok, refusal = queue.refuse(entity, actor, request.request_id, request.reason)
+        reply(ok, refusal, nil, nil, request.request_id)
+        return
+    end
+    reply(false, "bad_request", request.node, nil, request.request_id)
 end
 
--- Register pack staff action `lunatic/tfs:research_deposit` and shared messages.
+-- Register pack staff action `lunatic/tfs:research_deposit`, queue fields, and shared messages.
 function core.define(): ()
     tree.define_messages()
+    queue.define()
     if staff_registered then
         return
     end
@@ -821,5 +946,9 @@ core.on_removed = core.on_despawn
 core.on_power_changed = core.on_flow_source
 core.on_service_delivery = core.on_delivery
 core.on_round_bootstrap = core.reset
+
+-- Work the request queue automatically after every payment round and propagate queue changes.
+core.on_payment_round(queue.process_core)
+queue.on_change(notify_change)
 
 return table.freeze(core)

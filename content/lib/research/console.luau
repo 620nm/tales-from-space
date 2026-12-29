@@ -3,6 +3,7 @@
 -- opens the `research_console` UI with `unlock_feed`, and routes RD unlocks
 -- over the addressed `research.core` service.
 local core = require("@lib/research/core")
+local queue = require("@lib/research/queue")
 local tree = require("@lib/research/tree")
 local tuning = require("@lib/research/tuning")
 local ui_label = require("@lib/ui_label")
@@ -22,6 +23,10 @@ export type ConsoleView = {
     read connected: boolean,
     read can_unlock: boolean,
     read disk_loaded: boolean,
+    read can_manage_queue: boolean,
+    read rd_present: boolean,
+    read requestable_depts: { tuning.DepartmentKey },
+    read queue: { queue.QueueEntryView },
     read core_mac: string?,
     read core_name: string?,
     read tree_id: string,
@@ -202,6 +207,25 @@ local function clear_pending(watch: ConsoleWatch): ()
     watch.pending_since = 0
 end
 
+local function split_colon(raw: string): (string, string?)
+    local sep = string.find(raw, ":", 1, true)
+    if sep == nil then
+        return raw, nil
+    end
+    return string.sub(raw, 1, sep - 1), string.sub(raw, sep + 1)
+end
+
+local function parse_positive_int(raw: string): number?
+    if raw == "" or string.find(raw, "^%d+$") == nil then
+        return nil
+    end
+    local num = tonumber(raw)
+    if num == nil or num ~= num or num < 1 or num >= math.huge or num % 1 ~= 0 then
+        return nil
+    end
+    return num
+end
+
 local function build_view(
     _machine: Handle,
     viewer: Handle,
@@ -224,6 +248,12 @@ local function build_view(
         connected = connected,
         can_unlock = can_unlock(viewer),
         disk_loaded = connected and target_core ~= nil and core.has_disk(target_core),
+        can_manage_queue = queue.can_manage(viewer),
+        rd_present = queue.rd_present(),
+        requestable_depts = queue.requestable_depts(viewer),
+        queue = if connected and target_core ~= nil
+            then queue.view_entries(target_core)
+            else {},
         core_mac = if connected then core_mac else nil,
         core_name = if connected and target_core ~= nil
             then (target_core.name or DEFAULT_CORE_NAME)
@@ -403,7 +433,55 @@ function console.on_use(ev: InteractionUsePayload): boolean | { replaced: boolea
     return true
 end
 
--- Panel actions on `research_console`: `refresh` (4 B) and `unlock` (64 B).
+local function fail_act(
+    machine: Handle,
+    reader: ReaderEntry,
+    actor: Handle,
+    key: string
+): boolean
+    reader.refusal = key
+    notify(actor, key)
+    refresh_console(machine)
+    return true
+end
+
+local function dispatch_core_op(
+    machine: Handle,
+    watch: ConsoleWatch,
+    reader: ReaderEntry,
+    actor: Handle,
+    op: core.OpKind,
+    target_key: string,
+    payload: { [string]: unknown },
+    node_id: string?
+): boolean
+    local own = sim.link_state(machine)
+    if not is_online_link(own) or own == nil then
+        return fail_act(machine, reader, actor, tuning.REFUSAL_KEYS.no_network)
+    end
+    local target_core, core_mac = core.find_on_network(machine)
+    if target_core == nil or core_mac == nil then
+        return fail_act(machine, reader, actor, tuning.REFUSAL_KEYS.no_core)
+    end
+    reader.refusal = nil
+    watch.pending_actor = actor
+    watch.pending_op = op
+    watch.pending_node = node_id
+    watch.pending_core_mac = core_mac
+    watch.pending_since = sim.tick()
+    core.authorize_console_op(own.mac, core_mac, op, target_key, actor)
+    sim.link.send({
+        subject = machine,
+        to = core_mac,
+        service = tuning.SERVICE,
+        payload = payload,
+        request = true,
+        token = { kind = op },
+    })
+    return true
+end
+
+-- Panel actions on `research_console`: `refresh`, `unlock`, and queue ops.
 function console.on_act(ev: InteractionActPayload): boolean | { replaced: boolean }
     if ev.channel ~= tuning.CONSOLE_CHANNEL then
         return { replaced = false }
@@ -457,93 +535,154 @@ function console.on_act(ev: InteractionActPayload): boolean | { replaced: boolea
     end
     if ev.action == "disk_save" or ev.action == "disk_load" then
         if not can_unlock(actor) then
-            reader.refusal = tuning.REFUSAL_KEYS.unauthorized
-            notify(actor, tuning.REFUSAL_KEYS.unauthorized)
-            refresh_console(machine)
-            return true
-        end
-        local own = sim.link_state(machine)
-        if not is_online_link(own) or own == nil then
-            reader.refusal = tuning.REFUSAL_KEYS.no_network
-            notify(actor, tuning.REFUSAL_KEYS.no_network)
-            refresh_console(machine)
-            return true
-        end
-        local target_core, core_mac = core.find_on_network(machine)
-        if target_core == nil or core_mac == nil then
-            reader.refusal = tuning.REFUSAL_KEYS.no_core
-            notify(actor, tuning.REFUSAL_KEYS.no_core)
-            refresh_console(machine)
-            return true
+            return fail_act(machine, reader, actor, tuning.REFUSAL_KEYS.unauthorized)
         end
         local disk_op: core.DiskOpKind = ev.action :: core.DiskOpKind
-        reader.refusal = nil
-        watch.pending_actor = actor
-        watch.pending_op = disk_op
-        watch.pending_node = nil
-        watch.pending_core_mac = core_mac
-        watch.pending_since = sim.tick()
-        core.authorize_console_disk(own.mac, core_mac, disk_op, actor)
-        sim.link.send({
-            subject = machine,
-            to = core_mac,
-            service = tuning.SERVICE,
-            payload = { op = disk_op },
-            request = true,
-            token = { kind = disk_op },
-        })
-        return true
+        return dispatch_core_op(
+            machine,
+            watch,
+            reader,
+            actor,
+            disk_op,
+            disk_op,
+            { op = disk_op },
+            nil
+        )
     end
-    if ev.action ~= "unlock" then
-        return true
+    if ev.action == "unlock" then
+        if not can_unlock(actor) then
+            return fail_act(machine, reader, actor, tuning.REFUSAL_KEYS.unauthorized)
+        end
+        local node_id = ev.value
+        if
+            type(node_id) ~= "string"
+            or #node_id < 1
+            or #node_id > tuning.MAX_NODE_ID_BYTES
+            or not tree.has_node(node_id)
+        then
+            return fail_act(machine, reader, actor, tuning.REFUSAL_KEYS.unknown_node)
+        end
+        return dispatch_core_op(
+            machine,
+            watch,
+            reader,
+            actor,
+            "unlock",
+            node_id,
+            { op = "unlock", node = node_id },
+            node_id
+        )
     end
-    if not can_unlock(actor) then
-        reader.refusal = tuning.REFUSAL_KEYS.unauthorized
-        notify(actor, tuning.REFUSAL_KEYS.unauthorized)
-        refresh_console(machine)
-        return true
+    if ev.action == "request" then
+        local raw_value = ev.value
+        if type(raw_value) ~= "string" then
+            return fail_act(machine, reader, actor, tuning.REFUSAL_KEYS.bad_request)
+        end
+        local dept, node_id = split_colon(raw_value)
+        if
+            not queue.is_valid_dept(dept)
+            or node_id == nil
+            or #node_id < 1
+            or #node_id > tuning.MAX_NODE_ID_BYTES
+            or not tree.has_node(node_id)
+        then
+            return fail_act(machine, reader, actor, tuning.REFUSAL_KEYS.bad_request)
+        end
+        if not queue.can_request_dept(actor, dept) then
+            return fail_act(machine, reader, actor, tuning.REFUSAL_KEYS.dept_denied)
+        end
+        return dispatch_core_op(
+            machine,
+            watch,
+            reader,
+            actor,
+            "request",
+            dept .. ":" .. node_id,
+            { op = "request", dept = dept, node = node_id },
+            node_id
+        )
     end
-    local node_id = ev.value
-    if
-        type(node_id) ~= "string"
-        or #node_id < 1
-        or #node_id > tuning.MAX_NODE_ID_BYTES
-        or not tree.has_node(node_id)
-    then
-        reader.refusal = tuning.REFUSAL_KEYS.unknown_node
-        notify(actor, tuning.REFUSAL_KEYS.unknown_node)
-        refresh_console(machine)
-        return true
+    if ev.action == "queue_reorder" then
+        if not queue.can_manage(actor) then
+            return fail_act(machine, reader, actor, tuning.REFUSAL_KEYS.rd_queue_only)
+        end
+        local raw_value = ev.value
+        if type(raw_value) ~= "string" then
+            return fail_act(machine, reader, actor, tuning.REFUSAL_KEYS.bad_request)
+        end
+        local id_str, dir = split_colon(raw_value)
+        local req_id = parse_positive_int(id_str)
+        if req_id == nil or dir == nil or (dir ~= "up" and dir ~= "down") then
+            return fail_act(machine, reader, actor, tuning.REFUSAL_KEYS.bad_request)
+        end
+        return dispatch_core_op(
+            machine,
+            watch,
+            reader,
+            actor,
+            "queue_reorder",
+            tostring(req_id) .. ":" .. dir,
+            { op = "queue_reorder", request_id = req_id, direction = dir },
+            nil
+        )
     end
-    local own = sim.link_state(machine)
-    if not is_online_link(own) or own == nil then
-        reader.refusal = tuning.REFUSAL_KEYS.no_network
-        notify(actor, tuning.REFUSAL_KEYS.no_network)
-        refresh_console(machine)
-        return true
+    if ev.action == "queue_approve" then
+        if not queue.can_manage(actor) then
+            return fail_act(machine, reader, actor, tuning.REFUSAL_KEYS.rd_queue_only)
+        end
+        local raw_value = ev.value
+        if type(raw_value) ~= "string" then
+            return fail_act(machine, reader, actor, tuning.REFUSAL_KEYS.bad_request)
+        end
+        local req_id = parse_positive_int(raw_value)
+        if req_id == nil then
+            return fail_act(machine, reader, actor, tuning.REFUSAL_KEYS.bad_request)
+        end
+        return dispatch_core_op(
+            machine,
+            watch,
+            reader,
+            actor,
+            "queue_approve",
+            tostring(req_id),
+            { op = "queue_approve", request_id = req_id },
+            nil
+        )
     end
-    local target_core, core_mac = core.find_on_network(machine)
-    if target_core == nil or core_mac == nil then
-        reader.refusal = tuning.REFUSAL_KEYS.no_core
-        notify(actor, tuning.REFUSAL_KEYS.no_core)
-        refresh_console(machine)
-        return true
+    if ev.action == "queue_refuse" then
+        if not queue.can_manage(actor) then
+            return fail_act(machine, reader, actor, tuning.REFUSAL_KEYS.rd_queue_only)
+        end
+        local raw_value = ev.value
+        if type(raw_value) ~= "string" then
+            return fail_act(machine, reader, actor, tuning.REFUSAL_KEYS.bad_request)
+        end
+        local id_str, raw_reason = split_colon(raw_value)
+        local req_id = parse_positive_int(id_str)
+        if req_id == nil then
+            return fail_act(machine, reader, actor, tuning.REFUSAL_KEYS.bad_request)
+        end
+        if raw_reason ~= nil and #raw_reason > tuning.MAX_REASON_BYTES then
+            return fail_act(machine, reader, actor, tuning.REFUSAL_KEYS.bad_request)
+        end
+        local payload: { [string]: unknown } = {
+            op = "queue_refuse",
+            request_id = req_id,
+        }
+        if raw_reason ~= nil and raw_reason ~= "" then
+            payload.reason = raw_reason
+        end
+        return dispatch_core_op(
+            machine,
+            watch,
+            reader,
+            actor,
+            "queue_refuse",
+            tostring(req_id),
+            payload,
+            nil
+        )
     end
-    reader.refusal = nil
-    watch.pending_actor = actor
-    watch.pending_op = "unlock"
-    watch.pending_node = node_id
-    watch.pending_core_mac = core_mac
-    watch.pending_since = sim.tick()
-    core.authorize_console_unlock(own.mac, core_mac, node_id, actor)
-    sim.link.send({
-        subject = machine,
-        to = core_mac,
-        service = tuning.SERVICE,
-        payload = { op = "unlock", node = node_id },
-        request = true,
-        token = { kind = "unlock", node = node_id },
-    })
     return true
 end
 
@@ -563,7 +702,7 @@ function console.on_reply(ev: LinkServiceReplyPayload): ()
         refresh_console(machine)
         return
     end
-    if reply.op == "unlock" then
+    if reply.op ~= "status" and reply.op ~= "query_unlocked" then
         local actor = watch.pending_actor
         clear_pending(watch)
         local reader = if actor ~= nil then find_reader(watch, actor) else nil
@@ -597,18 +736,16 @@ function console.on_send_done(ev: LinkServiceSendDonePayload): ()
     end
     local own = sim.link_state(machine)
     if own ~= nil then
-        core.clear_console_unlock(own.mac)
+        core.clear_console_op(own.mac)
     end
     local watch = find_watch(machine)
     if watch == nil then
         return
     end
     local actor = watch.pending_actor
-    local was_action = watch.pending_op == "unlock"
-        or watch.pending_op == "disk_save"
-        or watch.pending_op == "disk_load"
+    local was_mutating = watch.pending_op ~= nil
     clear_pending(watch)
-    if was_action then
+    if was_mutating then
         local key = tuning.REFUSAL_KEYS.core_lost
         local reader = if actor ~= nil then find_reader(watch, actor) else nil
         if reader ~= nil then

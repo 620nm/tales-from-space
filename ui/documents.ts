@@ -100,6 +100,7 @@ import { electrolyzerBody } from "./documents/electrolyzer";
 import { retainServerRackState, serverRackBody, sweepRemoteServerRackState } from "./documents/server-rack";
 import {
   researchConsoleParts,
+  researchQueueSection,
   retainResearchConsoleState,
   sweepRemoteResearchConsoleState,
 } from "./documents/research-console";
@@ -414,7 +415,10 @@ export function documents(
         width = WIDTH.server_rack;
         body = serverRackBody(id, doc, selected.value, (state as Partial<ScriptState>).live, active);
       } else if (selected.kind === "research_console") {
-        const parts = researchConsoleParts(id, doc, selected.value, active);
+        const queueNode = researchQueueSection(id, doc, selected.value, active);
+        const parts = researchConsoleParts(id, doc, selected.value, active, {
+          ...(queueNode ? { bodyExtra: [queueNode] } : {}),
+        });
         return panelBox(id, [
           Toolbar(`${id}/toolbar`, parts.toolbar),
           column(`${id}/body`, parts.body, {
@@ -581,7 +585,7 @@ export function documents(
           minWidth: 640,
           maximizable: true,
           width: WIDTH.research_console,
-          height: 560,
+          height: 620,
         }
       : null;
     return { ...node, ...(module?.editor?.bound === true && mountedSave(node, save)
