@@ -97,10 +97,12 @@ function map_markers.on_round_end(): ()
     arrivals.reset_cohort()
 end
 
+-- A private playtest instance can identify tiles but cannot scope an index
+-- query. Page by prototype there and compare each marker's own instance.
 local function player_spawns(instance: MapInstance?, cursor: number?): EntityPageRead
     return sim.query.entities({
         prototype = "player_spawn",
-        instance = instance,
+        instance = if instance and instance.alive then instance else nil,
         after = cursor,
         limit = 256,
     })
@@ -122,8 +124,11 @@ local function live_roles(join: MapInstance?, role: string): ({ [string]: boolea
                 continue
             end
             local at = marker.tile
+            if at == nil or at.instance ~= join then
+                continue
+            end
             local jobs = marker_jobs(marker, role)
-            if at == nil or jobs == nil then
+            if jobs == nil then
                 continue
             end
             local key = tile_key.of(at)
