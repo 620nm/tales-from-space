@@ -102,14 +102,15 @@ function arrivals.buckle(body: Handle): ()
     end
     local key = tile_key.of(at)
     local reservation = plan.reserved[key]
-    if not reservation or reservation.rider ~= body.mind then
+    if reservation and reservation.rider ~= body.mind then
         return
     end
     plan.reserved[key] = nil
+    -- A cohort made up entirely of station hosts has no harness claims.
     if next(plan.reserved) == nil then
         boarding = nil
     end
-    local seat = sim.resolve(reservation.seat)
+    local seat = if reservation then sim.resolve(reservation.seat) else nil
     if seat then
         seats.buckle(body, body, seat)
     end
