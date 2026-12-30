@@ -40,6 +40,11 @@ return {
         public_contacts = true,
     },
     states = { "closed", "open" },
+    -- Sheet-steel cabinet (~3 mm steel, 7870 kg/m3); open door reduces path mass.
+    shielding = { { material = "steel", kg_per_m2 = 24 } },
+    state_shielding = {
+        open = { { material = "steel", kg_per_m2 = 8 } },
+    },
     state_sprites = { open = "locker_open" },
     actions = closet_rows.actions(),
     loose = true,

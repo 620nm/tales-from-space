@@ -28,6 +28,11 @@ return {
         public_contacts = true,
     },
     states = { "closed", "open" },
+    -- Welded sheet-steel cargo enclosure (~4 mm steel, 7870 kg/m3); lid open leaves lower walls.
+    shielding = { { material = "steel", kg_per_m2 = 32 } },
+    state_shielding = {
+        open = { { material = "steel", kg_per_m2 = 12 } },
+    },
     state_sprites = { open = "crate_open" },
     climbable = { elevation = 14 },
     gestures = { "alt_primary" },

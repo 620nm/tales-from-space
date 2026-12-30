@@ -13,6 +13,8 @@ return {
     inhand_sprite = { "held_glass_tile_l", "held_glass_tile_r" },
     stack = 60,
     scatter = 3,
+    -- 40 mm high-lead shielding deck glass (5100 kg/m3, Schott RS-520).
+    shielding = { { material = "lead_glass", kg_per_m2 = 204 } },
     examine = {
         flavor = "Amber lead-silicate glass floor tiles pried up from a shielded deck window.",
     },

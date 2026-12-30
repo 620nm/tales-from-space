@@ -26,6 +26,8 @@ return {
             },
         },
     },
+    -- Matches `window_pane` (20 mm soda-lime glass, 2500 kg/m3) while seated in grille.
+    shielding = { { material = "glass", kg_per_m2 = 50 } },
     states = window_ladders.PLAIN_STATES,
     examine = {
         flavor = "A glass window pane loosened from its frame, ready to be pried out or fastened back down.",

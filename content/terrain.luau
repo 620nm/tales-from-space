@@ -30,6 +30,8 @@ return {
             floor = "ground",
             face = "ground_shell",
             under_shade = 0.7,
+            -- 1.0 m solid silicate ground block (2650 kg/m3, CRC Handbook).
+            shielding = { { material = "rock", kg_per_m2 = 2650 } },
         },
         {
             key = "deep_liquid",
@@ -79,6 +81,8 @@ return {
             fill = true,
             depth_m = 1,
             evaporation = 0,
+            -- 1.0 m solid glacial ice block (917 kg/m3, CRC Handbook).
+            shielding = { { material = "water", kg_per_m2 = 917 } },
         },
         -- Ice as rock (blends/ice_bedrock.luau): the sheet's floor and face,
         -- with only air in the tile above the rock.
@@ -90,6 +94,8 @@ return {
             wall_face = "ice_wall_shell",
             wall_face_tint = ICE_WALL,
             under_shade = 0.7,
+            -- 1.0 m solid ice bedrock block (917 kg/m3, CRC Handbook).
+            shielding = { { material = "water", kg_per_m2 = 917 } },
         },
         -- Black tholin slurry stains the exposed ice at the waterline.
         -- A standing pool recovers toward its fill after a spill.

@@ -11,6 +11,11 @@ return {
     name = "titanium wall",
     sprite = "titanium_wall-0",
     turf = "component:titanium_wall",
+    examine = {
+        flavor = "A 3 cm titanium alloy hull wall over a steel girder "
+            .. "(155 kg/m2). Lighter than steel plating, passing roughly "
+            .. "two-fifths of hard gamma rays.",
+    },
     smooth = {
         group = "titanium_walls",
         sprites = "titanium_wall",

@@ -33,6 +33,11 @@ return {
             },
         },
     },
+    -- Anchored uncommissioned reinforced-glass windoor frame on its edge.
+    shielding = {
+        { material = "glass", kg_per_m2 = 25 },
+        { material = "steel", kg_per_m2 = 10 },
+    },
     states = states,
     facing_sprites = windoor_assembly.facing_sprites(states),
     scripted_states = states,

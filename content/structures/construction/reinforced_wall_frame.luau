@@ -56,6 +56,38 @@ return {
             },
         },
     },
+    -- Partially opened reinforced bulkhead: mass steps down cleanly as cover,
+    -- support rods, and outer sheath are stripped toward `reinforced_girder`.
+    shielding = {
+        { material = "steel", kg_per_m2 = 160 },
+        { material = "plasteel", kg_per_m2 = 200 },
+    },
+    state_shielding = {
+        support_lines = {
+            { material = "steel", kg_per_m2 = 160 },
+            { material = "plasteel", kg_per_m2 = 200 },
+        },
+        cover = {
+            { material = "steel", kg_per_m2 = 140 },
+            { material = "plasteel", kg_per_m2 = 180 },
+        },
+        cut_cover = {
+            { material = "steel", kg_per_m2 = 120 },
+            { material = "plasteel", kg_per_m2 = 160 },
+        },
+        anchor_bolts = {
+            { material = "steel", kg_per_m2 = 100 },
+            { material = "plasteel", kg_per_m2 = 120 },
+        },
+        support_rods = {
+            { material = "steel", kg_per_m2 = 80 },
+            { material = "plasteel", kg_per_m2 = 100 },
+        },
+        sheath = {
+            { material = "steel", kg_per_m2 = 40 },
+            { material = "plasteel", kg_per_m2 = 80 },
+        },
+    },
     states = {
         "support_lines",
         "cover",

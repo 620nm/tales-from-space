@@ -26,6 +26,8 @@ return {
             },
         },
     },
+    -- Matches `lead_window_pane` (40 mm high-lead shielding glass, 5100 kg/m3) while seated in grille.
+    shielding = { { material = "lead_glass", kg_per_m2 = 204 } },
     states = window_ladders.PLAIN_STATES,
     examine = {
         flavor = "A lead-silicate window pane loosened from its frame, ready to be pried out or fastened back down.",

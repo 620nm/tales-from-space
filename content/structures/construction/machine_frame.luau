@@ -25,6 +25,8 @@ return {
             },
         },
     },
+    -- Open 5-sheet steel cabinet skeleton (~3 mm smeared steel, 7870 kg/m3).
+    shielding = { { material = "steel", kg_per_m2 = 25 } },
     states = { "empty", "wired", "boarded" },
     build = {
         sound = "smash",

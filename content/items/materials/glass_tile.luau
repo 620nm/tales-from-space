@@ -16,4 +16,6 @@ return {
     inhand_sprite = { "held_glass_tile_l", "held_glass_tile_r" },
     stack = 60, -- tile_types.dm:19, as floor_tile
     scatter = 3,
+    -- 20 mm laminated soda-lime deck glass (2500 kg/m3, CRC Handbook).
+    shielding = { { material = "glass", kg_per_m2 = 50 } },
 }

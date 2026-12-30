@@ -27,6 +27,8 @@ return {
             },
         },
     },
+    -- Matches `grille` composition component (~1 mm smeared steel mesh).
+    shielding = { { material = "steel", kg_per_m2 = 8 } },
     motion_response = {
         mass = 50.0,
         restitution = 0.1,

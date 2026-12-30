@@ -49,6 +49,11 @@ return {
     name = "wide airlock",
     sprite = "door_wide_w",
     fixture = "Door",
+    -- 16 mm pressure glazing (2500 kg/m3) + steel door frame (~4.5 mm smeared, 7870 kg/m3) per tile.
+    shielding = {
+        { material = "glass", kg_per_m2 = 40 },
+        { material = "steel", kg_per_m2 = 35 },
+    },
     occupancy = { "door" },
     states = { "idle" },
     state_occupancy = { idle = { "glass" } },

@@ -26,7 +26,9 @@ return {
     sprite = "reinforced_wall-0",
     turf = "component:reinforced_wall",
     examine = {
-        flavor = "A huge chunk of reinforced metal used to separate rooms.",
+        flavor = "A heavy steel-and-plasteel bulkhead (380 kg/m2). It cuts "
+            .. "hard gamma radiation to roughly a tenth, far better than an "
+            .. "ordinary steel wall.",
     },
     smooth = {
         group = "walls",

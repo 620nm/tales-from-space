@@ -39,7 +39,7 @@ return {
     },
     build = {
         sound = "smash",
-        on = { "component:wall", "component:reinforced_wall" },
+        on = { "component:wall", "component:reinforced_wall", "component:lead_wall" },
         with = { airlock_button_fitting = 1 },
         secs = 2.0,
         start = "lunatic/tfs:entity.airlock_button.build.start",

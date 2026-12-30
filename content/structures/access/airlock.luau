@@ -38,6 +38,9 @@ return {
     name = "airlock",
     sprite = "door",
     fixture = "Door",
+    -- 12 mm powered sliding steel bulkhead door (7870 kg/m3, CRC Handbook);
+    -- scaled natively by `1 - open_fraction`.
+    shielding = { { material = "steel", kg_per_m2 = 95 } },
     occupancy = { "door" },
     states = { "idle" },
     state_occupancy = { idle = { "door" } },

@@ -15,4 +15,9 @@ return {
     inhand_sprite = { "held_reinforced_glass_tile_l", "held_reinforced_glass_tile_r" },
     stack = 60, -- tile_types.dm:19, as floor_tile
     scatter = 3,
+    -- 20 mm laminated deck glass (2500 kg/m3) + steel reinforcing rods (25 kg/m2).
+    shielding = {
+        { material = "glass", kg_per_m2 = 50 },
+        { material = "steel", kg_per_m2 = 25 },
+    },
 }

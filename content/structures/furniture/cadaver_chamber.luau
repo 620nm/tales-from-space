@@ -73,6 +73,15 @@ return {
         { at = { 0, 1 }, occupancy = {}, visual_layer = "low_object", sprite = "morguet_s" },
     },
     states = { "closed", lit_states[1], lit_states[2], "open" },
+    -- Heavy insulated stainless-steel slab cabinet (~8 mm steel + polymer foam);
+    -- closed/lit states keep full enclosure, open drawer drops front shielding.
+    shielding = {
+        { material = "steel", kg_per_m2 = 63 },
+        { material = "plastic", kg_per_m2 = 8 },
+    },
+    state_shielding = {
+        open = { { material = "steel", kg_per_m2 = 20 } },
+    },
     scripted_states = { "closed", lit_states[1], lit_states[2] },
     state_cells = {
         closed = 1,

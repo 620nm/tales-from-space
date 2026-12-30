@@ -9,7 +9,7 @@ return {
     turf = "component:wood_floor",
     smooth = {
         group = "wood_floor",
-        flow = { "wall", "titanium_wall", "reinforced_wall", "rock" },
+        flow = { "wall", "titanium_wall", "reinforced_wall", "lead_wall", "rock" },
         sprites = "wood_floor",
     },
     examine = {

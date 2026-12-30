@@ -28,6 +28,8 @@ return {
             },
         },
     },
+    -- Waist-high steel parapet edge (~5 mm height-averaged steel, 7870 kg/m3).
+    shielding = { { material = "steel", kg_per_m2 = 40 } },
     states = { "whole" },
     -- The editor's picture; in play the edge joins draw it.
     facing_sprites = {
