@@ -51,6 +51,17 @@ table.freeze(CENTER)
 table.freeze(MIDDLE)
 table.freeze(RING)
 
+-- A blast reaching a warehouse machine tears it down and releases its local
+-- stock. Each store spills independently, even when a conveyor is mid-trip.
+local WAREHOUSE: { [string]: boolean } = {
+    matter_lockbox = true,
+    matter_conveyor = true,
+    department_lathe = true,
+    recycler = true,
+    protolathe = true,
+}
+table.freeze(WAREHOUSE)
+
 -- Wave strength anchors matching `content/compositions.luau` structural tiers:
 -- plain window (10), plain wall -> girder (40), wall obliteration (80),
 -- plating hull breach (100), reinforced wall obliteration (160).
@@ -296,15 +307,28 @@ function blast.on_radial_done(ev: ForceRadialDonePayload): ()
         local page = sim.query.blast_hits(blast_id, cursor, HIT_PAGE_LIMIT)
         for _, hit in page.hits do
             local target = hit.entity
-            if hit.alive and target ~= nil and sim.body.read(target) ~= nil then
-                local amounts = hit_amounts(
-                    hit.strength,
-                    hit.distance,
-                    scale,
-                    heavy_floor,
-                    center_floor
-                )
-                sim.damage.apply({ target = target, amounts = amounts })
+            if hit.alive and target ~= nil then
+                if
+                    WAREHOUSE[target.prototype or ""]
+                    and (
+                        hit.strength >= DEVASTATE_STRENGTH
+                        or (
+                            hit.distance <= 1.5
+                            and (ev.origin == nil or hit.level == ev.origin.z)
+                        )
+                    )
+                then
+                    sim.entity.despawn({ entity = target, contents = "release" })
+                elseif sim.body.read(target) ~= nil then
+                    local amounts = hit_amounts(
+                        hit.strength,
+                        hit.distance,
+                        scale,
+                        heavy_floor,
+                        center_floor
+                    )
+                    sim.damage.apply({ target = target, amounts = amounts })
+                end
             end
         end
         if page.next_cursor == nil then
