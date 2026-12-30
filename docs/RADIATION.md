@@ -42,6 +42,7 @@ any further departures here.
 | Designated shelter area tag (`radiation_shelter`, `content/area_tags.luau`) | Physical shielding scales solely with real areal mass | `resistance = { all = { factor = 0.0 } }`, `affects_transit = false` | Guarantees tagged emergency shelters protect occupants from external radiation regardless of overhead roof mass (Ruling 3). |
 | `uranium_sheet` stack self-shielding (`content/lib/radiation/uranium_and_leak.luau`) | 3D self-attenuation depends on stack geometry and photon energy spectrum | 1D slab saturation on `radiation.emit`: `P_gamma(N) = P_1 * (1 - exp(-N * tau_1)) / (1 - exp(-tau_1))` (`tau_1 = 0.007899 * 284`) with constant surface `alpha` | Prevents stacked sheets from scaling emission linearly to a pocket gamma bomb while preserving finite bulk saturation (`50` sheets `~1.12x` one sheet). |
 | Radiation leak incident (`lunatic/tfs:radiation_leak_event`) | Random mechanical failures occur on a shift scheduler | Staff-triggered `staff_action` (`tfs_staff.weather`) repaired with a `wrench` or lit `welder` | Pack has no random event scheduler yet; staff trigger leaks directly until a scheduler lands. |
+| Plasma gamma radiolysis (`content/reactions/plasma_radiolysis.luau`) | Fictional plasma has no real radiolysis G-value | `1.0 plasma:gas -> 1.0 tritium:gas` (`moles_per_joule = 5e-4`, `-1000 J/mol` endothermic) | Turns bright gamma (`100 kW`–`1 MW` at `1 m`) into visible multi-pass tritium breeding (`0.15`–`1.46%/s`) while conserving `1:1` tank moles; matches `plasma_fire_supersaturated`'s mass departure. |
 
 ## Kinds and shielding materials (`content/radiations.luau`)
 
@@ -124,6 +125,11 @@ cost; individual prototypes override or disable via `surface_film`.
 
 - Uranium structures (`uranium_wall`, `uranium_floor`, `uranium_window`, `window_uranium`, `uranium_door`) are installed structures carrying both high-Z uranium shielding and steady `emits`; `uranium_sheet` stacks saturate sub-linearly via 1D slab self-shielding.
 - `waste_barrel` seals `water` + `tritiated_water` + solid `radium` inside a `79 kg/m2` steel drum; breaching (`crowbar`, lit `welder`, or melee strike) conserves 100% of moles across floor runoff/dust and an exterior surface film (`sim.film.deposit(..., { from = barrel })`) that spreads by step, dust pickup, and touch.
+
+## Radiation power (`content/lib/radiation/power.luau`)
+
+- `radiation_collector`: `1 m2` receiver (`25%` efficiency, strict `output_w <= absorbed_w`) gated on active state + docked `plasma` tank/vessel (`0.204 mW` at `1 g` Ra-226, `1.97 kW` at `100 kW`, `19.7 kW` at `1 MW` at `1 m`); docked plasma undergoes gamma `plasma_radiolysis` to `tritium`.
+- `rtg`: `0.1 mol` Po-210 (`3024.6 W` thermal -> `302.5 W` electrical at `10%` efficiency) behind `40 kg/m2` steel (`0 Sv/s` outside even in vacuum), dropping smoothly to `0 W` (`idle`) on decay.
 
 ## Extending with mutations (genetics out of scope)
 
