@@ -309,4 +309,8 @@
     // and wind (`code/modules/mob/living/living.dm:1111`).
     ("weather_rain", "ambience/weather/rain/rain_mid.ogg"),
     ("weather_wind", "effects/space_wind.ogg"),
+    // High-voltage electrical shock and lightning arc discharge
+    // (tg code/modules/power/tesla/coil.dm:110).
+    ("tesla_shock", "effects/magic/lightningshock.ogg"),
+    ("tesla_bolt", "effects/magic/lightningbolt.ogg"),
 ]

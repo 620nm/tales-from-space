@@ -143,3 +143,49 @@ sim.define("visual_effect", "lunatic/tfs:grav_quench_flash", {
         { kind = "glow", strength = 4, range = 12, color = "#A8ECFF", duration = 1.0 },
     },
 })
+
+-- High-voltage lightning arcs (`content/lib/tesla_arc.luau`): three base-range
+-- buckets keep jagged amplitude proportional when scaled across 0.5..=8.0 tiles.
+sim.define("visual_effect", "lunatic/tfs:tesla_arc_short", {
+    layers = {
+        { kind = "arc", strength = 6, range = 1.5, color = "#9CEEFF", duration = 0.35 },
+    },
+})
+
+sim.define("visual_effect", "lunatic/tfs:tesla_arc_mid", {
+    layers = {
+        { kind = "arc", strength = 10, range = 3.5, color = "#9CEEFF", duration = 0.35 },
+    },
+})
+
+sim.define("visual_effect", "lunatic/tfs:tesla_arc_long", {
+    layers = {
+        { kind = "arc", strength = 14, range = 6.5, color = "#9CEEFF", duration = 0.4 },
+    },
+})
+
+-- Localized electrical impact burst (`content/lib/tesla_arc.luau`).
+sim.define("visual_effect", "lunatic/tfs:tesla_hit", {
+    layers = {
+        { kind = "sparks", strength = 12, speed = 128, color = "#9CEEFF", duration = 0.35 },
+        { kind = "glow", strength = 2.0, range = 3, color = "#88E0FF", duration = 0.45 },
+        { kind = "shake", strength = 3, duration = 0.25 },
+    },
+})
+
+-- Body electrocution spark burst (`content/lib/electrocution.luau`).
+sim.define("visual_effect", "lunatic/tfs:electrocute_spark", {
+    layers = {
+        { kind = "sparks", strength = 8, speed = 96, color = "#A8ECFF", duration = 0.35 },
+        { kind = "glow", strength = 1.5, range = 2, color = "#88E0FF", duration = 0.35 },
+    },
+})
+
+-- Grounding rod arc absorption flash (`content/fixtures/power/grounding_rod.luau`).
+sim.define("visual_effect", "lunatic/tfs:grounding_rod_hit", {
+    layers = {
+        { kind = "sprite", visual_layer = "fixture", sprite = "grounding_rod_hit", duration = 0.5, fade = false },
+        { kind = "sparks", strength = 10, speed = 96, color = "#88E0FF", duration = 0.4 },
+        { kind = "glow", strength = 2.5, range = 4, color = "#88E0FF", duration = 0.5 },
+    },
+})

@@ -39,6 +39,9 @@
 // same south-panel skylight placement. The steady states stack one over the
 // body's south cell.
 (
+    sheets: [
+        ("tesla_coil", "obj/machines/engine/tesla_coil.dmi"),
+    ],
     sprites: [
         // Emitters: facing F wears the pillar tag of the opposite slot.
         ("grav_emitter_north", Ase("art/machines/gravity/gravity-pillar.aseprite", "south")),
@@ -194,5 +197,10 @@
         ("helium_cryocooler_idle", Ase("art/machines/atmos/helium-cryocooler.aseprite", "idle")),
         ("helium_cryocooler_running", AseAnim("art/machines/atmos/helium-cryocooler.aseprite", "running")),
         ("helium_cryocooler_unpowered", Ase("art/machines/atmos/helium-cryocooler.aseprite", "unpowered")),
+
+        // Grounding rod (tg icons/obj/machines/engine/tesla_coil.dmi).
+        ("grounding_rod_unanchored", Dmi("@tesla_coil", "grounding_rod0", 0)),
+        ("grounding_rod_anchored", Dmi("@tesla_coil", "grounding_rod1", 0)),
+        ("grounding_rod_hit", DmiAnimOnce("@tesla_coil", "grounding_rodhit", 0)),
     ],
 )

@@ -698,6 +698,12 @@ add_group("structure", "power", "distribution", {
         { "name", "unlimited", "state" },
         grav_smes_properties()
     ),
+    entry(
+        "grounding_rod",
+        { "grounding", "rod", "tesla", "arc", "lightning", "power", "protection" },
+        { "name", "state" },
+        nil
+    ),
     entry("utility_outlet_port", { "uop", "outlet", "power", "socket", "cord", "plug", "port" }, { "name", "state" }, nil),
     entry(
         "life_support_power_unit",

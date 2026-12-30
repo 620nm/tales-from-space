@@ -155,6 +155,14 @@ return {
     -- (`lib/power/grav_quench.luau`): reuses shipped clips with deck-wide carry.
     grav_quench_alarm = { asset = "engine_alert1", range = 32, carry_levels = 2, volume = 1 },
     grav_quench_rupture = { asset = "hiss", range = 32, carry_levels = 2, volume = 1 },
+    -- High-voltage electrical arcs and shocks (`lib/electrocution.luau`,
+    -- `lib/tesla_arc.luau`, `fixtures/power/grounding_rod.luau`).
+    tesla_shock = { asset = "tesla_shock", range = 16, volume = 0.85 },
+    tesla_bolt = { asset = "tesla_bolt", range = 24, volume = 0.9 },
+    tesla_spark_1 = { asset = "windoor_spark_1", range = 10, volume = 0.75 },
+    tesla_spark_2 = { asset = "windoor_spark_2", range = 10, volume = 0.75 },
+    tesla_spark_3 = { asset = "windoor_spark_3", range = 10, volume = 0.75 },
+    tesla_spark_4 = { asset = "windoor_spark_4", range = 10, volume = 0.75 },
     -- A shuttle's engines (`lib/shuttles/engines.luau`). tg plays the near clip
     -- within the hull's longer side and the muffled one to 2.5 times that
     -- (mobile_port.dm:677-678), never both: 13 tiles for the liner, 32 at the
