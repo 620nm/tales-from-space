@@ -57,6 +57,9 @@ local content = {
     -- TRAIT_RESISTHEAT, and TRAIT_RESISTCOLD (android.dm:12,19-20) handle
     -- environmental resistance separately from direct burn damage (`burn = 1`).
     -- Parts carry pool_mod = 0.8 from robot_bodyparts.dm, so keep body coeff at 1.
+    -- Deliberately omits `dose` (TRAIT_RADIMMUNE, android.dm:19): synthetic
+    -- shells track no biological radiation dose and never suffer ARS
+    -- (docs/RADIATION.md).
     pool_coeff = { brute = 1, burn = 1, oxy = 0, tox = 0 },
 
     parts = {

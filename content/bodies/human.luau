@@ -1,4 +1,5 @@
 local body_heat = require("@lib/medical/body_heat")
+local radiation_sickness = require("@lib/medical/radiation_sickness")
 
 -- The human body plan (docs/BIOLOGY.md §1–§2, §4).
 -- Everything a crewman IS: seven slots a blow can land on, nine sockets
@@ -33,6 +34,9 @@ local content = {
     -- The core temperature, what moves it and what past its limits costs
     -- (lib/medical/body_heat.luau).
     heat = body_heat.PLAN,
+    -- Biological radiation dose accumulation and metabolic repair
+    -- (lib/medical/radiation_sickness.luau; docs/RADIATION.md).
+    dose = radiation_sickness.PLAN,
     height_m = 2.0,
     state_heights = { standing = 2.0, lying = 0.5 },
     -- Human-sized bodies use tg's MOB_SIZE_HUMAN (`code/__DEFINES/mobs.dm:62-66`).
@@ -71,6 +75,16 @@ local content = {
         { id = "deaf", capacity = "hearing", at_most = 0 },
         { id = "mute", capacity = "speech", at_most = 0 },
         { id = "no_grip", capacity = "manipulation", at_most = 0 },
+        -- Rising acute radiation syndrome burden stages
+        -- (lib/medical/radiation_sickness.luau; docs/RADIATION.md).
+        { id = "rad_nausea", property = "dose_burden_sv", at_least = radiation_sickness.NAUSEA_SV },
+        {
+            id = "rad_collapse",
+            property = "dose_burden_sv",
+            at_least = radiation_sickness.COLLAPSE_SV,
+        },
+        { id = "rad_severe", property = "dose_burden_sv", at_least = radiation_sickness.SEVERE_SV },
+        { id = "rad_lethal", property = "dose_burden_sv", at_least = radiation_sickness.LETHAL_SV },
     },
     -- The line that holds a body down and still lets it crawl. The engine
     -- derives that from the latch, so a body healed back over `crit` is

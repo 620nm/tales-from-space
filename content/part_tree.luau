@@ -13,18 +13,36 @@ return {
     -- PLACE, so the engine never has to know a face from a torso.
     equipment = {
         { id = "id", label = "ID" },
-        { id = "uniform", label = "Uniform" },
-        { id = "suit", label = "Suit", insulates = true },
+        -- Coverage shares sum to 1.00 across worn clothing slots
+        -- (docs/RADIATION.md; the engine's docs/radiation/shielding-and-films.md §3).
+        -- Declaration order is inner-to-outer: `uniform` and `suit` both take
+        -- ground/touch surface-film contact so a worn suit catches dust over a
+        -- uniform, while a uniform alone still shields bare skin (§5).
+        {
+            id = "uniform",
+            label = "Uniform",
+            body_share = 0.05,
+            ground_contact = true,
+            touch_contact = true,
+        },
+        {
+            id = "suit",
+            label = "Suit",
+            insulates = true,
+            body_share = 0.70,
+            ground_contact = true,
+            touch_contact = true,
+        },
         -- tg ITEM_SLOT_EYES: glasses, and the HUDs that ride them. Roster
         -- order is draw order: GLASSES_LAYER sits over SUIT_LAYER and under
         -- BELT_LAYER (code/__DEFINES/mobs.dm:836-840).
-        { id = "eyewear", label = "Eyes" },
+        { id = "eyewear", label = "Eyes", body_share = 0.02 },
         { id = "belt", label = "Belt" },
         { id = "back", label = "Back", quick_store = true },
-        { id = "mask", label = "Mask" },
+        { id = "mask", label = "Mask", body_share = 0.03 },
         -- Drawn over the mask: tg's HEAD_LAYER sits above FACEMASK_LAYER
         -- (code/__DEFINES/mobs.dm).
-        { id = "headwear", label = "Head" },
+        { id = "headwear", label = "Head", body_share = 0.20 },
     },
 
     -- TfS names the derived capacities; `port` opts only the two
@@ -57,6 +75,9 @@ return {
         { id = "blood", expr = "fluid_fraction" },
         { id = "supply_kpa", initial = false },
         { id = "core_temperature_k", expr = "core_temperature_k" },
+        { id = "dose_rate_sv_s", expr = "dose_rate_sv_s" },
+        { id = "dose_burden_sv", expr = "dose_burden_sv" },
+        { id = "dose_lifetime_sv", expr = "dose_lifetime_sv" },
         { id = "deceased", initial = 0 },
     },
 

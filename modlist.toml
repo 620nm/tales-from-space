@@ -17,4 +17,6 @@ permissions = [
     "line_routing",
     "wide_view",
     "staff_actions",
+    "radiation_control",
+    "film_control",
 ]

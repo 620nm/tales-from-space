@@ -15,6 +15,7 @@ local host_illness = require("@lib/medical/host_illness")
 local join_board = require("@lib/crew/join_board")
 local map_boot = require("@lib/map_boot")
 local piloting = require("@lib/remote/piloting")
+local radiation_sickness = require("@lib/medical/radiation_sickness")
 local strip = require("@lib/strip")
 local surgery = require("@lib/medical/surgery")
 local wading = require("@lib/wading")
@@ -123,6 +124,10 @@ local function on_threshold_done(ev: BodyThresholdDonePayload): ()
     if snapshot == nil then
         return
     end
+    if radiation_sickness.is_radiation_edge(ev.edge) then
+        radiation_sickness.on_threshold(ev, snapshot)
+        return
+    end
     for _, id in snapshot.thresholds do
         if human_life.STOP[id] then
             stop = true
@@ -226,6 +231,7 @@ function human_behavior.install(prototype_id: string): ()
     if not globals_installed then
         globals_installed = true
         host_illness.attach()
+        radiation_sickness.register()
         local swim_timer = sim.define("timer", wading.SWIM_TIMER, { scope = "entity" })
         swim_timer:handle("timer.fire", { kind = "react" }, wading.on_timer_fire)
         sim.handle("entity.location.changed", { kind = "react" }, strip.on_location_changed)
