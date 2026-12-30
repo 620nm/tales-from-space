@@ -7,6 +7,8 @@
 -- 40 s telegraph warning, 10 s linear ramp-in, 90 s peak (middle of 1-2.5 min),
 -- and 10 s linear ramp-down before all-clear.
 
+local displays = require("@lib/radiation/storm_displays")
+
 local storm = {}
 
 export type StormPhase = "warning" | "ramp" | "peak" | "ramp_down" | "clear"
@@ -25,7 +27,9 @@ type SkyLightSnapshot = {
 }
 
 type StormCycleRecord = {
-    selector: string?,
+    target: TileAddress,
+    instance: MapInstance,
+    generation: number,
     next_phase: StormPhase,
     remaining_s: number,
     due_tick: number?,
@@ -54,17 +58,6 @@ local MAX_PHASE_STEPS = 5
 local MAX_SEGMENT_HALVINGS = 24
 
 local AUDIENCE = "lunatic/tfs:round"
-local STATUS_DISPLAY_PROTOTYPE = "status_display"
-local DISPLAY_LINE1_FIELD = "lunatic/tfs:display_line1"
-local DISPLAY_LINE2_FIELD = "lunatic/tfs:display_line2"
-local DISPLAY_PAGE_SIZE = 64
-local MAX_DISPLAY_PAGES = 32
-
--- Public status_display signs render uppercase ASCII <= 40 characters
--- (`content/fixtures/status_display.luau`).
-local DISPLAY_TITLE = "RADIATION STORM"
-local DISPLAY_WARNING_LINE2 = "SEEK SHELTER"
-local DISPLAY_ACTIVE_LINE2 = "STORM IN PROGRESS"
 
 local DEFAULT_CLEAR_SKY_LIGHT: SkyLightSnapshot = {
     color = "#FFFFFF",
@@ -86,9 +79,22 @@ local STAFF_WEATHER_REFUSED = "lunatic/tfs:staff.weather_refused"
 
 local registered = false
 
--- Per-map pure cycle schedules and pre-storm sky snapshots; cleared on round
--- boundaries (`round.bootstrap`, `round.end`). Holds no entity handles.
+-- A weather name can be the source stem of several live maps. A new start
+-- gets a fresh generation even when it reuses a cycle or display slot.
 local active_cycles: { [string]: StormCycleRecord } = {}
+-- Staff cannot cancel timers. Keep one retired generation per armed slot
+-- until the next clock, even if its cycle and signs both finish immediately.
+local retired_timers: { [string]: number } = {}
+local generation = 0
+
+local function active_slot(instance: MapInstance): string?
+    for slot, cycle in active_cycles do
+        if cycle.instance == instance then
+            return slot
+        end
+    end
+    return nil
+end
 
 local function resolve_duration(raw: unknown, fallback: number): (number?, boolean)
     if raw == nil then
@@ -111,55 +117,19 @@ local function over_options(seconds: number): WeatherSetOptions?
     return nil
 end
 
-local function resolve_map_instance(target_map: string | TileAddress): MapInstance?
-    if type(target_map) == "string" then
-        local extent = sim.map_extent(target_map)
-        if extent ~= nil then
-            local anchor = sim.map_tile(target_map, 0, 0, extent.lowest)
-            if anchor ~= nil then
-                return anchor.instance
-            end
-        end
-        local join = sim.join_instance()
-        if join ~= nil and join.logical == target_map then
-            return join
-        end
-        return nil
+-- Weather reads refuse ambiguous stems with nil. Pin the unambiguous name
+-- to one address before saving the baseline or scheduling any later work.
+local function resolve_target(target_map: string | TileAddress): (TileAddress?, WeatherRead?)
+    local read = sim.weather.read(target_map)
+    if read == nil then
+        return nil, nil
     end
-    return target_map.instance
-end
-
-local function resolve_live_target(selector: string?): (string | TileAddress)?
-    if selector ~= nil then
-        return selector
+    if type(target_map) ~= "string" then
+        return target_map, read
     end
-    local join = sim.join_instance()
-    if join == nil then
-        return nil
-    end
-    local logical = join.logical
-    if logical ~= nil then
-        return logical
-    end
-    return join:tile(0, 0)
-end
-
-local function resolve_selector_and_slot(
-    target_map: string | TileAddress,
-    read_instance: string
-): (string?, string)
-    if type(target_map) == "string" then
-        return target_map, target_map
-    end
-    local logical = target_map.instance.logical
-    if logical ~= nil then
-        return logical, logical
-    end
-    if read_instance ~= "" and sim.map_extent(read_instance) ~= nil then
-        return read_instance, read_instance
-    end
-    local slot_key = if read_instance ~= "" then read_instance else "join"
-    return nil, slot_key
+    local extent = sim.map_extent(target_map)
+    local target = if extent then sim.map_tile(target_map, 0, 0, extent.lowest) else nil
+    return target, read
 end
 
 local function snapshot_sky_light(read: WeatherRead): SkyLightSnapshot
@@ -176,7 +146,7 @@ local function snapshot_sky_light(read: WeatherRead): SkyLightSnapshot
     }
 end
 
-local function snapshot_sky_radiation(target_map: string | TileAddress): { [string]: number }
+local function snapshot_sky_radiation(target_map: TileAddress): { [string]: number }
     local baseline: { [string]: number } = {}
     for _, kind in STORM_RADIATION_KINDS do
         baseline[kind] = 0.0
@@ -206,40 +176,10 @@ local function build_restore_changes(
     }
 end
 
-local function update_status_displays(
-    target_map: string | TileAddress,
-    line1: string?,
-    line2: string?
-): ()
-    local instance = resolve_map_instance(target_map)
-    if instance == nil then
-        return
-    end
-    local cursor: number? = nil
-    for _ = 1, MAX_DISPLAY_PAGES do
-        local page = sim.query.entities({
-            prototype = STATUS_DISPLAY_PROTOTYPE,
-            instance = instance,
-            after = cursor,
-            limit = DISPLAY_PAGE_SIZE,
-        })
-        for _, display in page.entities do
-            if line1 ~= nil then
-                sim.field.set({ entity = display, key = DISPLAY_LINE1_FIELD, value = line1 })
-            else
-                sim.field.clear({ entity = display, key = DISPLAY_LINE1_FIELD })
-            end
-            if line2 ~= nil then
-                sim.field.set({ entity = display, key = DISPLAY_LINE2_FIELD, value = line2 })
-            else
-                sim.field.clear({ entity = display, key = DISPLAY_LINE2_FIELD })
-            end
-        end
-        local next_cursor = page.next_cursor
-        if next_cursor == nil then
-            break
-        end
-        cursor = next_cursor
+local function cancel_phase_timer(slot_key: string): ()
+    local refusal = sim.timer.cancel({ scope = "round", id = storm.PHASE_TIMER, key = slot_key })
+    if refusal == nil then
+        retired_timers[slot_key] = nil
     end
 end
 
@@ -256,9 +196,11 @@ local function arm_phase_timer(slot_key: string, delay_seconds: number): boolean
             scope = "round",
             delay_seconds = step,
             key = slot_key,
-            payload = nil,
+            payload = { generation = cycle.generation },
         })
         if refusal == nil then
+            -- A keyed schedule atomically replaces any timer still in this slot.
+            retired_timers[slot_key] = nil
             cycle.remaining_s = total - step
             return true
         end
@@ -284,22 +226,18 @@ local function defer_phase(slot_key: string, delay_s: number, use_clock: boolean
     return arm_phase_timer(slot_key, delay_s)
 end
 
-local function advance_cycle(
-    slot_key: string,
-    live_target: string | TileAddress,
-    start_phase: StormPhase,
-    use_clock: boolean?
-): StormRefusal?
-    local phase: StormPhase? = start_phase
+local function advance_cycle(slot_key: string, use_clock: boolean?): StormRefusal?
+    local cycle = active_cycles[slot_key]
+    if not cycle.instance.alive then
+        -- Releasing a map does not cancel round-scoped timers.
+        cancel_phase_timer(slot_key)
+        active_cycles[slot_key] = nil
+        return nil
+    end
+    local live_target = cycle.target
+    local phase = cycle.next_phase
+    cycle.due_tick = nil
     for _ = 1, MAX_PHASE_STEPS do
-        if phase == nil then
-            return nil
-        end
-        local cycle = active_cycles[slot_key]
-        if cycle == nil then
-            return nil
-        end
-        cycle.due_tick = nil
         if phase == "warning" then
             sim.message.notify({
                 audience = AUDIENCE,
@@ -307,10 +245,10 @@ local function advance_cycle(
                 channel = "Common",
                 message = sim.msg("lunatic/tfs:lib.radiation.storm.warning", {}),
             })
-            update_status_displays(live_target, DISPLAY_TITLE, DISPLAY_WARNING_LINE2)
             if cycle.warning_s > 0.0 then
                 cycle.next_phase = "ramp"
                 if defer_phase(slot_key, cycle.warning_s, use_clock) then
+                    displays.request(slot_key, cycle.instance, "warning")
                     return nil
                 end
             end
@@ -319,7 +257,11 @@ local function advance_cycle(
             local refusal = sim.weather.set(live_target, storm.STORM_PRESET, over_options(cycle.ramp_s))
             if refusal ~= nil then
                 active_cycles[slot_key] = nil
-                update_status_displays(live_target, nil, nil)
+                -- A refused staff action rolls back world effects. Its caller
+                -- restores any prior cycle without replacing that sign job.
+                if not use_clock then
+                    displays.request(slot_key, cycle.instance, "clear")
+                end
                 return "weather_refused"
             end
             sim.message.notify({
@@ -328,7 +270,7 @@ local function advance_cycle(
                 channel = "Common",
                 message = sim.msg("lunatic/tfs:lib.radiation.storm.onset", {}),
             })
-            update_status_displays(live_target, DISPLAY_TITLE, DISPLAY_ACTIVE_LINE2)
+            displays.request(slot_key, cycle.instance, "active")
             if cycle.ramp_s > 0.0 then
                 cycle.next_phase = "peak"
                 if defer_phase(slot_key, cycle.ramp_s, use_clock) then
@@ -364,21 +306,21 @@ local function advance_cycle(
                 channel = "Common",
                 message = sim.msg("lunatic/tfs:lib.radiation.storm.all_clear", {}),
             })
-            update_status_displays(live_target, nil, nil)
+            displays.request(slot_key, cycle.instance, "clear")
             return nil
         end
     end
     return nil
 end
 
-local function on_clock_second(_ev: ClockSecondPayload): ()
+local function advance_due_cycles(): ()
     if next(active_cycles) == nil then
         return
     end
     local now = sim.tick()
     local due_keys: { string } = {}
     for slot_key, cycle in active_cycles do
-        if cycle.due_tick ~= nil and now >= cycle.due_tick then
+        if (cycle.due_tick ~= nil and now >= cycle.due_tick) or not cycle.instance.alive then
             due_keys[#due_keys + 1] = slot_key
         end
     end
@@ -386,18 +328,25 @@ local function on_clock_second(_ev: ClockSecondPayload): ()
         return
     end
     table.sort(due_keys)
-    for i = 1, #due_keys do
-        local slot_key = due_keys[i]
-        local cycle = active_cycles[slot_key]
-        if cycle ~= nil then
-            local live_target = resolve_live_target(cycle.selector)
-            if live_target == nil then
-                active_cycles[slot_key] = nil
-            else
-                advance_cycle(slot_key, live_target, cycle.next_phase, false)
-            end
+    for _, slot_key in due_keys do
+        advance_cycle(slot_key)
+    end
+end
+
+local function on_clock_second(_ev: ClockSecondPayload): ()
+    -- Refund superseded timers before a due phase needs the quota to rearm.
+    if next(retired_timers) ~= nil then
+        local slots: { string } = {}
+        for slot_key in retired_timers do
+            slots[#slots + 1] = slot_key
+        end
+        table.sort(slots)
+        for _, slot_key in slots do
+            cancel_phase_timer(slot_key)
         end
     end
+    advance_due_cycles()
+    displays.resume()
 end
 
 local function on_phase_timer(ev: TimerFirePayload): ()
@@ -408,27 +357,31 @@ local function on_phase_timer(ev: TimerFirePayload): ()
     if slot_key == nil then
         return
     end
-    local cycle = active_cycles[slot_key]
-    if cycle == nil then
+    -- A short deadline may fire before the clock can cancel it.
+    if retired_timers[slot_key] == ev.payload.generation then
+        retired_timers[slot_key] = nil
         return
     end
-    if cycle.remaining_s > 0.0 then
+    local cycle = active_cycles[slot_key]
+    if cycle == nil or cycle.due_tick ~= nil or ev.payload.generation ~= cycle.generation then
+        return
+    end
+    if cycle.remaining_s > 0.0 and cycle.instance.alive then
         local rest = cycle.remaining_s
         cycle.remaining_s = 0.0
         if arm_phase_timer(slot_key, rest) then
             return
         end
     end
-    local live_target = resolve_live_target(cycle.selector)
-    if live_target == nil then
-        active_cycles[slot_key] = nil
-        return
-    end
-    advance_cycle(slot_key, live_target, cycle.next_phase)
+    advance_cycle(slot_key)
+    displays.flush(slot_key)
 end
 
 local function reset_cycles(): ()
     table.clear(active_cycles)
+    table.clear(retired_timers)
+    generation = 0
+    displays.reset()
 end
 
 local function resolve_staff_target_map(ev: StaffActionPayload): (string | TileAddress)?
@@ -514,21 +467,25 @@ function storm.start(
         return "invalid_timing"
     end
 
-    local read = sim.weather.read(target_map)
-    if read == nil then
+    local target, read = resolve_target(target_map)
+    if target == nil or read == nil then
         return "no_map"
     end
-    local selector, slot_key = resolve_selector_and_slot(target_map, read.instance)
+    local instance = target.instance
+    generation += 1
+    local slot_key = active_slot(instance) or displays.pending_slot(instance) or tostring(generation)
     local prior = active_cycles[slot_key]
     local restore_sky_light = if prior ~= nil then prior.restore_sky_light else snapshot_sky_light(read)
     local restore_radiation =
-        if prior ~= nil then prior.restore_radiation else snapshot_sky_radiation(target_map)
+        if prior ~= nil then prior.restore_radiation else snapshot_sky_radiation(target)
     if prior ~= nil and not defer_via_clock then
-        sim.timer.cancel({ scope = "round", id = storm.PHASE_TIMER, key = slot_key })
+        cancel_phase_timer(slot_key)
     end
 
     active_cycles[slot_key] = {
-        selector = selector,
+        target = target,
+        instance = instance,
+        generation = generation,
         next_phase = "warning",
         remaining_s = 0.0,
         due_tick = nil,
@@ -539,25 +496,37 @@ function storm.start(
         restore_sky_light = restore_sky_light,
         restore_radiation = restore_radiation,
     }
-    return advance_cycle(slot_key, target_map, "warning", defer_via_clock)
+    local refusal = advance_cycle(slot_key, defer_via_clock)
+    if refusal and defer_via_clock then
+        if prior then
+            active_cycles[slot_key] = prior
+        end
+        return refusal
+    end
+    if defer_via_clock and prior and prior.due_tick == nil then
+        retired_timers[slot_key] = prior.generation
+    end
+    displays.flush(slot_key)
+    return refusal
 end
 
 -- Cancel any active storm cycle on `target_map`, restoring baseline sky
--- radiation and sky light and blanking public status displays.
+-- radiation and sky light and removing storm notices from public displays.
 function storm.cancel(target_map: string | TileAddress): boolean
-    local read = sim.weather.read(target_map)
-    if read == nil then
+    local target = resolve_target(target_map)
+    if target == nil then
         return false
     end
-    local _, slot_key = resolve_selector_and_slot(target_map, read.instance)
+    local slot_key = active_slot(target.instance)
+    if slot_key == nil then
+        return false
+    end
     local cycle = active_cycles[slot_key]
-    if cycle == nil then
-        return false
-    end
     active_cycles[slot_key] = nil
-    sim.timer.cancel({ scope = "round", id = storm.PHASE_TIMER, key = slot_key })
-    sim.weather.set(target_map, build_restore_changes(cycle), nil)
-    update_status_displays(target_map, nil, nil)
+    cancel_phase_timer(slot_key)
+    sim.weather.set(cycle.target, build_restore_changes(cycle), nil)
+    displays.request(slot_key, cycle.instance, "clear")
+    displays.flush(slot_key)
     return true
 end
 
@@ -576,6 +545,7 @@ function storm.register(): ()
     local phase_timer = sim.define("timer", storm.PHASE_TIMER, {
         scope = "round",
         keyed = true,
+        payload_schema = "generation:int",
     })
     phase_timer:handle("timer.fire", { kind = "react" }, on_phase_timer)
     sim.handle("clock.second", { kind = "react" }, on_clock_second)

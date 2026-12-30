@@ -352,26 +352,30 @@ local CHELATION_ROOM = [==[(
     ],
 )]==]
 
+local function start_chelation(patient: number): number
+    sip_from_vessel(patient, "bottle", {
+        { substance = "radium", moles = 0.004, phase = "solid" },
+        { substance = "water", moles = 0.046, phase = "liquid" },
+    })
+    t.drop(patient)
+    t.run_ticks(1)
+
+    local swallowed = t.circulation(patient).radium or 0.0
+    assert_near(swallowed, 0.004, 1e-4, "patient swallowed 0.004 mol radium into circulation")
+
+    sip_from_vessel(patient, "bottle", {
+        { substance = "pentetic_acid", moles = 0.06, phase = "liquid" },
+    })
+    t.drop(patient)
+    t.run_ticks(1)
+    return swallowed
+end
+
 -- 2a. Chelation into a held open waste beaker.
 t.world(CHELATION_ROOM, 0, "free_build")
 local pat_vessel = t.join()
 t.run_ticks(2)
-
-sip_from_vessel(pat_vessel, "bottle", {
-    { substance = "radium", moles = 0.004, phase = "solid" },
-    { substance = "water", moles = 0.046, phase = "liquid" },
-})
-t.drop(pat_vessel)
-t.run_ticks(1)
-
-local ra_in_blood_0 = t.circulation(pat_vessel).radium or 0.0
-assert_near(ra_in_blood_0, 0.004, 1e-4, "patient swallowed 0.004 mol radium into circulation")
-
-sip_from_vessel(pat_vessel, "bottle", {
-    { substance = "pentetic_acid", moles = 0.06, phase = "liquid" },
-})
-t.drop(pat_vessel)
-t.run_ticks(1)
+local ra_in_blood_0 = start_chelation(pat_vessel)
 
 -- Hold an empty open beaker as the waste receptacle (sealed bottles are ignored).
 local waste_beaker = t.give(pat_vessel, "beaker")
@@ -418,21 +422,7 @@ t.world(CHELATION_ROOM, 0, "free_build")
 local pat_floor = t.join()
 t.run_ticks(2)
 
-sip_from_vessel(pat_floor, "bottle", {
-    { substance = "radium", moles = 0.004, phase = "solid" },
-    { substance = "water", moles = 0.046, phase = "liquid" },
-})
-t.drop(pat_floor)
-t.run_ticks(1)
-
-local floor_ra_0 = t.circulation(pat_floor).radium or 0.0
-assert_near(floor_ra_0, 0.004, 1e-4, "floor patient swallowed 0.004 mol radium")
-
-sip_from_vessel(pat_floor, "bottle", {
-    { substance = "pentetic_acid", moles = 0.06, phase = "liquid" },
-})
-t.drop(pat_floor)
-t.run_ticks(1)
+local floor_ra_0 = start_chelation(pat_floor)
 
 t.run_seconds(12.0)
 
@@ -463,6 +453,26 @@ assert(
         .. tostring(floor_adj_rad.rate_gy_s)
 )
 assert(#t.script_errors() == 0, "Bench 2b (floor chelation) has zero script errors")
+
+-- 2c. The adjacent beaker comes first in tile order. The one underfoot
+-- wins by distance even with two newer sealed bottles in the way.
+t.world(CHELATION_ROOM, 0, "free_build")
+local patient = t.join()
+t.run_ticks(2)
+local adjacent = t.give(patient, "beaker")
+t.drop(patient)
+t.run_ticks(1)
+t.move(patient, "east")
+t.run_seconds(0.5)
+assert(t.pos(patient) == 3, "patient stands one tile east of the first beaker")
+local underfoot = t.give(patient, "beaker")
+t.drop(patient)
+t.run_ticks(1)
+local swallowed = start_chelation(patient)
+t.run_seconds(12.0)
+assert_near(assert(t.contents(underfoot)).radium or 0, swallowed, 1e-5, "closest open beaker catches the waste")
+assert((assert(t.contents(adjacent)).radium or 0) == 0, "adjacent beaker stays clean")
+assert(#t.script_errors() == 0, "Bench 2c (placed beakers) has zero script errors")
 
 -- ---------------------------------------------------------------------------
 -- 3. BENCH 3: `health_analyzer` REPORTS CLEAN VS AFFECTED BODY (BURDEN + LIVE

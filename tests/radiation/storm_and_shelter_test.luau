@@ -14,6 +14,12 @@
 --      gamma + fast-neutron sky radiation attenuated across roofs and decks
 --      (`open_sky > one_roof > one_deck_down > two_decks_down > 0`) while
 --      honoring `"radiation_shelter"` at 0 Sv/s.
+--   4. A long hall finishes interrupted notices, survives a restart during
+--      all-clear and keeps a crew member's newer message until the next storm.
+--   5. A restart on a map with a shared stem ignores the old deadline and
+--      restores the original baseline.
+
+local ui_controls = require("@helpers/ui_controls")
 
 local THREE_LEVEL_SKY_MAP = [==[(
     name: "radiation storm multi-level shelter bench",
@@ -59,7 +65,14 @@ local THREE_LEVEL_SKY_MAP = [==[(
     ],
 )]==]
 
-local STORM_CYCLE_MAP = [==[(
+local function cycle_map(last_x: number, second_spawn_x: number): string
+    local signs: { string } = {}
+    for x = 6, last_x do
+        signs[#signs + 1] = '(' .. x .. ', 1, "status_display", { "mount": "north" }),'
+    end
+    local wall = string.rep("#", last_x + 2)
+    local aisle = "#" .. string.rep(".", last_x) .. "#"
+    return string.format([==[(
     name: "radiation storm shelter cycle bench",
     needs: ["gravity"],
     environment: (kind: Exact(terrestrial), surface_temperature_k: Exact(293.15)),
@@ -73,19 +86,30 @@ local STORM_CYCLE_MAP = [==[(
                 (key: "storm_shelter", name: (key: "lunatic/tfs:area.radiation_shelter.name"), spans: [(y: 1, x0: 4, x1: 5)], tags: ["radiation_shelter"]),
             ],
             rows: [
-                "#######",
-                "#.....#",
-                "#.....#",
-                "#######",
+                "%s",
+                "%s",
+                "%s",
+                "%s",
             ],
             structures: [
                 (2, 1, "player_spawn"),
-                (1, 2, "player_spawn"),
+                (%d, 2, "player_spawn"),
                 (3, 1, "status_display", { "mount": "north" }),
+                %s
             ],
         ),
     ],
-)]==]
+)]==], wall, aisle, aisle, wall, second_spawn_x, table.concat(signs, "\n"))
+end
+
+local function assert_hall_signs(last_x: number, line2: string?): ()
+    local line1 = if line2 then "RADIATION STORM" else nil
+    for x = 6, last_x do
+        local display = assert(t.structure_at(x, 1), "hall sign missing at " .. x)
+        assert(display.fields["lunatic/tfs:display_line1"] == line1, "stale storm title at " .. x)
+        assert(display.fields["lunatic/tfs:display_line2"] == line2, "stale storm notice at " .. x)
+    end
+end
 
 local function require_read(target: SpecRadiationTarget, label: string): SpecRadiationRead
     local reading = t.radiation_read(target)
@@ -243,7 +267,9 @@ assert(#t.script_errors() == 0, "Bench 1 finishes with zero script errors")
 -- ---------------------------------------------------------------------------
 -- 2. FULL STORM CYCLE: STATUS DISPLAYS, NOTICES, SHELTER SURVIVAL VS ARS.
 -- ---------------------------------------------------------------------------
-t.world(STORM_CYCLE_MAP, 0, "free_build")
+-- A sign on the shelter path and 64 more along the wall span two pages.
+local LAST_SIGN_X = 69
+t.world(cycle_map(LAST_SIGN_X, 1), 0, "free_build")
 local p1 = t.join()
 local p2 = t.join()
 t.run_ticks(3)
@@ -307,6 +333,7 @@ t.tick()
 
 -- Warning phase: displays alert crew, warning notice arrives, sky still clear.
 local warn_display = assert(t.structure_at(3, 1), "status_display during warning")
+assert_hall_signs(LAST_SIGN_X, "SEEK SHELTER")
 assert(
     warn_display.fields["lunatic/tfs:display_line1"] == "RADIATION STORM",
     "warning display line1 must read RADIATION STORM, got "
@@ -351,6 +378,7 @@ assert(
 t.run_seconds(4.0)
 
 local peak_display = assert(t.structure_at(3, 1), "status_display during storm peak")
+assert_hall_signs(LAST_SIGN_X, "STORM IN PROGRESS")
 assert(
     peak_display.fields["lunatic/tfs:display_line1"] == "RADIATION STORM"
         and peak_display.fields["lunatic/tfs:display_line2"] == "STORM IN PROGRESS",
@@ -388,6 +416,7 @@ assert(
 t.run_seconds(18.0)
 
 local clear_display = assert(t.structure_at(3, 1), "status_display after all-clear")
+assert_hall_signs(LAST_SIGN_X, nil)
 assert(
     clear_display.fields["lunatic/tfs:display_line1"] == nil
         and clear_display.fields["lunatic/tfs:display_line2"] == nil,
@@ -496,3 +525,110 @@ assert(
     "steel decks attenuate gamma harder than fast neutrons"
 )
 assert(#t.script_errors() == 0, "Bench 3 finishes with zero script errors")
+
+-- 130 signs leave two on the third page. Finish a warning and onset, then
+-- catch the clear between the phase timer and the next whole second.
+local END_X = 134
+t.world(cycle_map(END_X, END_X), 0, "free_build")
+local first = t.join()
+local second = t.join()
+t.run_ticks(3)
+local operator = if t.pos(first) == END_X then first else second
+
+local function sign_says(x: number, text: string?): boolean
+    local display = assert(t.structure_at(x, 1))
+    return display.fields["lunatic/tfs:display_line2"] == text
+end
+
+local function await_sign(x: number, text: string?): ()
+    for _ = 1, 4 * t.tick_hz() do
+        if sign_says(x, text) then
+            return
+        end
+        t.tick()
+    end
+    error("storm notice did not reach sign " .. x .. ": " .. tostring(text))
+end
+
+local function until_partial_clear(edit_during_warning: boolean?): ()
+    local start = t.staff_action(operator, "lunatic/tfs:radiation_storm_cycle", {
+        args = { warning_s = 2, ramp_s = 0, peak_s = 1.25, clear_s = 0 },
+    })
+    assert(start.ok, "the long hall starts a storm")
+    t.tick()
+    assert(sign_says(3, "SEEK SHELTER"), "near signs warn immediately")
+    assert(not sign_says(END_X, "SEEK SHELTER"), "the last signs wait for a follow-up")
+    await_sign(END_X, "SEEK SHELTER")
+    assert_hall_signs(END_X, "SEEK SHELTER")
+    if edit_during_warning then
+        ui_controls.script_input(operator, "line2", "dock closed")
+        t.tick()
+        assert(sign_says(END_X, "DOCK CLOSED"), "the crew can edit a sign before onset")
+    end
+    await_sign(END_X, "STORM IN PROGRESS")
+    assert_hall_signs(END_X, "STORM IN PROGRESS")
+    await_sign(3, nil)
+    assert(sign_says(END_X, "STORM IN PROGRESS"), "all-clear still owes the last signs")
+end
+
+until_partial_clear()
+until_partial_clear() -- a new warning supersedes the unfinished clear
+t.click(operator, END_X, 1, assert(t.target_at(operator, END_X, 1, "status_display")))
+t.tick()
+ui_controls.script_input(operator, "line2", "dock open")
+t.tick()
+t.run_seconds(1.25)
+assert_hall_signs(END_X - 1, nil)
+local edited = assert(t.structure_at(END_X, 1))
+assert(edited.fields["lunatic/tfs:display_line1"] == nil, "all-clear removes the storm title")
+assert(sign_says(END_X, "DOCK OPEN"), "the delayed clear keeps the crew's newer line")
+until_partial_clear(true) -- the next warning and onset replace preexisting text on page three
+t.run_seconds(1.25)
+assert_hall_signs(END_X, nil)
+assert(#t.script_errors() == 0, "long hall finishes with zero script errors")
+
+-- Both transient installs have the same source stem. Two operators at
+-- different addresses on the join map restart its storm during the peak.
+t.world(cycle_map(6, 5), 0, "free_build", { key = "storm_hall", twin_plane = true })
+local starter = t.connect(string.rep("a", 64))
+local replacement = t.connect(string.rep("b", 64))
+t.run_ticks(3)
+assert(t.pos(starter) ~= t.pos(replacement), "each operator targets a different tile")
+assert(t.staff_action(starter, "lunatic/tfs:radiation_storm_cycle", {
+    args = { warning_s = 1, ramp_s = 0, peak_s = 1.25, clear_s = 0 },
+}).ok, "a shared map name does not obscure the operator's exact location")
+await_sign(3, "STORM IN PROGRESS")
+assert(require_read({ x = 1, y = 2 }, "first peak").rate_sv_s > 0, "the join map receives the storm")
+assert(t.staff_action(replacement, "lunatic/tfs:radiation_storm_cycle", {
+    args = { warning_s = 3, ramp_s = 0, peak_s = 1, clear_s = 0 },
+}).ok, "another operator on the same map can restart the storm")
+t.run_seconds(1.5)
+assert(sign_says(3, "SEEK SHELTER"), "the old peak timer cannot clear the new warning")
+await_sign(3, "STORM IN PROGRESS")
+await_sign(3, nil)
+assert(require_read({ x = 1, y = 2 }, "restart baseline").rate_sv_s == 0, "a restart preserves clear skies")
+assert(#t.script_errors() == 0, "the shared-stem restart finishes with zero script errors")
+
+-- An instant all-clear finishes both signs in the staff action. Its old
+-- peak timer must still be retired when another storm starts before the clock.
+t.world(cycle_map(6, 5), 0, "free_build")
+local forecaster = t.join()
+t.run_ticks(3)
+local storm_action = "lunatic/tfs:radiation_storm_cycle"
+local phase_timer = "lunatic/tfs:radiation_storm_phase"
+assert(t.staff_action(forecaster, storm_action, {
+    args = { warning_s = 1, ramp_s = 0, peak_s = 60, clear_s = 0 },
+}).ok, "start a long storm")
+await_sign(3, "STORM IN PROGRESS")
+assert(t.ledger_has("TimerScheduled", phase_timer), "the peak has an outstanding deadline")
+assert(t.staff_action(forecaster, storm_action, {
+    args = { warning_s = 0, ramp_s = 0, peak_s = 0, clear_s = 0 },
+}).ok, "staff can end the storm immediately")
+assert(sign_says(3, nil), "the short hall has no unfinished notice")
+assert(t.staff_action(forecaster, storm_action, {
+    args = { warning_s = 1, ramp_s = 0, peak_s = 2, clear_s = 0 },
+}).ok, "staff can start another storm before the next clock")
+await_sign(3, "STORM IN PROGRESS")
+assert(t.ledger_has("TimerCanceled", phase_timer), "the clock refunds the old peak timer")
+await_sign(3, nil)
+assert(#t.script_errors() == 0, "the replacement peak clears on its own timer")

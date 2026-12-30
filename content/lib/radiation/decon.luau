@@ -42,6 +42,14 @@ local FILM_EPSILON_MOL = 1e-9
 local MOP_MIN_HEADSPACE_L = 1e-4
 local FLOOR_DRAIN_PROTOTYPE = "floor_drain"
 
+-- The host accepts 4,096 effects and 1 MiB per occurrence. A film effect
+-- with all seven isotope names fits in 512 bytes. Reserve 16 such slots
+-- for the timer, water, sound, gas draws, valve wash and drain.
+local MAX_SPRAY_TARGETS = (1024 * 1024) // 512 - 16
+-- Leave four times the census work for the film calls and their arguments.
+local SPRAY_RESERVE = 0.8
+local DRAIN_RESERVE = 0.1
+
 local MSG_PREFIX = "lunatic/tfs:lib.radiation.decon."
 local MSG_SHOWER_ON = MSG_PREFIX .. "shower_on"
 local MSG_SHOWER_OFF = MSG_PREFIX .. "shower_off"
@@ -145,76 +153,63 @@ local function read_shower_port(shower: Handle): (MatterOwner?, MatterRead?)
 end
 
 local function append_carried_gear(body: Handle, out: { Handle }, skip: Handle?): ()
+    -- Non-nested inventory is bounded by the hand and equipment slots.
     local rows = sim.inventory(body, { nested = false })
     for i = 1, #rows do
-        local row = rows[i]
-        local item = row.item
+        local item = rows[i].item
         if item.alive and item ~= skip then
-            local loc = row.location
-            if
-                loc.kind == "worn"
-                or loc.kind == "held"
-                or loc.equipment_slot ~= nil
-                or loc.slot ~= nil
-            then
-                out[#out + 1] = item
-            end
+            out[#out + 1] = item
         end
     end
 end
 
-local function collect_standing_bathers(at: TileAddress): { Handle }
+-- A bather's gear enters once, through inventory. Dirty feed splits its
+-- deposit across the entire group, so never spray from a partial census.
+local function collect_spray_targets(at: TileAddress, contaminated: boolean): { Handle }?
+    local page = sim.query.things({
+        center = at,
+        shape = { circle = { radius = 0 } },
+        filter = { placement = "placed", kind = if contaminated then "body" else nil },
+    })
+    if page.cut_short or page.next_cursor ~= nil or sim.headroom() < SPRAY_RESERVE then
+        return nil
+    end
     local targets: { Handle } = {}
-    local entities = sim.query.range(at, 0, {})
-    for i = 1, #entities do
-        local ent = entities[i]
-        if ent.alive and ent.kind == "body" then
+    for _, ent in page.rows do
+        local kind = if contaminated then "body" else ent.kind
+        if kind == "body" then
             targets[#targets + 1] = ent
             append_carried_gear(ent, targets, nil)
+        elseif kind == "item" then
+            targets[#targets + 1] = ent
+        end
+        -- Gear can put even a short page over budget. Defer the whole spray
+        -- before drawing water so the already scheduled cycle can try again.
+        if #targets > MAX_SPRAY_TARGETS or sim.headroom() < SPRAY_RESERVE then
+            return nil
         end
     end
     return targets
 end
 
-local function collect_wash_targets(shower: Handle, at: TileAddress): { Handle }
-    local targets: { Handle } = {}
-    local entities = sim.query.range(at, 0, {})
-    for i = 1, #entities do
-        local ent = entities[i]
-        if ent.alive then
-            if ent.kind == "body" then
-                targets[#targets + 1] = ent
-                append_carried_gear(ent, targets, nil)
-            elseif ent.kind == "item" then
-                targets[#targets + 1] = ent
-            end
-        end
-    end
-    -- Clean spray also rinses any surface contamination off the shower valve
-    -- itself so shutting the valve off never re-contaminates a clean bather.
-    targets[#targets + 1] = shower
-    return targets
-end
-
+-- Same-tile drains precede all neighbors. Skip any without a working port.
 local function find_nearby_drain_port(at: TileAddress): MatterOwner?
-    local own = sim.query.range(at, 0, { prototype = FLOOR_DRAIN_PROTOTYPE })
-    for i = 1, #own do
-        local drain = own[i]
-        if drain.alive then
-            local port = drain:matter_port("back")
-            if port ~= nil then
-                return port
-            end
-        end
+    local page = sim.query.things({
+        center = at,
+        shape = { circle = { radius = 1 } },
+        filter = { prototype = FLOOR_DRAIN_PROTOTYPE, placement = "placed" },
+        order = "distance",
+    })
+    if page.cut_short or page.next_cursor ~= nil then
+        return nil
     end
-    local nearby = sim.query.range(at, 1, { prototype = FLOOR_DRAIN_PROTOTYPE })
-    for i = 1, #nearby do
-        local drain = nearby[i]
-        if drain.alive then
-            local port = drain:matter_port("back")
-            if port ~= nil then
-                return port
-            end
+    for _, drain in page.rows do
+        if sim.headroom() < DRAIN_RESERVE then
+            return nil
+        end
+        local port = drain:matter_port("back")
+        if port ~= nil then
+            return port
         end
     end
     return nil
@@ -224,7 +219,8 @@ local function spray_contaminated(
     port: MatterOwner,
     at: TileAddress,
     feed: FeedSurvey,
-    spray_amount: number
+    spray_amount: number,
+    bathers: { Handle }
 ): ()
     local spray_ratio = if feed.condensed_moles > 0.0
         then spray_amount / feed.condensed_moles
@@ -253,7 +249,6 @@ local function spray_contaminated(
         end
     end
 
-    local bathers = collect_standing_bathers(at)
     if #bathers == 0 then
         return
     end
@@ -269,23 +264,18 @@ local function spray_contaminated(
     if not any_deposit then
         return
     end
-    for i = 1, #bathers do
-        local target = bathers[i]
-        if target.alive then
-            sim.film.deposit(target, deposit_map, { from = at })
-        end
+    for _, target in bathers do
+        sim.film.deposit(target, deposit_map, { from = at })
     end
 end
 
-local function wash_clean_targets(shower: Handle, at: TileAddress): ()
-    local targets = collect_wash_targets(shower, at)
-    for i = 1, #targets do
-        local target = targets[i]
-        if target.alive then
-            local film = sim.film.read(target)
-            if film ~= nil and film.moles > FILM_EPSILON_MOL then
-                sim.film.wash(target, nil, { into = at })
-            end
+local function wash_clean_targets(shower: Handle, at: TileAddress, targets: { Handle }): ()
+    -- Rinse the valve too so shutting it off cannot re-contaminate a bather.
+    targets[#targets + 1] = shower
+    for _, target in targets do
+        local film = sim.film.read(target)
+        if film ~= nil and film.moles > FILM_EPSILON_MOL then
+            sim.film.wash(target, nil, { into = at })
         end
     end
 end
@@ -446,6 +436,10 @@ function decon.on_shower_cycle(ev: TimerFirePayload): ()
     if spray_amount <= LIQUID_EPSILON_MOL then
         return
     end
+    local targets = collect_spray_targets(at, feed.has_radio)
+    if targets == nil then
+        return
+    end
     local refused = sim.matter.transfer({
         from = port,
         to = at.matter,
@@ -459,9 +453,9 @@ function decon.on_shower_cycle(ev: TimerFirePayload): ()
 
     sim.sound.play({ sound = "shower_loop", at = at })
     if feed.has_radio then
-        spray_contaminated(port, at, feed, spray_amount)
+        spray_contaminated(port, at, feed, spray_amount, targets)
     else
-        wash_clean_targets(shower, at)
+        wash_clean_targets(shower, at, targets)
         flush_runoff_to_drain(at)
     end
 end
