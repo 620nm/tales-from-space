@@ -40,6 +40,16 @@ local content = {
     pickup_sound = "helmet_pickup",
     drop_sound = "helmet_drop",
     slot = "suit",
+    covers_slots = { "suit" },
+    -- Heavy industrial hazard suit shell (~4 mm titanium-alloy plating at
+    -- 4506 kg/m3, ~5 mm HDPE thermal liner, and 3 kg/m2 heavy aramid fabric):
+    -- stops alpha/beta completely and cuts 1 MeV gamma by ~15% locally
+    -- (~10.5% whole-body), clearly stronger than `eva_suit`.
+    shielding = {
+        { material = "titanium", kg_per_m2 = 18.0 },
+        { material = "plastic", kg_per_m2 = 5.0 },
+        { material = "cloth", kg_per_m2 = 3.0 },
+    },
     worn_sprite = "worn_hea_suit",
     hint_tags = { "sealed_suit" },
     -- tg's HIDEJUMPSUIT, as items/gear/eva_suit.luau has it.
