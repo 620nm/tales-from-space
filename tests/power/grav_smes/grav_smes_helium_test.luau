@@ -338,7 +338,7 @@ local s_lo_init = must_store(10, 4)
 assert(s_hi_init.capacity_j >= 49_500_000.0, "west bank opens near 50 MJ: " .. tostring(s_hi_init.capacity_j))
 assert(s_lo_init.capacity_j >= 49_500_000.0, "east bank opens near 50 MJ: " .. tostring(s_lo_init.capacity_j))
 
-t.set_store_charge(4, 4, 1.0)
+t.set_store_charge(4, 4, 0.85)
 t.set_store_charge(10, 4, 0.10)
 t.tick()
 
@@ -354,7 +354,7 @@ local lo_dt = must_vessel(10, 4).temp_k - lo_t0
 local hi_dj = hi_j0 - must_store(4, 4).charge_j
 local lo_dj = lo_j0 - must_store(10, 4).charge_j
 
-assert(hi_dt > 0.25, "50 MJ bank warms helium measurably over 60 s: dT=" .. tostring(hi_dt))
+assert(hi_dt > 0.25, "42.5 MJ bank warms helium measurably over 60 s: dT=" .. tostring(hi_dt))
 assert(lo_dt > 0.01, "5 MJ bank warms helium modestly over 60 s: dT=" .. tostring(lo_dt))
 assert(
     hi_dt > lo_dt * 4.0,

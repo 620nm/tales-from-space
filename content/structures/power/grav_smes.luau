@@ -119,15 +119,30 @@ local function disc(animation: string): { sprite: string, visual_layer: string }
     return { sprite = `grav_disc_{animation}`, visual_layer = DISC_LAYER }
 end
 
+local function stack_cell(base: any, extras: { any }): { any }
+    local out: { any } = {}
+    if type(base) == "table" and base.sprite == nil then
+        for _, item in base do
+            out[#out + 1] = item
+        end
+    else
+        out[#out + 1] = base
+    end
+    for _, item in extras do
+        out[#out + 1] = item
+    end
+    return out
+end
+
 local states = { "welded", "clamped", "wired", "piped", "cased", "standby" }
 local state_sprites: { [string]: { any } } = {}
-for _, state in ipairs(states) do
+for _, state in states do
     state_sprites[state] = stage_row(state)
 end
 
 -- The animations: the disc joins the center cell's stack.
-for _, animation in ipairs({ "startup", "active", "shutdown" }) do
-    table.insert(states, animation)
+for _, animation in { "startup", "active", "shutdown" } do
+    states[#states + 1] = animation
     local cells = stage_row(animation)
     cells[ANCHOR_CELL] = { cells[ANCHOR_CELL], disc(animation) }
     state_sprites[animation] = cells
@@ -137,19 +152,40 @@ end
 local standby_dresses = { "standby" }
 local running_dresses = { "startup", "active", "shutdown" }
 local scripted_states = { "standby", "startup", "active", "shutdown" }
-for _, phase in ipairs({ "standby", "active" }) do
-    for _, status in ipairs(STATUSES) do
+for _, phase in { "standby", "active" } do
+    for _, status in STATUSES do
         local state = `{phase}_{status}`
-        table.insert(states, state)
-        table.insert(scripted_states, state)
-        table.insert(if phase == "standby" then standby_dresses else running_dresses, state)
+        states[#states + 1] = state
+        scripted_states[#scripted_states + 1] = state
+        local dress_list = if phase == "standby" then standby_dresses else running_dresses
+        dress_list[#dress_list + 1] = state
         local cells: { any } = {}
-        for index, picture in ipairs(state_sprites[phase]) do
+        for index, picture in state_sprites[phase] do
             cells[index] = picture
         end
         cells[SOUTH_CELL] = { cells[SOUTH_CELL], `grav_led_{status}` }
         state_sprites[state] = cells
     end
+
+    -- Quench warning states stack the animated 3x3 cryo-venting overlay over
+    -- every cell plus the overtemp glyph on the south panel.
+    local quench_state = `{phase}_quench`
+    states[#states + 1] = quench_state
+    scripted_states[#scripted_states + 1] = quench_state
+    local dress_list = if phase == "standby" then standby_dresses else running_dresses
+    dress_list[#dress_list + 1] = quench_state
+    local quench_cells: { any } = {}
+    for row = 0, 2 do
+        for column = 0, 2 do
+            local index = row * 3 + column + 1
+            local venting = `grav_smes_venting_{row}_{column}`
+            local extras: { any } = if index == SOUTH_CELL
+                then { "grav_led_overtemp", venting }
+                else { venting }
+            quench_cells[index] = stack_cell(state_sprites[phase][index], extras)
+        end
+    end
+    state_sprites[quench_state] = quench_cells
 end
 
 -- One picture for every facing: a turn moves the cells, and each cell then
@@ -242,16 +278,40 @@ local entry: { [string]: any } = {
         sound = tuning.LEAK_SOUND,
         message = "lunatic/tfs:lib.grav_smes_run.vessel_leak",
     },
+    -- External blast impacts cross leak thresholds at 50/100/150 impact damage
+    -- without despawning a second battery; internal quench rupture drives the
+    -- `quenched` threshold via `sim.structural.expose({ heat = ... })` so the
+    -- battery converts atomically into `grav_smes_wreck` preserving facing.
     structural_response = {
-        capacity = tuning.STRUCTURAL_CAPACITY,
+        capacity = 10000.0,
         impact = 1.0,
-        heat = 0.0,
+        heat = 1.0,
         erosion = 0.0,
         absorb = tuning.STRUCTURAL_ABSORB,
         thresholds = {
-            { id = tuning.LEAK_THRESHOLDS[1].id, remaining = tuning.LEAK_THRESHOLDS[1].remaining },
-            { id = tuning.LEAK_THRESHOLDS[2].id, remaining = tuning.LEAK_THRESHOLDS[2].remaining },
-            { id = tuning.LEAK_THRESHOLDS[3].id, remaining = tuning.LEAK_THRESHOLDS[3].remaining },
+            {
+                id = tuning.LEAK_THRESHOLDS[1].id,
+                remaining = 1.0
+                    - (1.0 - tuning.LEAK_THRESHOLDS[1].remaining)
+                        * (tuning.STRUCTURAL_CAPACITY / 10000.0),
+            },
+            {
+                id = tuning.LEAK_THRESHOLDS[2].id,
+                remaining = 1.0
+                    - (1.0 - tuning.LEAK_THRESHOLDS[2].remaining)
+                        * (tuning.STRUCTURAL_CAPACITY / 10000.0),
+            },
+            {
+                id = tuning.LEAK_THRESHOLDS[3].id,
+                remaining = 1.0
+                    - (1.0 - tuning.LEAK_THRESHOLDS[3].remaining)
+                        * (tuning.STRUCTURAL_CAPACITY / 10000.0),
+            },
+            {
+                id = "quenched",
+                remaining = 0.0,
+                becomes = { despawn = true, leaves = "grav_smes_wreck" },
+            },
         },
     },
     gravity_source = {

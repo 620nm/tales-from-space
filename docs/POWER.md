@@ -14,10 +14,10 @@ citation of "docs/POWER.md, Outlets and cords" or "Layers and ports"
 names that engine doc. This file owns only what THIS pack chose.
 
 Sources: `content/compositions.luau`, `content/lib/load_classes.luau`,
-`content/structures/power/{apc,apc_no_cell,apn,area_box,smes,grav_smes,light,life_support_power_unit}.luau`,
+`content/structures/power/{apc,apc_no_cell,apn,area_box,smes,grav_smes,grav_smes_wreck,light,life_support_power_unit}.luau`,
 `content/fixtures/{apc,light,life_support_power_unit}.luau`,
 `content/fixtures/power/{apc_no_cell,apn,area_box,grav_smes}.luau`,
-`content/lib/power/{area_box,area_power,area_power_panel,area_power_program,grav_battery_tuning,grav_smes_run}.luau`,
+`content/lib/power/{area_box,area_power,area_power_panel,area_power_program,grav_battery_tuning,grav_smes_run,grav_quench}.luau`,
 `content/items/electronics/{battery,power_cell}.luau`, `content/lib/netmsg.luau`,
 `content/items/tools/multitool.luau`, `tests/power/`.
 
@@ -170,7 +170,7 @@ which classes the cable carries, one authored sentence per set of
 classes in class order (`items.multitool.carrying_*` in
 `locale/en.json`), or that it is dead.
 
-## Gravity battery cryostat
+## Gravity battery cryostat and quench
 
 `grav_smes` pairs a 50 MJ superconducting bank with an unpowered 1,000 L
 liquid-helium cryostat plumbed by the nine-pipe build step (`port_cell = 1` on
@@ -179,11 +179,18 @@ and leaks; unbolting pipes vents it to 1 MJ). Capacity tracks helium `T` as
 `max(1 MJ, 50 MJ × (1 − (T/9.2)²) / (1 − (2.7/9.2)²))` (50 MJ at 2.7 K, ~43 MJ
 at 4.22 K, ~13.3 MJ at 8 K, 1 MJ dry or `T ≥ 9.2 K`; spawns at 1 MJ). Every 2 s
 — even in standby or blackout — the slow loop adds `100 W + 60 W/MJ` of heat
-to the helium and deducts it from `store.charge_j` as slow self-discharge while
-charged (100 W ambient leak still warms when flat). Above 4.22 K or 1,200 kPa
-relief vents boil-off vapor; structural damage opens helium leaks that shorten
-time left; temperature watches trigger instant resyncs; escalating alarms call
-`Wrench`. Panel readouts and tuning live in `lib/power/grav_battery_tuning.luau`.
+and deducts it from `store.charge_j` while charged; above 4.22 K or 1,200 kPa
+relief vents vapor, damage opens helium leaks, watches resync, and alarms call
+`Wrench` (`lib/power/grav_battery_tuning.luau`). Crossing `store.charge_j >
+store.capacity_j` (`flow.store_excess.done` alone) starts a cancellable 8 s
+warning (`standby_quench`/`active_quench`, `grav_quench_alarm`, `Wrench` radio,
+`grav_quench.warning`); cooling back cancels it. On expiry, `grav_quench.luau`
+drops the gravity field first (`grav_quench.begin`), drains charge, flash-boils
+helium (`boilable_liters`), ruptures cold helium into the bay, tugs inward,
+turns the unit into `grav_smes_wreck` (preserving facing), fires an unclamped
+`18/37/39` blast (`39 × sqrt((MJ/50 + boiled_L/1000)/2)`, attributing
+`last_touched_by`, using a World Hold at ≥500 tiles) that leaks nearby units
+into chain quenches, and emits `grav_quench.done`.
 
 ## Generators
 

@@ -151,6 +151,10 @@ return {
     -- The steam turbine's damage alarm: tg plays it at volume 100 with a
     -- range of 30 (turbine.dm:662); tg's falloff distance of 10 has no field.
     engine_alert1 = { asset = "engine_alert1", range = 30, volume = 1 },
+    -- Gravity battery quench warning alarm and cryogenic vessel rupture hiss
+    -- (`lib/power/grav_quench.luau`): reuses shipped clips with deck-wide carry.
+    grav_quench_alarm = { asset = "engine_alert1", range = 32, carry_levels = 2, volume = 1 },
+    grav_quench_rupture = { asset = "hiss", range = 32, carry_levels = 2, volume = 1 },
     -- A shuttle's engines (`lib/shuttles/engines.luau`). tg plays the near clip
     -- within the hull's longer side and the muffled one to 2.5 times that
     -- (mobile_port.dm:677-678), never both: 13 tiles for the liner, 32 at the

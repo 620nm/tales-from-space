@@ -32,6 +32,7 @@ export type BlastFireOptions = {
     cause: string?,
     hold_notice: string?,
     damage_scale: number?,
+    extra_tag: string?,
 }
 
 -- Engine `MAX_SCRIPT_HIT` ceiling per damage pool per `sim.damage.apply` call.
@@ -68,6 +69,7 @@ local COMPACT_FALLOFF = 15
 local COMPACT_CENTER_FLOOR = 20
 
 local TOKEN_PREFIX = "tfs_blast:"
+local RING_BOUNDARY_MARGIN = 1.005
 local SHRAPNEL_RADIUS = 10
 local GOLDEN_ANGLE = 2.399963229728653
 local RING_SHARE = 1
@@ -75,25 +77,49 @@ local BLAST_EFFECT = "lunatic/tfs:blast"
 
 local burst_seq = 0
 
-local function encode_token(scale: number, heavy_floor: number, center_floor: number): string
-    return TOKEN_PREFIX .. tostring(scale) .. ":" .. tostring(heavy_floor) .. ":" .. tostring(center_floor)
+local function encode_token(
+    scale: number,
+    heavy_floor: number,
+    center_floor: number,
+    extra_tag: string?
+): string
+    local base = TOKEN_PREFIX
+        .. tostring(scale)
+        .. ":"
+        .. tostring(heavy_floor)
+        .. ":"
+        .. tostring(center_floor)
+    if extra_tag ~= nil and extra_tag ~= "" then
+        return base .. ":" .. extra_tag
+    end
+    return base
 end
 
-local function decode_token(token: unknown): (number?, number?, number?)
+local function decode_token(token: unknown): (number?, number?, number?, string?)
     if type(token) ~= "string" then
-        return nil, nil, nil
+        return nil, nil, nil, nil
     end
-    local s_scale, s_heavy, s_center = string.match(token, "^tfs_blast:([^:]+):([^:]+):([^:]+)$")
+    local s_scale, s_heavy, s_center, extra_tag =
+        string.match(token, "^tfs_blast:([^:]+):([^:]+):([^:]+):(.+)$")
+    if s_scale == nil then
+        s_scale, s_heavy, s_center = string.match(token, "^tfs_blast:([^:]+):([^:]+):([^:]+)$")
+    end
     if s_scale == nil or s_heavy == nil or s_center == nil then
-        return nil, nil, nil
+        return nil, nil, nil, nil
     end
     local scale = tonumber(s_scale)
     local heavy_floor = tonumber(s_heavy)
     local center_floor = tonumber(s_center)
-    if scale == nil or heavy_floor == nil or center_floor == nil or scale <= 0 then
-        return nil, nil, nil
+    if scale == nil or heavy_floor == nil or center_floor == nil or scale < 0 then
+        return nil, nil, nil, nil
     end
-    return scale, heavy_floor, center_floor
+    return scale, heavy_floor, center_floor, extra_tag
+end
+
+-- Extract the optional 4th caller tag from a `force.radial.done` token, or nil.
+function blast.token_tag(token: unknown): string?
+    local _, _, _, extra_tag = decode_token(token)
+    return extra_tag
 end
 
 local function clamp_hit(amount: number): number
@@ -153,7 +179,9 @@ local function fire_wave(
     local token: string? = nil
     if scale > 0 then
         bloodshed.note_blast(at)
-        token = encode_token(scale, heavy_floor, center_floor)
+        token = encode_token(scale, heavy_floor, center_floor, opts.extra_tag)
+    elseif opts.extra_tag ~= nil and opts.extra_tag ~= "" then
+        token = encode_token(0, heavy_floor, center_floor, opts.extra_tag)
     end
     return sim.force.radial({
         at = at,
@@ -176,7 +204,13 @@ end
 
 -- Fire a blast wave sized either as the compact grenade/LOX charge (`size == nil`)
 -- or calibrated from `BlastSize` devastation/heavy/light radii.
-function blast.apply(at: TileAddress, size: BlastSize?, cause: string?): ForceRefusal?
+function blast.apply(
+    at: TileAddress,
+    size: BlastSize?,
+    cause: string?,
+    hold_notice: string?,
+    extra_tag: string?
+): ForceRefusal?
     if size == nil then
         return fire_wave(
             at,
@@ -186,7 +220,9 @@ function blast.apply(at: TileAddress, size: BlastSize?, cause: string?): ForceRe
                 falloff = COMPACT_FALLOFF,
                 level_cost = COMPACT_FALLOFF,
                 cause = cause,
+                hold_notice = hold_notice,
                 damage_scale = 1,
+                extra_tag = extra_tag,
             },
             COMPACT_CENTER_FLOOR,
             COMPACT_CENTER_FLOOR
@@ -196,17 +232,25 @@ function blast.apply(at: TileAddress, size: BlastSize?, cause: string?): ForceRe
     local span = radius + 1
     local strength = span * LIGHT_STRENGTH
     if size.heavy > 0 then
-        local heavy_rem = span - size.heavy
+        local heavy_r = (size.heavy + 0.5) // 1
+        if heavy_r > radius then
+            heavy_r = radius
+        end
+        local heavy_rem = span - heavy_r
         local denom = if heavy_rem > 1 then heavy_rem else 1
-        local heavy_s = HEAVY_STRENGTH * span / denom
+        local heavy_s = (HEAVY_STRENGTH * span / denom) * RING_BOUNDARY_MARGIN
         if heavy_s > strength then
             strength = heavy_s
         end
     end
     if size.devastation > 0 then
-        local dev_rem = span - size.devastation
+        local dev_r = (size.devastation + 0.5) // 1
+        if dev_r > radius then
+            dev_r = radius
+        end
+        local dev_rem = span - dev_r
         local denom = if dev_rem > 1 then dev_rem else 1
-        local dev_s = DEVASTATE_STRENGTH * span / denom
+        local dev_s = (DEVASTATE_STRENGTH * span / denom) * RING_BOUNDARY_MARGIN
         if dev_s > strength then
             strength = dev_s
         end
@@ -220,7 +264,9 @@ function blast.apply(at: TileAddress, size: BlastSize?, cause: string?): ForceRe
             falloff = falloff,
             level_cost = falloff,
             cause = cause,
+            hold_notice = hold_notice,
             damage_scale = 1,
+            extra_tag = extra_tag,
         },
         HEAVY_STRENGTH,
         CENTER_STRENGTH
@@ -239,7 +285,7 @@ function blast.on_radial_done(ev: ForceRadialDonePayload): ()
         return
     end
     local scale, heavy_floor, center_floor = decode_token(ev.token)
-    if scale == nil or heavy_floor == nil or center_floor == nil then
+    if scale == nil or scale <= 0 or heavy_floor == nil or center_floor == nil then
         return
     end
     if ev.origin ~= nil then

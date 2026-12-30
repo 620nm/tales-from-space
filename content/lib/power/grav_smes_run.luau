@@ -316,7 +316,18 @@ local function status_of(report: Report, running: boolean, fault: boolean, overt
     return "unpowered"
 end
 
-local function dressed(body: Handle, base: string, report: Report?): string?
+local function dressed(
+    body: Handle,
+    base: string,
+    report: Report?,
+    fault_override: boolean?
+): string?
+    local fault = if fault_override ~= nil
+        then fault_override
+        else sim.field.get(body, FIELDS.QUENCH_FAULT) == true
+    if fault then
+        return base .. "_quench"
+    end
     local seen: Report
     if report ~= nil then
         seen = report
@@ -327,23 +338,22 @@ local function dressed(body: Handle, base: string, report: Report?): string?
         end
         seen = { charging = store.charging, fed = store.fed, level = store.level, tripped = false }
     end
-    local fault = sim.field.get(body, FIELDS.QUENCH_FAULT) == true
     local overtemp = read_int(body, FIELDS.ALARM_BAND) >= tuning.OVERTEMP_BAND
-    return base .. "_" .. status_of(seen, base == ACTIVE, fault, overtemp)
+    return base .. "_" .. status_of(seen, base == ACTIVE, false, overtemp)
 end
 
 local function settled(body: Handle, base: string): string
-    return dressed(body, base, nil) or base
+    return dressed(body, base, nil, nil) or base
 end
 grav_smes_run.settled = settled
 
-local function show_status(body: Handle, report: Report?): ()
+local function show_status(body: Handle, report: Report?, fault_override: boolean?): ()
     local cur = body.state
     local base = base_of(cur)
     if base ~= STANDBY and base ~= ACTIVE then
         return
     end
-    local state = dressed(body, if base == ACTIVE then ACTIVE else STANDBY, report)
+    local state = dressed(body, if base == ACTIVE then ACTIVE else STANDBY, report, fault_override)
     if state ~= nil then
         set_state(body, state, cur)
     end
@@ -354,7 +364,7 @@ grav_smes_run.show_status = show_status
 function grav_smes_run.set_fault_dress(body: Handle, on: boolean): ()
     if body.alive then
         sim.field.set({ entity = body, key = FIELDS.QUENCH_FAULT, value = on })
-        show_status(body, nil)
+        show_status(body, nil, on)
     end
 end
 
@@ -389,7 +399,7 @@ end
 
 function grav_smes_run.start(body: Handle, actor: Handle?): ()
     grav_smes_run.record_touch(body, actor)
-    if base_of(body.state) ~= STANDBY then
+    if base_of(body.state) ~= STANDBY or sim.field.get(body, FIELDS.QUENCH_FAULT) == true then
         tell(actor, MESSAGE .. "not_standby")
         return
     end
@@ -612,6 +622,33 @@ local function persist_telemetry(
     return changed
 end
 
+local function vent_helium_out(
+    body: Handle,
+    vent: TileAddress?,
+    amount: number,
+    phases: { MatterPhase }
+): ()
+    if amount <= 0.0 then
+        return
+    end
+    if vent ~= nil and sim.matter_read(vent.matter) ~= nil then
+        sim.matter.transfer({
+            from = body,
+            to = vent.matter,
+            amount = amount,
+            phases = phases,
+            substance = tuning.HELIUM_SUBSTANCE,
+        })
+    else
+        sim.matter.extract({
+            owner = body,
+            amount = amount,
+            phases = phases,
+            substance = tuning.HELIUM_SUBSTANCE,
+        })
+    end
+end
+
 -- Apply one 2-second heating, self-discharge, damage-leak, and relief pass.
 local function apply_thermal_step(
     body: Handle,
@@ -636,35 +673,16 @@ local function apply_thermal_step(
     end
     sim.matter.add_energy({ owner = body, joules = heat_j })
     local vent = grav_smes_run.vent_tile(body)
-    if vent == nil then
-        return charge_j, wrote_charge
-    end
     local damage_leak = read_float(body, FIELDS.DAMAGE_LEAK_L_S)
     if damage_leak > 0.0 then
         local leak_mol = damage_leak * tuning.HELIUM_MOL_PER_L * tuning.HEATING_INTERVAL_SECONDS
         if leak_mol > he.total_moles then
             leak_mol = he.total_moles
         end
-        if leak_mol > 0.0 then
-            sim.matter.transfer({
-                from = body,
-                to = vent.matter,
-                amount = leak_mol,
-                phases = LEAK_PHASES,
-                substance = tuning.HELIUM_SUBSTANCE,
-            })
-        end
+        vent_helium_out(body, vent, leak_mol, LEAK_PHASES)
     end
     local vent_mol = tuning.relief_vent_moles(he.temp_k, he.pressure_kpa, he.gas_moles)
-    if vent_mol > 0.0 then
-        sim.matter.transfer({
-            from = body,
-            to = vent.matter,
-            amount = vent_mol,
-            phases = GAS_PHASES,
-            substance = tuning.HELIUM_SUBSTANCE,
-        })
-    end
+    vent_helium_out(body, vent, vent_mol, GAS_PHASES)
     return charge_j, wrote_charge
 end
 
@@ -717,7 +735,9 @@ local function sync_thermal_state(body: Handle, apply_step: boolean): ThermalSna
     end
     local changed = persist_telemetry(body, he, target_cap, leak_l_s, margin, ttq)
     if (band >= tuning.OVERTEMP_BAND) ~= (prev_band >= tuning.OVERTEMP_BAND) then
-        show_status(body, nil)
+        if not exceeded then
+            show_status(body, nil)
+        end
         changed = true
     end
     if changed then

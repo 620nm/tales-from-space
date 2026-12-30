@@ -121,3 +121,25 @@ sim.define("visual_effect", "lunatic/tfs:liquid_splash", {
         { kind = "sprite", visual_layer = "effects", sprite = "liquid_splash_burst", duration = 0.4, fade = false },
     },
 })
+
+-- Gravity battery quench warning (`content/lib/power/grav_quench.luau`):
+-- cryogenic glow, venting vapor plume, and housing shudder.
+sim.define("visual_effect", "lunatic/tfs:grav_quench_warning", {
+    layers = {
+        { kind = "flicker_glow", strength = 2.5, range = 6, color = "#66D8FF", duration = 2.5 },
+        { kind = "plume", strength = 0.85, speed = 48, color = "#DCE8F2", duration = 2.5 },
+        { kind = "shake", strength = 4, duration = 1.0 },
+    },
+})
+
+-- Gravity battery cryogenic rupture and magnetic collapse flash
+-- (`content/lib/power/grav_quench.luau`).
+sim.define("visual_effect", "lunatic/tfs:grav_quench_flash", {
+    layers = {
+        { kind = "flash", strength = 0.9, color = "#C8F0FF", duration = 0.35 },
+        { kind = "ring", strength = 6.0, color = "#88E0FF", duration = 0.6 },
+        { kind = "sparks", strength = 32, speed = 192, color = "#88E0FF", duration = 0.7 },
+        { kind = "shake", strength = 16, duration = 0.8 },
+        { kind = "glow", strength = 4, range = 12, color = "#A8ECFF", duration = 1.0 },
+    },
+})
