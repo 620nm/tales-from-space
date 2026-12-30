@@ -92,7 +92,8 @@ pry(1, "matter_conveyor")
 stow()
 assert(assert(t.structure_at(1, 1)).state == "empty", "the conveyor leaves a bare frame")
 assert(t.item_at(1, 1, board) ~= nil, "the conveyor board falls free")
-assert(t.item_at(1, 1, "belt_stack") ~= nil, "the belt comes back")
+local belt = assert(t.target_at(player, 1, 1, "belt_stack"), "the belt comes back")
+assert(t.stack_count(belt) == 1, "the frame returns exactly one belt")
 for _, id in parts do
     assert(t.item_at(1, 1, id) ~= nil, "recovered " .. id)
 end

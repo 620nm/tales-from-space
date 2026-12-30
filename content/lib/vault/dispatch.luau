@@ -39,7 +39,7 @@ local function ready(
     local held = stock.count(peer, order.material)
     local quantity = order.amount
     if order.importing then
-        quantity = math.min(quantity, held - order.reserve)
+        quantity = orders.deposit_size(order, peer, held, 0)
     elseif held + quantity > stock.ENDPOINT_CAP then
         return nil, nil
     end

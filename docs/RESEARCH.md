@@ -136,6 +136,9 @@ standalone with no core; Tiers 2–4 unlock via addressed `research.core`
 with no unpowered spawn; an active print finishes even if the operator walks
 away or the core disconnects, while waiting locked entries prune cleanly.
 
+The **Materials** page connects the protolathe to a [matter vault](MATTER-VAULT.md).
+Department lathes draw on those stores for their own keyed designs.
+
 ## Station AI Mind tree and `research.rack`
 
 `lib/research/ai_tree.luau` attaches `lunatic/tfs:research.ai` (`ai_core_link`,

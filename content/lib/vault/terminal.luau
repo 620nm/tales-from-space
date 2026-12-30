@@ -10,12 +10,12 @@ local stock = require("@lib/vault/stock")
 local terminal = {}
 
 local WATCH = "lunatic/tfs:vault_equipment"
-local FEED = "lunatic/tfs:vault_feed"
+local FEED = orders.FEED
 local JOB = operator.JOB
 local FAILED = "lunatic/tfs:ui.vault.failed"
 local DENIED = "lunatic/tfs:lib.vault.department_access"
 
-type Feed = { [string]: number }
+type Feed = orders.Feed
 
 -- An offer reserves the source. Only a successful transfer settles that
 -- much fresh intake. A deliberate withdrawal stays at the lathe.
@@ -249,11 +249,6 @@ function terminal.register(): ()
     dispatch.register(delivered)
     operator.register()
     panel.register()
-    local fields: { [string]: string } = {}
-    for _, id in stock.MATERIALS do
-        fields[id] = "int?"
-    end
-    sim.define("entity_field", FEED, { schema = { kind = "record", fields = fields } })
     sim.define("tag", WATCH, {})
     local watcher = sim.define("sweep", "lunatic/tfs:vault_sweep", {
         tag = WATCH, period_seconds = 1, page_size = 4, max_pages_per_tick = 2,

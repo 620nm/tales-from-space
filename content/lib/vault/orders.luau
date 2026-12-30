@@ -12,6 +12,9 @@ export type Job = { actor: Handle, design: string }
 export type Ticket = { lift: Handle, serial: number }
 export type Route = { lift: Handle, array: banks.Array }
 
+orders.FEED = "lunatic/tfs:vault_feed"
+export type Feed = { [string]: number }
+
 local QUEUE = "lunatic/tfs:vault_orders"
 local SEQUENCE = "lunatic/tfs:vault_serial"
 local LIMIT = 16
@@ -70,18 +73,30 @@ function orders.remove(lift: Handle, queue: { Order }, index: number): ()
     end
 end
 
+-- A lathe offers only fresh intake. A manual ejection may have withdrawn
+-- the offer before an earlier delivery takes the stock above the reserve.
+function orders.deposit_size(order: Order, peer: Handle, held: number, promised: number): number
+    local due = math.min(order.amount, held - promised - order.reserve)
+    if order.reserve > 0 and due > 0 then
+        local feed: Feed? = sim.field.get(peer, orders.FEED)
+        local fresh = if feed then feed[order.material] or 0 else 0
+        due = math.min(due, fresh - promised)
+    end
+    return math.max(0, due)
+end
+
 -- Only unpromised local stock can pay for a print before the conveyor moves.
 function orders.spendable(machine: Handle, material: string, route: Route?): number
-    local free = stock.count(machine, material)
+    local held = stock.count(machine, material)
+    local promised = 0
     if route then
         for _, order in orders.list(route.lift) do
             if order.importing and order.material == material and sim.resolve(order.peer) == machine then
-                -- A manual ejection can shrink an earlier deposit to its reserve.
-                free -= math.min(order.amount, math.max(0, free - order.reserve))
+                promised += orders.deposit_size(order, machine, held, promised)
             end
         end
     end
-    return math.max(0, free)
+    return held - promised
 end
 
 -- Project earlier reservations in order. Inbound deliveries can fill the
@@ -101,17 +116,18 @@ function orders.append(
     local promised = 0
     for _, prior in queue do
         local delta = if prior.importing then prior.amount else -prior.amount
-        room -= delta
         if prior.material == material then
-            available += delta
             if sim.resolve(prior.peer) == machine then
                 if prior.importing then
+                    delta = orders.deposit_size(prior, machine, held, promised)
                     promised += delta
                 elseif not importing then
                     held -= delta
                 end
             end
+            available += delta
         end
+        room -= delta
     end
     held -= promised
     if importing then
@@ -135,6 +151,11 @@ function orders.append(
 end
 
 function orders.register(): ()
+    local fields: { [string]: string } = {}
+    for _, id in stock.MATERIALS do
+        fields[id] = "int?"
+    end
+    sim.define("entity_field", orders.FEED, { schema = { kind = "record", fields = fields } })
     sim.define("entity_field", QUEUE, {
         schema = {
             kind = "list", max_len = LIMIT,
