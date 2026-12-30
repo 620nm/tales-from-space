@@ -94,6 +94,12 @@ Conserved contamination films default to `max_moles_per_m2 = 2.0`,
 and `surface_area_m2 = 0.5`. Clean entities carry no component and pay zero
 cost; individual prototypes override or disable via `surface_film`.
 
+## Instruments (`content/lib/radiation/instruments.luau`)
+
+- `geiger_counter`: `2.0e5 cps/(Sv/s)` Poisson ticker (`geiger_click`, `geiger_buzz` at `>= 40 Hz`), silent/blind when off; bands `1e-6`/`1e-4`/`1e-3`/`1e-2 Sv/s`; scans target rate and surface films.
+- `dose_badge`: `id`-slot cumulative shift receiver (`tracks_total = true`), `warn` at `5 mSv`, `exposed` at `50 mSv` (ICRP 103), `alt_primary` reset.
+- `radiation_alarm`: wall-mounted endpoint (`warning` `1e-5 Sv/s`, `hazard` `1e-3 Sv/s`), edge-latched siren, emits `radiation.alarm`, closes linked shutters.
+
 ## Extending with mutations (genetics out of scope)
 
 Genetics is intentionally out of scope for Tales from Space. A downstream pack
