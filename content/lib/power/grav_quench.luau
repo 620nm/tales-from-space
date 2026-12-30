@@ -50,6 +50,7 @@ local QUENCH_TAG_PREFIX = "gq_"
 local GRAVITY_DROP_BEAT_SECONDS = 0.8
 local INWARD_PULL_BEAT_SECONDS = 0.3
 local ARC_INITIAL_DELAY_SECONDS = 0.1
+local ARC_RADIO_COOLDOWN_S = 15.0
 
 -- Inward tug stays below glass-breaking strength (< 10) and well below the
 -- 500-tile World Hold floor (radius <= 10 -> ~314 tiles) so it never steals
@@ -104,6 +105,8 @@ grav_quench.FIELDS = table.freeze({
     COMMIT_BOILED_L = FIELD_PREFIX .. "commit_boiled_l",
     LAST_EVENT = FIELD_PREFIX .. "last_event",
     EVENT_STAGE = FIELD_PREFIX .. "event_stage",
+    ARC_RADIO_NEXT_TICK = FIELD_PREFIX .. "arc_radio_next_tick",
+    ARC_RADIO_ACTIVE = FIELD_PREFIX .. "arc_radio_active",
 })
 
 local EVENTS = grav_quench.EVENTS
@@ -168,6 +171,14 @@ function grav_quench.define(): ()
         schema = "int",
         replicate = "server",
     })
+    sim.define("entity_field", FIELDS.ARC_RADIO_NEXT_TICK, {
+        schema = "int",
+        replicate = "server",
+    })
+    sim.define("entity_field", FIELDS.ARC_RADIO_ACTIVE, {
+        schema = "bool",
+        replicate = "server",
+    })
     sim.event(EVENTS.WARNING, { family = "notification", payload = EVENT_SCHEMA })
     sim.event(EVENTS.BEGIN, { family = "notification", payload = EVENT_SCHEMA })
     sim.event(EVENTS.DONE, { family = "notification", payload = EVENT_SCHEMA })
@@ -191,6 +202,11 @@ end
 local function read_float(body: Handle, key: string): number
     local raw = sim.field.get(body, key)
     return if type(raw) == "number" then raw else 0.0
+end
+
+local function read_int(body: Handle, key: string): number
+    local raw = sim.field.get(body, key)
+    return if type(raw) == "number" then raw // 1 else 0
 end
 
 local function truncate_utf8(text: string, max_bytes: number): string
@@ -422,16 +438,25 @@ local function begin_arcing(body: Handle, at: TileAddress): ()
     sim.timer.cancel({ scope = body, id = TIMERS.WARNING })
     sim.field.set({ entity = body, key = FIELDS.STATE, value = "arcing" })
     grav_smes_run.set_fault_dress(body, true)
-    sim.message.broadcast({
-        at = at,
-        radius = LOCAL_WARNING_RADIUS,
-        message = sim.msg(MESSAGE .. "arcing_local", {}),
-    })
-    sim.radio.say({
-        speaker = body,
-        channel = radio.channels.engineering,
-        text = sim.msg(MESSAGE .. "arcing_radio", {}),
-    })
+    local now = sim.tick()
+    if now >= read_int(body, FIELDS.ARC_RADIO_NEXT_TICK) then
+        sim.field.set({
+            entity = body,
+            key = FIELDS.ARC_RADIO_NEXT_TICK,
+            value = now + sim.ticks(ARC_RADIO_COOLDOWN_S),
+        })
+        sim.field.set({ entity = body, key = FIELDS.ARC_RADIO_ACTIVE, value = true })
+        sim.message.broadcast({
+            at = at,
+            radius = LOCAL_WARNING_RADIUS,
+            message = sim.msg(MESSAGE .. "arcing_local", {}),
+        })
+        sim.radio.say({
+            speaker = body,
+            channel = radio.channels.engineering,
+            text = sim.msg(MESSAGE .. "arcing_radio", {}),
+        })
+    end
     sim.timer.schedule({
         id = TIMERS.ARC,
         scope = body,
@@ -443,11 +468,14 @@ local function stop_arcing(body: Handle): ()
     sim.timer.cancel({ scope = body, id = TIMERS.ARC })
     sim.field.set({ entity = body, key = FIELDS.STATE, value = "idle" })
     grav_smes_run.set_fault_dress(body, false)
-    sim.radio.say({
-        speaker = body,
-        channel = radio.channels.engineering,
-        text = sim.msg(MESSAGE .. "arcing_stopped_radio", {}),
-    })
+    if sim.field.get(body, FIELDS.ARC_RADIO_ACTIVE) == true then
+        sim.field.set({ entity = body, key = FIELDS.ARC_RADIO_ACTIVE, value = false })
+        sim.radio.say({
+            speaker = body,
+            channel = radio.channels.engineering,
+            text = sim.msg(MESSAGE .. "arcing_stopped_radio", {}),
+        })
+    end
 end
 
 -- `flow.store_excess.done`: the sole trigger for the quench warning, dry Tesla
@@ -503,6 +531,7 @@ function grav_quench.on_arc_timer(ev: TimerFirePayload): ()
     local boiled_l = tuning.boilable_liters(snap.charge_j, he.liquid_l)
     if boiled_l >= tuning.MIN_QUENCH_BOIL_L then
         sim.timer.cancel({ scope = body, id = TIMERS.ARC })
+        sim.field.set({ entity = body, key = FIELDS.ARC_RADIO_ACTIVE, value = false })
         sim.radio.say({
             speaker = body,
             channel = radio.channels.engineering,

@@ -50,6 +50,7 @@ electrocution.TAG_TESLA_IMMUNE = "lunatic/tfs:tesla_shock_immune"
 -- (`docs/luau-api/effects.md`), so larger shocks chunk cleanly.
 local MAX_HIT_DAMAGE = 40.0
 local MAX_DAMAGE_CHUNKS = 64
+local MAX_TOTAL_DAMAGE = MAX_HIT_DAMAGE * MAX_DAMAGE_CHUNKS
 
 -- tg carbon_defense.dm:241 default stun duration (4 s) and energy_ball.dm:346
 -- store-shock conversion (`power / 600`, capped at 90).
@@ -92,6 +93,18 @@ local posture_plans: { [string]: boolean } = {
 local POSTURE_PLANS = table.freeze(posture_plans)
 
 local defined = false
+
+local function is_finite(value: number): boolean
+    return value == value and value < math.huge and value > -math.huge
+end
+
+local function tell_bystanders(at: TileAddress, victim: Handle, message: Message): ()
+    for _, viewer in sim.query.range(at, BROADCAST_RADIUS, { kind = "body" }) do
+        if viewer ~= victim then
+            sim.message.send({ recipient = viewer, message = message, seen_at = at })
+        end
+    end
+end
 
 local function is_living_shockable_body(entity: Handle): (boolean, BodyRead?)
     if not entity.alive or entity.kind ~= "body" then
@@ -217,7 +230,23 @@ end
 -- Deliver an electrical shock to `victim` (tg living_defense.dm:630-656,
 -- carbon_defense.dm:241-291). Returns effective burn damage applied.
 function electrocution.shock(victim: Handle, opts: ShockOpts): number
-    if not (opts.damage > 0.0) or opts.damage ~= opts.damage then
+    if not is_finite(opts.damage) or opts.damage < 0.0 then
+        return 0.0
+    end
+    local base_siemens = if opts.siemens ~= nil then opts.siemens else 1.0
+    if not is_finite(base_siemens) or base_siemens <= 0.0 then
+        return 0.0
+    end
+    local stun_s = if opts.stun_seconds ~= nil then opts.stun_seconds else DEFAULT_STUN_SECONDS
+    local knockdown_s = if opts.knockdown_seconds ~= nil then opts.knockdown_seconds else 0.0
+    if not is_finite(stun_s) or not is_finite(knockdown_s) then
+        return 0.0
+    end
+    local stun_only = opts.damage == 0.0
+        and opts.no_stun ~= true
+        and opts.stun_seconds ~= nil
+        and stun_s > 0.0
+    if opts.damage == 0.0 and not stun_only then
         return 0.0
     end
     local ok, body = is_living_shockable_body(victim)
@@ -230,57 +259,72 @@ function electrocution.shock(victim: Handle, opts: ShockOpts): number
     if opts.ignore_immunity ~= true and sim.tag.has({ entity = victim, tag = electrocution.TAG_IMMUNE }) then
         return 0.0
     end
-    local base_siemens = if opts.siemens ~= nil then opts.siemens else 1.0
-    if not (base_siemens > 0.0) or base_siemens ~= base_siemens then
-        return 0.0
-    end
     local eff_siemens = base_siemens * electrocution.siemens_coeff(victim, {
         tesla = opts.tesla,
         no_gloves = opts.no_gloves,
         ignore_immunity = opts.ignore_immunity,
     })
-    local effective_damage = opts.damage * eff_siemens
-    if effective_damage < 1.0 then
+    if not is_finite(eff_siemens) or eff_siemens <= 0.0 then
         return 0.0
     end
-
-    -- `command_fold` sums multiple `damage.apply` calls targeting the same
-    -- `(entity, zone)` inside one tick before `deal_damage` clamps at 40.0,
-    -- so deliver the first <= 40.0 now and subsequent chunks on following ticks.
-    local first_chunk = if effective_damage > MAX_HIT_DAMAGE
-        then MAX_HIT_DAMAGE
-        else effective_damage
-    sim.damage.apply({
-        target = victim,
-        amounts = { burn = first_chunk },
-    })
-    local remaining = effective_damage - first_chunk
-    if remaining > 0.0 then
-        sim.spawn_task(victim, function()
-            local left = remaining
-            local chunks = 1
-            while left > 0.0 and chunks < MAX_DAMAGE_CHUNKS do
-                sim.sleep(1 / sim.tick_hz())
-                if not victim.alive then
-                    return
-                end
-                local chunk = if left > MAX_HIT_DAMAGE then MAX_HIT_DAMAGE else left
-                sim.damage.apply({
-                    target = victim,
-                    amounts = { burn = chunk },
-                })
-                left -= chunk
-                chunks += 1
-            end
-        end)
+    local effective_damage = opts.damage * eff_siemens
+    if not is_finite(effective_damage) or effective_damage > MAX_TOTAL_DAMAGE then
+        effective_damage = MAX_TOTAL_DAMAGE
     end
-
     -- tg carbon_defense.dm:264-275: skip stun on `no_stun`, or on Tesla hits
     -- attenuated to `eff_siemens <= 0.5`.
     local should_stun = opts.no_stun ~= true and (opts.tesla ~= true or eff_siemens > 0.5)
+    local deals_damage = effective_damage >= 1.0
+    local applies_stun = stun_only and should_stun
+    if not deals_damage and not applies_stun then
+        return 0.0
+    end
+
+    local applied_damage = 0.0
+    if deals_damage then
+        -- `command_fold` sums multiple `damage.apply` calls targeting the same
+        -- `(entity, zone)` inside one tick before `deal_damage` clamps at 40.0,
+        -- so deliver the first <= 40.0 now and subsequent chunks on following ticks.
+        local first_chunk = if effective_damage > MAX_HIT_DAMAGE
+            then MAX_HIT_DAMAGE
+            else effective_damage
+        local first_refused = sim.damage.apply({
+            target = victim,
+            amounts = { burn = first_chunk },
+        })
+        if first_refused == nil then
+            applied_damage = effective_damage
+            local remaining = effective_damage - first_chunk
+            if remaining > 0.0 then
+                sim.spawn_task(victim, function()
+                    local left = remaining
+                    local chunks = 1
+                    while left > 0.0 and chunks < MAX_DAMAGE_CHUNKS do
+                        sim.sleep(1 / sim.tick_hz())
+                        local still_ok = is_living_shockable_body(victim)
+                        if not still_ok then
+                            break
+                        end
+                        local chunk = if left > MAX_HIT_DAMAGE then MAX_HIT_DAMAGE else left
+                        if
+                            sim.damage.apply({
+                                target = victim,
+                                amounts = { burn = chunk },
+                            }) ~= nil
+                        then
+                            break
+                        end
+                        left -= chunk
+                        chunks += 1
+                    end
+                end)
+            end
+        elseif not applies_stun then
+            return 0.0
+        end
+    end
+
     if should_stun and can_hold_posture(victim, body) then
-        local stun_s = if opts.stun_seconds ~= nil then opts.stun_seconds else DEFAULT_STUN_SECONDS
-        local knockdown_s = if opts.knockdown_seconds ~= nil then opts.knockdown_seconds else 0.0
         if stun_s > 0.0 then
             victim:hold_posture("stun", stun_s)
         end
@@ -307,20 +351,16 @@ function electrocution.shock(victim: Handle, opts: ShockOpts): number
             local seen_msg = if src_name ~= nil and src_name ~= ""
                 then sim.msg(MSG_SEEN_NAMED, { victim = who, source = src_name })
                 else sim.msg(MSG_SEEN, { victim = who })
-            sim.message.broadcast({
-                at = at,
-                radius = BROADCAST_RADIUS,
-                message = seen_msg,
-            })
+            tell_bystanders(at, victim, seen_msg)
         end
     end
 
-    return effective_damage
+    return applied_damage
 end
 
--- Shock `victim` using stored energy from `store_entity`, draining
--- `min(store.charge_j, applied_hp * 20)` unless the store is unlimited.
--- Returns joules drawn from the store.
+-- Shock `victim` using stored energy from `store_entity`, draining up to
+-- `min(available_j, store.charge_j, applied_hp * 20)` from finite writable
+-- stores (`0.0` for unlimited stores or refused writes).
 function electrocution.shock_from_store(
     victim: Handle,
     store_entity: Handle,
@@ -333,24 +373,46 @@ function electrocution.shock_from_store(
     if store == nil then
         return 0.0
     end
-    local available_j = store.charge_j
-    if opts.joules ~= nil then
-        if not (opts.joules > 0.0) or opts.joules ~= opts.joules then
-            return 0.0
-        end
-        if store.unlimited or opts.joules < available_j then
-            available_j = opts.joules
-        end
-    end
-    if available_j <= 0.0 then
-        return 0.0
-    end
     local damage_per_j = if opts.damage_per_j ~= nil then opts.damage_per_j else DEFAULT_DAMAGE_PER_J
     local max_damage = if opts.max_damage ~= nil then opts.max_damage else DEFAULT_MAX_DAMAGE
-    local raw_damage = available_j * damage_per_j
-    if raw_damage > max_damage then
+    if not is_finite(damage_per_j) or damage_per_j <= 0.0 then
+        return 0.0
+    end
+    if not is_finite(max_damage) or max_damage <= 0.0 then
+        return 0.0
+    end
+    if max_damage > MAX_TOTAL_DAMAGE then
+        max_damage = MAX_TOTAL_DAMAGE
+    end
+    if opts.joules ~= nil and (not is_finite(opts.joules) or opts.joules <= 0.0) then
+        return 0.0
+    end
+
+    local available_j: number
+    local raw_damage: number
+    if store.unlimited then
+        if opts.joules ~= nil then
+            available_j = opts.joules
+            raw_damage = available_j * damage_per_j
+        else
+            local budget_j = max_damage / damage_per_j
+            available_j = if is_finite(budget_j) then budget_j else max_damage * JOULES_PER_HP
+            raw_damage = max_damage
+        end
+    else
+        local charge_j = store.charge_j
+        if not is_finite(charge_j) or charge_j <= 0.0 then
+            return 0.0
+        end
+        available_j = if opts.joules ~= nil and opts.joules < charge_j
+            then opts.joules
+            else charge_j
+        raw_damage = available_j * damage_per_j
+    end
+    if not is_finite(raw_damage) or raw_damage > max_damage then
         raw_damage = max_damage
     end
+
     local applied_hp = electrocution.shock(victim, {
         damage = raw_damage,
         source = opts.source or store_entity,
@@ -361,22 +423,26 @@ function electrocution.shock_from_store(
         tesla = opts.tesla,
         suppress_message = opts.suppress_message,
     })
-    if applied_hp <= 0.0 then
+    if applied_hp <= 0.0 or store.unlimited then
         return 0.0
     end
     local drain_j = applied_hp * JOULES_PER_HP
-    if not store.unlimited and drain_j > store.charge_j then
+    if drain_j > available_j then
+        drain_j = available_j
+    end
+    if drain_j > store.charge_j then
         drain_j = store.charge_j
     end
-    if not store.unlimited then
-        local next_charge_j = store.charge_j - drain_j
-        if next_charge_j < 0.0 then
-            next_charge_j = 0.0
-        end
-        sim.property.set({
-            subject = store_entity,
-            values = { ["store.charge_j"] = next_charge_j },
-        })
+    local next_charge_j = store.charge_j - drain_j
+    if next_charge_j < 0.0 then
+        next_charge_j = 0.0
+    end
+    local refused = sim.property.set({
+        subject = store_entity,
+        values = { ["store.charge_j"] = next_charge_j },
+    })
+    if refused ~= nil then
+        return 0.0
     end
     return drain_j
 end

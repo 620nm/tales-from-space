@@ -102,6 +102,41 @@ assert(elec_mod.TAG_IMMUNE == "lunatic/tfs:shock_immune", "TAG_IMMUNE constant")
 assert(elec_mod.TAG_TESLA_IMMUNE == "lunatic/tfs:tesla_shock_immune", "TAG_TESLA_IMMUNE constant")
 assert(arc_mod.TAG_ATTRACTOR == "lunatic/tfs:arc_attractor", "TAG_ATTRACTOR constant")
 
+local shock_fn = elec_mod.shock :: (
+    unknown,
+    {
+        damage: number,
+        siemens: number?,
+        stun_seconds: number?,
+        knockdown_seconds: number?,
+        no_stun: boolean?,
+    }
+) -> number
+assert(shock_fn(nil, { damage = 0.0 / 0.0 }) == 0.0, "NaN damage returns 0")
+assert(shock_fn(nil, { damage = math.huge }) == 0.0, "infinite damage returns 0")
+assert(shock_fn(nil, { damage = 20.0, siemens = math.huge }) == 0.0, "infinite siemens returns 0")
+assert(
+    shock_fn(nil, { damage = 20.0, stun_seconds = math.huge }) == 0.0,
+    "infinite stun_seconds returns 0"
+)
+assert(
+    shock_fn(nil, { damage = 20.0, knockdown_seconds = 0.0 / 0.0 }) == 0.0,
+    "NaN knockdown_seconds returns 0"
+)
+assert(shock_fn(nil, { damage = 0.0 }) == 0.0, "zero damage without stun_seconds returns 0")
+
+local zap_fn = arc_mod.zap :: ({
+    origin: unknown,
+    power_j: number,
+    max_hops: number?,
+}) -> { hops: number, targets_hit: number }
+assert(zap_fn({ origin = nil, power_j = 0.0 / 0.0 }).hops == 0, "NaN power_j returns 0 hops")
+assert(zap_fn({ origin = nil, power_j = math.huge }).hops == 0, "infinite power_j returns 0 hops")
+assert(
+    zap_fn({ origin = nil, power_j = 500_000.0, max_hops = 0.0 / 0.0 }).hops == 0,
+    "NaN max_hops clamps to 0 hops"
+)
+
 -- ---------------------------------------------------------------------------
 -- 2A. `electrocution` on `human`: > 40 burn chunking + 4 s `stun` hold.
 -- ---------------------------------------------------------------------------
@@ -139,6 +174,7 @@ t.world(
 local victim_2a = t.join("engineer")
 t.set_round_flag("lunatic/tfs:breathing", false)
 t.run_seconds(2)
+local _ = t.messages(victim_2a)
 
 trigger_dry_arc(9, 5, 3_500_000.0)
 local shocked_2a = false
@@ -152,6 +188,21 @@ end
 assert(shocked_2a, "human inside range 7 is struck by dry grav_smes arc")
 -- Remaining burn chunks (> 40 HP) apply on following ticks via `sim.spawn_task`.
 t.run_seconds(0.25)
+local msgs_2a = t.messages(victim_2a)
+local saw_victim_msg = false
+local saw_bystander_msg = false
+for _, line in msgs_2a do
+    if line == "You feel a powerful shock coursing through your body!" then
+        saw_victim_msg = true
+    elseif
+        string.find(line, "was shocked by", 1, true) ~= nil
+        or string.find(line, "is jolted by", 1, true) ~= nil
+    then
+        saw_bystander_msg = true
+    end
+end
+assert(saw_victim_msg, "shocked victim receives victim electrocution message")
+assert(not saw_bystander_msg, "shocked victim does not receive bystander seen message")
 local burn_2a = burn_of(victim_2a)
 assert(burn_2a > 50.0, "burn > 40 proves chunked electrocution damage: " .. tostring(burn_2a))
 assert(t.health(victim_2a).health > 0.0, "single 2.5 MJ pulse leaves human alive above crit")

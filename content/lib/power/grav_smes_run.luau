@@ -713,13 +713,11 @@ local function apply_thermal_step(
         return charge_j, charge_changed
     end
     local damage_leak = read_float(body, FIELDS.DAMAGE_LEAK_L_S)
-    local vessel_heat_j = heat_j
-        + (
-            if damage_leak > 0.0
-                then damage_leak * tuning.LEAK_AMBIENT_HEAT_W_PER_L_S * tuning.HEATING_INTERVAL_SECONDS
-                else 0.0
-        )
-    sim.matter.add_energy({ owner = body, joules = vessel_heat_j })
+    local breach_leak = effective_leak_rate(body, he)
+    local breach_heat_j = if breach_leak > 0.0 and he.vessel_temp_k < tuning.AMBIENT_TEMP_K
+        then breach_leak * tuning.LEAK_AMBIENT_HEAT_W_PER_L_S * tuning.HEATING_INTERVAL_SECONDS
+        else 0.0
+    sim.matter.add_energy({ owner = body, joules = heat_j + breach_heat_j })
     local vent = grav_smes_run.vent_tile(body)
     if damage_leak > 0.0 then
         local leak_mol = damage_leak * tuning.HELIUM_MOL_PER_L * tuning.HEATING_INTERVAL_SECONDS
@@ -728,7 +726,8 @@ local function apply_thermal_step(
         end
         vent_vessel_out(body, vent, leak_mol, LEAK_PHASES)
     end
-    local vent_mol = tuning.relief_vent_moles(he.temp_k, he.pressure_kpa, he.vessel_gas_moles)
+    local vent_mol =
+        tuning.relief_vent_moles(he.temp_k, he.pressure_kpa, he.vessel_gas_moles, he.gas_moles)
     vent_vessel_out(body, vent, vent_mol, GAS_PHASES)
     return charge_j, charge_changed
 end

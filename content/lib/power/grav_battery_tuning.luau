@@ -121,6 +121,7 @@ local VALUES = table.freeze({
     PRESSURE_LEAK_RATE_L_S = 6.0,
     LEAK_MAX_RATE_L_S = 15.0,
     LEAK_AMBIENT_HEAT_W_PER_L_S = 1500.0,
+    AMBIENT_TEMP_K = 293.15,
 
     -- Escalating engineering radio alarms.
     ALARM_BANDS = ALARM_BANDS,
@@ -175,6 +176,7 @@ grav_battery_tuning.LEAK_THRESHOLDS = VALUES.LEAK_THRESHOLDS
 grav_battery_tuning.PRESSURE_LEAK_RATE_L_S = VALUES.PRESSURE_LEAK_RATE_L_S
 grav_battery_tuning.LEAK_MAX_RATE_L_S = VALUES.LEAK_MAX_RATE_L_S
 grav_battery_tuning.LEAK_AMBIENT_HEAT_W_PER_L_S = VALUES.LEAK_AMBIENT_HEAT_W_PER_L_S
+grav_battery_tuning.AMBIENT_TEMP_K = VALUES.AMBIENT_TEMP_K
 grav_battery_tuning.ALARM_BANDS = VALUES.ALARM_BANDS
 grav_battery_tuning.ALARM_TEMP_MARGIN_K = VALUES.ALARM_TEMP_MARGIN_K
 grav_battery_tuning.ALARM_SOUND = VALUES.ALARM_SOUND
@@ -376,13 +378,15 @@ function grav_battery_tuning.watch_targets(temp_k: number, charge_j: number): (n
     return rise_k, cool_k
 end
 
--- Boil-off helium vapor moles to vent through the relief valve on one pass.
+-- Gas moles to vent through the relief valve on one pass: overpressure vents
+-- total vessel gas; cryogenic boil-off scales only with helium vapor moles.
 function grav_battery_tuning.relief_vent_moles(
     temp_k: number,
     pressure_kpa: number,
-    gas_moles: number
+    vessel_gas_moles: number,
+    helium_gas_moles: number
 ): number
-    if gas_moles <= 0.0 then
+    if vessel_gas_moles <= 0.0 then
         return 0.0
     end
     if pressure_kpa > VALUES.RELIEF_KPA then
@@ -392,10 +396,11 @@ function grav_battery_tuning.relief_vent_moles(
         elseif share > 0.5 then
             share = 0.5
         end
-        return gas_moles * share
+        return vessel_gas_moles * share
     end
-    if temp_k >= VALUES.RELIEF_TEMP_K and gas_moles > VALUES.RELIEF_MIN_GAS_MOLES then
-        return (gas_moles - VALUES.RELIEF_MIN_GAS_MOLES) * VALUES.RELIEF_VENT_SHARE
+    if temp_k >= VALUES.RELIEF_TEMP_K and helium_gas_moles > VALUES.RELIEF_MIN_GAS_MOLES then
+        local vent = (helium_gas_moles - VALUES.RELIEF_MIN_GAS_MOLES) * VALUES.RELIEF_VENT_SHARE
+        return if vent < vessel_gas_moles then vent else vessel_gas_moles
     end
     return 0.0
 end

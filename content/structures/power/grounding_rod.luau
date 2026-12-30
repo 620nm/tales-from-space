@@ -42,7 +42,6 @@ return {
         unanchored = "grounding_rod_unanchored",
         anchored = "grounding_rod_anchored",
     },
-    scripted_states = { "unanchored", "anchored" },
     transitions = {
         {
             sound = "ratchet",

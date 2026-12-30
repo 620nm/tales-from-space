@@ -2,12 +2,13 @@
 -- selection: arc-attractors, shockable mobs, then station metal structures and
 -- turf components. Ports tgstation code/modules/power/tesla/energy_ball.dm:204-368.
 local electrocution = require("@lib/electrocution")
+local tile_key = require("@lib/tile_key")
 
 local tesla_arc = {}
 
 export type AttractorHandler = {
     eligible: (entity: Handle) -> boolean,
-    hit: (entity: Handle, power_j: number, origin: TileAddress) -> number,
+    hit: (entity: Handle, power_j: number, at: TileAddress) -> number,
 }
 
 export type ZapOpts = {
@@ -21,7 +22,6 @@ export type ZapOpts = {
     mob_stun: boolean?,
     metal_damage: boolean?,
     allow_forks: boolean?,
-    actor: Handle?,
 }
 
 export type ZapResult = {
@@ -55,6 +55,13 @@ type TargetChoice = {
     key: string,
 }
 
+type ScoredChoice = {
+    choice: TargetChoice,
+    dist2: number,
+    ay: number,
+    ax: number,
+}
+
 tesla_arc.TAG_ATTRACTOR = "lunatic/tfs:arc_attractor"
 
 local SILICON_TAG = "lunatic/tfs:silicon"
@@ -74,6 +81,9 @@ local ATTRACTOR_CHAIN_RANGE = 5
 local MOB_CHAIN_RANGE = 5
 local SILICON_CHAIN_RANGE = 7
 local METAL_CHAIN_RANGE = 3
+local MOB_STUN_SECONDS = 4.0
+local TURF_SCAN_HEADROOM = 0.08
+local HOP_HEADROOM = 0.12
 
 local MIN_ARC_SEG_DIST = 0.5
 local MAX_ARC_SEG_DIST = 8.0
@@ -161,6 +171,7 @@ local WALL_COMPONENTS: { string } = table.freeze({
 -- Metal turf floor components (tier 3c, all declare `structural_response`).
 local FLOOR_COMPONENTS: { string } = table.freeze({
     "hull_plate",
+    "reinforcement",
     "floor_tiles",
     "dark_floor",
     "titanium_blue",
@@ -203,11 +214,14 @@ local function entity_key(entity: Handle): string
     return tostring(entity)
 end
 
-local function tile_key(at: TileAddress): string
-    return at.x .. "," .. at.y .. "," .. at.z
+local function is_finite(value: number): boolean
+    return value == value and value < math.huge and value > -math.huge
 end
 
 local function clamp_int(value: number, lo: number, hi: number): number
+    if value ~= value then
+        return lo
+    end
     local whole = value // 1
     if whole < lo then
         return lo
@@ -292,26 +306,35 @@ local function emit_arc_segment(
 end
 
 local function emit_arc_visual(from_tile: TileAddress, to_tile: TileAddress): ()
-    local dx = to_tile.x - from_tile.x
-    local dy = to_tile.y - from_tile.y
+    local from_ax = from_tile.absolute_x
+    local from_ay = from_tile.absolute_y
+    local to_ax = to_tile.absolute_x
+    local to_ay = to_tile.absolute_y
+    local dx = to_ax - from_ax
+    local dy = to_ay - from_ay
     local dist = math.sqrt(dx * dx + dy * dy)
     if dist <= MAX_ARC_SEG_DIST then
         emit_arc_segment(from_tile, dx, dy, dist)
         return
     end
     -- Split long hops (> 8 tiles) into two clamped segments.
-    local mid_x = (from_tile.x + to_tile.x) // 2
-    local mid_y = (from_tile.y + to_tile.y) // 2
-    local mid_tile = sim.map_tile(from_tile, mid_x, mid_y, from_tile.z)
+    local mid_tile = sim.map_tile(
+        from_tile,
+        from_tile.x + (dx // 2),
+        from_tile.y + (dy // 2),
+        from_tile.z
+    )
     if mid_tile == nil then
         emit_arc_segment(from_tile, dx, dy, MAX_ARC_SEG_DIST)
         return
     end
-    local dx1 = mid_tile.x - from_tile.x
-    local dy1 = mid_tile.y - from_tile.y
+    local mid_ax = mid_tile.absolute_x
+    local mid_ay = mid_tile.absolute_y
+    local dx1 = mid_ax - from_ax
+    local dy1 = mid_ay - from_ay
     emit_arc_segment(from_tile, dx1, dy1, math.sqrt(dx1 * dx1 + dy1 * dy1))
-    local dx2 = to_tile.x - mid_tile.x
-    local dy2 = to_tile.y - mid_tile.y
+    local dx2 = to_ax - mid_ax
+    local dy2 = to_ay - mid_ay
     emit_arc_segment(mid_tile, dx2, dy2, math.sqrt(dx2 * dx2 + dy2 * dy2))
 end
 
@@ -325,17 +348,23 @@ local function find_turf_target(
     local at_x = at.x
     local at_y = at.y
     local at_z = at.z
+    local inst_prefix = string.match(tile_key.of(at), "^%d+:") or ""
     local best_floor: TargetChoice? = nil
 
     for i = 1, #TURF_OFFSETS do
+        if sim.headroom() < TURF_SCAN_HEADROOM then
+            break
+        end
         local off = TURF_OFFSETS[i]
         if off.dist2 > max_r2 then
             break
         end
-        local tile = sim.map_tile(at, at_x + off.dx, at_y + off.dy, at_z)
-        if tile ~= nil then
-            local tkey = tile_key(tile)
-            if not shocked_tiles[tkey] then
+        local nx = at_x + off.dx
+        local ny = at_y + off.dy
+        local key = inst_prefix .. nx .. ":" .. ny .. ":" .. at_z
+        if not shocked_tiles[key] then
+            local tile = sim.map_tile(at, nx, ny, at_z)
+            if tile ~= nil then
                 local wall_inst: number? = nil
                 for w = 1, #WALL_COMPONENTS do
                     local inst = sim.component_instance(tile, WALL_COMPONENTS[w])
@@ -352,7 +381,7 @@ local function find_turf_target(
                             entity = nil,
                             attractor_handler = nil,
                             component_instance = wall_inst,
-                            key = tkey,
+                            key = key,
                         }
                     end
                 elseif best_floor == nil then
@@ -371,7 +400,7 @@ local function find_turf_target(
                             entity = nil,
                             attractor_handler = nil,
                             component_instance = floor_inst,
-                            key = tkey,
+                            key = key,
                         }
                         best_floor = choice
                     end
@@ -382,6 +411,114 @@ local function find_turf_target(
     return best_floor
 end
 
+local function is_closer(
+    dist2: number,
+    ay: number,
+    ax: number,
+    key: string,
+    best: ScoredChoice
+): boolean
+    if dist2 ~= best.dist2 then
+        return dist2 < best.dist2
+    end
+    if ay ~= best.ay then
+        return ay < best.ay
+    end
+    if ax ~= best.ax then
+        return ax < best.ax
+    end
+    return key < best.choice.key
+end
+
+local function scan_fixtures(
+    at: TileAddress,
+    at_instance: MapInstance,
+    at_ax: number,
+    at_ay: number,
+    hop_range: number,
+    kind: string,
+    source: Handle?,
+    from_entity: Handle?,
+    shocked_entities: { [string]: boolean },
+    best_attractor: ScoredChoice?,
+    best_metal: ScoredChoice?
+): (ScoredChoice?, ScoredChoice?)
+    local nearby = sim.query.range(at, hop_range, { kind = kind, order = "distance" })
+    for i = 1, #nearby do
+        local entity = nearby[i]
+        if
+            entity.alive
+            and (source == nil or entity ~= source)
+            and (from_entity == nil or entity ~= from_entity)
+        then
+            local target_tile = entity.tile
+            if target_tile ~= nil and target_tile.instance == at_instance then
+                local tx = target_tile.absolute_x
+                local ty = target_tile.absolute_y
+                local dx = tx - at_ax
+                local dy = ty - at_ay
+                local dist2 = dx * dx + dy * dy
+                if best_attractor ~= nil and dist2 > best_attractor.dist2 then
+                    break
+                end
+                local ekey = entity_key(entity)
+                if not shocked_entities[ekey] then
+                    if sim.tag.has({ entity = entity, tag = tesla_arc.TAG_ATTRACTOR }) then
+                        if
+                            best_attractor == nil
+                            or is_closer(dist2, ty, tx, ekey, best_attractor)
+                        then
+                            local handler = attractor_handler_for(entity)
+                            local eligible = if handler ~= nil
+                                then handler.eligible(entity)
+                                else true
+                            if eligible and sim.query.crossing(at, target_tile, ARC_CROSSING) then
+                                local choice: TargetChoice = {
+                                    tier = "attractor",
+                                    tile = target_tile,
+                                    entity = entity,
+                                    attractor_handler = handler,
+                                    component_instance = nil,
+                                    key = ekey,
+                                }
+                                best_attractor = {
+                                    choice = choice,
+                                    dist2 = dist2,
+                                    ay = ty,
+                                    ax = tx,
+                                }
+                            end
+                        end
+                    elseif best_attractor == nil then
+                        if best_metal == nil or is_closer(dist2, ty, tx, ekey, best_metal) then
+                            if
+                                is_metal_entity(entity)
+                                and sim.query.crossing(at, target_tile, ARC_CROSSING)
+                            then
+                                local choice: TargetChoice = {
+                                    tier = "metal_entity",
+                                    tile = target_tile,
+                                    entity = entity,
+                                    attractor_handler = nil,
+                                    component_instance = nil,
+                                    key = ekey,
+                                }
+                                best_metal = {
+                                    choice = choice,
+                                    dist2 = dist2,
+                                    ay = ty,
+                                    ax = tx,
+                                }
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+    return best_attractor, best_metal
+end
+
 local function pick_target(
     at: TileAddress,
     hop_range: number,
@@ -390,84 +527,75 @@ local function pick_target(
     shocked_entities: { [string]: boolean },
     shocked_tiles: { [string]: boolean }
 ): TargetChoice?
-    local nearby = sim.query.range(at, hop_range, { order = "distance" })
-    local best_mob: TargetChoice? = nil
-    local best_metal: TargetChoice? = nil
+    local at_instance = at.instance
+    local at_ax = at.absolute_x
+    local at_ay = at.absolute_y
 
-    for i = 1, #nearby do
-        local entity = nearby[i]
+    local best_attractor, best_metal = scan_fixtures(
+        at,
+        at_instance,
+        at_ax,
+        at_ay,
+        hop_range,
+        "structure",
+        source,
+        from_entity,
+        shocked_entities,
+        nil,
+        nil
+    )
+    best_attractor, best_metal = scan_fixtures(
+        at,
+        at_instance,
+        at_ax,
+        at_ay,
+        hop_range,
+        "machine",
+        source,
+        from_entity,
+        shocked_entities,
+        best_attractor,
+        best_metal
+    )
+    if best_attractor ~= nil then
+        return best_attractor.choice
+    end
+
+    local bodies = sim.query.range(at, hop_range, { kind = "body", order = "distance" })
+    for i = 1, #bodies do
+        local entity = bodies[i]
         if
             entity.alive
             and (source == nil or entity ~= source)
             and (from_entity == nil or entity ~= from_entity)
         then
-            local ekey = entity_key(entity)
-            if not shocked_entities[ekey] then
-                local target_tile = entity.tile
-                if target_tile ~= nil then
-                    if sim.tag.has({ entity = entity, tag = tesla_arc.TAG_ATTRACTOR }) then
-                        local handler = attractor_handler_for(entity)
-                        local eligible = if handler ~= nil then handler.eligible(entity) else true
-                        if eligible and sim.query.crossing(at, target_tile, ARC_CROSSING) then
-                            return {
-                                tier = "attractor",
-                                tile = target_tile,
-                                entity = entity,
-                                attractor_handler = handler,
-                                component_instance = nil,
-                                key = ekey,
-                            }
-                        end
-                    else
-                        local kind = entity.kind
-                        if kind == "body" then
-                            if
-                                best_mob == nil
-                                and electrocution.is_shockable_mob(entity)
-                                and not sim.tag.has({
-                                    entity = entity,
-                                    tag = electrocution.TAG_TESLA_IMMUNE,
-                                })
-                                and sim.query.crossing(at, target_tile, ARC_CROSSING)
-                            then
-                                local choice: TargetChoice = {
-                                    tier = "mob",
-                                    tile = target_tile,
-                                    entity = entity,
-                                    attractor_handler = nil,
-                                    component_instance = nil,
-                                    key = ekey,
-                                }
-                                best_mob = choice
-                            end
-                        elseif
-                            best_mob == nil
-                            and best_metal == nil
-                            and (kind == "machine" or kind == "structure")
-                            and is_metal_entity(entity)
-                            and sim.query.crossing(at, target_tile, ARC_CROSSING)
-                        then
-                            local choice: TargetChoice = {
-                                tier = "metal_entity",
-                                tile = target_tile,
-                                entity = entity,
-                                attractor_handler = nil,
-                                component_instance = nil,
-                                key = ekey,
-                            }
-                            best_metal = choice
-                        end
-                    end
+            local target_tile = entity.tile
+            if target_tile ~= nil and target_tile.instance == at_instance then
+                local ekey = entity_key(entity)
+                if
+                    not shocked_entities[ekey]
+                    and electrocution.is_shockable_mob(entity)
+                    and not sim.tag.has({
+                        entity = entity,
+                        tag = electrocution.TAG_TESLA_IMMUNE,
+                    })
+                    and sim.query.crossing(at, target_tile, ARC_CROSSING)
+                then
+                    return {
+                        tier = "mob",
+                        tile = target_tile,
+                        entity = entity,
+                        attractor_handler = nil,
+                        component_instance = nil,
+                        key = ekey,
+                    }
                 end
             end
         end
     end
 
-    if best_mob ~= nil then
-        return best_mob
-    end
     if best_metal ~= nil then
-        return best_metal
+        return best_metal.choice
     end
     return find_turf_target(at, hop_range, shocked_tiles)
 end
@@ -510,10 +638,13 @@ function tesla_arc.zap(opts: ZapOpts): ZapResult
         metal_hit = 0,
         grounded_j = 0.0,
     }
-    if not (opts.power_j > 0.0) or opts.power_j ~= opts.power_j then
+    if not is_finite(opts.power_j) or opts.power_j <= 0.0 then
         return result
     end
     local cutoff_j = if opts.cutoff_j ~= nil then opts.cutoff_j else DEFAULT_CUTOFF_J
+    if not is_finite(cutoff_j) then
+        return result
+    end
     local max_hops = if opts.max_hops ~= nil
         then clamp_int(opts.max_hops, 0, MAX_HOPS_CAP)
         else DEFAULT_MAX_HOPS
@@ -546,6 +677,9 @@ function tesla_arc.zap(opts: ZapOpts): ZapResult
     local queue_cap = max_hops * 2
 
     while head <= #queue and result.hops < max_hops do
+        if sim.headroom() < HOP_HEADROOM then
+            break
+        end
         local branch = queue[head]
         head += 1
         if branch.power_j >= cutoff_j then
@@ -598,25 +732,30 @@ function tesla_arc.zap(opts: ZapOpts): ZapResult
                     sim.visual.emit({ effect = FX_HIT, at = to_tile })
                     local target = choice.entity
                     if target ~= nil then
-                        local damage = 0.0
-                        if mob_damage then
-                            local base_dmg = ((branch.power_j / 600.0) + 0.5) // 1
-                            if base_dmg > 90 then
-                                base_dmg = 90
+                        if mob_damage or mob_stun then
+                            local damage = 0.0
+                            if mob_damage then
+                                local base_dmg = ((branch.power_j / 600.0) + 0.5) // 1
+                                if base_dmg > 90 then
+                                    base_dmg = 90
+                                end
+                                local jitter = ((sim.random(RANDOM_STREAM) * 11) // 1) - 5
+                                damage = base_dmg + jitter
+                                if damage < 0 then
+                                    damage = 0
+                                end
                             end
-                            local jitter = ((sim.random(RANDOM_STREAM) * 11) // 1) - 5
-                            damage = base_dmg + jitter
-                            if damage < 0 then
-                                damage = 0
-                            end
+                            electrocution.shock(target, {
+                                damage = damage,
+                                source = branch.from_entity or opts.source,
+                                stun_seconds = if not mob_damage and mob_stun
+                                    then MOB_STUN_SECONDS
+                                    else nil,
+                                tesla = true,
+                                no_stun = not mob_stun,
+                                sound = false,
+                            })
                         end
-                        electrocution.shock(target, {
-                            damage = damage,
-                            source = branch.from_entity or opts.source,
-                            tesla = true,
-                            no_stun = not mob_stun,
-                            sound = false,
-                        })
                         local is_silicon = sim.tag.has({ entity = target, tag = SILICON_TAG })
                         next_range = if is_silicon then SILICON_CHAIN_RANGE else MOB_CHAIN_RANGE
                     else
@@ -633,7 +772,7 @@ function tesla_arc.zap(opts: ZapOpts): ZapResult
                     local target = choice.entity
                     if metal_damage and target ~= nil and is_structural_proto(target) then
                         local dmg = compute_metal_damage(branch.power_j)
-                        sim.structural.expose({ target = target, impact = dmg, heat = dmg })
+                        sim.structural.expose({ target = target, impact = dmg })
                     end
                     next_power_j = branch.power_j * 0.5
                     next_range = METAL_CHAIN_RANGE
@@ -650,7 +789,6 @@ function tesla_arc.zap(opts: ZapOpts): ZapResult
                             at = to_tile,
                             component_instance = inst,
                             impact = dmg,
-                            heat = dmg,
                         })
                     end
                     next_power_j = branch.power_j * 0.5

@@ -501,6 +501,22 @@ assert(
     "quench_radii depends only on boiled liquid liters"
 )
 
+local relief_vent_moles =
+    tuning_mod.relief_vent_moles :: (number, number, number, number) -> number
+assert(tuning_mod.AMBIENT_TEMP_K == 293.15, "ambient temp constant is 293.15 K")
+assert(
+    relief_vent_moles(293.15, 800.0, 500.0, 2.0) == 0.0,
+    "trace helium in warm N2 below 1,200 kPa does not vent N2"
+)
+assert(
+    relief_vent_moles(293.15, 1600.0, 500.0, 0.0) > 100.0,
+    "overpressure > 1,200 kPa vents from total vessel gas moles"
+)
+assert(
+    relief_vent_moles(5.0, 300.0, 600.0, 150.0) == (150.0 - 50.0) * 0.08,
+    "helium boil-off below 1,200 kPa scales only with helium vapor moles"
+)
+
 -- Charge warm gas-only battery to 4.0 MJ and warm helium past 9.2 K Tc (1 MJ floor).
 local store3 = must_store(9, 9)
 local body3 = store3.target
