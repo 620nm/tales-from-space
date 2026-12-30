@@ -34,7 +34,9 @@
                 "##___##",
                 " _____ ",
             ],
-            tagged_areas: [(bounds: (min: (x: 2, y: 3), max: (x: 2, y: 3)), tags: ["ship_courier"])],
+            tagged_areas: [
+                (key: "helm", name: (key: "lunatic/tfs:area.courier_helm.name"), spans: [(y: 3, x0: 2, x1: 2)], tags: ["ship_courier"]),
+            ],
             painted: [
                 (3, 0, "breathable_air"),
                 (2, 1, "breathable_air"), (3, 1, "breathable_air"), (4, 1, "breathable_air"),

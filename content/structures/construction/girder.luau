@@ -50,6 +50,9 @@ return {
             },
         },
     },
+    -- Open structural steel I-beam frame (~2.5 mm smeared steel, 7870 kg/m3 -> 20 kg/m2);
+    -- lightest structural barrier in tgstation's order (code/__DEFINES/radiation.dm:31).
+    shielding = { { material = "steel", kg_per_m2 = 20 } },
     motion_response = {
         mass = 50.0,
         restitution = 0.1,
@@ -94,6 +97,28 @@ return {
             into = "add_component:titanium_wall",
             start = "You start plating the girder with titanium.",
             done = "The hull is closed.",
+        },
+        -- Two heavy lead sheets line a bolted steel girder into a 5 cm lead bulkhead.
+        {
+            sound = "smash",
+            at = "anchored",
+            with = { lead_sheet = 2 },
+            secs = 5.0,
+            into = "add_component:lead_wall",
+            start = "You start lining the girder with lead sheets.",
+            done = "The lead wall stands.",
+        },
+        -- Two heavy uranium sheets line a bolted steel girder into an installed
+        -- 3 cm uranium bulkhead that both shields and emits radiation.
+        {
+            sound = "smash",
+            at = "anchored",
+            with = { uranium_sheet = 2 },
+            secs = 5.0,
+            gone = true,
+            leaves = "uranium_wall",
+            start = "lunatic/tfs:entity.girder.uranium_wall.start",
+            done = "lunatic/tfs:entity.girder.uranium_wall.done",
         },
         -- One sheet of plasteel makes it the reinforced frame instead,
         -- five seconds (tg girders.dm:59-61, `try_construction_step(...,

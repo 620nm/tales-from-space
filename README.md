@@ -17,12 +17,12 @@ This standalone repository is loaded by the lunatic engine through
 | `wiki/`         | Public player handbook pages and their explicit release allowlist. See [docs/WIKI.md](docs/WIKI.md) for authoring and preview steps. |
 | `designs/`       | Portable editor regions for embedding in a host map. |
 | `content/regions/` | [Pack-selected shuttles](docs/SHUTTLES.md), [their berths](docs/SHUTTLE-ROUTES.md), and [their designs and flight paths](docs/SHUTTLE-SHIPS.md). |
-| `maps/`          | Shipped RON maps include `belt_yard.ron`, `cargo_box.ron`, `closet_cut_test.ron`, `ship_flight.ron` (what a shuttle flies on), `shuttle_yard.ron` and `terrain_sampler.ron`. Focused map fixtures live under `tests/maps/`. |
+| `maps/`          | Shipped RON maps include `belt_yard.ron`, `cargo_box.ron`, `closet_cut_test.ron`, `radiation_demo.ron`, `ship_flight.ron` (what a shuttle flies on), `shuttle_yard.ron` and `terrain_sampler.ron`. Focused map fixtures live under `tests/maps/`. |
 | `reference/`     | ID catalog and raw preset file bodies; guest programs in `scripts/` are standalone Luau sources, separate from trusted content. |
 | `assets/`        | Sprite, sound and whole-picture source manifests plus the tracked `tg-revision` (verified by `cargo run -p xtask -- bake-atlas`) and `lunatic-revision` (verified by `engine-revision`). |
 | `tests/`         | Luau specs (`tests/**/*_test.luau`) run by the engine's spec runner, with focused RON fixtures in `tests/maps/` or embedded inline where needed. |
 | `locale/`, `server_locale/` | Flat catalogs per language (`<tag>.json`): `locale/` holds every public word this pack writes (interface, key bindings, settings-module labels, message keys); `server_locale/` holds authority-only wording and `engine.*` overrides (`docs/WORDS.md`). |
-| `docs/`          | This pack's own contracts — what it ships and the numbers it chose: `ART.md` (art direction and the station, department and enemy palettes), `ATMOS.md` (airs, atmos components and their focused specs), `BIOLOGY.md` (body and surgery tuning), `CHEMISTRY.md` (the shelf), `GAMEMODES.md` (the two modes and preparation policy), `POWER.md` (load classes, the panel ladder and emergency cells), `TERMS.md` (game-facing control vocabulary), `UI.md` (gameplay surfaces), plus controls and `scripting/` for guest controllers and reference files. A bare `docs/…` citation names a file HERE; an engine contract is always written "the engine's `docs/…`". |
+| `docs/`          | This pack's own contracts — what it ships and the numbers it chose: `ART.md` (art direction and the station, department and enemy palettes), `ATMOS.md` (airs, atmos components and their focused specs), `BIOLOGY.md` (body and surgery tuning), `CHEMISTRY.md` (the shelf), `GAMEMODES.md` (the two modes and preparation policy), `POWER.md` (load classes, the panel ladder and emergency cells), `RADIATION.md` (ionizing radiation kinds, shielding, decay chains, departures and `radiation/parity.md`), `TERMS.md` (game-facing control vocabulary), `UI.md` (gameplay surfaces), plus controls and `scripting/` for guest controllers and reference files. A bare `docs/…` citation names a file HERE; an engine contract is always written "the engine's `docs/…`". |
 | `tools/`         | `sh tools/check.sh` is this pack's gate (§Running). `node tools/test.mjs <engine>` is its `pack-node` lane and runs every node check: `theme-lint.mjs` (colors only in `ui/theme/tokens.ts`, inline style is placement only), `keyed-messages.mjs --check`, and the `test-*.mjs` tests (`ui/` surfaces, the editor declaration, the roster, the bake, and `map-fixture-coverage.mjs`). To preview a surface, draw its fixture with the engine's GPUI `ui_shot` (`docs/UI.md` §Acceptance loop). |
 
 How many files and subdirectories a directory holds, and how deep a tree
@@ -85,6 +85,17 @@ Open [matter_vault.ron](maps/matter_vault.ron) in Free Build. Put the two stacks
 beside the spawn into the lathe and recycler below them. Watch the lift load
 the north wall, then request a batch from the middle lathe's **Materials**
 page. See [Matter vault](docs/MATTER-VAULT.md) for construction and recovery.
+
+### Radiation lab
+
+Open [radiation_demo.ron](maps/radiation_demo.ron) in Free Build. Pick up the
+Geiger counter, shift dose badge, and protective gear to compare bare versus
+shielded readings across the hot room and lead-shielded store, breach a waste
+barrel and wash off the resulting surface contamination under the plumbed
+shower line, and trigger `lunatic/tfs:radiation_storm_cycle` to test open-sky
+flux against roofed decks and the designated shelter. See
+[Radiation](docs/RADIATION.md) for physics and departures and
+[radiation parity](docs/radiation/parity.md) for upstream coverage.
 
 ### Shuttles
 

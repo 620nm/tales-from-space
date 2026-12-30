@@ -56,6 +56,7 @@ return {
             "wall",
             "titanium_wall",
             "reinforced_wall",
+            "lead_wall",
             "rock",
             "window_pane",
             "reinforced_window_pane",

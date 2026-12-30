@@ -42,6 +42,11 @@ return {
             },
         },
     },
+    -- Steel girder frame (20 kg/m2) + plasteel cross-bracing struts (15 kg/m2).
+    shielding = {
+        { material = "steel", kg_per_m2 = 20 },
+        { material = "plasteel", kg_per_m2 = 15 },
+    },
     states = { "reinforced", "struts" },
     examine = {
         flavor = "A girder with a plasteel grille strutted into its frame.",

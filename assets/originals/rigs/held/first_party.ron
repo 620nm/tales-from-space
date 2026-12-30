@@ -4,6 +4,11 @@
 (
     sheets: [
         "art/items/gear/hea_suit.aseprite",
+        "art/items/gear/rad_suit.aseprite",
+        "art/items/gear/rad_hood.aseprite",
+        "art/items/devices/geiger_counter.aseprite",
+        "art/items/materials/lead_sheet.aseprite",
+        "art/items/materials/uranium_sheet.aseprite",
         "art/items/tools/bilge_siphon.aseprite",
         "art/items/tools/gas_bleeder.aseprite",
         "art/items/tools/solid_scrubber.aseprite",

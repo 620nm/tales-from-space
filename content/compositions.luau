@@ -361,7 +361,7 @@ local construction_components = { "station_base", "floor_tiles", "dark_floor", "
     "carpet_orange", "carpet_black", "carpet_pink", "carpet_cyan", "carpet_deco",
     "titanium_blue", "titanium_white", "hull_plate", "grid_cover",
     "reinforcement",
-    "lattice", "catwalk", "wall", "titanium_wall", "reinforced_wall", "rock",
+    "lattice", "catwalk", "wall", "titanium_wall", "reinforced_wall", "lead_wall", "rock",
     "grille", "window_pane", "reinforced_window_pane", "lead_window_pane", "reinforced_lead_window_pane",
     "glass_floor", "reinforced_glass_floor", "lead_glass_floor", "reinforced_lead_glass_floor" }
 
@@ -370,6 +370,8 @@ local construction_components = { "station_base", "floor_tiles", "dark_floor", "
 -- pane or a grating is not sealed from below.
 local stripped_components = table.clone(construction_components)
 stripped_components[#stripped_components + 1] = "roof_membrane"
+
+type ShieldingLayer = { material: string, kg_per_m2: number }
 
 -- Floor windows over an open substrate (tg /turf/open/floor/glass, glass.dm:2-85, plus
 -- first-party radiologically shielded lead-glass variants): they hold a body and the air
@@ -450,11 +452,13 @@ local function glass_floor(
     id: string,
     label: string,
     reinforced: boolean,
+    floor_shielding: { ShieldingLayer },
     light_transmission: { r: number, g: number, b: number }?
 )
     return { id = id, label = label, layer = "cover", sprite = id .. "-0", cover = glass_floor_controls(),
         floor_occupancy = { "glass" },
         structural_response = glass_floor_response(reinforced),
+        floor_shielding = floor_shielding,
         physical = { ambient = 0.10, support = true, receives_gravity = true, substrate_seal = true,
             light_transmission = light_transmission, thermal = thermal(20000, 0.02, 0.5) } }
 end
@@ -464,6 +468,7 @@ local function window_pane(
     label: string,
     sprite: string,
     reinforced: boolean,
+    shielding: { ShieldingLayer },
     light_transmission: { r: number, g: number, b: number }?
 )
     local physical: { [string]: any } = { retains_cell = true }
@@ -478,6 +483,7 @@ local function window_pane(
         cover = glazing_controls(),
         occupancy = { "glass" },
         structural_response = window_pane_response(reinforced),
+        shielding = shielding,
         physical = physical,
     }
 end
@@ -606,24 +612,37 @@ local composition_declaration: { [string]: any } = {
         { id = "shutter", passes = { "door", "glass", "grille", "mob" } },
     },
     components = {
+        -- Areal masses (`kg_per_m2`) use physical bulk densities (CRC Handbook of Chemistry
+        -- and Physics / NIST XCOM / Schott RS-520): steel 7870, lead 11340, lead_glass 5100,
+        -- titanium 4506, rock 2650, glass 2500, ice 917, wood 650 kg/m3. Decks/roofs carry
+        -- `floor_shielding` (vertical crossings); walls/glazing carry whole-tile `shielding`.
+        -- Strength order follows tgstation (code/__DEFINES/radiation.dm:30-36):
+        -- grille < girder < window < wall < reinforced_wall < lead_wall.
         { id = "space", label = "space", layer = "substrate", sprite = "space", substrate = { vacuum_boundary = true },
             occupancy = {}, floor_occupancy = {}, physical = { ambient = 0.06 } },
+        -- 0.5 m natural silicate slab (2650 kg/m3 * 0.5 m = 1325 kg/m2).
         { id = "ground", label = "ground", layer = "substrate", sprite = "ground", substrate = { vacuum_boundary = false },
             floor_occupancy = { "wall" },
+            floor_shielding = { { material = "rock", kg_per_m2 = 1325 } },
             physical = { ambient = 0, support = true, thermal = thermal(20000, 0.02, 0.5) } },
         -- tg /turf/open/misc/asteroid (asteroid.dm:5-14): a natural floor under mined rock. It holds a body
         -- and receives the station field; like `ground` it is no vacuum boundary. Thermal: tg
         -- /turf/open/misc heat_capacity and thermal_conductivity (misc.dm:20-21), the pack's emissivity.
         { id = "rock_floor", label = "rock floor", layer = "substrate", sprite = "rock_floor", substrate = { vacuum_boundary = false },
             floor_occupancy = { "wall" },
+            floor_shielding = { { material = "rock", kg_per_m2 = 1325 } },
             physical = { ambient = 0, support = true, receives_gravity = true, thermal = thermal(20000, 0.02, 0.5) } },
         -- tg /turf/open/misc/ice (ice.dm:1-5): the floor only frozen water's profile names, drawn as
         -- tg's unsmoothed `ice_turf-0`. Like `ground` it holds a body and is no vacuum boundary.
         -- Thermal: tg /turf/open/misc (misc.dm:20-21) verbatim, the pack's emissivity (the engine's
         -- docs/PORTING.md rules 3-4); tg's ice temperature (ice.dm:9) is not a floor's to carry.
+        -- 0.5 m glacial ice sheet (917 kg/m3 * 0.5 m = 458.5 kg/m2).
         { id = "ice_floor", label = "ice sheet", layer = "substrate", sprite = "ice_floor-0", substrate = { vacuum_boundary = false },
             floor_occupancy = { "wall" },
+            floor_shielding = { { material = "water", kg_per_m2 = 459 } },
             physical = { ambient = 0, support = true, thermal = thermal(20000, 0.02, 0.5) } },
+        -- 1.5 cm structural steel deck sub-plating (7870 kg/m3 * 0.015 m = 118 kg/m2);
+        -- topped with 5 mm `floor_tiles` (39 kg/m2) yields a 2.0 cm (157 kg/m2) steel deck.
         { id = "station_base", occludes_substrate = true, label = "plating", layer = "support", sprite = "plating",
             floor_occupancy = { "wall" },
             -- tg floor.dm:62-66: heavy blasts crack plating to lattice; devastation breaches to bare substrate.
@@ -636,6 +655,7 @@ local composition_declaration: { [string]: any } = {
                     { id = "breached", remaining = 0, becomes = { turf = "bare_substrate" } },
                 },
             },
+            floor_shielding = { { material = "steel", kg_per_m2 = 118 } },
             physical = { ambient = 0.10, support = true, receives_gravity = true, substrate_seal = true, thermal = thermal(62500, 0.025, 0.5) } },
         -- The outside of a ceiling (docs/turfs/roofing.md). It carries what `station_base` does, but
         -- nothing fastens to it: fixtures ask for `station_base` by name. Its picture is one 2x6-tile
@@ -645,66 +665,91 @@ local composition_declaration: { [string]: any } = {
                 tints = { "#FFFFFF", "#F2F2F2", "#E6E6E6" } },
             floor_occupancy = { "wall" },
             structural_response = remove_response(70, 25, nil),
+            floor_shielding = { { material = "steel", kg_per_m2 = 118 } },
             physical = { ambient = 0.10, support = true, receives_gravity = true, substrate_seal = true,
                 sheds_fallout = true, thermal = thermal(62500, 0.025, 0.5) } },
+        -- 5 mm steel deck tiles (7870 kg/m3 * 0.005 m = 39 kg/m2).
         { id = "floor_tiles", label = "floor", layer = "cover", sprite = "floor", cover = controls(false, nil, "exposed_cover"),
             structural_response = remove_response(30, nil, { { prototype = "floor_tile", quantity = 1 } }),
+            floor_shielding = { { material = "steel", kg_per_m2 = 39 } },
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
         -- tg /turf/open/floor/iron/dark (iron_floor.dm:119-122).
         { id = "dark_floor", label = "dark floor", layer = "cover", sprite = "dark_floor", cover = controls(false, nil, "exposed_cover"),
+            floor_shielding = { { material = "steel", kg_per_m2 = 39 } },
             structural_response = remove_response(30, nil, { { prototype = "floor_tile", quantity = 1 } }),
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
+        -- 20 mm structural hardwood planking (650 kg/m3 * 0.020 m = 13 kg/m2).
         { id = "wood_floor", label = "wooden floor", layer = "cover", sprite = "wood_floor-0", cover = controls(false, "open_floor", "exposed_cover"),
             structural_response = remove_response(30, nil, nil),
+            floor_shielding = { { material = "wood", kg_per_m2 = 13 } },
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
+        -- Heavy commercial broadloom carpet pile (~3 kg/m2).
         { id = "carpet_red", label = "red carpet", layer = "cover", sprite = "carpet_red-0", cover = controls(false, "open_floor", "exposed_cover"),
             structural_response = remove_response(30, nil, nil),
+            floor_shielding = { { material = "cloth", kg_per_m2 = 3 } },
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
         { id = "carpet_green", label = "green carpet", layer = "cover", sprite = "carpet_green-0", cover = controls(false, "open_floor", "exposed_cover"),
+            floor_shielding = { { material = "cloth", kg_per_m2 = 3 } },
             structural_response = remove_response(30, nil, nil),
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
         { id = "carpet_blue", label = "blue carpet", layer = "cover", sprite = "carpet_blue-0", cover = controls(false, "open_floor", "exposed_cover"),
+            floor_shielding = { { material = "cloth", kg_per_m2 = 3 } },
             structural_response = remove_response(30, nil, nil),
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
         { id = "carpet_purple", label = "purple carpet", layer = "cover", sprite = "carpet_purple-0", cover = controls(false, "open_floor", "exposed_cover"),
+            floor_shielding = { { material = "cloth", kg_per_m2 = 3 } },
             structural_response = remove_response(30, nil, nil),
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
         { id = "carpet_orange", label = "orange carpet", layer = "cover", sprite = "carpet_orange-0", cover = controls(false, "open_floor", "exposed_cover"),
+            floor_shielding = { { material = "cloth", kg_per_m2 = 3 } },
             structural_response = remove_response(30, nil, nil),
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
         { id = "carpet_black", label = "black carpet", layer = "cover", sprite = "carpet_black-0", cover = controls(false, "open_floor", "exposed_cover"),
+            floor_shielding = { { material = "cloth", kg_per_m2 = 3 } },
             structural_response = remove_response(30, nil, nil),
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
         { id = "carpet_pink", label = "pink carpet", layer = "cover", sprite = "carpet_pink-0", cover = controls(false, "open_floor", "exposed_cover"),
+            floor_shielding = { { material = "cloth", kg_per_m2 = 3 } },
             structural_response = remove_response(30, nil, nil),
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
         { id = "carpet_cyan", label = "cyan carpet", layer = "cover", sprite = "carpet_cyan-0", cover = controls(false, "open_floor", "exposed_cover"),
+            floor_shielding = { { material = "cloth", kg_per_m2 = 3 } },
             structural_response = remove_response(30, nil, nil),
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
         { id = "carpet_deco", label = "deco carpet", layer = "cover", sprite = "carpet_deco", cover = controls(false, "open_floor", "exposed_cover"),
+            floor_shielding = { { material = "cloth", kg_per_m2 = 3 } },
             structural_response = remove_response(30, nil, nil),
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
+        -- 6 mm titanium deck tiles (4506 kg/m3 * 0.006 m = 27 kg/m2).
         { id = "titanium_blue", label = "titanium blue floor", layer = "cover", sprite = "titanium_blue", cover = controls(false, "open_floor", "exposed_cover"),
             structural_response = remove_response(40, nil, nil),
+            floor_shielding = { { material = "titanium", kg_per_m2 = 27 } },
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
         -- The two plates of a ship's roof shed snow, which would hide its markings.
         { id = "titanium_white", label = "titanium white floor", layer = "cover", sprite = "titanium_white", cover = controls(false, "open_floor", "exposed_cover"),
+            floor_shielding = { { material = "titanium", kg_per_m2 = 27 } },
             structural_response = remove_response(40, nil, nil),
             physical = { sheds_fallout = true, thermal = thermal(20000, 0.02, 0.5) } },
-        -- `reinforcement` as a roof: the same rods, art and heat.
+        -- `reinforcement` as a roof: the same rods, art and heat (1 cm steel + 1 cm plasteel over plating).
         { id = "hull_plate", label = "reinforced hull plate", layer = "cover", sprite = "reinforced_floor", cover = controls(false, nil, "exposed_cover"),
             structural_response = remove_response(60, nil, { { prototype = "rod", quantity = 2 } }),
+            floor_shielding = { { material = "steel", kg_per_m2 = 79 }, { material = "plasteel", kg_per_m2 = 90 } },
             physical = { sheds_fallout = true, thermal = thermal(62500, 0.01, 0.03) } },
+        -- Open steel bar grating (~1.5 mm smeared steel).
         { id = "grid_cover", label = "open grid floor", layer = "cover", sprite = "open_floor", cover = controls(true),
             structural_response = remove_response(30, nil, nil),
+            floor_shielding = { { material = "steel", kg_per_m2 = 12 } },
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
         -- No open occupant art: the rods stay in place when exposed, so the
         -- cover keeps its own sprite with the runs disclosed over it.
         { id = "reinforcement", label = "reinforced floor", layer = "cover", sprite = "reinforced_floor", cover = controls(false, nil, "exposed_cover"),
             structural_response = remove_response(60, nil, { { prototype = "rod", quantity = 2 } }),
+            floor_shielding = { { material = "steel", kg_per_m2 = 79 }, { material = "plasteel", kg_per_m2 = 90 } },
             physical = { thermal = thermal(62500, 0.01, 0.03) } },
+        -- Open steel lattice (~1 mm smeared) and walkable steel catwalk grating (~2 mm smeared).
         { id = "lattice", label = "lattice", layer = "support", sprite = "lattice-0",
             structural_response = remove_response(25, nil, { { prototype = "rod", quantity = 1 } }),
+            floor_shielding = { { material = "steel", kg_per_m2 = 8 } },
             physical = { support = true, handhold = true } },
         { id = "catwalk", label = "catwalk", layer = "support", sprite = "catwalk-0",
             structural_response = {
@@ -719,47 +764,75 @@ local composition_declaration: { [string]: any } = {
                     { id = "broken", remaining = 0, becomes = { turf = "remove_component" } },
                 },
             },
+            floor_shielding = { { material = "steel", kg_per_m2 = 16 } },
             physical = { support = true, handhold = true } },
+        -- 2.0 cm twin-skin steel bulkhead (7870 kg/m3 * 0.020 m = 157 kg/m2): passes ~39% of 1 MeV gamma.
         { id = "wall", occludes_substrate = true, label = "wall", layer = "cover", sprite = "wall-0", cover = barrier_controls(),
             occupancy = { "wall" }, floor_occupancy = { "wall" },
             structural_response = wall_response(80, 25, "girder", "metal", 2),
+            shielding = { { material = "steel", kg_per_m2 = 157 } },
             physical = { ambient = 0, support = true, receives_gravity = true, substrate_seal = true,
                 thermal = thermal(62500, 0, 0.5) } },
+        -- 3.0 cm titanium alloy shuttle bulkhead (4506 kg/m3 * 0.030 m = 135 kg/m2) over steel girder (20 kg/m2).
         { id = "titanium_wall", occludes_substrate = true, label = "titanium wall", layer = "cover", sprite = "titanium_wall-0", cover = barrier_controls(),
             occupancy = { "wall" }, floor_occupancy = { "wall" },
             structural_response = wall_response(90, 30, "girder", "titanium", 2),
+            shielding = { { material = "titanium", kg_per_m2 = 135 }, { material = "steel", kg_per_m2 = 20 } },
             physical = { ambient = 0, support = true, receives_gravity = true, substrate_seal = true,
                 thermal = thermal(62500, 0, 0.5) } },
+        -- Heavy steel inner hull (160 kg/m2) + plasteel armor sheath (220 kg/m2): passes ~10% of 1 MeV gamma.
         { id = "reinforced_wall", occludes_substrate = true, label = "reinforced wall", layer = "cover", sprite = "reinforced_wall-0", cover = barrier_controls(),
             occupancy = { "wall" }, floor_occupancy = { "wall" },
             structural_response = wall_response(160, 60, "reinforced_girder", "plasteel", 1),
+            shielding = { { material = "steel", kg_per_m2 = 160 }, { material = "plasteel", kg_per_m2 = 220 } },
             physical = { ambient = 0, support = true, receives_gravity = true, substrate_seal = true,
                 thermal = thermal(312500, 0, 0.03) } },
+        -- 5.0 cm solid lead radiation lining (11340 kg/m3 * 0.050 m = 567 kg/m2) in 5 mm steel casing (40 kg/m2):
+        -- passes ~1.4% of 1 MeV gamma.
+        { id = "lead_wall", occludes_substrate = true, label = "lead wall", layer = "cover", sprite = "lead_wall-0", cover = barrier_controls(),
+            occupancy = { "wall" }, floor_occupancy = { "wall" },
+            structural_response = wall_response(130, 45, "girder", "lead_sheet", 2),
+            shielding = { { material = "lead", kg_per_m2 = 567 }, { material = "steel", kg_per_m2 = 40 } },
+            physical = { ambient = 0, support = true, receives_gravity = true, substrate_seal = true,
+                thermal = thermal(125000, 0, 0.25) } },
         -- tg /turf/closed/mineral: opaque, dense (minerals.dm:6-51, :15-16), airtight as a closed turf
         -- (_closed.dm:8 `blocks_air`). No `thermal`: it sets no heat_capacity, so INFINITY
         -- (LINDA_turf_tile.dm:5), unrepresentable; the tile keeps its substrate's.
         -- `receives_gravity` matches the walls and is unobservable: no step enters blocking rock, and
         -- a fall neither starts onto it nor lands in it (the engine's
         -- crates/lunatic-server/src/sim/movement/levels/level_body.rs:resolve_fall_step).
+        -- 1.0 m solid silicate asteroid rock (2650 kg/m3 * 1.0 m = 2650 kg/m2).
         { id = "rock", occludes_substrate = true, label = "rock", layer = "cover", sprite = "rock-0",
             material_face = "wall", cover = barrier_controls(),
             occupancy = { "wall" }, floor_occupancy = { "wall" },
             structural_response = remove_response(60, 30, nil),
+            shielding = { { material = "rock", kg_per_m2 = 2650 } },
             physical = { ambient = 0, support = true, receives_gravity = true, substrate_seal = true } },
         -- Bolted metal grille over `station_base`: stops bodies and shots while
         -- passing sight and air; keeps conduits visible underneath without tool access.
+        -- Open steel rod mesh (~1 mm smeared steel).
         { id = "grille", label = "grille", layer = "cover", sprite = "grille", cover = controls(true),
             occupancy = { "grille" },
             structural_response = remove_response(16, 2, { { prototype = "rod", quantity = 2 } }),
+            shielding = { { material = "steel", kg_per_m2 = 8 } },
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
-        window_pane("window_pane", "window pane", "window-0", false),
-        window_pane("reinforced_window_pane", "reinforced window pane", "rwindow-0", true),
-        window_pane("lead_window_pane", "lead window pane", "lead_window-0", false, LEAD_GLASS_LIGHT),
-        window_pane("reinforced_lead_window_pane", "reinforced lead window pane", "rlead_window-0", true, LEAD_GLASS_LIGHT),
-        glass_floor("glass_floor", "glass floor", false),
-        glass_floor("reinforced_glass_floor", "reinforced glass floor", true),
-        glass_floor("lead_glass_floor", "lead glass floor", false, LEAD_GLASS_LIGHT),
-        glass_floor("reinforced_lead_glass_floor", "reinforced lead glass floor", true, LEAD_GLASS_LIGHT),
+        -- Full-tile pressure glazing: 20 mm soda-lime glass (2500 kg/m3 -> 50 kg/m2) or
+        -- 40 mm high-lead shielding glass (Schott RS-520, 5100 kg/m3 -> 204 kg/m2), plus
+        -- embedded steel rods on reinforced variants.
+        window_pane("window_pane", "window pane", "window-0", false, { { material = "glass", kg_per_m2 = 50 } }),
+        window_pane("reinforced_window_pane", "reinforced window pane", "rwindow-0", true,
+            { { material = "glass", kg_per_m2 = 50 }, { material = "steel", kg_per_m2 = 25 } }),
+        window_pane("lead_window_pane", "lead window pane", "lead_window-0", false,
+            { { material = "lead_glass", kg_per_m2 = 204 } }, LEAD_GLASS_LIGHT),
+        window_pane("reinforced_lead_window_pane", "reinforced lead window pane", "rlead_window-0", true,
+            { { material = "lead_glass", kg_per_m2 = 204 }, { material = "steel", kg_per_m2 = 30 } }, LEAD_GLASS_LIGHT),
+        glass_floor("glass_floor", "glass floor", false, { { material = "glass", kg_per_m2 = 50 } }),
+        glass_floor("reinforced_glass_floor", "reinforced glass floor", true,
+            { { material = "glass", kg_per_m2 = 50 }, { material = "steel", kg_per_m2 = 25 } }),
+        glass_floor("lead_glass_floor", "lead glass floor", false,
+            { { material = "lead_glass", kg_per_m2 = 204 } }, LEAD_GLASS_LIGHT),
+        glass_floor("reinforced_lead_glass_floor", "reinforced lead glass floor", true,
+            { { material = "lead_glass", kg_per_m2 = 204 }, { material = "steel", kg_per_m2 = 30 } }, LEAD_GLASS_LIGHT),
     },
     conduits = {
         { id = "power", label = "power cable",
@@ -836,6 +909,7 @@ local composition_declaration: { [string]: any } = {
         { id = "wall", label = "Wall", category = "walls", replace_components = construction_components, components = { { component = "station_base" }, { component = "wall" } } },
         { id = "titanium_wall", label = "Titanium Wall", category = "walls", replace_components = construction_components, components = { { component = "station_base" }, { component = "titanium_wall" } } },
         { id = "reinforced_wall", label = "Reinforced Wall", category = "walls", variant_of = "wall", replace_components = construction_components, components = { { component = "station_base" }, { component = "reinforced_wall" } } },
+        { id = "lead_wall", label = "Lead Wall", category = "walls", variant_of = "wall", replace_components = construction_components, components = { { component = "station_base" }, { component = "lead_wall" } } },
         { id = "grille", label = "Grille", category = "walls", replace_components = construction_components,
             components = { { component = "station_base" }, { component = "grille" } } },
         { id = "glass_grille", label = "Glass Grille", category = "walls", variant_of = "grille", replace_components = construction_components,

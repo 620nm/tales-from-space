@@ -9,6 +9,11 @@ return {
     name = "titanium shuttle hatch",
     sprite = "door_titanium",
     fixture = "Door",
+    -- 25 mm titanium shuttle hatch leaf (4506 kg/m3, CRC Handbook) + steel frame (20 kg/m2).
+    shielding = {
+        { material = "titanium", kg_per_m2 = 113 },
+        { material = "steel", kg_per_m2 = 20 },
+    },
     -- The sleeve reaches aft of the leaf at the bow, whichever way the ship
     -- points. Both tiles look the same from every side.
     facings = { "north", "east", "south", "west" },

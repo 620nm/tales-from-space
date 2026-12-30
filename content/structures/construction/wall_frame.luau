@@ -52,6 +52,8 @@ return {
             },
         },
     },
+    -- Thin wall-mounted steel enclosure (~1 mm smeared over tile).
+    shielding = { { material = "steel", kg_per_m2 = 8 } },
     states = { "empty", "wired", "boarded" },
     state_sprites = {
         wired = "wall_frame_wired",
@@ -83,7 +85,7 @@ return {
     },
     build = {
         sound = "smash",
-        on = { "component:wall", "component:reinforced_wall" },
+        on = { "component:wall", "component:reinforced_wall", "component:lead_wall" },
         with = { metal = 2 },
         secs = 4.0,
         start = "You start bolting a frame to the wall.",

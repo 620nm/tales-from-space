@@ -32,6 +32,11 @@ return {
             },
         },
     },
+    -- Partial unmounted reinforced-glass door frame.
+    shielding = {
+        { material = "glass", kg_per_m2 = 25 },
+        { material = "steel", kg_per_m2 = 10 },
+    },
     states = states,
     loose = states,
     facings = windoor_assembly.FACINGS,

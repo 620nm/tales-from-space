@@ -39,6 +39,14 @@ local content = {
     pickup_sound = "helmet_pickup",
     drop_sound = "helmet_drop",
     slot = "headwear",
+    covers_slots = { "headwear" },
+    -- Composite hazard helmet (~2.7 mm titanium shell at 4506 kg/m3 and ~6 mm
+    -- polycarbonate visor/liner): stops alpha/beta over the headwear share and
+    -- trims 1 MeV gamma by ~10.8% locally (~2.2% whole-body).
+    shielding = {
+        { material = "titanium", kg_per_m2 = 12.0 },
+        { material = "plastic", kg_per_m2 = 6.0 },
+    },
     worn_sprite = "worn_hea_helmet",
     volume_ml = HELMET_VOLUME_ML,
     sealed = true,

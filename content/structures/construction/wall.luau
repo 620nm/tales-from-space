@@ -16,6 +16,11 @@ return {
     name = "wall",
     sprite = "wall-0",
     turf = "component:wall",
+    examine = {
+        flavor = "A standard 2 cm steel bulkhead (157 kg/m2). It stops alpha "
+            .. "and beta radiation, while passing roughly a third of hard "
+            .. "gamma rays.",
+    },
     -- tg walls.dm:17-19, mineral_walls.dm:278-279: regular and reinforced
     -- walls share a group and join titanium walls one-way.
     smooth = {

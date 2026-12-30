@@ -39,6 +39,16 @@ return {
     pickup_sound = "helmet_pickup",
     drop_sound = "helmet_drop",
     slot = "suit",
+    covers_slots = { "suit" },
+    -- Honest real-mass multilayer thermal micrometeoroid garment (~2 kg/m2
+    -- ortho-fabric cloth, ~3 kg/m2 polymer bladder/Mylar, ~2 kg/m2 aluminium
+    -- fittings/vapor barrier): stops alpha and beta over the suit's share and
+    -- attenuates 1 MeV gamma by ~4.6% locally (~3.3% whole-body).
+    shielding = {
+        { material = "cloth", kg_per_m2 = 2.0 },
+        { material = "plastic", kg_per_m2 = 3.0 },
+        { material = "aluminium", kg_per_m2 = 2.0 },
+    },
     -- Nine times a bare body's own 3 m2 K/W (lib/medical/body_heat.luau).
     insulation_m2k_per_w = 27,
     worn_sprite = "worn_eva_suit",

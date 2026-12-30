@@ -59,7 +59,7 @@ return {
     },
     build = {
         sound = "smash",
-        on = { "component:wall", "component:reinforced_wall" },
+        on = { "component:wall", "component:reinforced_wall", "component:lead_wall" },
         with = { metal = 1 },
         secs = 2.0,
         start = "You start bolting the placard to the wall.",

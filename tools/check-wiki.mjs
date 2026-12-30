@@ -9,7 +9,7 @@ const sharedFields = [
   "sublimation_point", "critical_temperature", "solid_density",
   "liquid_density", "solid_heat_capacity", "liquid_heat_capacity",
   "gas_heat_capacity", "heat_of_fusion", "heat_of_vaporization",
-  "viscosity", "surface_tension", "contact_angle", "decay_heat",
+  "viscosity", "surface_tension", "contact_angle",
 ];
 const swatchesSelected = manifest.field_sets.some(({ fields }) => fields.includes("swatch"));
 if (swatchesSelected) sharedFields.push("swatch");
@@ -93,7 +93,6 @@ const factSpecs = new Map([
   ["viscosity", { unit: "mPa·s", precision: 3, positive: true }],
   ["surface_tension", { unit: "mN/m", precision: 2, nonnegative: true }],
   ["contact_angle", { unit: "°", precision: 2, angle: true }],
-  ["decay_heat", { unit: "W/mol", precision: 3, nonnegative: true }],
 ]);
 const forbiddenOutputKeys = /^(source|sources|source_path|source_file|rule|rules|rule_id|autoignition_rule|reaction|reactions)$/i;
 function rejectSourceAndRuleFields(value, where = "documents") {

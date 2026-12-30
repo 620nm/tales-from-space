@@ -1,6 +1,9 @@
 -- Uranium hexafluoride: the cascade's working gas, and a white
 -- crystalline solid on any deck this station keeps at room temperature.
 --
+-- interactions we know exist but don't need:
+--   UF6 + 2 H2O -> UO2F2 + 4 HF: no HF or uranyl fluoride substance exists
+--
 -- Physics:
 --   * molar mass 352.02 g/mol (NIST Chemistry WebBook, CAS 7783-81-5).
 --   * The phase spelling is `triple` because UF6 has no liquid at one
@@ -25,19 +28,23 @@
 --     130; the liquid between the two, 188.
 --   * solid density 5.09 g/mL at 20 C (USEC-651, NRC ML22327A183).
 --
--- `decay_heat` -- TfS tuning. Real U-238 decay power is ~8.5 W per
--- tonne, which is 8.5e-6 W/g x 352.02 g/mol = 3.0e-6 W/mol: nothing.
--- The gameplay number is 25 W/mol, chosen so a canister's worth is a
--- storeroom problem on the scale of minutes: a 40-mol fill emits
--- 40 x 25 = 1000 W into its own 40 x 130 = 5200 J/K, which is
--- 1000 / 5200 = 0.19 K/s while the gas holds the heat alone. In a
--- walled room the deck under it drinks most of that (a walled tile's
--- deck is ~1.5e5 J/K against the ~4e3 of the air over it, a 1 m3
--- cell's air; a 3 m3 cell carries three times that), so a sealed
--- room holding a canister per cell climbs ~0.005 K/s = 0.3 K/min, with
--- the air standing a few kelvin over the deck within the first minutes
--- -- warm on a gauge fast, dangerous on the scale of a shift, never a
--- bomb.
+-- `decay` -- TfS tuning (docs/RADIATION.md, uranium half-life & gamma share).
+-- Real U-238 has a 4.468e9 yr (1.410e17 s) half-life and ~3.0e-6 W/mol decay
+-- power (NNDC / ENSDF): nothing. Here UF6 stays hotter than life at 25 W/mol
+-- using real U-238 Q_alpha = 4.270 MeV (`4.119924e11 J/mol`), which fixes the
+-- tuned half-life at 362.0 yr (`1.1422851e10 s`): a 40-mol fill emits 1000 W,
+-- warming a sealed room ~0.3 K/min -- warm on a gauge fast, dangerous over a
+-- long tour, never a bomb.
+--   * products: `radium = 1.0, fluorine = 3.0, helium = 3.0`, eliding
+--     Th-234 -> Pa-234m -> U-234 -> Th-230 straight to Ra-226 while
+--     conserving fluorine and all three alpha/helium steps (docs/RADIATION.md).
+--   * emissions: `alpha = 0.983` (4.198 / 4.270 MeV alpha kinetic energy;
+--     1.7% recoil stays as prompt heat and emitted alpha self-absorbs in room
+--     UF6 so room thermal power stays 25.0 W/mol) and tuned `gamma = 0.00002`
+--     (20 ppm): 40 mol bare at 1 m reads 17.6 mGy/h (~15 mGy/h through steel)
+--     rather than an instant-kill 7.7 Gy/h at 1% (docs/RADIATION.md).
+--   * `metabolism_rate = 0`: uranium stays conserved in circulation for
+--     chelation rather than vanishing on the 2 s metabolism clock.
 --
 -- `visible.tint` is a GAMEPLAY CALL: real UF6 gas is colorless and the
 -- solid is white. The faintest green-white is what a cloud of it wears
@@ -52,7 +59,13 @@ return {
     molar_mass = 352.02,
     cv = { solid = 166.0, liquid = 188.0, gas = 130.0 },
     phase = { triple = { t = 337.2, kpa = 151.7 }, l_fus = 19.2e3, l_vap = 29.5e3, critical = 503.35 },
-    decay_heat = 25.0,
+    shielding_material = "uranium",
+    decay = {
+        half_life_s = 1.1422851e10,
+        energy_j_per_mol = 4.119924e11,
+        products = { radium = 1.0, fluorine = 3.0, helium = 3.0 },
+        emissions = { alpha = 0.983, gamma = 0.00002 },
+    },
     density = { solid = 5.09 },
     visible = { mol_per_m3 = 0.25, factor = 20, tint = "#E9F2E4", visual_layer = "gas_haze" },
     -- Twelve times the air by mass: it pools and billows as a cloud.
@@ -66,6 +79,7 @@ return {
     -- between nitrous oxide (60) and tritium (40).
     relevance = 50,
     dangerous = true,
+    metabolism_rate = 0,
     group = "poison",
     -- What a placard says about this substance alone
     -- (docs/chemistry/substances.md, `hazard`).

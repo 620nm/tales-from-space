@@ -2,6 +2,7 @@ local physical_profiles = require("@lib/physical_profiles")
 local action_rules = require("@lib/action_rules")
 local blood_identity = require("@lib/blood_identity")
 local analyzer_pathogens = require("@lib/medical/analyzer_pathogens")
+local analyzer_radiation = require("@lib/medical/analyzer_radiation")
 
 -- One liter of the pack's blood is 2.5 mol (substances/blood.luau:6-12; 0.025 mol/cl).
 local BLOOD_MOLES_PER_L = 2.5
@@ -194,6 +195,7 @@ local function report_body(user: Handle, target: Handle, state: BodyRead): ()
     end
 
     report_abnormalities(user, target, state)
+    analyzer_radiation.report(user, target, "body", state, nil)
 end
 
 local function report_vessel(user: Handle, target: Handle, read: MatterRead): ()
@@ -212,6 +214,7 @@ local function report_vessel(user: Handle, target: Handle, read: MatterRead): ()
         send_line(user, "vessel_typed", { volume = volume, type = name })
     end
 
+    analyzer_radiation.report(user, target, "vessel", nil, read)
     analyzer_pathogens.report(user, target, "vessel")
 end
 
@@ -250,6 +253,7 @@ local content = {
 }
 
 if sim ~= nil then
+    analyzer_radiation.register()
     local definition = sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
 
     local function on_attack_swing(

@@ -45,8 +45,8 @@ local map_west = [==[(
     },
     levels: [(
         tagged_areas: [
-            (bounds: (min: (x: 2, y: 1), max: (x: 2, y: 1)), tags: ["seam_landing_east"]),
-            (bounds: (min: (x: 3, y: 1), max: (x: 3, y: 1)), tags: ["seam_east"]),
+            (key: "east_crossing", name: (text: "East crossing"), spans: [(y: 1, x0: 3, x1: 3)], tags: ["seam_east"]),
+            (key: "east_landing", name: (text: "East landing"), spans: [(y: 1, x0: 2, x1: 2)], tags: ["seam_landing_east"]),
         ],
         rows: [
             "#####",
@@ -77,8 +77,8 @@ local map_east = [==[(
         ),
         (
             tagged_areas: [
-                (bounds: (min: (x: 1, y: 1), max: (x: 1, y: 1)), tags: ["seam_landing_west"]),
-                (bounds: (min: (x: 2, y: 1), max: (x: 2, y: 1)), tags: ["seam_west"]),
+                (key: "west_crossing", name: (text: "West crossing"), spans: [(y: 1, x0: 2, x1: 2)], tags: ["seam_west"]),
+                (key: "west_landing", name: (text: "West landing"), spans: [(y: 1, x0: 1, x1: 1)], tags: ["seam_landing_west"]),
             ],
             rows: [
                 "#####",
@@ -137,7 +137,7 @@ local map_drop = [==[(
     levels: [
         (
             tagged_areas: [
-                (bounds: (min: (x: 2, y: 1), max: (x: 2, y: 1)), tags: ["seam_east"]),
+                (key: "east_crossing", name: (text: "East crossing"), spans: [(y: 1, x0: 2, x1: 2)], tags: ["seam_east"]),
             ],
             rows: [
                 "#####",

@@ -23,6 +23,17 @@ return {
         public_contacts = true,
     },
     states = { "closed", "open" },
+    -- Insulated refrigerated steel cabinet (~5 mm steel + polymer foam liner).
+    shielding = {
+        { material = "steel", kg_per_m2 = 39 },
+        { material = "plastic", kg_per_m2 = 8 },
+    },
+    state_shielding = {
+        open = {
+            { material = "steel", kg_per_m2 = 14 },
+            { material = "plastic", kg_per_m2 = 3 },
+        },
+    },
     state_sprites = { open = "freezer_open" },
     climbable = { elevation = 14 },
     gestures = { "alt_primary" },

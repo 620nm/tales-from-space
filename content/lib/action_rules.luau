@@ -45,12 +45,13 @@ end
 local function without_walls(clauses: { Selector }): Selector
     clauses[#clauses + 1] = { ["not"] = rules.fact("target.has_component", "wall") }
     clauses[#clauses + 1] = { ["not"] = rules.fact("target.has_component", "reinforced_wall") }
+    clauses[#clauses + 1] = { ["not"] = rules.fact("target.has_component", "lead_wall") }
     return { all = clauses }
 end
 
 -- A substrate hit is turf. A named support also counts under a listed
 -- cover, but never just because another support shares the tile.
-local function deck(ids: { string }): Selector
+local function deck_clauses(ids: { string }): { Selector }
     local turf = rules.kind("turf")
     local selected: { Selector } = {}
     local listed: { Selector } = {}
@@ -75,9 +76,19 @@ local function deck(ids: { string }): Selector
         clauses[#clauses + 1] = { any = listed }
     end
     selected[#selected + 1] = turf
-    selected[#selected + 1] = deck_matches("target.component", ids)
+    if #selected + #ids <= 8 then
+        for _, id in ids do
+            selected[#selected + 1] = rules.fact("target.component", id)
+        end
+    else
+        selected[#selected + 1] = deck_matches("target.component", ids)
+    end
     clauses[#clauses + 1] = { any = selected }
-    return without_walls(clauses)
+    return clauses
+end
+
+local function deck(ids: { string }): Selector
+    return without_walls(deck_clauses(ids))
 end
 
 function rules.deck(...: string): Selector
@@ -120,6 +131,7 @@ local function underfoot_clauses(): { Selector }
         { any = { rules.kind("turf"), rules.kind("component") } },
         { ["not"] = rules.fact("target.has_component", "wall") },
         { ["not"] = rules.fact("target.has_component", "reinforced_wall") },
+        { ["not"] = rules.fact("target.has_component", "lead_wall") },
     }
 end
 
@@ -159,9 +171,23 @@ function rules.primary(id: string, target: Selector, held: Selector?): Action
 end
 
 -- A lit flame held to a deck or natural ground, then to bare roofing.
+-- Shares one `without_walls` conjunction across deck and ground to stay within
+-- the 32-node / depth-4 action condition cap.
 function rules.ignite(): (Action, Action)
     local lit = rules.fact("held.state", "lit")
-    local surface = rules.primary("ignite", { any = { rules.plated_deck(), rules.ground() } }, lit)
+    local ground_surface: Selector = {
+        all = {
+            { any = { rules.kind("turf"), rules.kind("component") } },
+            rules.fact("target.has_material", true),
+        },
+    }
+    local surface = rules.primary(
+        "ignite",
+        without_walls({
+            { any = { { all = deck_clauses(plated_ids) }, ground_surface } },
+        }),
+        lit
+    )
     local roofing = rules.primary("ignite_roofing", rules.deck("roof_membrane"), lit)
     roofing.label = surface.label
     return surface, roofing

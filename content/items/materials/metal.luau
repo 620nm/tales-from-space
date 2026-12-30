@@ -19,6 +19,8 @@ local content = {
     pickup_sound = "metal_pickup",
     drop_sound = "metal_drop",
     stack = 30,
+    -- 1.0 cm rolled steel plate (7870 kg/m3, CRC Handbook); two sheets plate a 157 kg/m2 `wall`.
+    shielding = { { material = "steel", kg_per_m2 = 78 } },
     -- An armed recipe is built over what lies there (lib/material_build.luau).
     acts_on_items = true,
     interaction_labels = {

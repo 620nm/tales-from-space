@@ -25,4 +25,6 @@ return {
     pickup_sound = "metal_pickup",
     drop_sound = "metal_drop",
     stack = 50,
+    -- Heavy structural plasteel sheet; two sheets supply `reinforced_wall`'s 220 kg/m2 armor.
+    shielding = { { material = "plasteel", kg_per_m2 = 110 } },
 }

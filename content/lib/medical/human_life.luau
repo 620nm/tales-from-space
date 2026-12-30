@@ -1,6 +1,7 @@
 -- Human life-pass ordering, callback-local body reuse, and tow eligibility.
 local blood_harmony = require("@lib/medical/blood_harmony")
 local body_heat = require("@lib/medical/body_heat")
+local radiation_sickness = require("@lib/medical/radiation_sickness")
 local host_illness = require("@lib/medical/host_illness")
 local airborne = require("@lib/medical/airborne")
 local wading = require("@lib/wading")
@@ -41,6 +42,7 @@ function human_life.on_life(ev: MobLifePayload): ()
     local body = ev.entity
     local body_state = blood_harmony.on_life(ev)
     body_heat.on_life(ev, body_state)
+    radiation_sickness.on_life(ev, body_state)
     local life_fields, body_facts, life_sockets, sockets_read = host_illness.on_life(ev, body_state)
     airborne.on_life(ev, life_fields, body_facts, life_sockets, sockets_read)
     wading.on_life(ev)

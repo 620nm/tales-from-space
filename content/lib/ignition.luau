@@ -112,6 +112,7 @@ local FIRES = {
     ["lunatic/reaction:moss_fire"] = true,
     ["lunatic/reaction:plasma_fire"] = true,
     ["lunatic/reaction:plasma_fire_supersaturated"] = true,
+    ["lunatic/reaction:tritium_fire"] = true,
     ["lunatic/reaction:methane_fire"] = true,
     ["lunatic/reaction:ethane_fire"] = true,
     ["lunatic/reaction:hcn_fire"] = true,

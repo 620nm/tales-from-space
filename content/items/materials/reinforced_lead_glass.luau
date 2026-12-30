@@ -16,6 +16,11 @@ local content = {
     pickup_sound = "glass_pickup",
     drop_sound = "glass_drop",
     stack = 50,
+    -- 25 mm high-lead shielding glass (5100 kg/m3) + embedded steel rod lattice (20 kg/m2).
+    shielding = {
+        { material = "lead_glass", kg_per_m2 = 128 },
+        { material = "steel", kg_per_m2 = 20 },
+    },
     -- An armed recipe is built over what lies there (lib/material_build.luau).
     acts_on_items = true,
     examine = {

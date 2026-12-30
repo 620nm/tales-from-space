@@ -29,6 +29,11 @@ return {
             },
         },
     },
+    -- Matches `reinforced_window_pane` (20 mm glass + steel rods) while seated in grille.
+    shielding = {
+        { material = "glass", kg_per_m2 = 50 },
+        { material = "steel", kg_per_m2 = 25 },
+    },
     states = window_ladders.REINFORCED_STATES,
     state_sprites = window_ladders.reinforced_state_sprites("rwindow-0"),
     examine = {

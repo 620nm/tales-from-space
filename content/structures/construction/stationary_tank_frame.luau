@@ -65,6 +65,11 @@ return {
             },
         },
     },
+    -- Bare 4-sheet frame (~2.5 mm smeared steel); 12-sheet plated shell (~1 cm steel, 7870 kg/m3).
+    shielding = { { material = "steel", kg_per_m2 = 20 } },
+    state_shielding = {
+        plated = { { material = "steel", kg_per_m2 = 79 } },
+    },
     motion_response = {
         mass = 50.0,
         restitution = 0.1,

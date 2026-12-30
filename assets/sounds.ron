@@ -313,4 +313,20 @@
     // (tg code/modules/power/tesla/coil.dm:110).
     ("tesla_shock", "effects/magic/lightningshock.ogg"),
     ("tesla_bolt", "effects/magic/lightningbolt.ogg"),
+    // Radiation detection, alarms and decontamination showers.
+    // `geiger_click` uses tg's 17 ms single-click `sound/items/click.ogg`
+    // (`items/geiger/low1.ogg` is a 1.0 s 7-click burst unsuitable for the
+    // Poisson `sim.sound.ticker`); `geiger_buzz` uses tg's 1.0 s continuous
+    // extreme crackle `sound/items/geiger/ext1.ogg` (eager-loop-safe < 2 s;
+    // `items/radiostatic.ogg` is 12 s with sparse gaps).
+    ("geiger_click", "items/click.ogg"),
+    ("geiger_buzz", "items/geiger/ext1.ogg"),
+    // tg `sound/machines/radar-ping.ogg` (`mineral_scanner.dm:95`), distinct
+    // from `fire_alarm_1..4`.
+    ("radiation_alarm", "machines/radar-ping.ogg"),
+    // tg `/datum/looping_sound/showering`
+    // (`code/datums/looping_sounds/machinery_sounds.dm:1-10`).
+    ("shower_start", "machines/shower/shower_start.ogg"),
+    ("shower_loop", "machines/shower/shower_mid1.ogg"),
+    ("shower_end", "machines/shower/shower_end.ogg"),
 ]

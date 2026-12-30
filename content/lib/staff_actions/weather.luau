@@ -10,6 +10,7 @@ local PRESETS: { string } = table.freeze({
     "snow",
     "storm",
     "cryo_warm_front",
+    "radiation_storm",
 })
 
 local function resolve_target_map(ev: StaffActionPayload): (string | TileAddress)?
@@ -37,6 +38,18 @@ local function resolve_target_map(ev: StaffActionPayload): (string | TileAddress
     return nil
 end
 
+local function zero_sky_radiation(target_map: string | TileAddress): { [string]: number }?
+    local cleared: { [string]: number } = {}
+    local found = false
+    for _, src in sim.radiation.sources(target_map) do
+        if src.origin == "sky" and src.watts > 0.0 then
+            cleared[src.kind] = 0.0
+            found = true
+        end
+    end
+    return if found then cleared else nil
+end
+
 local function apply_preset(preset: string, ev: StaffActionPayload): StaffResult
     local target_map = resolve_target_map(ev)
     if target_map == nil then
@@ -51,6 +64,13 @@ local function apply_preset(preset: string, ev: StaffActionPayload): StaffResult
     local refusal = sim.weather.set(target_map, preset, opts)
     if refusal ~= nil then
         return { refused = "lunatic/tfs:staff.weather_refused" }
+    end
+    if preset == "clear" then
+        local cleared = zero_sky_radiation(target_map)
+        if cleared ~= nil then
+            local rad_clear: { [any]: any } = { radiation = cleared }
+            sim.weather.set(target_map, rad_clear, opts)
+        end
     end
     return true
 end

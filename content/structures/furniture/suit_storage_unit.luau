@@ -51,6 +51,12 @@ return {
     -- (suit_storage_unit.dm:60-62, code/__DEFINES/power.dm:27).
     light = { range = 1, power = 0, watts = 2500, enabled = false },
     states = { CLOSED, OPEN, OPEN_EMPTY },
+    -- Heavy upright steel suit cabinet (~6 mm steel, 7870 kg/m3); open door exposes front face.
+    shielding = { { material = "steel", kg_per_m2 = 47 } },
+    state_shielding = {
+        [OPEN] = { { material = "steel", kg_per_m2 = 16 } },
+        [OPEN_EMPTY] = { { material = "steel", kg_per_m2 = 16 } },
+    },
     state_sprites = {
         [OPEN] = "suit_storage_unit_open",
         [OPEN_EMPTY] = "suit_storage_unit_open",

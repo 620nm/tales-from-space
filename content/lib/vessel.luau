@@ -31,6 +31,7 @@
 -- file declared this" still answers with a name off the shelf.
 local action_rules = require("@lib/action_rules")
 local blood_identity = require("@lib/blood_identity")
+local radiation_decon = require("@lib/radiation/decon")
 local tile_geometry = require("@lib/tile_geometry")
 
 export type Spec = {
@@ -633,6 +634,17 @@ function vessel.actions(spec: Spec): { action_rules.Action }
             },
         })
     end
+    if spec.soak ~= nil then
+        local wipe_clauses: { action_rules.Selector } = {
+            { ["not"] = action_rules.kind("turf") },
+            { ["not"] = action_rules.kind("component") },
+            { ["not"] = action_rules.kind("conduit") },
+            { ["not"] = action_rules.kind("player") },
+            { ["not"] = action_rules.fact("target.has_matter", true) },
+        }
+        actions[#actions + 1] = action_rules.primary("wipe", { all = wipe_clauses })
+        actions[#actions + 1] = action_rules.attack("wipe_body", nil, "wipe")
+    end
     if spec.spill ~= nil or spec.soak ~= nil then
         actions[#actions + 1] = action_rules.primary(
             if spec.soak then "soak" else "spill",
@@ -694,8 +706,17 @@ function vessel.attach(spec: Spec): Definition
 
             -- 1 and 2. Something you pointed at.
             if spec.pour ~= nil and clicked ~= nil and clicked.entity ~= nil then
+                if spec.soak ~= nil and clicked.kind == "player" then
+                    if radiation_decon.try_mop_wash(user, self, clicked.entity, at) then
+                        return true
+                    end
+                    return { replaced = false }
+                end
                 local clicked_read = sim.matter_read(clicked.entity)
                 if clicked_read == nil then
+                    if spec.soak ~= nil and radiation_decon.try_mop_wash(user, self, clicked.entity, at) then
+                        return true
+                    end
                     return { replaced = false } -- not something that holds anything
                 end
                 -- A FIXTURE with an inside is a charge and not a pour: you
@@ -826,6 +847,26 @@ function vessel.attach(spec: Spec): Definition
                     return
                 end
                 blood_identity.settle_transfusion(ev.to, ev.moved, ev.token)
+            end
+        )
+    end
+
+    if spec.soak ~= nil then
+        definition:handle(
+            "attack.swing",
+            { kind = "replace", route = "attack" },
+            function(ev: AttackSwingPayload): boolean | { replaced: boolean }
+                local mop = ev.implement
+                if mop == nil or not mop.alive then
+                    return { replaced = false }
+                end
+                if not sim.entity.in_reach(ev.actor, ev.target, ev.actor) then
+                    return { replaced = false }
+                end
+                if radiation_decon.try_mop_wash(ev.actor, mop, ev.target, ev.at) then
+                    return true
+                end
+                return { replaced = false }
             end
         )
     end

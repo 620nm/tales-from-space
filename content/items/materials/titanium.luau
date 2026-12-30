@@ -14,4 +14,6 @@ return {
     pickup_sound = "metal_pickup",
     drop_sound = "metal_drop",
     stack = 50,
+    -- 15 mm titanium alloy hull sheet (4506 kg/m3, CRC Handbook -> 67.6 kg/m2).
+    shielding = { { material = "titanium", kg_per_m2 = 68 } },
 }

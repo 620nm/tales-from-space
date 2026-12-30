@@ -45,10 +45,15 @@ local WASTE: { [string]: boolean } = { co2 = true }
 local TOXIC: { [string]: boolean } = { plasma = true }
 type InhaleRule = { id: string, fraction: number }
 
+-- Inhalable gases and vapors absorbed from lungs into circulation
+-- (`docs/RADIATION.md` documents the tuned radioactive gas uptake fractions).
 local INHALE_RULES: { InhaleRule } = {
     { id = "ammonia", fraction = 0.5 },
     { id = "chlorine", fraction = 0.9 },
     { id = "hcn", fraction = 0.9 },
+    { id = "tritium", fraction = 0.5 },
+    { id = "radon", fraction = 0.5 },
+    { id = "tritiated_water", fraction = 0.9 },
 }
 local MASK_PROTOS: { [string]: boolean } = { breath_mask = true }
 local INTERNALS_HELMET_PROTOS: { [string]: boolean } = { hea_helmet = true }

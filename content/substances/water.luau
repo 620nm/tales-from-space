@@ -50,6 +50,8 @@ return {
     cv = water_energy.CV,
     phase = water_energy.PHASE,
     density = { solid = 0.917, liquid = 1.0 },
+    -- Real water mass attenuation and fast-neutron removal (`content/radiations.luau`).
+    shielding_material = "water",
     -- How it flows (docs/chemistry/substances.md, `flow`): gravity
     -- spreads a puddle, viscosity sets how fast, and surface tension
     -- against the angle it stands at decides how thin the film can get

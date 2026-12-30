@@ -29,6 +29,11 @@ return {
             },
         },
     },
+    -- Matches `reinforced_lead_window_pane` (40 mm lead glass + steel rods) while seated in grille.
+    shielding = {
+        { material = "lead_glass", kg_per_m2 = 204 },
+        { material = "steel", kg_per_m2 = 30 },
+    },
     states = window_ladders.REINFORCED_STATES,
     state_sprites = window_ladders.reinforced_state_sprites("rlead_window-0"),
     examine = {
