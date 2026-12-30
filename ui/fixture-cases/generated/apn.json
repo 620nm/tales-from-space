@@ -258,11 +258,21 @@
                 ]
               },
               "store.capacity_j": {
-                "kind": "reading",
+                "decimals": null,
+                "kind": "number",
+                "max": null,
+                "min": 0.0,
+                "step": null,
+                "unit": "joules",
                 "value": 1000000.0
               },
               "store.charge_j": {
-                "kind": "reading",
+                "decimals": null,
+                "kind": "number",
+                "max": 1000000.0,
+                "min": 0.0,
+                "step": null,
+                "unit": "joules",
                 "value": 1000000.0
               },
               "store.fed": {

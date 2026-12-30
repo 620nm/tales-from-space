@@ -198,6 +198,7 @@
                 "#808080",
                 "#808080",
                 "#B0B0B0",
+                "#808080",
                 "#BF59F2",
                 "#808080",
                 "#E9F2E4",
@@ -215,6 +216,7 @@
                 "#404030"
               ],
               "groups": [
+                "Station atmosphere",
                 "Station atmosphere",
                 "Station atmosphere",
                 "Station atmosphere",
@@ -239,6 +241,7 @@
                 "oxygen",
                 "nitrogen",
                 "carbon dioxide",
+                "helium",
                 "plasma",
                 "nitrous oxide",
                 "uranium hexafluoride",
@@ -259,6 +262,7 @@
                 "o2",
                 "n2",
                 "co2",
+                "helium",
                 "plasma",
                 "n2o",
                 "uf6",
