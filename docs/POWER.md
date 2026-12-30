@@ -14,12 +14,12 @@ citation of "docs/POWER.md, Outlets and cords" or "Layers and ports"
 names that engine doc. This file owns only what THIS pack chose.
 
 Sources: `content/compositions.luau`, `content/lib/load_classes.luau`,
-`content/structures/power/{apc,apc_no_cell,apn,area_box,smes,grav_smes,grav_smes_wreck,light,life_support_power_unit}.luau`,
+`content/structures/power/{apc,apc_no_cell,apn,area_box,smes,grav_smes,grav_smes_wreck,grounding_rod,light,life_support_power_unit}.luau`,
 `content/fixtures/{apc,light,life_support_power_unit}.luau`,
-`content/fixtures/power/{apc_no_cell,apn,area_box,grav_smes}.luau`,
+`content/fixtures/power/{apc_no_cell,apn,area_box,grav_smes,grounding_rod}.luau`,
+`content/lib/{electrocution,tesla_arc,netmsg}.luau`,
 `content/lib/power/{area_box,area_power,area_power_panel,area_power_program,grav_battery_tuning,grav_smes_run,grav_quench}.luau`,
-`content/items/electronics/{battery,power_cell}.luau`, `content/lib/netmsg.luau`,
-`content/items/tools/multitool.luau`, `tests/power/`.
+`content/items/electronics/{battery,power_cell}.luau`, `content/items/tools/multitool.luau`, `tests/power/`.
 
 ## Load classes
 
@@ -89,7 +89,7 @@ Utility outlet ports are flush floor plates with a hinged lid (starting closed; 
 | `apc_no_cell` | Gated pass-through on grid power only, no storage | [Area boxes](power/area-boxes.md) |
 | `battery` | 1 MJ, charging at 10 kW | STANDARD_BATTERY_CHARGE (`power.dm:32`, `battery.dm:17`); 1%/s (`apc_main.dm:9`, `:708`) |
 | `smes` | `store` 5 MJ, 200 kW in/out; `bridge.throttles` | five plain batteries (`machine_circuitboards.dm:374`, `battery.dm:17`); `smes.dm:26`, `:37` |
-| `grav_smes` | `store` 1–50 MJ dynamic (1 MJ dry/initial), 200 kW in/out, 3 kW `self_draw_w` (30-tile gravity field), four 3-layer ports, 1,000 L helium cryostat (`port_cell = 1`, `vent_cell = 1`) | pack-original cryogenic bank (`lib/power/grav_battery_tuning.luau`) |
+| `grav_smes` | `store` 1–50 MJ dynamic (1 MJ dry/initial), 200 kW in/out, 3 kW `self_draw_w` (30-tile gravity field), four 3-layer ports, 1,000 L unified canister (`port_cells = {1,5,7,3}` N/E/S/W, `vent_cell = 1`) | pack-original cryogenic bank (`lib/power/grav_battery_tuning.luau`) |
 | `light` | `load_class = "lighting"`; `store` 1.2 kJ, charged and drained at 2 W | cell/emergency_light (`cell.dm:237`); LIGHT_EMERGENCY_POWER_USE (`lights.dm:2`, `power.dm:27`) |
 | `power_cell` (tiers 1–5) | `power_cell` 10 kJ/500 W; `tier_2` 100 kJ/7.5 kW; `tier_3` 200 kJ/10 kW; `tier_4` 300 kJ/15 kW; `tier_5` 400 kJ/20 kW | STANDARD_CELL_CHARGE/RATE (`power.dm`), `cell.dm` base..bluespace |
 
@@ -170,27 +170,11 @@ which classes the cable carries, one authored sentence per set of
 classes in class order (`items.multitool.carrying_*` in
 `locale/en.json`), or that it is dead.
 
-## Gravity battery cryostat and quench
+## Gravity battery cryostat, quench and arcing
 
-`grav_smes` pairs a 50 MJ superconducting bank with an unpowered 1,000 L
-liquid-helium cryostat plumbed by the nine-pipe build step (`port_cell = 1` on
-L3 for filling and `helium_cryocooler` circulation; `vent_cell = 1` for relief
-and leaks; unbolting pipes vents it to 1 MJ). Capacity tracks helium `T` as
-`max(1 MJ, 50 MJ × (1 − (T/9.2)²) / (1 − (2.7/9.2)²))` (50 MJ at 2.7 K, ~43 MJ
-at 4.22 K, ~13.3 MJ at 8 K, 1 MJ dry or `T ≥ 9.2 K`; spawns at 1 MJ). Every 2 s
-— even in standby or blackout — the slow loop adds `100 W + 60 W/MJ` of heat
-and deducts it from `store.charge_j` while charged; above 4.22 K or 1,200 kPa
-relief vents vapor, damage opens helium leaks, watches resync, and alarms call
-`Wrench` (`lib/power/grav_battery_tuning.luau`). Crossing `store.charge_j >
-store.capacity_j` (`flow.store_excess.done` alone) starts a cancelable 8 s
-warning (`standby_quench`/`active_quench`, `grav_quench_alarm`, `Wrench` radio,
-`grav_quench.warning`); cooling back cancels it. On expiry, `grav_quench.luau`
-drops the gravity field first (`grav_quench.begin`), drains charge, flash-boils
-helium (`boilable_liters`), ruptures cold helium into the bay, tugs inward,
-turns the unit into `grav_smes_wreck` (preserving facing), fires an unclamped
-`18/37/39` blast (`39 × sqrt((MJ/50 + boiled_L/1000)/2)`, attributing
-`last_touched_by`, using a World Hold at ≥500 tiles) that leaks nearby units
-into chain quenches, and emits `grav_quench.done`.
+`grav_smes` pairs a 50 MJ superconducting bank with an unpowered 1,000 L unified canister plumbed across all four cardinal emitter edges (`port_cells = {1, 5, 7, 3}` on L3, no pipe facing; `vent_cell = 1`; unbolting pipes vents all contents to 1 MJ). Any piped material enters, passes through, heats, leaks, relieves, and ruptures, while superconductivity requires cold liquid helium (`max(1 MJ, 50 MJ × (1 − (T/9.2)²) / (1 − (2.7/9.2)²))`: 50 MJ at 2.7 K, ~43 MJ at 4.22 K, ~13.3 MJ at 8 K, 1 MJ dry/non-helium or `T ≥ 9.2 K`; spawns at 1 MJ). Every 2 s — even in standby or blackout — the slow loop adds `100 W + 60 W/MJ` to held matter, deducts it from `store.charge_j`, relieves gas above 1,200 kPa (or helium boil-off ≥ 4.22 K), vents leaks, resyncs watches, and calls `Wrench` (`lib/power/grav_battery_tuning.luau`).
+
+Crossing `store.charge_j > store.capacity_j` (`flow.store_excess.done` alone) forks on boilable liquid helium (`MIN_QUENCH_BOIL_L = 0.5 L`). Below 0.5 L (dry or gas-only), `grav_quench.luau` enters `"arcing"` and pulses excess charge every 1.5 s (up to 2.5 MJ, range 7, cutoff 100 kJ) through `tesla_arc.luau` and `electrocution.luau` (priority: anchored `grounding_rod` > shockable mob > station metal/turf; unanchored rods skipped; silicon bounces 7 tiles) until drained to 1 MJ, with zero blast and no wreck (escalating to warning if liquid arrives). At ≥ 0.5 L, it runs a cancelable 8 s warning (`standby_quench`/`active_quench`, `grav_quench_alarm`, `Wrench` radio, `grav_quench.warning`; cooling cancels; boiling dry drops into arcing), drops gravity (`grav_quench.begin`), drains charge, flash-boils liquid helium, ruptures vessel contents, tugs inward, turns into `grav_smes_wreck` (preserving facing), fires an unclamped decompression-only `18/37/39` blast (`39 × sqrt(boiled_L/1000)`, attributing `last_touched_by`, World Hold ≥500 tiles) that leaks nearby units into chain quenches, and emits `grav_quench.done`. `grounding_rod` (unanchored/anchored via wrench) attracts and safely grounds nearby arcs, reporting cumulative `grounded_j` on examine (`tests/power/tesla_arc_test.luau`).
 
 ## Generators
 

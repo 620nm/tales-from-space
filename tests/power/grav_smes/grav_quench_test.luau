@@ -8,10 +8,11 @@ local ui_controls = require("@helpers/ui_controls")
 --      at 18/37/39 proportion, breaches the innermost ring to space, leaves a
 --      3x3 `grav_smes_wreck`, triggers a World Hold, emits `grav_quench.*`
 --      events in order, and attributes `last_touched_by`.
---   2. Full energy (50 MJ) + little helium (~50 L) produces a measurably
---      smaller blast than full helium and preserves wreck facing.
---   3. Low charge (1.2 MJ) caps boiled helium to what it can pay for (< 500 L)
---      and fizzles cleanly without a World Hold or wide breach.
+--   2. Full energy (50 MJ) + little helium (~70 L) produces a decompression-
+--      only blast (~10 tiles) far smaller than full helium and preserves facing.
+--   3. Gas-only / dry overcharge (0 L liquid He) computes zero decompression
+--      blast and discharges excess charge via pulsed Tesla arcs with no blast
+--      and no wreck.
 --   4. Cooling helium back below the quench limit during the 8 s warning
 --      cancels the quench and leaves the battery intact.
 --   5. Cutting power (blackout) does not directly quench; standby heating
@@ -29,6 +30,8 @@ local FIELD_EVENT_STAGE = "lunatic/tfs:grav_quench.event_stage"
 local RADIO_WARNING = "lunatic/tfs:lib.grav_quench.warning_radio"
 local RADIO_CANCELED = "lunatic/tfs:lib.grav_quench.canceled_radio"
 local RADIO_BEGIN = "lunatic/tfs:lib.grav_quench.begin_radio"
+local RADIO_ARCING = "lunatic/tfs:lib.grav_quench.arcing_radio"
+local RADIO_ARCING_STOPPED = "lunatic/tfs:lib.grav_quench.arcing_stopped_radio"
 
 local function must_structure(x: number, y: number): SpecStructureAt
     local found = t.structure_at(x, y)
@@ -411,26 +414,37 @@ end
 local wreck2 = assert_wreck_footprint(33, 6, "low-helium quench leaves 3x3 wreck")
 local low_he_blast = assert(t.blast_result(), "low-helium quench records blast summary")
 assert(
-    low_he_blast.radius < full_blast.radius - 6,
-    "50 MJ + little helium is measurably smaller than full helium: "
+    low_he_blast.radius < full_blast.radius - 20,
+    "50 MJ + little helium decompression blast is far smaller than full helium: "
         .. tostring(low_he_blast.radius)
         .. " vs "
         .. tostring(full_blast.radius)
 )
-assert(low_he_blast.radius >= 26 and low_he_blast.radius <= 31, "low-helium outer ~28-29: " .. tostring(low_he_blast.radius))
 local low_boiled_l = parse_audit_boiled_l(field_string(wreck2.entity, FIELD_LAST_EVENT))
+local expected_low_r = 39.0 * math.sqrt(low_boiled_l / 1000.0)
+assert(
+    math.abs(low_he_blast.radius - expected_low_r) <= 1.5,
+    "low-helium decompression radius matches boiled liquid helium: "
+        .. tostring(low_he_blast.radius)
+        .. " vs "
+        .. tostring(expected_low_r)
+        .. " ("
+        .. tostring(low_boiled_l)
+        .. " L)"
+)
 assert(low_boiled_l < 150.0, "little helium boils far less than full bank: " .. tostring(low_boiled_l))
 
 -- ---------------------------------------------------------------------------
--- 3. LOW CHARGE (1.2 MJ):
---    Pure tuning math caps boiled helium strictly below 500 L; in-world
---    1.2 MJ quench fizzles cleanly without a World Hold or wide breach.
+-- 3. DECOMPRESSION-ONLY MATH & GAS-ONLY TESLA ARC DISCHARGE:
+--    Pure tuning math scales solely with boiled liquid helium (0 L -> 0 blast);
+--    in-world warm gas-only overcharge (0 L liquid He) enters `arcing` and
+--    discharges excess charge via Tesla arcs with ZERO blast and NO wreck.
 -- ---------------------------------------------------------------------------
 local fizzle_rows, fizzle_roof = build_rect_rows(19, 19, nil)
 t.world(
     string.format(
         [==[(
-    name: "gravity battery low-charge fizzle",
+    name: "gravity battery gas-only arcing",
     environment: (gravity_m_s2: Exact(9.80665)),
     legend: {
         '.': (composition: (substrate: Named("space"), components: [(component: "station_base"), (component: "floor_tiles")])),
@@ -444,7 +458,7 @@ t.world(
 %s
         ],
         structures: [
-            (5, 9, "player_spawn", { "jobs": "engineer" }),
+            (1, 9, "player_spawn", { "jobs": "engineer" }),
             (9, 9, "grav_smes", "standby", { "blend": "warm_helium" }),
         ],
     )],
@@ -471,38 +485,53 @@ assert(
     paid_1_2mj > 440.0 and paid_1_2mj < 500.0,
     "1.2 MJ boils only what it can pay for (< 500 L): " .. tostring(paid_1_2mj)
 )
+local radii_dry = quench_radii(50_000_000.0, 0.0)
+assert(
+    radii_dry.devastation == 0 and radii_dry.heavy == 0 and radii_dry.light == 0,
+    "0 L boiled liquid gives zero decompression blast even at 50 MJ"
+)
 local radii_low_paid = quench_radii(1_200_000.0, paid_1_2mj)
 local radii_full = quench_radii(50_000_000.0, 1000.0)
 assert(
-    radii_low_paid.light < radii_full.light * 0.6,
-    "low-charge quench scales far below full 39-tile ring: " .. tostring(radii_low_paid.light)
+    radii_low_paid.light > 24.0 and radii_low_paid.light < radii_full.light * 0.75,
+    "decompression-only 1.2 MJ cap scales as sqrt(boiled_L/1000): " .. tostring(radii_low_paid.light)
+)
+assert(
+    quench_radii(50_000_000.0, 100.0).light == quench_radii(5_000_000.0, 100.0).light,
+    "quench_radii depends only on boiled liquid liters"
 )
 
--- Charge warm battery to 1.2 MJ and warm helium past 9.2 K Tc (1 MJ floor).
-local cap3 = must_store(9, 9).capacity_j
-assert(cap3 > 2_000_000.0, "warm 8.6 K bank starts above 2 MJ: " .. tostring(cap3))
-t.set_store_charge(9, 9, 1_200_000.0 / cap3)
+-- Charge warm gas-only battery to 4.0 MJ and warm helium past 9.2 K Tc (1 MJ floor).
+local store3 = must_store(9, 9)
+local body3 = store3.target
+local cap3 = store3.capacity_j
+assert(cap3 > 5_000_000.0, "warm 8.6 K bank starts above 5 MJ: " .. tostring(cap3))
+t.set_store_charge(9, 9, 4_000_000.0 / cap3)
 t.tick()
 assert(t.foul_vessel(9, 9, "helium", "gas", 45.0, 2500.0), "warm helium past Tc")
-local saw_fizzle_helium = false
-for _ = 1, 140 do
-    t.run_seconds(0.1)
-    if not saw_fizzle_helium and sum_room_helium(1, 1, 17, 17) > 500.0 then
-        saw_fizzle_helium = true
-    end
-    local st = t.structure_at(9, 9)
-    if st ~= nil and st.id == "grav_smes_wreck" then
+
+local saw_arcing = false
+for _ = 1, 50 do
+    t.run_seconds(0.2)
+    local qstate = t.field(body3, FIELD_QUENCH_STATE)
+    if qstate == "arcing" then
+        saw_arcing = true
+    elseif saw_arcing and qstate == "idle" then
         break
     end
 end
 
-assert_wreck_footprint(9, 9, "1.2 MJ fizzle still leaves 3x3 wreck")
-local fizzle_blast = assert(t.blast_result(), "1.2 MJ fizzle records small blast summary")
-assert(fizzle_blast.radius <= 6, "1.2 MJ quench fizzles tightly (<= 6 tiles): " .. tostring(fizzle_blast.radius))
-assert(not fizzle_blast.held and #t.hold_events() == 0, "fizzle triggers no World Hold")
-assert(has_component(9, 15, "station_base"), "floor 6 tiles away stays intact on fizzle")
-assert(has_component(0, 9, "wall") and has_component(18, 9, "wall"), "bay perimeter intact on fizzle")
-assert(saw_fizzle_helium, "fizzle vents remaining helium into bay before core breach")
+assert(saw_arcing, "gas-only overcharged battery enters arcing discharge instead of quenching")
+assert(must_structure(9, 9).id == "grav_smes", "gas-only arcing leaves battery intact (no wreck)")
+assert(t.field(body3, FIELD_QUENCH_STATE) == "idle", "arcing returns cleanly to idle once drained")
+assert(
+    must_store(9, 9).charge_j <= 1_000_000.0 + 1.0,
+    "arcing drains excess charge down to 1 MJ floor: " .. tostring(must_store(9, 9).charge_j)
+)
+assert(t.blast_result() == nil and #t.hold_events() == 0, "gas-only arcing fires ZERO blast and no World Hold")
+assert(count_radio_key(RADIO_ARCING) >= 1, "gas-only arcing broadcasts arcing_radio")
+assert(count_radio_key(RADIO_ARCING_STOPPED) >= 1, "arcing completion broadcasts arcing_stopped_radio")
+assert(has_component(0, 9, "wall") and has_component(18, 9, "wall"), "bay perimeter intact after gas-only arcing")
 
 -- ---------------------------------------------------------------------------
 -- Helper: cryo bay with generator -> APN -> helium_cryocooler -> L3 -> grav_smes
@@ -800,8 +829,8 @@ t.world(
         '#': (composition: (substrate: Named("space"), components: [(component: "station_base"), (component: "wall")])),
     },
     blends: {
-        "bank_a": (rows: [("helium", 12000.0)], temperature_k: 2.70, amount: total),
-        "bank_b": (rows: [("helium", 6000.0)], temperature_k: 2.80, amount: total),
+        "bank_a": (rows: [("helium", 22000.0)], temperature_k: 2.70, amount: total),
+        "bank_b": (rows: [("helium", 18000.0)], temperature_k: 2.80, amount: total),
     },
     levels: [(
         rows: [
@@ -827,8 +856,8 @@ t.set_round_flag("lunatic/tfs:breathing", false)
 t.run_seconds(2)
 
 local body_b = must_store(28, 6).target
--- Bank B holds 80% charge (~40 MJ, intact time-to-quench > 250 s); Bank A sits at 100%.
-t.set_store_charge(28, 6, 0.80)
+-- Bank B holds 90% charge (~44.8 MJ, intact time-to-quench > 150 s); Bank A sits at 100%.
+t.set_store_charge(28, 6, 0.90)
 t.set_store_charge(6, 6, 1.0)
 for _ = 1, 25 do
     t.run_seconds(2)

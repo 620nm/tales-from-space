@@ -24,12 +24,16 @@ export type MessageSpec = {
 
 export type HeliumSnapshot = {
     has_helium: boolean,
+    has_matter: boolean,
     helium_l: number,
     liquid_l: number,
     liquid_moles: number,
     gas_moles: number,
     total_moles: number,
+    vessel_total_moles: number,
+    vessel_gas_moles: number,
     temp_k: number,
+    vessel_temp_k: number,
     pressure_kpa: number,
     heat_capacity_j_per_k: number,
     pressure_leaking: boolean,
@@ -219,25 +223,40 @@ function grav_smes_run.vent_tile(body: Handle): TileAddress?
     return body.tile
 end
 
--- Read the helium vessel's mass, liquid volume, temperature, pressure, heat
--- capacity, and native pressure-failure flags in one engine call.
+-- Read the cryostat vessel's helium and total-material inventories, liquid
+-- volume, temperature, pressure, heat capacity, and pressure-failure flags.
 function grav_smes_run.read_helium(body: Handle): HeliumSnapshot
     local read = sim.matter_read(body)
     if read == nil then
         return {
             has_helium = false,
+            has_matter = false,
             helium_l = 0.0,
             liquid_l = 0.0,
             liquid_moles = 0.0,
             gas_moles = 0.0,
             total_moles = 0.0,
+            vessel_total_moles = 0.0,
+            vessel_gas_moles = 0.0,
             temp_k = 0.0,
+            vessel_temp_k = 0.0,
             pressure_kpa = 0.0,
             heat_capacity_j_per_k = 0.0,
             pressure_leaking = false,
             pressure_broken = false,
         }
     end
+    local vessel_total_moles = 0.0
+    local vessel_gas_moles = 0.0
+    for _, phases in read.contents do
+        local gas = if phases.gas ~= nil then phases.gas else 0.0
+        local liq = if phases.liquid ~= nil then phases.liquid else 0.0
+        local sol = if phases.solid ~= nil then phases.solid else 0.0
+        local susp = if phases.suspended ~= nil then phases.suspended else 0.0
+        vessel_gas_moles += gas
+        vessel_total_moles += gas + liq + sol + susp
+    end
+    local has_matter = vessel_total_moles > 1e-6
     local he = read.contents[tuning.HELIUM_SUBSTANCE]
     local liquid_moles = if he ~= nil and he.liquid ~= nil then he.liquid else 0.0
     local gas_moles = if he ~= nil and he.gas ~= nil then he.gas else 0.0
@@ -250,12 +269,16 @@ function grav_smes_run.read_helium(body: Handle): HeliumSnapshot
     local integrity = read.integrity
     return {
         has_helium = has_helium,
+        has_matter = has_matter,
         helium_l = total_moles / tuning.HELIUM_MOL_PER_L,
         liquid_l = liquid_l,
         liquid_moles = liquid_moles,
         gas_moles = gas_moles,
         total_moles = total_moles,
+        vessel_total_moles = vessel_total_moles,
+        vessel_gas_moles = vessel_gas_moles,
         temp_k = if has_helium then read.temp_k else 0.0,
+        vessel_temp_k = if has_matter then read.temp_k else 0.0,
         pressure_kpa = read.pressure_kpa,
         heat_capacity_j_per_k = read.heat_capacity_j_per_k,
         pressure_leaking = integrity ~= nil and integrity.leaking == true,
@@ -643,7 +666,7 @@ local function persist_telemetry(
     return changed
 end
 
-local function vent_helium_out(
+local function vent_vessel_out(
     body: Handle,
     vent: TileAddress?,
     amount: number,
@@ -658,14 +681,12 @@ local function vent_helium_out(
             to = vent.matter,
             amount = amount,
             phases = phases,
-            substance = tuning.HELIUM_SUBSTANCE,
         })
     else
         sim.matter.extract({
             owner = body,
             amount = amount,
             phases = phases,
-            substance = tuning.HELIUM_SUBSTANCE,
         })
     end
 end
@@ -676,8 +697,7 @@ end
 local function apply_thermal_step(
     body: Handle,
     store: FlowStore,
-    he: HeliumSnapshot,
-    has_he: boolean
+    he: HeliumSnapshot
 ): (number, boolean)
     local charge_j = store.charge_j
     local charge_changed = false
@@ -689,21 +709,27 @@ local function apply_thermal_step(
             charge_changed = true
         end
     end
-    if not has_he then
+    if not he.has_matter then
         return charge_j, charge_changed
     end
-    sim.matter.add_energy({ owner = body, joules = heat_j })
-    local vent = grav_smes_run.vent_tile(body)
     local damage_leak = read_float(body, FIELDS.DAMAGE_LEAK_L_S)
+    local vessel_heat_j = heat_j
+        + (
+            if damage_leak > 0.0
+                then damage_leak * tuning.LEAK_AMBIENT_HEAT_W_PER_L_S * tuning.HEATING_INTERVAL_SECONDS
+                else 0.0
+        )
+    sim.matter.add_energy({ owner = body, joules = vessel_heat_j })
+    local vent = grav_smes_run.vent_tile(body)
     if damage_leak > 0.0 then
         local leak_mol = damage_leak * tuning.HELIUM_MOL_PER_L * tuning.HEATING_INTERVAL_SECONDS
-        if leak_mol > he.total_moles then
-            leak_mol = he.total_moles
+        if leak_mol > he.vessel_total_moles then
+            leak_mol = he.vessel_total_moles
         end
-        vent_helium_out(body, vent, leak_mol, LEAK_PHASES)
+        vent_vessel_out(body, vent, leak_mol, LEAK_PHASES)
     end
-    local vent_mol = tuning.relief_vent_moles(he.temp_k, he.pressure_kpa, he.gas_moles)
-    vent_helium_out(body, vent, vent_mol, GAS_PHASES)
+    local vent_mol = tuning.relief_vent_moles(he.temp_k, he.pressure_kpa, he.vessel_gas_moles)
+    vent_vessel_out(body, vent, vent_mol, GAS_PHASES)
     return charge_j, charge_changed
 end
 
@@ -721,7 +747,7 @@ local function sync_thermal_state(body: Handle, apply_step: boolean): ThermalSna
     local charge_j = store.charge_j
     local charge_changed = false
     if apply_step and piped then
-        charge_j, charge_changed = apply_thermal_step(body, store, he, has_he)
+        charge_j, charge_changed = apply_thermal_step(body, store, he)
     end
     local target_cap = tuning.capacity_j(he.temp_k, has_he)
     local sync_cap = tuning.should_sync_capacity(store.capacity_j, target_cap, charge_j)
@@ -860,10 +886,10 @@ end
 function grav_smes_run.on_changed(ev: StructureChangedPayload): ()
     local body = ev.structure
     if ev.previous == "piped" and ev.state == "wired" then
-        -- Unbolting the 9 coolant pipes vents any helium held in the cryostat.
+        -- Unbolting the 9 coolant pipes vents any material held in the vessel.
         local he = grav_smes_run.read_helium(body)
         local vent = grav_smes_run.vent_tile(body)
-        vent_helium_out(body, vent, he.total_moles, LEAK_PHASES)
+        vent_vessel_out(body, vent, he.vessel_total_moles, LEAK_PHASES)
         sync_thermal_state(body, false)
         return
     end

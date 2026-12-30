@@ -19,15 +19,17 @@
 -- south cell wears one status glyph per `<run state>_<status>` state.
 --
 -- POWER & CRYOSTAT. One store, one bridge, four cable cells (the middle of
--- each edge, keeping the SMES's line roles), and one unpowered 1,000 L
--- liquid-helium cryostat vessel on the north emitter cell (`port_cell = 1`,
--- `vent_cell = 1`). Cold helium raises the superconducting capacity up to
--- 50 MJ at 2.7 K (`lib/power/grav_battery_tuning.luau`); without helium the
--- bank sits at its 1 MJ floor (and spawns at 1 MJ so unfilled units never
--- start in excess). Both `store.capacity_j` and `store.charge_j` are script-
--- writable so the slow thermal loop tracks temperature limits and bills
--- heating as slow self-discharge. The gravity field covers 30 tiles of
--- connected deck while `SELF_DRAW_W` (3 kW) is paid.
+-- each edge, keeping the SMES's line roles), and one unified unpowered
+-- 1,000 L canister plumbed on all four cardinal emitter edges (`port_cells =
+-- { 1, 5, 7, 3 }`, N/E/S/W, with no pipe facing orientation; `vent_cell = 1`).
+-- The vessel accepts and passes through any piped material, while
+-- superconductivity still requires cold liquid helium (up to 50 MJ at 2.7 K,
+-- `lib/power/grav_battery_tuning.luau`; without cold helium the bank sits at
+-- its 1 MJ floor and spawns at 1 MJ so unfilled units never start in excess).
+-- Both `store.capacity_j` and `store.charge_j` are script-writable so the
+-- slow thermal loop tracks temperature limits and bills heating as slow
+-- self-discharge. The gravity field covers 30 tiles of connected deck while
+-- `SELF_DRAW_W` (3 kW) is paid.
 local assembly = require("@lib/assembly")
 local run = require("@lib/power/grav_smes_run")
 local tuning = require("@lib/power/grav_battery_tuning")
@@ -250,7 +252,7 @@ local entry: { [string]: any } = {
             volume_l = tuning.HELIUM_CAPACITY_L,
             rated_kpa = tuning.VESSEL_RATED_KPA,
         },
-        port_cell = tuning.VESSEL_PORT_CELL,
+        port_cells = port_cells,
         transfers = {
             {
                 stage = 50,

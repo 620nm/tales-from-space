@@ -17,6 +17,11 @@ local ui_controls = require("@helpers/ui_controls")
 --   5. Structural blast damage opens a helium leak, immediately shortens
 --      estimated time remaining before quench, broadcasts a leak alarm, and
 --      vents helium out of the vessel.
+--   6. All four cardinal pipe ports (N/E/S/W, `port_cells = { 1, 5, 7, 3 }`)
+--      join the unified 1,000 L canister and pass material between edges.
+--   7. Non-helium gas (`n2`) enters the unified canister, heats under charge
+--      self-heating, vents on relief overpressure and pipe unbolt, and keeps
+--      `store.capacity_j` pinned at the 1 MJ floor.
 
 local FIELD_HELIUM_L = "lunatic/tfs:grav_smes.helium_l"
 local FIELD_LEAK_RATE = "lunatic/tfs:grav_smes.leak_rate_l_s"
@@ -105,8 +110,29 @@ local function count_radio_prefix(prefix: string): number
     return count
 end
 
+local function sum_room_gas(x1: number, y1: number, x2: number, y2: number, substance: string): number
+    local total = 0.0
+    for y = y1, y2 do
+        for x = x1, x2 do
+            local gas = t.room_gas(x, y)
+            if gas ~= nil then
+                local amount = gas[substance]
+                if amount ~= nil then
+                    total = total + amount
+                end
+            end
+        end
+    end
+    return total
+end
+
+local function vessel_gas_moles(vessel: SpecMatterVessel, substance: string): number
+    local row = vessel.contents[substance]
+    return if row ~= nil and row.gas ~= nil then row.gas else 0.0
+end
+
 -- Build the cryo bay: generator (1, 3) -> L2 -> APN (4, 3) -> L1 ->
--- helium_cryocooler (6, 2) -> L3 pipe (6, 3) -> grav_smes (6, 5) port_cell 1 (6, 4).
+-- helium_cryocooler (6, 2) -> L3 pipe (6, 3) -> grav_smes (6, 5) north port cell 1 (6, 4).
 -- Player stands at (5, 3), adjacent (Chebyshev <= 1) to APN, cryocooler, and grav_smes (5, 4).
 local function build_cryo_bay(blend_temp_k: number): number
     t.world(
@@ -551,4 +577,210 @@ assert(
     leaked_gas + leaked_liq > 500.0,
     "leaked helium vents into the bay: " .. tostring(leaked_gas + leaked_liq)
 )
+
+-- ---------------------------------------------------------------------------
+-- 6. All four cardinal pipe ports (N/E/S/W) connect to the unified canister
+--    and pass piped gas straight through from edge to opposite edge.
+-- ---------------------------------------------------------------------------
+t.world(
+    [==[(
+    name: "gravity battery 4-edge piping bench",
+    environment: (gravity_m_s2: Exact(9.80665)),
+    legend: {
+        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+    },
+    blends: {
+        "n2_feed": (rows: [("n2", 240.0)], temperature_k: 293.15, amount: total),
+    },
+    levels: [(
+        rows: [
+            "#############",
+            "#...........#",
+            "#...........#",
+            "#...........#",
+            "#...........#",
+            "#...........#",
+            "#...........#",
+            "#...........#",
+            "#...........#",
+            "#...........#",
+            "#...........#",
+            "#...........#",
+            "#############",
+        ],
+        conduits: [
+            (x: 6, y: 4, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+            (x: 8, y: 6, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+            (x: 6, y: 8, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+            (x: 4, y: 6, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+        ],
+        structures: [
+            (2, 2, "player_spawn", { "jobs": "engineer" }),
+            (6, 6, "grav_smes", "standby"),
+            (6, 3, "stationary_tank", "anchored", { "blend": "n2_feed" }),
+            (9, 6, "stationary_tank", "anchored"),
+            (6, 9, "stationary_tank", "anchored"),
+            (3, 6, "stationary_tank", "anchored"),
+        ],
+    )],
+    roof: [
+        ".............",
+        ".............",
+        ".............",
+        ".............",
+        ".............",
+        ".............",
+        ".............",
+        ".............",
+        ".............",
+        ".............",
+        ".............",
+        ".............",
+        ".............",
+    ],
+)]==],
+    7
+)
+local _p6 = t.join("engineer")
+t.set_round_flag("lunatic/tfs:breathing", false)
+t.run_seconds(4)
+
+local v_center = must_vessel(6, 6)
+local n2_center = vessel_gas_moles(v_center, "n2")
+local n2_east = vessel_gas_moles(assert(t.vessel_at(9, 6, "stationary_tank")), "n2")
+local n2_south = vessel_gas_moles(assert(t.vessel_at(6, 9, "stationary_tank")), "n2")
+local n2_west = vessel_gas_moles(assert(t.vessel_at(3, 6, "stationary_tank")), "n2")
+assert(n2_center > 10.0, "north port fills unified grav_smes canister: n2=" .. tostring(n2_center))
+assert(n2_east > 20.0, "east port receives n2 through unified canister: n2=" .. tostring(n2_east))
+assert(n2_south > 20.0, "south port receives n2 straight across from north: n2=" .. tostring(n2_south))
+assert(n2_west > 20.0, "west port receives n2 through unified canister: n2=" .. tostring(n2_west))
+assert(
+    must_store(6, 6).capacity_j == 1_000_000,
+    "non-helium gas keeps grav_smes capacity at 1 MJ floor"
+)
+
+-- Feed oxygen into the east tank and verify east -> west pass-through too.
+assert(t.charge({ x = 9, y = 6 }, "o2", 150.0, { phase = "gas", temperature = 293.15 }), "charge east tank with o2")
+t.run_seconds(4)
+local o2_center = vessel_gas_moles(must_vessel(6, 6), "o2")
+local o2_west = vessel_gas_moles(assert(t.vessel_at(3, 6, "stationary_tank")), "o2")
+local o2_north = vessel_gas_moles(assert(t.vessel_at(6, 3, "stationary_tank")), "o2")
+local o2_south = vessel_gas_moles(assert(t.vessel_at(6, 9, "stationary_tank")), "o2")
+assert(o2_center > 5.0, "east port fills unified canister with o2: " .. tostring(o2_center))
+assert(o2_west > 10.0, "west port receives o2 across from east: " .. tostring(o2_west))
+assert(o2_north > 10.0 and o2_south > 10.0, "north and south ports also equalize o2")
+
+-- ---------------------------------------------------------------------------
+-- 7. Non-helium gas (`n2`) heats from charge self-heating, vents on relief
+--    overpressure and pipe unbolting, and keeps capacity at the 1 MJ floor.
+-- ---------------------------------------------------------------------------
+t.world(
+    [==[(
+    name: "gravity battery non-helium thermal and venting bench",
+    environment: (gravity_m_s2: Exact(9.80665)),
+    legend: {
+        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+    },
+    blends: {
+        "n2_warm": (rows: [("n2", 50.0)], temperature_k: 293.15, amount: total),
+        "n2_unbolt": (rows: [("n2", 100.0)], temperature_k: 293.15, amount: total),
+    },
+    levels: [(
+        rows: [
+            "################",
+            "#..............#",
+            "#..............#",
+            "#..............#",
+            "#..............#",
+            "#..............#",
+            "#..............#",
+            "#..............#",
+            "#..............#",
+            "################",
+        ],
+        structures: [
+            (9, 5, "player_spawn", { "jobs": "engineer" }),
+            (5, 5, "grav_smes", "standby", { "blend": "n2_warm" }),
+            (11, 5, "grav_smes", "piped", { "blend": "n2_unbolt" }),
+        ],
+    )],
+    roof: [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+    ],
+)]==],
+    7
+)
+local p7 = t.join("engineer")
+t.set_round_flag("lunatic/tfs:breathing", false)
+t.run_seconds(2)
+
+assert(must_store(5, 5).capacity_j == 1_000_000, "n2-filled battery stays at 1 MJ floor")
+t.set_store_charge(5, 5, 1.0)
+t.tick()
+
+local n2_t0 = must_vessel(5, 5).temp_k
+local n2_j0 = must_store(5, 5).charge_j
+t.run_seconds(30)
+
+local n2_t1 = must_vessel(5, 5).temp_k
+local n2_j1 = must_store(5, 5).charge_j
+assert(n2_t1 > n2_t0 + 2.0, "charge self-heating warms non-helium n2: " .. tostring(n2_t0) .. " -> " .. tostring(n2_t1))
+assert(n2_j1 < n2_j0 - 2000.0, "self-heating deducts from store.charge_j on n2 vessel")
+assert(must_store(5, 5).capacity_j == 1_000_000, "heated n2 still keeps capacity at 1 MJ floor")
+
+-- Push n2 pressure past 1,200 kPa and confirm relief valve vents non-helium into room.
+local room_n2_before_relief = sum_room_gas(1, 1, 14, 8, "n2")
+assert(t.foul_vessel(5, 5, "n2", "gas", 600.0, 293.15), "overpressurize n2 vessel above relief")
+local vessel_n2_before_relief = vessel_gas_moles(must_vessel(5, 5), "n2")
+t.run_seconds(12)
+local vessel_n2_after_relief = vessel_gas_moles(must_vessel(5, 5), "n2")
+local room_n2_after_relief = sum_room_gas(1, 1, 14, 8, "n2")
+assert(
+    vessel_n2_after_relief < vessel_n2_before_relief - 50.0,
+    "relief valve vents overpressurized n2: "
+        .. tostring(vessel_n2_before_relief)
+        .. " -> "
+        .. tostring(vessel_n2_after_relief)
+)
+assert(
+    room_n2_after_relief > room_n2_before_relief + 30.0,
+    "relief-vented n2 enters the bay: "
+        .. tostring(room_n2_before_relief)
+        .. " -> "
+        .. tostring(room_n2_after_relief)
+)
+
+-- Unbolt coolant pipes on the piped n2 unit and confirm all n2 vents out into the bay.
+local unbolt_n2_before = vessel_gas_moles(must_vessel(11, 5), "n2")
+assert(unbolt_n2_before > 80.0, "piped unit holds n2 before unbolt: " .. tostring(unbolt_n2_before))
+local room_n2_before_unbolt = sum_room_gas(1, 1, 14, 8, "n2")
+-- Relief venting can nudge the engineer off (9, 5); reposition cleanly in reach.
+t.staff_edit({ Move = { target = t.body_id(p7), pos = { x = 9, y = 5, z = 0 } } })
+t.give(p7, "wrench")
+t.tick()
+t.click(p7, 10, 5, must_target(p7, 10, 5, "grav_smes"))
+t.run_seconds(7)
+assert(must_structure(11, 5).state == "wired", "wrench unbolts pipes from piped to wired")
+local unbolt_n2_after = vessel_gas_moles(must_vessel(11, 5), "n2")
+local room_n2_after_unbolt = sum_room_gas(1, 1, 14, 8, "n2")
+assert(unbolt_n2_after < 1.0, "unbolting pipes vents all non-helium gas: " .. tostring(unbolt_n2_after))
+assert(
+    room_n2_after_unbolt > room_n2_before_unbolt + 60.0,
+    "unbolted n2 releases into bay: "
+        .. tostring(room_n2_before_unbolt)
+        .. " -> "
+        .. tostring(room_n2_after_unbolt)
+)
+
 assert(#t.script_errors() == 0, "no script errors across gravity battery helium tests")

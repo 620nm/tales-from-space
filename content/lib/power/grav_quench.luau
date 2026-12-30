@@ -1,15 +1,15 @@
--- Gravity battery quench sequence: cancelable 8 s overtemp warning,
--- pre-blast gravity field collapse, cryogenic helium flash-boil and vessel
--- rupture, brief inward tug, unclamped 18/37/39 radial blast wave, atomic
--- 3x3 wreck transition, pack event emissions, and operator attribution.
+-- Gravity battery quench and dry Tesla arc discharge: cancelable 8 s overtemp
+-- warning, pre-blast field collapse, flash-boil rupture, decompression-only
+-- 18/37/39 radial blast, atomic 3x3 wreck, and pulsed Tesla arcing when dry.
 local blast = require("@lib/blast")
 local grav_smes_run = require("@lib/power/grav_smes_run")
 local radio = require("@lib/radio")
+local tesla_arc = require("@lib/tesla_arc")
 local tuning = require("@lib/power/grav_battery_tuning")
 
 local grav_quench = {}
 
-export type QuenchStage = "idle" | "warning" | "committing"
+export type QuenchStage = "idle" | "warning" | "committing" | "arcing"
 
 export type QuenchEventPayload = {
     energy_j: number,
@@ -46,9 +46,10 @@ local FIELD_PREFIX = "lunatic/tfs:grav_quench."
 local EVENT_PREFIX = "lunatic/tfs:grav_quench."
 local QUENCH_TAG_PREFIX = "gq_"
 
--- Timing cadence for the three quench stages after the 8 s warning expires.
+-- Timing cadence for quench stages and initial dry Tesla arc beat.
 local GRAVITY_DROP_BEAT_SECONDS = 0.8
 local INWARD_PULL_BEAT_SECONDS = 0.3
+local ARC_INITIAL_DELAY_SECONDS = 0.1
 
 -- Inward tug stays below glass-breaking strength (< 10) and well below the
 -- 500-tile World Hold floor (radius <= 10 -> ~314 tiles) so it never steals
@@ -94,6 +95,7 @@ grav_quench.TIMERS = table.freeze({
     WARNING = "lunatic/tfs:grav_quench_warning_timer",
     RUPTURE = "lunatic/tfs:grav_quench_rupture_timer",
     DETONATE = "lunatic/tfs:grav_quench_detonate_timer",
+    ARC = "lunatic/tfs:grav_quench_arc_timer",
 })
 
 grav_quench.FIELDS = table.freeze({
@@ -128,6 +130,10 @@ local MESSAGE_SPECS: { grav_smes_run.MessageSpec } = table.freeze({
     table.freeze({ key = MESSAGE .. "warning_local", placeholders = EMPTY_PLACEHOLDERS }),
     table.freeze({ key = MESSAGE .. "canceled_radio", placeholders = EMPTY_PLACEHOLDERS }),
     table.freeze({ key = MESSAGE .. "begin_radio", placeholders = EMPTY_PLACEHOLDERS }),
+    table.freeze({ key = MESSAGE .. "arcing_radio", placeholders = EMPTY_PLACEHOLDERS }),
+    table.freeze({ key = MESSAGE .. "arcing_local", placeholders = EMPTY_PLACEHOLDERS }),
+    table.freeze({ key = MESSAGE .. "arcing_stopped_radio", placeholders = EMPTY_PLACEHOLDERS }),
+    table.freeze({ key = MESSAGE .. "arcing_to_quench_radio", placeholders = EMPTY_PLACEHOLDERS }),
 })
 
 -- Pending main-blast entries and event origins awaiting completion (reset each round).
@@ -176,7 +182,7 @@ end
 
 local function read_state(body: Handle): QuenchStage
     local raw = sim.field.get(body, FIELDS.STATE)
-    if raw == "warning" or raw == "committing" then
+    if raw == "warning" or raw == "committing" or raw == "arcing" then
         return raw
     end
     return "idle"
@@ -412,8 +418,40 @@ local function cancel_warning(body: Handle): ()
     })
 end
 
--- `flow.store_excess.done`: the sole trigger for the quench warning and its
--- cooling cancellation while the 8 s warning is running.
+local function begin_arcing(body: Handle, at: TileAddress): ()
+    sim.timer.cancel({ scope = body, id = TIMERS.WARNING })
+    sim.field.set({ entity = body, key = FIELDS.STATE, value = "arcing" })
+    grav_smes_run.set_fault_dress(body, true)
+    sim.message.broadcast({
+        at = at,
+        radius = LOCAL_WARNING_RADIUS,
+        message = sim.msg(MESSAGE .. "arcing_local", {}),
+    })
+    sim.radio.say({
+        speaker = body,
+        channel = radio.channels.engineering,
+        text = sim.msg(MESSAGE .. "arcing_radio", {}),
+    })
+    sim.timer.schedule({
+        id = TIMERS.ARC,
+        scope = body,
+        delay_seconds = ARC_INITIAL_DELAY_SECONDS,
+    })
+end
+
+local function stop_arcing(body: Handle): ()
+    sim.timer.cancel({ scope = body, id = TIMERS.ARC })
+    sim.field.set({ entity = body, key = FIELDS.STATE, value = "idle" })
+    grav_smes_run.set_fault_dress(body, false)
+    sim.radio.say({
+        speaker = body,
+        channel = radio.channels.engineering,
+        text = sim.msg(MESSAGE .. "arcing_stopped_radio", {}),
+    })
+end
+
+-- `flow.store_excess.done`: the sole trigger for the quench warning, dry Tesla
+-- arcing, and cooling/discharge cancellation.
 function grav_quench.on_store_excess(ev: FlowStoreExcessDonePayload): ()
     local body = ev.subject
     if not body.alive or body.prototype ~= BODY then
@@ -424,14 +462,96 @@ function grav_quench.on_store_excess(ev: FlowStoreExcessDonePayload): ()
         if stage ~= "idle" then
             return
         end
-        begin_warning(body, ev.at, ev.charge_j)
+        local he = grav_smes_run.read_helium(body)
+        local boiled_l = tuning.boilable_liters(ev.charge_j, he.liquid_l)
+        if boiled_l >= tuning.MIN_QUENCH_BOIL_L then
+            begin_warning(body, ev.at, ev.charge_j)
+        else
+            begin_arcing(body, ev.at)
+        end
     elseif stage == "warning" then
         cancel_warning(body)
+    elseif stage == "arcing" then
+        stop_arcing(body)
     end
 end
 
--- `timer.fire` for `TIMERS.WARNING`: re-verify live excess, stop the gravity
--- field FIRST, emit `grav_quench.begin`, and wait a beat before rupture.
+-- `timer.fire` for `TIMERS.ARC`: pulse excess charge out as Tesla arcs until
+-- drained to the store limit, or escalate to a quench warning if liquid arrives.
+function grav_quench.on_arc_timer(ev: TimerFirePayload): ()
+    if ev.timer ~= TIMERS.ARC then
+        return
+    end
+    local body = ev.scope_entity
+    if body == nil or not body.alive or body.prototype ~= BODY then
+        return
+    end
+    if read_state(body) ~= "arcing" then
+        return
+    end
+    local snap = grav_smes_run.sync_thermal(body)
+    if snap == nil or not snap.excess then
+        stop_arcing(body)
+        return
+    end
+    local at = body.tile
+    if at == nil then
+        stop_arcing(body)
+        return
+    end
+    local he = grav_smes_run.read_helium(body)
+    local boiled_l = tuning.boilable_liters(snap.charge_j, he.liquid_l)
+    if boiled_l >= tuning.MIN_QUENCH_BOIL_L then
+        sim.timer.cancel({ scope = body, id = TIMERS.ARC })
+        sim.radio.say({
+            speaker = body,
+            channel = radio.channels.engineering,
+            text = sim.msg(MESSAGE .. "arcing_to_quench_radio", {}),
+        })
+        begin_warning(body, at, snap.charge_j)
+        return
+    end
+    local excess_j = snap.charge_j - snap.capacity_limit_j
+    if excess_j <= 0.0 then
+        stop_arcing(body)
+        return
+    end
+    local drain_j = if excess_j > tuning.ARC_PACKET_J
+        then (if excess_j - tuning.ARC_PACKET_J < tuning.ARC_MIN_PACKET_J
+            then excess_j
+            else tuning.ARC_PACKET_J)
+        else excess_j
+    local drained_j = grav_smes_run.drain_charge(body, drain_j)
+    if drained_j <= 0.0 then
+        stop_arcing(body)
+        return
+    end
+    if drained_j >= tuning.ARC_CUTOFF_J then
+        tesla_arc.zap({
+            source = body,
+            origin = at,
+            power_j = drained_j,
+            range = tuning.ARC_RANGE,
+            cutoff_j = tuning.ARC_CUTOFF_J,
+            mob_damage = true,
+            mob_stun = true,
+            metal_damage = true,
+            allow_forks = true,
+        })
+    end
+    if snap.charge_j - drained_j > snap.capacity_limit_j + 1e-3 then
+        sim.timer.schedule({
+            id = TIMERS.ARC,
+            scope = body,
+            delay_seconds = tuning.ARC_INTERVAL_SECONDS,
+        })
+    else
+        stop_arcing(body)
+    end
+end
+
+-- `timer.fire` for `TIMERS.WARNING`: re-verify live excess and liquid helium,
+-- drop into arcing if dry, else stop the field and wait a beat before rupture.
 function grav_quench.on_warning_timer(ev: TimerFirePayload): ()
     if ev.timer ~= TIMERS.WARNING then
         return
@@ -452,6 +572,13 @@ function grav_quench.on_warning_timer(ev: TimerFirePayload): ()
     if at == nil then
         return
     end
+    local energy_j = snap.charge_j
+    local he = grav_smes_run.read_helium(body)
+    local boiled_l = tuning.boilable_liters(energy_j, he.liquid_l)
+    if boiled_l < tuning.MIN_QUENCH_BOIL_L then
+        begin_arcing(body, at)
+        return
+    end
     sim.field.set({ entity = body, key = FIELDS.STATE, value = "committing" })
     grav_smes_run.force_field_stop(body)
     sim.sound.play({ sound = WARNING_SOUND, at = at })
@@ -461,9 +588,6 @@ function grav_quench.on_warning_timer(ev: TimerFirePayload): ()
         channel = radio.channels.engineering,
         text = sim.msg(MESSAGE .. "begin_radio", {}),
     })
-    local energy_j = snap.charge_j
-    local he = grav_smes_run.read_helium(body)
-    local boiled_l = tuning.boilable_liters(energy_j, he.liquid_l)
     local radii = tuning.quench_radii(energy_j, boiled_l)
     local actor = grav_smes_run.last_touched_by(body) or ""
     emit_quench_event(EVENTS.BEGIN, "begin", build_payload(energy_j, boiled_l, radii, at, actor), at)
@@ -505,21 +629,19 @@ function grav_quench.on_rupture_timer(ev: TimerFirePayload): ()
         add_energy_chunked(body, flash_j)
     end
     local vent = grav_smes_run.vent_tile(body) or at
-    if he.total_moles > 0.0 then
+    if he.vessel_total_moles > 0.0 then
         if sim.matter_read(vent.matter) ~= nil then
             sim.matter.transfer({
                 from = body,
                 to = vent.matter,
                 amount = "all",
                 phases = RUPTURE_PHASES,
-                substance = tuning.HELIUM_SUBSTANCE,
             })
         else
             sim.matter.extract({
                 owner = body,
                 amount = "all",
                 phases = RUPTURE_PHASES,
-                substance = tuning.HELIUM_SUBSTANCE,
             })
         end
     end

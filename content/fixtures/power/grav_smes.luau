@@ -32,6 +32,8 @@ if sim ~= nil then
     local quench_detonate_timer =
         sim.define("timer", grav_quench.TIMERS.DETONATE, { scope = "entity" })
     quench_detonate_timer:handle("timer.fire", { kind = "react" }, grav_quench.on_detonate_timer)
+    local quench_arc_timer = sim.define("timer", grav_quench.TIMERS.ARC, { scope = "entity" })
+    quench_arc_timer:handle("timer.fire", { kind = "react" }, grav_quench.on_arc_timer)
     local definition = sim.define("behavior", "lunatic/tfs:grav_smes", { prototype = content.id })
     power_panel.handle(definition, grav_smes_run.panel_config())
     definition:handle("entity.initialize.done", { kind = "react" }, grav_smes_run.on_initialize)

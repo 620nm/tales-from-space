@@ -70,6 +70,7 @@ local ALARM_BANDS: { AlarmBand } = table.freeze({
 })
 
 local QUENCH_RING_RATIO: { number } = table.freeze({ 18, 37, 39 })
+local VESSEL_PORT_CELLS: { number } = table.freeze({ 1, 5, 7, 3 })
 
 -- All gravity battery cryostat, heating, leak, alarm, and quench numbers in
 -- one frozen table so retuning never hunts across files.
@@ -79,7 +80,7 @@ local VALUES = table.freeze({
     HELIUM_CAPACITY_L = 1000.0,
     VESSEL_RATED_KPA = 2500.0,
     VESSEL_PORT_VOLUME_L = 200,
-    VESSEL_PORT_CELL = 1,
+    VESSEL_PORT_CELLS = VESSEL_PORT_CELLS,
     VESSEL_VENT_CELL = 1,
     HELIUM_MOLAR_MASS_G = HELIUM_MOLAR_MASS_G,
     HELIUM_LIQUID_DENSITY_G_L = HELIUM_LIQUID_DENSITY_G_L,
@@ -119,6 +120,7 @@ local VALUES = table.freeze({
     LEAK_THRESHOLDS = LEAK_THRESHOLDS,
     PRESSURE_LEAK_RATE_L_S = 6.0,
     LEAK_MAX_RATE_L_S = 15.0,
+    LEAK_AMBIENT_HEAT_W_PER_L_S = 1500.0,
 
     -- Escalating engineering radio alarms.
     ALARM_BANDS = ALARM_BANDS,
@@ -127,12 +129,17 @@ local VALUES = table.freeze({
     LEAK_SOUND = "spray",
     OVERTEMP_BAND = 2,
 
-    -- Quench sequence constants shared with `grav_quench.luau`.
+    -- Quench sequence and dry Tesla arc constants shared with `grav_quench.luau`.
     QUENCH_WARNING_SECONDS = 8.0,
     QUENCH_BASE_RADIUS = 39.0,
     QUENCH_RING_RATIO = QUENCH_RING_RATIO,
-    QUENCH_REF_MJ = 50.0,
     QUENCH_REF_L = 1000.0,
+    MIN_QUENCH_BOIL_L = 0.5,
+    ARC_INTERVAL_SECONDS = 1.5,
+    ARC_PACKET_J = 2_500_000.0,
+    ARC_MIN_PACKET_J = 250_000.0,
+    ARC_RANGE = 7,
+    ARC_CUTOFF_J = 100_000.0,
 })
 
 grav_battery_tuning.VALUES = VALUES
@@ -140,7 +147,7 @@ grav_battery_tuning.HELIUM_SUBSTANCE = VALUES.HELIUM_SUBSTANCE
 grav_battery_tuning.HELIUM_CAPACITY_L = VALUES.HELIUM_CAPACITY_L
 grav_battery_tuning.VESSEL_RATED_KPA = VALUES.VESSEL_RATED_KPA
 grav_battery_tuning.VESSEL_PORT_VOLUME_L = VALUES.VESSEL_PORT_VOLUME_L
-grav_battery_tuning.VESSEL_PORT_CELL = VALUES.VESSEL_PORT_CELL
+grav_battery_tuning.VESSEL_PORT_CELLS = VALUES.VESSEL_PORT_CELLS
 grav_battery_tuning.VESSEL_VENT_CELL = VALUES.VESSEL_VENT_CELL
 grav_battery_tuning.HELIUM_MOL_PER_L = VALUES.HELIUM_MOL_PER_L
 grav_battery_tuning.BOIL_J_PER_L = VALUES.BOIL_J_PER_L
@@ -167,6 +174,7 @@ grav_battery_tuning.STRUCTURAL_ABSORB = VALUES.STRUCTURAL_ABSORB
 grav_battery_tuning.LEAK_THRESHOLDS = VALUES.LEAK_THRESHOLDS
 grav_battery_tuning.PRESSURE_LEAK_RATE_L_S = VALUES.PRESSURE_LEAK_RATE_L_S
 grav_battery_tuning.LEAK_MAX_RATE_L_S = VALUES.LEAK_MAX_RATE_L_S
+grav_battery_tuning.LEAK_AMBIENT_HEAT_W_PER_L_S = VALUES.LEAK_AMBIENT_HEAT_W_PER_L_S
 grav_battery_tuning.ALARM_BANDS = VALUES.ALARM_BANDS
 grav_battery_tuning.ALARM_TEMP_MARGIN_K = VALUES.ALARM_TEMP_MARGIN_K
 grav_battery_tuning.ALARM_SOUND = VALUES.ALARM_SOUND
@@ -175,8 +183,13 @@ grav_battery_tuning.OVERTEMP_BAND = VALUES.OVERTEMP_BAND
 grav_battery_tuning.QUENCH_WARNING_SECONDS = VALUES.QUENCH_WARNING_SECONDS
 grav_battery_tuning.QUENCH_BASE_RADIUS = VALUES.QUENCH_BASE_RADIUS
 grav_battery_tuning.QUENCH_RING_RATIO = VALUES.QUENCH_RING_RATIO
-grav_battery_tuning.QUENCH_REF_MJ = VALUES.QUENCH_REF_MJ
 grav_battery_tuning.QUENCH_REF_L = VALUES.QUENCH_REF_L
+grav_battery_tuning.MIN_QUENCH_BOIL_L = VALUES.MIN_QUENCH_BOIL_L
+grav_battery_tuning.ARC_INTERVAL_SECONDS = VALUES.ARC_INTERVAL_SECONDS
+grav_battery_tuning.ARC_PACKET_J = VALUES.ARC_PACKET_J
+grav_battery_tuning.ARC_MIN_PACKET_J = VALUES.ARC_MIN_PACKET_J
+grav_battery_tuning.ARC_RANGE = VALUES.ARC_RANGE
+grav_battery_tuning.ARC_CUTOFF_J = VALUES.ARC_CUTOFF_J
 
 -- Superconducting storage limit (J) as a function of helium temperature:
 -- 50 MJ at 2.7 K, ~43 MJ at 4.22 K, ~13.3 MJ at 8.0 K, 1 MJ floor when dry
@@ -299,6 +312,7 @@ function grav_battery_tuning.estimate_time_to_quench_s(
         return 0.0
     end
     local watts = grav_battery_tuning.heat_w(charge_j)
+        + (if leak_rate_l_s > 0.0 then leak_rate_l_s * VALUES.LEAK_AMBIENT_HEAT_W_PER_L_S else 0.0)
     if watts <= 0.0 then
         return nil
     end
@@ -405,12 +419,11 @@ function grav_battery_tuning.boilable_liters(energy_j: number, liquid_l: number)
     return if paid < liquid_l then paid else liquid_l
 end
 
--- Unclamped quench blast radii in tiles:
--- outer = 39 * sqrt((MJ/50 + boiled_l/1000) / 2), scaled 18/37/39.
-function grav_battery_tuning.quench_radii(energy_j: number, boiled_l: number): QuenchRadii
-    local mj = if energy_j > 0.0 then energy_j / 1_000_000.0 else 0.0
+-- Unclamped decompression-only quench blast radii in tiles:
+-- outer = 39 * sqrt(boiled_l / 1000), scaled 18/37/39.
+function grav_battery_tuning.quench_radii(_energy_j: number, boiled_l: number): QuenchRadii
     local boiled = if boiled_l > 0.0 then boiled_l else 0.0
-    local term = (mj / VALUES.QUENCH_REF_MJ + boiled / VALUES.QUENCH_REF_L) * 0.5
+    local term = boiled / VALUES.QUENCH_REF_L
     if term <= 0.0 then
         return { devastation = 0, heavy = 0, light = 0 }
     end
