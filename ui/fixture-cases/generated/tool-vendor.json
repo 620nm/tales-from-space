@@ -342,7 +342,7 @@
                 "item": "matter_bin",
                 "label": "Matter Bin",
                 "sprite": "matter_bin",
-                "stock": 5
+                "stock": 16
               },
               {
                 "category": "Parts",
@@ -405,6 +405,34 @@
                 "item": "machine_board.intake",
                 "label": "Machine Board (Liquid Intake)",
                 "sprite": "board",
+                "stock": 2
+              },
+              {
+                "category": "Parts",
+                "item": "machine_board.matter_lockbox",
+                "label": "Machine Board (Matter Lockbox)",
+                "sprite": "command_board",
+                "stock": 4
+              },
+              {
+                "category": "Parts",
+                "item": "machine_board.matter_conveyor",
+                "label": "Machine Board (Matter Conveyor)",
+                "sprite": "command_board",
+                "stock": 2
+              },
+              {
+                "category": "Parts",
+                "item": "machine_board.department_lathe",
+                "label": "Machine Board (Department Lathe)",
+                "sprite": "command_board",
+                "stock": 4
+              },
+              {
+                "category": "Parts",
+                "item": "machine_board.recycler",
+                "label": "Machine Board (Recycler)",
+                "sprite": "command_board",
                 "stock": 2
               },
               {

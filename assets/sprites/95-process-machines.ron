@@ -16,6 +16,8 @@
         ("pyrolyzer", "art/machines/pyrolyzer.aseprite"),
         ("server_rack", "art/machines/server_rack.aseprite"),
         ("research_server", "art/items/electronics/research_server.aseprite"),
+        ("matter_lockbox", "art/machines/matter_vault/lockbox.aseprite"),
+        ("matter_conveyor", "art/machines/matter_vault/conveyor.aseprite"),
     ],
     sprites: [
         // The crusher: a hydraulic press, 32x64 and standing on its tile, with
@@ -196,6 +198,67 @@
         ("server_rack_led_08_blink", Anchored(AseLayerAnim("@server_rack", "led_08", "blink"), Base)),
         ("server_rack_led_09_blink", Anchored(AseLayerAnim("@server_rack", "led_09", "blink"), Base)),
         ("server_rack_led_10_blink", Anchored(AseLayerAnim("@server_rack", "led_10", "blink"), Base)),
+
+        // Cargo design from lunatic-sprites/samples/matter-vault. Each
+        // module extends 16 px above its tile. A left cabinet has a
+        // conveyor on its right. The between tag has one on each side.
+        ("matter_lockbox_standalone", Anchored(Ase("@matter_lockbox", "standalone"), Base)),
+        ("matter_lockbox_left", Anchored(Ase("@matter_lockbox", "left"), Base)),
+        ("matter_lockbox_right", Anchored(Ase("@matter_lockbox", "right"), Base)),
+        ("matter_lockbox_end_left", Anchored(Ase("@matter_lockbox", "end_left"), Base)),
+        ("matter_lockbox_end_right", Anchored(Ase("@matter_lockbox", "end_right"), Base)),
+        ("matter_lockbox_middle", Anchored(Ase("@matter_lockbox", "middle"), Base)),
+        ("matter_lockbox_inner_left", Anchored(Ase("@matter_lockbox", "inner_left"), Base)),
+        ("matter_lockbox_inner_right", Anchored(Ase("@matter_lockbox", "inner_right"), Base)),
+        ("matter_lockbox_between", Anchored(Ase("@matter_lockbox", "between"), Base)),
+
+        // Each conveyor has two finished edges. Overlay a join only at a
+        // neighboring cabinet. The shuttle rests at the bottom in every
+        // static state and between complete transfers.
+        ("matter_conveyor_off", Anchored(Ase("@matter_conveyor", "off"), Base)),
+        ("matter_conveyor_idle", Anchored(Ase("@matter_conveyor", "idle"), Base)),
+        ("matter_conveyor_disconnected", Anchored(Ase("@matter_conveyor", "disconnected"), Base)),
+        ("matter_conveyor_join_left", Anchored(Ase("@matter_conveyor", "join_left"), Base)),
+        ("matter_conveyor_join_right", Anchored(Ase("@matter_conveyor", "join_right"), Base)),
+
+        // Each transfer includes the matching animated display. Import
+        // and export pulse the pad for 1.1 s. Store and fetch move the
+        // shuttle and slide the load behind a post in 3.8 s. The tray
+        // fits each item's sprite, so plastic uses the plasteel drawing.
+        ("matter_conveyor_import_metal", Anchored(AseAnimOnce("@matter_conveyor", "import_metal"), Base)),
+        ("matter_conveyor_store_left_metal", Anchored(AseAnimOnce("@matter_conveyor", "store_left_metal"), Base)),
+        ("matter_conveyor_store_right_metal", Anchored(AseAnimOnce("@matter_conveyor", "store_right_metal"), Base)),
+        ("matter_conveyor_fetch_left_metal", Anchored(AseAnimOnce("@matter_conveyor", "fetch_left_metal"), Base)),
+        ("matter_conveyor_fetch_right_metal", Anchored(AseAnimOnce("@matter_conveyor", "fetch_right_metal"), Base)),
+        ("matter_conveyor_export_metal", Anchored(AseAnimOnce("@matter_conveyor", "export_metal"), Base)),
+
+        ("matter_conveyor_import_glass", Anchored(AseAnimOnce("@matter_conveyor", "import_glass"), Base)),
+        ("matter_conveyor_store_left_glass", Anchored(AseAnimOnce("@matter_conveyor", "store_left_glass"), Base)),
+        ("matter_conveyor_store_right_glass", Anchored(AseAnimOnce("@matter_conveyor", "store_right_glass"), Base)),
+        ("matter_conveyor_fetch_left_glass", Anchored(AseAnimOnce("@matter_conveyor", "fetch_left_glass"), Base)),
+        ("matter_conveyor_fetch_right_glass", Anchored(AseAnimOnce("@matter_conveyor", "fetch_right_glass"), Base)),
+        ("matter_conveyor_export_glass", Anchored(AseAnimOnce("@matter_conveyor", "export_glass"), Base)),
+
+        ("matter_conveyor_import_plasteel", Anchored(AseAnimOnce("@matter_conveyor", "import_plasteel"), Base)),
+        ("matter_conveyor_store_left_plasteel", Anchored(AseAnimOnce("@matter_conveyor", "store_left_plasteel"), Base)),
+        ("matter_conveyor_store_right_plasteel", Anchored(AseAnimOnce("@matter_conveyor", "store_right_plasteel"), Base)),
+        ("matter_conveyor_fetch_left_plasteel", Anchored(AseAnimOnce("@matter_conveyor", "fetch_left_plasteel"), Base)),
+        ("matter_conveyor_fetch_right_plasteel", Anchored(AseAnimOnce("@matter_conveyor", "fetch_right_plasteel"), Base)),
+        ("matter_conveyor_export_plasteel", Anchored(AseAnimOnce("@matter_conveyor", "export_plasteel"), Base)),
+
+        ("matter_conveyor_import_titanium", Anchored(AseAnimOnce("@matter_conveyor", "import_titanium"), Base)),
+        ("matter_conveyor_store_left_titanium", Anchored(AseAnimOnce("@matter_conveyor", "store_left_titanium"), Base)),
+        ("matter_conveyor_store_right_titanium", Anchored(AseAnimOnce("@matter_conveyor", "store_right_titanium"), Base)),
+        ("matter_conveyor_fetch_left_titanium", Anchored(AseAnimOnce("@matter_conveyor", "fetch_left_titanium"), Base)),
+        ("matter_conveyor_fetch_right_titanium", Anchored(AseAnimOnce("@matter_conveyor", "fetch_right_titanium"), Base)),
+        ("matter_conveyor_export_titanium", Anchored(AseAnimOnce("@matter_conveyor", "export_titanium"), Base)),
+
+        ("matter_conveyor_import_plastic_sheet", Anchored(AseAnimOnce("@matter_conveyor", "import_plastic_sheet"), Base)),
+        ("matter_conveyor_store_left_plastic_sheet", Anchored(AseAnimOnce("@matter_conveyor", "store_left_plastic_sheet"), Base)),
+        ("matter_conveyor_store_right_plastic_sheet", Anchored(AseAnimOnce("@matter_conveyor", "store_right_plastic_sheet"), Base)),
+        ("matter_conveyor_fetch_left_plastic_sheet", Anchored(AseAnimOnce("@matter_conveyor", "fetch_left_plastic_sheet"), Base)),
+        ("matter_conveyor_fetch_right_plastic_sheet", Anchored(AseAnimOnce("@matter_conveyor", "fetch_right_plastic_sheet"), Base)),
+        ("matter_conveyor_export_plastic_sheet", Anchored(AseAnimOnce("@matter_conveyor", "export_plastic_sheet"), Base)),
     ],
     groups: [
         (sheet: "research_server", sprites: [

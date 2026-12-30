@@ -884,6 +884,7 @@ add_group("structure", "machines", "process", {
         flag_row("one_way", "lunatic/tfs:editor.belt.one_way", GROUP_BEHAVIOR, false),
     }),
     entry("belt_button", { "conveyor", "belt", "button", "switch", "control" }, { "name", "mount" }, nil),
+    entry("matter_conveyor", { "matter", "conveyor", "vault", "fabrication" }, { "name" }, nil),
     entry("crusher", { "crusher", "press", "hydraulic", "piston", "process" }, { "name" }, nil),
     entry("electrolyzer", { "electrolyzer", "electrolysis", "water", "hydrogen", "oxygen", "process", "atmos" }, { "name", "on", "inverted", "state" }, {
         choice_row("dir", PROP_DIR, GROUP_PLUMBING, SIDES, "east"),
@@ -918,6 +919,9 @@ add_group("machine", "machines", nil, {
     entry("security_camera_console", { "computer", "security", "camera", "cctv", "console", "monitor" }, { "name" }, nil),
     entry("research_core", { "research", "core", "server", "science", "unlocks", "tech", "network" }, { "name" }, nil),
     entry("research_console", { "research", "console", "computer", "science", "unlocks", "tech", "terminal" }, { "name" }, nil),
+    entry("recycler", { "recycler", "vault", "fabrication" }, { "name" }, nil),
+    entry("department_lathe", { "department", "lathe", "vault", "fabrication" }, { "name" }, nil),
+    entry("matter_lockbox", { "matter", "lockbox", "vault", "fabrication" }, { "name" }, nil),
     entry("protolathe", { "protolathe", "lathe", "fabricator", "research", "science", "stock", "parts", "print" }, { "name" }, nil),
     entry("chem_dispenser", { "dispenser", "chemistry", "beaker", "medical", "mixer", "substances" }, { "name" }, nil),
     entry("chem_packager", { "packager", "chemistry", "pills", "patches", "medical" }, { "name" }, nil),
@@ -962,6 +966,10 @@ add_group("item", "equipment", nil, {
     entry("research_server", { "research", "server", "blade", "compute", "science", "electronics" }, { "name" }, nil),
     entry("machine_board.research_core", { "board", "circuit", "research", "core", "server", "science" }, { "name" }, nil, nil, "machine_board"),
     entry("machine_board.research_console", { "board", "circuit", "research", "console", "computer", "science" }, { "name" }, nil, nil, "machine_board"),
+    entry("machine_board.recycler", { "machine", "board", "recycler", "vault", "fabrication" }, { "name" }, nil, nil, "machine_board"),
+    entry("machine_board.department_lathe", { "machine", "board", "department", "lathe", "vault", "fabrication" }, { "name" }, nil, nil, "machine_board"),
+    entry("machine_board.matter_conveyor", { "machine", "board", "matter", "conveyor", "vault", "fabrication" }, { "name" }, nil, nil, "machine_board"),
+    entry("machine_board.matter_lockbox", { "machine", "board", "matter", "lockbox", "vault", "fabrication" }, { "name" }, nil, nil, "machine_board"),
     entry("machine_board.protolathe", { "board", "circuit", "protolathe", "lathe", "research", "science" }, { "name" }, nil, nil, "machine_board"),
 })
 add_group("item", "equipment", "tools", {

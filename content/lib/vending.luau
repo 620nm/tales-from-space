@@ -28,8 +28,12 @@ local function ensure_fields(): ()
         return
     end
     fields_defined = true
+    local slots = 0
+    for _, shelf in shelves.SHELVES do
+        slots = math.max(slots, #shelf.vends)
+    end
     sim.define("entity_field", STOCK_KEY, {
-        schema = { kind = "list", max_len = 64, item = { kind = "int" } },
+        schema = { kind = "list", max_len = slots, item = { kind = "int" } },
         replicate = "server",
     })
     sim.define("entity_field", READY_KEY, {

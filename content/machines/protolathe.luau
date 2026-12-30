@@ -7,6 +7,8 @@
 -- (`code/modules/research/machinery/protolathe.dm:1-26`). Art states come from
 -- `icons/obj/machines/research.dmi` (`protolathe`, `protolathe_n`,
 -- `protolathe_t`), baked in `assets/sprites/72-stock-parts.ron`.
+local stock = require("@lib/vault/stock")
+local buildables = require("@lib/vault/buildables")
 local assembly = require("@lib/assembly")
 
 return {
@@ -34,15 +36,8 @@ return {
         flavor = "A research protolathe wired into the station's device network "
             .. "for fabricating stock machine components from unlocked designs.",
     },
-    actions = {
-        {
-            id = "open",
-            gesture = "primary",
-            route = "receiver",
-            label = "lunatic/tfs:ui.affordance.view_interface",
-            held = { fact = "held.present", value = "false" },
-        },
-    },
+    actions = buildables.actions("lathe"),
+    resources = stock.stores(stock.ENDPOINT_CAP),
     occupancy = { "machine" },
     corded = true,
     link = {

@@ -23,6 +23,7 @@ import type {
   DockPanelState,
   ElectrolyzerState,
   FaxState,
+  MatterVaultView,
   OperatingComputerState,
   PaperState,
   PipePanelState,
@@ -109,6 +110,7 @@ import {
   retainProtolatheState,
   sweepRemoteProtolatheState,
 } from "./documents/protolathe";
+import { matterVaultParts } from "./documents/matter-vault";
 import { airAlarmBody, airAlarmView } from "./documents/air-alarm";
 import { isStationAiDocument } from "./documents/station-ai";
 
@@ -142,6 +144,7 @@ const WIDTH: Record<string, number> = {
   server_rack: 500,
   research_console: 960,
   protolathe: 580,
+  matter_vault: 480,
   air_alarm: 460,
 };
 
@@ -160,6 +163,7 @@ type ScriptPanel =
   | { kind: "server_rack"; value: ServerRackState }
   | { kind: "research_console"; value: ResearchConsoleState }
   | { kind: "protolathe"; value: ProtolatheState }
+  | { kind: "matter_vault"; value: MatterVaultView }
   | { kind: "air_alarm"; value: AirAlarmState }
   | { kind: "dials"; value: DialsState }
   | { kind: "status_display"; value: StatusDisplayState }
@@ -198,6 +202,7 @@ function scriptPanel(data: Json | undefined): ScriptPanel {
     case "server_rack": return { kind, value: data as unknown as ServerRackState };
     case "research_console": return { kind, value: data as unknown as ResearchConsoleState };
     case "protolathe": return { kind, value: data as unknown as ProtolatheState };
+    case "matter_vault": return { kind, value: data as unknown as MatterVaultView };
     case "air_alarm": return { kind, value: record as unknown as AirAlarmState };
     case "dials": return { kind, value: data as unknown as DialsState };
     case "status_display": return { kind, value: data as unknown as StatusDisplayState };
@@ -441,6 +446,11 @@ export function documents(
         const parts = protolatheParts(id, doc, selected.value, active);
         extraToolbar = parts.toolbar;
         body = parts.body;
+      } else if (selected.kind === "matter_vault") {
+        width = WIDTH.matter_vault;
+        const parts = matterVaultParts(id, doc, selected.value, active);
+        extraToolbar = parts.toolbar;
+        body = parts.body;
       } else if (selected.kind === "air_alarm") {
         width = WIDTH.air_alarm;
         body = airAlarmBody(id, doc, selected.value, active);
@@ -565,6 +575,9 @@ export function documents(
     const save = `${id}/editor/save`;
     const script = (doc.state ?? {}) as Partial<ScriptState>;
     const panel = panels[index];
+    const fittedTitle = panel?.kind === "matter_vault" && panel.value.role === "department_lathe"
+      ? scriptTitle(doc.state ?? {})
+      : undefined;
     const plainScript = panel?.kind === "plain"
       || panel?.kind === "cockpit"
       || panel?.kind === "electrolyzer";
@@ -602,7 +615,7 @@ export function documents(
             : { fitContent: true }),
       ...(titleAsset ? { titleAsset } : {}),
       key: scope.inViewport ? remoteWindowKey(doc) : `document/${doc.id}/${doc.generation}`,
-      title: tool?.name || doc.title || module?.name || scriptTitle(doc.state ?? {}),
+      title: tool?.name || fittedTitle || doc.title || module?.name || scriptTitle(doc.state ?? {}),
       close: `${id}/close`,
       ...(scope.inViewport ? {} : { document: doc.id, generation: doc.generation }),
       height: cameraWindow

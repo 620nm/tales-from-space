@@ -1,5 +1,5 @@
 // Research Protolathe (`content/lib/research/protolathe.luau`):
-// connected-core status and Sync toolbar, print queue readout with per-item
+// connected-core status and toolbar, print queue readout with per-item
 // and full-queue cancel controls, category filter bar, and available design
 // fabrication table. Zero raw English strings; all styling via kit classes.
 import type { Json, Tone, UiLabel, UiNode } from "@lunatic/ui";
@@ -174,9 +174,12 @@ export function protolatheParts(
   const toolbar: UiNode[] = some(
     text(`${id}/status`, statusText, ["doc-heading-state", `tone-${statusTone}`]),
     coreMeta,
+    press(`${id}/materials`, S.tfs("ui.vault.materials"), scriptAction(doc, "materials"), {
+      cls: ["at-end"],
+      disabled: !active,
+    }),
     press(`${id}/sync`, S.tfs("research.lathe.sync"), scriptAction(doc, "sync", ""), {
       variant: "ghost",
-      cls: ["at-end"],
       disabled: !active || !powered,
     }),
   );

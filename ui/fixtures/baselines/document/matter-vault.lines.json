@@ -1,0 +1,797 @@
+{
+  "version": 1,
+  "lines": {
+    "lunatic/tfs/chat-history": [
+      {
+        "start": 0,
+        "x": 263.28125,
+        "y": 551.3125,
+        "w": 59.40625,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/chat-tabs/all": [
+      {
+        "start": 0,
+        "x": 29,
+        "y": 518.3125,
+        "w": 19.796875,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/chat-tabs/local": [
+      {
+        "start": 0,
+        "x": 68.796875,
+        "y": 518.3125,
+        "w": 33,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/chat-tabs/ooc": [
+      {
+        "start": 0,
+        "x": 174.796875,
+        "y": 518.3125,
+        "w": 19.796875,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/chat-tabs/radio": [
+      {
+        "start": 0,
+        "x": 121.796875,
+        "y": 518.3125,
+        "w": 33,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/chat-tabs/system": [
+      {
+        "start": 0,
+        "x": 214.59375,
+        "y": 518.3125,
+        "w": 39.59375,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/composer-label": [
+      {
+        "start": 0,
+        "x": 20,
+        "y": 731.3125,
+        "w": 33,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/batch/glass": [
+      {
+        "start": 0,
+        "x": 910.203125,
+        "y": 234.203125,
+        "w": 11.890625,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/batch/metal": [
+      {
+        "start": 0,
+        "x": 910.203125,
+        "y": 194.203125,
+        "w": 11.890625,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/batch/plasteel": [
+      {
+        "start": 0,
+        "x": 910.203125,
+        "y": 274.203125,
+        "w": 11.890625,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/batch/plastic_sheet": [
+      {
+        "start": 0,
+        "x": 910.203125,
+        "y": 354.203125,
+        "w": 11.890625,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/batch/titanium": [
+      {
+        "start": 0,
+        "x": 910.203125,
+        "y": 314.203125,
+        "w": 11.890625,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/connection": [
+      {
+        "start": 0,
+        "x": 525,
+        "y": 85.90625,
+        "w": 117,
+        "h": 15,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/design/multitool/cost": [
+      {
+        "start": 0,
+        "x": 826.0625,
+        "y": 471.90625,
+        "w": 92.59375,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/design/multitool/name": [
+      {
+        "start": 0,
+        "x": 561,
+        "y": 471.203125,
+        "w": 50.25,
+        "h": 14,
+        "slack": 210.8125,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/design/part_replacer/cost": [
+      {
+        "start": 0,
+        "x": 832.75,
+        "y": 504.203125,
+        "w": 85.90625,
+        "h": 13,
+        "slack": 6.6875,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/design/part_replacer/missing": [
+      {
+        "start": 0,
+        "x": 826.0625,
+        "y": 519.59375,
+        "w": 74.328125,
+        "h": 13,
+        "slack": 18.265625,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/design/part_replacer/name": [
+      {
+        "start": 0,
+        "x": 561,
+        "y": 511.203125,
+        "w": 147.15625,
+        "h": 14,
+        "slack": 113.90625,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/design/wrench/cost": [
+      {
+        "start": 0,
+        "x": 837.5,
+        "y": 424.203125,
+        "w": 81.140625,
+        "h": 13,
+        "slack": 11.453125,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/design/wrench/missing": [
+      {
+        "start": 0,
+        "x": 826.0625,
+        "y": 439.59375,
+        "w": 69.5625,
+        "h": 13,
+        "slack": 23.015625,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/design/wrench/name": [
+      {
+        "start": 0,
+        "x": 561,
+        "y": 431.203125,
+        "w": 39.515625,
+        "h": 14,
+        "slack": 221.546875,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/designs/title": [
+      {
+        "start": 0,
+        "x": 525,
+        "y": 394.59375,
+        "w": 70,
+        "h": 18,
+        "slack": 372,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/eject/glass": [
+      {
+        "start": 0,
+        "x": 773.546875,
+        "y": 234.203125,
+        "w": 5.203125,
+        "h": 14,
+        "slack": 4.796875,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/eject/metal": [
+      {
+        "start": 0,
+        "x": 773.546875,
+        "y": 194.203125,
+        "w": 5.203125,
+        "h": 14,
+        "slack": 4.796875,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/eject/plasteel": [
+      {
+        "start": 0,
+        "x": 773.546875,
+        "y": 274.203125,
+        "w": 5.203125,
+        "h": 14,
+        "slack": 4.796875,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/eject/plastic_sheet": [
+      {
+        "start": 0,
+        "x": 773.546875,
+        "y": 354.203125,
+        "w": 5.203125,
+        "h": 14,
+        "slack": 4.796875,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/eject/titanium": [
+      {
+        "start": 0,
+        "x": 773.546875,
+        "y": 314.203125,
+        "w": 5.203125,
+        "h": 14,
+        "slack": 4.796875,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/empty/glass": [
+      {
+        "start": 0,
+        "x": 803.15625,
+        "y": 234.203125,
+        "w": 13.90625,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/empty/metal": [
+      {
+        "start": 0,
+        "x": 803.15625,
+        "y": 194.203125,
+        "w": 13.90625,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/empty/plasteel": [
+      {
+        "start": 0,
+        "x": 803.15625,
+        "y": 274.203125,
+        "w": 13.90625,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/empty/plastic_sheet": [
+      {
+        "start": 0,
+        "x": 803.15625,
+        "y": 354.203125,
+        "w": 13.90625,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/empty/titanium": [
+      {
+        "start": 0,
+        "x": 803.15625,
+        "y": 314.203125,
+        "w": 13.90625,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/fabricate/multitool": [
+      {
+        "start": 0,
+        "x": 931.640625,
+        "y": 471.203125,
+        "w": 26.359375,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/fabricate/part_replacer": [
+      {
+        "start": 0,
+        "x": 931.640625,
+        "y": 511.203125,
+        "w": 26.359375,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/fabricate/wrench": [
+      {
+        "start": 0,
+        "x": 931.640625,
+        "y": 431.203125,
+        "w": 26.359375,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/inventory/head/0/text": [
+      {
+        "start": 0,
+        "x": 525,
+        "y": 160.796875,
+        "w": 64.3125,
+        "h": 14,
+        "slack": 127.890625,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/inventory/head/1/text": [
+      {
+        "start": 0,
+        "x": 721.203125,
+        "y": 160.796875,
+        "w": 36.96875,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/inventory/head/2/text": [
+      {
+        "start": 0,
+        "x": 762.15625,
+        "y": 160.796875,
+        "w": 32.3125,
+        "h": 14,
+        "slack": 31.59375,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/inventory/head/3/text": [
+      {
+        "start": 0,
+        "x": 830.078125,
+        "y": 160.796875,
+        "w": 35.125,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/inventory/head/4/text": [
+      {
+        "start": 0,
+        "x": 869.203125,
+        "y": 160.796875,
+        "w": 52.84375,
+        "h": 14,
+        "slack": 9.046875,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/inventory/head/5/text": [
+      {
+        "start": 0,
+        "x": 935.09375,
+        "y": 160.796875,
+        "w": 30.9375,
+        "h": 14,
+        "slack": 0.96875,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/material/glass/local": [
+      {
+        "start": 0,
+        "x": 750.359375,
+        "y": 233.5,
+        "w": 7.796875,
+        "h": 15,
+        "slack": 29.15625,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/material/glass/name": [
+      {
+        "start": 0,
+        "x": 561,
+        "y": 234.203125,
+        "w": 66.4375,
+        "h": 14,
+        "slack": 89.75,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/material/glass/vault": [
+      {
+        "start": 0,
+        "x": 857.390625,
+        "y": 233.5,
+        "w": 7.796875,
+        "h": 15,
+        "slack": 27.328125,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/material/metal/local": [
+      {
+        "start": 0,
+        "x": 750.359375,
+        "y": 193.5,
+        "w": 7.796875,
+        "h": 15,
+        "slack": 29.15625,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/material/metal/name": [
+      {
+        "start": 0,
+        "x": 561,
+        "y": 194.203125,
+        "w": 70.21875,
+        "h": 14,
+        "slack": 85.984375,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/material/metal/vault": [
+      {
+        "start": 0,
+        "x": 849.59375,
+        "y": 193.5,
+        "w": 15.59375,
+        "h": 15,
+        "slack": 19.53125,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/material/plasteel/local": [
+      {
+        "start": 0,
+        "x": 750.359375,
+        "y": 273.5,
+        "w": 7.796875,
+        "h": 15,
+        "slack": 29.15625,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/material/plasteel/name": [
+      {
+        "start": 0,
+        "x": 561,
+        "y": 274.203125,
+        "w": 82.65625,
+        "h": 14,
+        "slack": 73.546875,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/material/plasteel/vault": [
+      {
+        "start": 0,
+        "x": 857.390625,
+        "y": 273.5,
+        "w": 7.796875,
+        "h": 15,
+        "slack": 27.328125,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/material/plastic_sheet/local": [
+      {
+        "start": 0,
+        "x": 750.359375,
+        "y": 353.5,
+        "w": 7.796875,
+        "h": 15,
+        "slack": 29.15625,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/material/plastic_sheet/name": [
+      {
+        "start": 0,
+        "x": 561,
+        "y": 354.203125,
+        "w": 75.1875,
+        "h": 14,
+        "slack": 81.015625,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/material/plastic_sheet/vault": [
+      {
+        "start": 0,
+        "x": 857.390625,
+        "y": 353.5,
+        "w": 7.796875,
+        "h": 15,
+        "slack": 27.328125,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/material/titanium/local": [
+      {
+        "start": 0,
+        "x": 750.359375,
+        "y": 313.5,
+        "w": 7.796875,
+        "h": 15,
+        "slack": 29.15625,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/material/titanium/name": [
+      {
+        "start": 0,
+        "x": 561,
+        "y": 314.203125,
+        "w": 85.21875,
+        "h": 14,
+        "slack": 70.984375,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/material/titanium/vault": [
+      {
+        "start": 0,
+        "x": 849.59375,
+        "y": 313.5,
+        "w": 15.59375,
+        "h": 15,
+        "slack": 19.53125,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/queue/key": [
+      {
+        "start": 0,
+        "x": 639.828125,
+        "y": 133.703125,
+        "w": 60.59375,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/queue/value": [
+      {
+        "start": 0,
+        "x": 704.40625,
+        "y": 133,
+        "w": 7.203125,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/refresh": [
+      {
+        "start": 0,
+        "x": 928.484375,
+        "y": 86.609375,
+        "w": 41.515625,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/request/glass": [
+      {
+        "start": 0,
+        "x": 880.59375,
+        "y": 234.203125,
+        "w": 5.203125,
+        "h": 14,
+        "slack": 4.796875,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/request/metal": [
+      {
+        "start": 0,
+        "x": 880.59375,
+        "y": 194.203125,
+        "w": 5.203125,
+        "h": 14,
+        "slack": 4.796875,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/request/plasteel": [
+      {
+        "start": 0,
+        "x": 880.59375,
+        "y": 274.203125,
+        "w": 5.203125,
+        "h": 14,
+        "slack": 4.796875,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/request/plastic_sheet": [
+      {
+        "start": 0,
+        "x": 880.59375,
+        "y": 354.203125,
+        "w": 5.203125,
+        "h": 14,
+        "slack": 4.796875,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/request/titanium": [
+      {
+        "start": 0,
+        "x": 880.59375,
+        "y": 314.203125,
+        "w": 5.203125,
+        "h": 14,
+        "slack": 4.796875,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/send/glass": [
+      {
+        "start": 0,
+        "x": 944.09375,
+        "y": 234.203125,
+        "w": 13.90625,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/send/metal": [
+      {
+        "start": 0,
+        "x": 944.09375,
+        "y": 194.203125,
+        "w": 13.90625,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/send/plasteel": [
+      {
+        "start": 0,
+        "x": 944.09375,
+        "y": 274.203125,
+        "w": 13.90625,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/send/plastic_sheet": [
+      {
+        "start": 0,
+        "x": 944.09375,
+        "y": 354.203125,
+        "w": 13.90625,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/send/titanium": [
+      {
+        "start": 0,
+        "x": 944.09375,
+        "y": 314.203125,
+        "w": 13.90625,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/stock/key": [
+      {
+        "start": 0,
+        "x": 532,
+        "y": 133.703125,
+        "w": 33.421875,
+        "h": 13,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/doc/matter_vault/stock/value": [
+      {
+        "start": 0,
+        "x": 569.421875,
+        "y": 133,
+        "w": 50.40625,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/log-empty": [
+      {
+        "start": 0,
+        "x": 20,
+        "y": 577,
+        "w": 92.078125,
+        "h": 13,
+        "slack": 207.59375,
+        "need": null
+      }
+    ]
+  }
+}

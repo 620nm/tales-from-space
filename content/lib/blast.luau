@@ -67,12 +67,19 @@ local function band(size: BlastSize, distance: number): { [string]: number }?
     return nil
 end
 
+-- A blast reaching the first machine tears it down. Each local store spills
+-- independently, even when a remote conveyor is halfway through a trip.
+local WAREHOUSE: { [string]: boolean } = {
+    matter_lockbox = true, matter_conveyor = true,
+    department_lathe = true, recycler = true, protolathe = true,
+}
+table.freeze(WAREHOUSE)
+
 -- Every body the blast can reach. The query is Euclidean, so 1.5 reaches
 -- exactly the eight tiles round the blast (a diagonal is root two), and a
 -- sized blast's reaches the corners of its light square (light root two);
 -- the bands are Chebyshev, so the grenade's tile itself is the center and
--- everything else the ring. `sim.body.read` is the filter: items, machines
--- and ghosts on those tiles are not bodies and take nothing.
+-- everything else the ring. Machines block the wave at their near face.
 function blast.apply(at: TileAddress, size: BlastSize?): ()
     bloodshed.note_blast(at)
     local bands = size or GRENADE
@@ -84,7 +91,12 @@ function blast.apply(at: TileAddress, size: BlastSize?): ()
     local amounts: { [string]: number }? = nil
     for _, target in sim.query.range(at, radius, {}) do
         local tile = target.tile
-        if tile ~= nil and sim.body.read(target) ~= nil then
+        if tile ~= nil and WAREHOUSE[target.prototype or ""] then
+            local distance = math.max(math.abs(tile.x - at_x), math.abs(tile.y - at_y))
+            if distance <= math.max(1, bands.devastation) and sim.query.crossing(at, tile, CROSSING) then
+                sim.entity.despawn({ entity = target, contents = "release" })
+            end
+        elseif tile ~= nil and sim.body.read(target) ~= nil then
             if tile ~= last_tile then
                 last_tile = tile
                 local dx = tile.x - at_x

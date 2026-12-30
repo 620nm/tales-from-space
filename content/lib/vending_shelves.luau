@@ -20,6 +20,16 @@ export type ShelfConfig = {
 
 local vending_shelves = {}
 
+local function board(product: string, name: string, amount: number, sprite: string?): ShelfProduct
+    return {
+        item = "machine_board." .. product,
+        name = name,
+        sprite = sprite or "board",
+        category = "Parts",
+        amount = amount,
+    }
+end
+
 local SHELVES: { [string]: ShelfConfig } = {
     vendor = {
         ad = "Robust! Refreshing! Occasionally fermented!",
@@ -514,7 +524,7 @@ local SHELVES: { [string]: ShelfConfig } = {
                 name = "Matter Bin",
                 sprite = "matter_bin",
                 category = "Parts",
-                amount = 5,
+                amount = 16, -- Four bins for each of the four lockbox boards.
             },
             {
                 item = "micro_laser",
@@ -568,48 +578,16 @@ local SHELVES: { [string]: ShelfConfig } = {
                 category = "Parts",
                 amount = 10,
             },
-            {
-                item = "machine_board.thermomachine",
-                name = "Machine Board (Temperature Control Unit)",
-                sprite = "board",
-                category = "Parts",
-                amount = 2,
-            },
-            {
-                item = "machine_board.intake",
-                name = "Machine Board (Liquid Intake)",
-                sprite = "board",
-                category = "Parts",
-                amount = 2,
-            },
-            {
-                item = "machine_board.steam_inlet",
-                name = "Machine Board (Steam Turbine Inlet)",
-                sprite = "board",
-                category = "Parts",
-                amount = 2,
-            },
-            {
-                item = "machine_board.steam_core",
-                name = "Machine Board (Steam Turbine Core)",
-                sprite = "board",
-                category = "Parts",
-                amount = 2,
-            },
-            {
-                item = "machine_board.steam_exhaust",
-                name = "Machine Board (Steam Turbine Exhaust)",
-                sprite = "board",
-                category = "Parts",
-                amount = 2,
-            },
-            {
-                item = "machine_board.turbine_computer",
-                name = "Machine Board (Turbine Control Computer)",
-                sprite = "board",
-                category = "Parts",
-                amount = 2,
-            },
+            board("thermomachine", "Machine Board (Temperature Control Unit)", 2),
+            board("intake", "Machine Board (Liquid Intake)", 2),
+            board("matter_lockbox", "Machine Board (Matter Lockbox)", 4, "command_board"),
+            board("matter_conveyor", "Machine Board (Matter Conveyor)", 2, "command_board"),
+            board("department_lathe", "Machine Board (Department Lathe)", 4, "command_board"),
+            board("recycler", "Machine Board (Recycler)", 2, "command_board"),
+            board("steam_inlet", "Machine Board (Steam Turbine Inlet)", 2),
+            board("steam_core", "Machine Board (Steam Turbine Core)", 2),
+            board("steam_exhaust", "Machine Board (Steam Turbine Exhaust)", 2),
+            board("turbine_computer", "Machine Board (Turbine Control Computer)", 2),
             {
                 item = "compressor_part",
                 name = "Compressor Part",
@@ -668,48 +646,12 @@ local SHELVES: { [string]: ShelfConfig } = {
                 category = "Parts",
                 amount = 6,
             },
-            {
-                item = "machine_board.area_control",
-                name = "Machine Board (Area Control)",
-                sprite = "board",
-                category = "Parts",
-                amount = 2,
-            },
-            {
-                item = "machine_board.air_alarm",
-                name = "Machine Board (Air Alarm)",
-                sprite = "board",
-                category = "Parts",
-                amount = 2,
-            },
-            {
-                item = "machine_board.security_camera",
-                name = "Machine Board (Security Camera)",
-                sprite = "board",
-                category = "Parts",
-                amount = 4,
-            },
-            {
-                item = "machine_board.security_camera_console",
-                name = "Machine Board (Security Camera Console)",
-                sprite = "board",
-                category = "Parts",
-                amount = 2,
-            },
-            {
-                item = "machine_board.network_router",
-                name = "Machine Board (Network Router)",
-                sprite = "board",
-                category = "Parts",
-                amount = 2,
-            },
-            {
-                item = "machine_board.transceiver",
-                name = "Machine Board (Transceiver)",
-                sprite = "board",
-                category = "Parts",
-                amount = 2,
-            },
+            board("area_control", "Machine Board (Area Control)", 2),
+            board("air_alarm", "Machine Board (Air Alarm)", 2),
+            board("security_camera", "Machine Board (Security Camera)", 4),
+            board("security_camera_console", "Machine Board (Security Camera Console)", 2),
+            board("network_router", "Machine Board (Network Router)", 2),
+            board("transceiver", "Machine Board (Transceiver)", 2),
             {
                 item = "encryption_key",
                 name = "Encryption Key (blank)",
@@ -752,13 +694,7 @@ local SHELVES: { [string]: ShelfConfig } = {
                 category = "Parts",
                 amount = 2,
             },
-            {
-                item = "machine_board.programming_terminal",
-                name = "Machine Board (Programming Terminal)",
-                sprite = "board",
-                category = "Parts",
-                amount = 2,
-            },
+            board("programming_terminal", "Machine Board (Programming Terminal)", 2),
             {
                 item = "floppy_disk",
                 name = "Floppy Disk",

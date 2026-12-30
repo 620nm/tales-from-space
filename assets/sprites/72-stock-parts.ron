@@ -10,6 +10,9 @@
     sheets: [
         ("stock_parts", "obj/devices/stock_parts.dmi"),
         ("research", "obj/machines/research.dmi"),
+        ("department_lathe", "art/machines/fabrication/department_lathe.aseprite"),
+        ("recycler", "art/machines/fabrication/recycler.aseprite"),
+        ("command_board", "art/machines/fabrication/command_board.aseprite"),
     ],
     sprites: [
         // Capacitors (stock_parts.dm:30-34, 63-69, 105-111, 146-152).
@@ -48,5 +51,25 @@
         ("protolathe", Dmi("@research", "protolathe", 0)),
         ("protolathe_n", DmiAnim("@research", "protolathe_n", 0)),
         ("protolathe_t", Dmi("@research", "protolathe_t", 0)),
+
+        // SS14 Starlight 8d2b804a80db, paths under Resources/Textures.
+        // Structures/Machines/techfab.rsi (meta.json:11-23,41-55) and
+        // _Starlight/Structures/Machines/techfab.rsi (meta.json:23-24).
+        // Each department paints one badge over the shared case. The
+        // nine-frame display runs independently of the department.
+        ("department_lathe", Ase("@department_lathe", "idle")),
+        ("department_lathe_engineering", AseLayer("@department_lathe", "department", 2)),
+        ("department_lathe_medical", AseLayer("@department_lathe", "department", 3)),
+        ("department_lathe_security", AseLayer("@department_lathe", "department", 4)),
+        ("department_lathe_command", AseLayer("@department_lathe", "department", 5)),
+        ("department_lathe_active", AseLayerAnim("@department_lathe", "display", "active")),
+
+        // Structures/Machines/recycling.rsi (meta.json:43-79). South-facing
+        // grinder-o0 with only the teeth and lights from grinder-o1.
+        ("recycler", Ase("@recycler", "idle")),
+        ("recycler_active", AseLayerAnim("@recycler", "mechanism", "active")),
+
+        // Objects/Misc/module.rsi (meta.json:107), cpu_command in pack colors.
+        ("command_board", Ase("@command_board", "idle")),
     ],
 )

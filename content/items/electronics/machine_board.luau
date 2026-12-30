@@ -248,6 +248,30 @@ return {
                 parts = { cable_coil = 2 },
             },
         },
+        matter_lockbox = {
+            name_label = "lunatic/tfs:entity.machine_board.matter_lockbox.name",
+            name = "machine board (matter lockbox)",
+            sprite = "command_board",
+            board = { machine = "matter_lockbox" },
+        },
+        matter_conveyor = {
+            name_label = "lunatic/tfs:entity.machine_board.matter_conveyor.name",
+            name = "machine board (matter conveyor)",
+            sprite = "command_board",
+            board = { structure = "matter_conveyor", parts = { belt_stack = 1 } },
+        },
+        department_lathe = {
+            name_label = "lunatic/tfs:entity.machine_board.department_lathe.name",
+            name = "machine board (department lathe)",
+            sprite = "command_board",
+            board = { machine = "department_lathe" },
+        },
+        recycler = {
+            name_label = "lunatic/tfs:entity.machine_board.recycler.name",
+            name = "machine board (recycler)",
+            sprite = "command_board",
+            board = { machine = "recycler" },
+        },
         thermomachine = {
             name_label = "lunatic/tfs:entity.machine_board.thermomachine.name",
             name = "machine board (temperature control unit)",

@@ -5,6 +5,8 @@
 -- and spawns finished components onto its own tile from the player-triggered
 -- `interaction.act` task so in-flight prints complete even if the player walks
 -- away or the network is cut.
+local terminal = require("@lib/vault/terminal")
+local panel = require("@lib/vault/panel")
 local core = require("@lib/research/core")
 local designs = require("@lib/research/designs")
 local printing = require("@lib/printing")
@@ -99,6 +101,7 @@ local LAYER_OPEN = "protolathe_t"
 local SOUND_FINISHED = "vend"
 
 local ACTIONS: { [string]: number } = {
+    materials = 4,
     print = 64,
     cancel = 16,
     sync = 4,
@@ -840,9 +843,9 @@ function protolathe.on_directory_changed(): ()
     sync_all_lathes()
 end
 
-function protolathe.on_use(ev: InteractionUsePayload): boolean | { replaced: boolean }
+function protolathe.on_use(ev: InteractionUsePayload): boolean | { [string]: any }
     if ev.implement ~= nil then
-        return { replaced = false }
+        return terminal.use(ev)
     end
     local machine = ev.subject
     local actor = ev.actor
@@ -867,7 +870,7 @@ end
 
 function protolathe.on_act(ev: InteractionActPayload): boolean | { replaced: boolean }
     if ev.channel ~= protolathe.CHANNEL then
-        return { replaced = false }
+        return terminal.act(ev)
     end
     local machine = ev.subject
     local actor = ev.actor
@@ -881,6 +884,10 @@ function protolathe.on_act(ev: InteractionActPayload): boolean | { replaced: boo
     recover_stale_runner(rec)
     local reader = ensure_reader(rec, actor)
 
+    if ev.action == "materials" then
+        panel.open(actor, machine)
+        return true
+    end
     if ev.action == "sync" then
         if not sim.is_powered(machine) then
             reader.refusal = REFUSAL_KEYS.no_power

@@ -1,0 +1,124 @@
+{
+  "note": "An engineering lathe at minimum viewport width with both local and remote shortages.",
+  "viewport": { "width": 1024, "height": 768, "dpr": 1 },
+  "locale": "en",
+  "view": {
+    "version": 14,
+    "revision": 1,
+    "body": false,
+    "state": {},
+    "log": [],
+    "documents": {
+      "7": {
+        "id": 7,
+        "generation": 2,
+        "title": "department lathe",
+        "owner_sprite": "department_lathe",
+        "state": {
+          "document": "script",
+          "channel": "matter_vault",
+          "status": 2,
+          "data": {
+            "kind": "matter_vault",
+            "role": "department_lathe",
+            "title": { "keyed": { "reference": { "pack": "lunatic/tfs:ui.vault.lathe.engineering" }, "args": [] } },
+            "status": { "plain": "Vault connected" },
+            "powered": true,
+            "connected": true,
+            "queued": 1,
+            "capacity": 500,
+            "used": 6,
+            "left": 50,
+            "right": 28,
+            "materials": [
+              {
+                "id": "metal", "sprite": "metal", "local_count": 1, "vault_count": 48,
+                "label": { "keyed": { "reference": { "pack": "lunatic/tfs:entity.metal.name" }, "args": [] } }
+              },
+              {
+                "id": "glass", "sprite": "glass", "local_count": 0, "vault_count": 9,
+                "label": { "keyed": { "reference": { "pack": "lunatic/tfs:entity.glass.name" }, "args": [] } }
+              },
+              {
+                "id": "plasteel", "sprite": "plasteel", "local_count": 3, "vault_count": 0,
+                "label": { "keyed": { "reference": { "pack": "lunatic/tfs:entity.plasteel.name" }, "args": [] } }
+              },
+              {
+                "id": "titanium", "sprite": "titanium", "local_count": 2, "vault_count": 20,
+                "label": { "keyed": { "reference": { "pack": "lunatic/tfs:entity.titanium.name" }, "args": [] } }
+              },
+              {
+                "id": "plastic_sheet", "sprite": "plasteel", "local_count": 0, "vault_count": 1,
+                "label": { "keyed": { "reference": { "pack": "lunatic/tfs:entity.plastic_sheet.name" }, "args": [] } }
+              }
+            ],
+            "designs": [
+              {
+                "id": "wrench", "sprite": "wrench", "material_id": "metal", "cost": 2,
+                "label": { "keyed": { "reference": { "pack": "lunatic/tfs:entity.wrench.name" }, "args": [] } },
+                "material": { "keyed": { "reference": { "pack": "lunatic/tfs:entity.metal.name" }, "args": [] } }
+              },
+              {
+                "id": "multitool", "sprite": "multitool", "material_id": "plasteel", "cost": 3,
+                "label": { "keyed": { "reference": { "pack": "lunatic/tfs:entity.multitool.name" }, "args": [] } },
+                "material": { "keyed": { "reference": { "pack": "lunatic/tfs:entity.plasteel.name" }, "args": [] } }
+              },
+              {
+                "id": "part_replacer", "sprite": "part_replacer", "material_id": "metal", "cost": 12,
+                "label": { "keyed": { "reference": { "pack": "lunatic/tfs:entity.part_replacer.name" }, "args": [] } },
+                "material": { "keyed": { "reference": { "pack": "lunatic/tfs:entity.metal.name" }, "args": [] } }
+              }
+            ]
+          },
+          "actions": [
+            { "id": "refresh", "input": 4 },
+            { "id": "eject", "input": 64 },
+            { "id": "empty", "input": 64 },
+            { "id": "request", "input": 64 },
+            { "id": "batch", "input": 64 },
+            { "id": "send", "input": 64 },
+            { "id": "fabricate", "input": 64 }
+          ]
+        }
+      }
+    }
+  },
+  "expect": {
+    "visible": ["doc/7/2/refresh", "doc/7/2/send/metal", "doc/7/2/batch/plastic_sheet"],
+    "nodes": {
+      "doc/7/2": { "title": "Engineering lathe" },
+      "doc/7/2/material/metal/local": { "text": "1" },
+      "doc/7/2/material/metal/vault": { "text": "48" },
+      "doc/7/2/eject/glass": { "disabled": true },
+      "doc/7/2/request/glass": { "disabled": false },
+      "doc/7/2/batch/glass": { "disabled": true },
+      "doc/7/2/send/glass": { "disabled": true },
+      "doc/7/2/design/wrench/cost": { "text": "2 × metal sheets" },
+      "doc/7/2/design/wrench/missing": { "text": "1 short locally" }
+    },
+    "actions": []
+  },
+  "steps": [
+    {
+      "type": "click",
+      "id": "doc/7/2/batch/metal",
+      "expect": {
+        "actions": [{ "kind": "document", "document": 7, "generation": 2, "act": "batch", "payload": { "value": "metal" } }]
+      }
+    },
+    {
+      "type": "click",
+      "id": "doc/7/2/empty/plasteel",
+      "expect": {
+        "actions": [{ "kind": "document", "document": 7, "generation": 2, "act": "empty", "payload": { "value": "plasteel" } }]
+      }
+    },
+    {
+      "type": "click",
+      "id": "doc/7/2/fabricate/wrench",
+      "expect": {
+        "actions": [{ "kind": "document", "document": 7, "generation": 2, "act": "fabricate", "payload": { "value": "wrench" } }]
+      }
+    }
+  ]
+}

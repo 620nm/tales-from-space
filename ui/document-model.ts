@@ -520,6 +520,38 @@ export interface ProtolatheState {
   refusal?: string | null;
   refusal_label?: UiLabel | null;
 }
+/** Local sheet inventories and the shared matter vault. */
+export interface MatterVaultView {
+  kind: "matter_vault";
+  role: "matter_lockbox" | "matter_conveyor" | "department_lathe" | "protolathe" | "recycler";
+  title: UiLabel;
+  status: UiLabel;
+  notice?: UiLabel;
+  powered: boolean;
+  connected: boolean;
+  queued: number;
+  used: number;
+  capacity: number;
+  left: number;
+  right: number;
+  charge_j?: number;
+  capacity_j?: number;
+  materials: {
+    id: string;
+    sprite: string;
+    label: UiLabel;
+    local_count: number;
+    vault_count: number;
+  }[];
+  designs: {
+    id: string;
+    sprite: string;
+    label: UiLabel;
+    material_id: string;
+    material: UiLabel;
+    cost: number;
+  }[];
+}
 /** The pyrolyzer's view (`content/lib/process/pyrolyzer.luau`). */
 export interface PyrolyzerState {
   kind: "pyrolyzer";

@@ -79,6 +79,13 @@ See [spawn markers](docs/MAP-MARKERS.md) for requirements. Standalone
 playtests default to Free Build and skip the lobby. Ordinary Space Station
 rounds collect names and ranked jobs before the countdown.
 
+### Matter vault
+
+Open [matter_vault.ron](maps/matter_vault.ron) in Free Build. Put the two stacks
+beside the spawn into the lathe and recycler below them. Watch the lift load
+the north wall, then request a batch from the middle lathe's **Materials**
+page. See [Matter vault](docs/MATTER-VAULT.md) for construction and recovery.
+
 ### Shuttles
 
 Open [shuttle_yard.ron](maps/shuttle_yard.ron) in Free Build to watch and

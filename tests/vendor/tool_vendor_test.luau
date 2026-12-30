@@ -106,9 +106,8 @@ local tools = {
     "box_lights",
 }
 -- The second shelf: what a framed machine is built out of. tg's Robco
--- Tool Maker stocks the stock parts (vending/engineering.dm:29-30); the
--- BOARDS are this pack's own addition, because circuit boards come off a
--- departmental techfab in tg and there is no lathe of any kind here.
+-- Tool Maker stocks the stock parts (vending/engineering.dm:29-30). Boards
+-- on this shelf let builders assemble the vault and lathes from scratch.
 --
 -- Every part here is the PLAIN rung of its ladder (lib/stock_parts.luau
 -- argues the ladder). A better one is something you find, so the shelf
@@ -131,6 +130,10 @@ local parts = {
     "airlock_electronics",
     "machine_board.thermomachine",
     "machine_board.intake",
+    "machine_board.matter_lockbox",
+    "machine_board.matter_conveyor",
+    "machine_board.department_lathe",
+    "machine_board.recycler",
     -- The steam turbine's boards and tier-one parts (machines/tool_vendor.luau).
     "machine_board.steam_inlet",
     "machine_board.steam_core",
@@ -149,10 +152,7 @@ local parts = {
     "machine_board.security_camera_console",
     "machine_board.network_router",
     "machine_board.transceiver",
-    -- The encryption keys ride the same no-lathe argument as the
-    -- boards: a shipped world must be able to key a tower it built,
-    -- and a channel word is fiction, not a credential
-    -- (machines/tool_vendor.luau).
+    -- The same keys configure a transceiver and a department lathe.
     "encryption_key",
     "encryption_key.common",
     "encryption_key.engineering",
@@ -183,12 +183,14 @@ for _, item in ipairs(tools) do
     assert(shelf[item].sprite ~= "missing", item .. " does not resolve to atlas art")
     assert(ui_controls.number(shelf[item].stock) > 0, item .. " has no displayed stock")
 end
-for _, item in ipairs(parts) do
+for _, item in parts do
     assert(shelf[item], item .. " is missing from the tool vendor")
     assert(shelf[item].category == "Parts", item .. " is not under Parts")
     assert(shelf[item].sprite ~= "missing", item .. " does not resolve to atlas art")
     assert(ui_controls.number(shelf[item].stock) > 0, item .. " has no displayed stock")
 end
+local lockboxes = ui_controls.number(shelf["machine_board.matter_lockbox"].stock)
+assert(ui_controls.number(shelf.matter_bin.stock) >= lockboxes * 4, "all lockboxes have bins")
 for _, item in ipairs(media) do
     assert(shelf[item], item .. " is missing from the tool vendor")
     assert(shelf[item].category == "Media", item .. " is not under Media")
@@ -238,8 +240,12 @@ local additions = {
     "scanning_module",
     "machine_board.thermomachine",
     "machine_board.intake",
+    "machine_board.matter_lockbox",
+    "machine_board.matter_conveyor",
+    "machine_board.department_lathe",
+    "machine_board.recycler",
 }
-for _, item in ipairs(additions) do
+for _, item in additions do
     assert(t.count_items(item) == 0)
     local spawned_before = #t.ledger_rows("ItemSpawned")
     ui_controls.vend(p, item)
@@ -251,6 +257,17 @@ for _, item in ipairs(additions) do
     assert(actor.kind == "script", item .. " was attributed to the vendor script")
     assert(actor.triggered_by ~= nil, item .. " names the buyer who triggered it")
 end
+
+-- A later purchase reads the saved count of every earlier sale, even on the
+-- largest shelf. A truncated stock field would replenish the lockbox boards.
+local updated = ui_controls.record(ui_controls.record(t.ui(p)).data)
+local remaining = 0
+for _, rec in ui_controls.rows(updated.products) do
+    if rec.item == "machine_board.matter_lockbox" then
+        remaining = ui_controls.number(rec.stock)
+    end
+end
+assert(remaining == lockboxes - 1, "the vendor remembers the lockbox board it dispensed")
 
 -- act('vend') names WHICH shelf; the item lands at the machine's feet
 -- and the ledger names the vendor script triggered by the buyer.
