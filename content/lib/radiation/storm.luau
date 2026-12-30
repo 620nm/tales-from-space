@@ -189,19 +189,21 @@ local function snapshot_sky_radiation(target_map: string | TileAddress): { [stri
     return baseline
 end
 
-local function build_restore_changes(cycle: StormCycleRecord): { [any]: any }
+local function build_restore_changes(
+    cycle: StormCycleRecord
+): { [string]: { [string]: number } | SkyLightSnapshot }
     local radiation: { [string]: number } = {}
     for kind, flux in cycle.restore_radiation do
         radiation[kind] = flux
     end
-    local changes: { [any]: any } = {
-        radiation = radiation,
-        sky_light = {
-            color = cycle.restore_sky_light.color,
-            intensity = cycle.restore_sky_light.intensity,
-        },
+    local sky_light: SkyLightSnapshot = {
+        color = cycle.restore_sky_light.color,
+        intensity = cycle.restore_sky_light.intensity,
     }
-    return changes
+    return {
+        radiation = radiation,
+        sky_light = sky_light,
+    }
 end
 
 local function update_status_displays(
@@ -370,6 +372,9 @@ local function advance_cycle(
 end
 
 local function on_clock_second(_ev: ClockSecondPayload): ()
+    if next(active_cycles) == nil then
+        return
+    end
     local now = sim.tick()
     local due_keys: { string } = {}
     for slot_key, cycle in active_cycles do
@@ -377,6 +382,10 @@ local function on_clock_second(_ev: ClockSecondPayload): ()
             due_keys[#due_keys + 1] = slot_key
         end
     end
+    if #due_keys == 0 then
+        return
+    end
+    table.sort(due_keys)
     for i = 1, #due_keys do
         local slot_key = due_keys[i]
         local cycle = active_cycles[slot_key]

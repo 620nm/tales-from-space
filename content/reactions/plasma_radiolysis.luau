@@ -10,7 +10,7 @@
 --
 -- Calibration (`crates/lunatic-sim/src/radiation/absorbed_pass.rs`):
 --   * `plasma` molar mass is 120 g/mol (`0.12 kg/mol`, `substances/plasma.luau`),
---     `tritium` (`T2`) is 6.0 g/mol (`substances/tritium.luau`), and `gamma`
+--     `tritium` (`T2`) is 6.0 g/mol (`substances/radioactive/tritium.luau`), and `gamma`
 --     soft-tissue absorption is `0.003074 m2/kg` (`content/radiations.luau`).
 --   * For an out-of-world `MatterStore` vessel, `absorbed_dose_gy = flux_gamma *
 --     dt_s * 0.003074` and `proposed_extent = absorbed_dose_gy * m_plasma *

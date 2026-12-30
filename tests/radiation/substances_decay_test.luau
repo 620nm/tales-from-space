@@ -18,6 +18,8 @@
 --      (`shielding_material = "water"` cutting fast neutrons harder than 1 MeV
 --      gamma per kg).
 
+local composition = require("@helpers/composition")
+
 local LN2 = math.log(2.0)
 local PI = math.pi
 local GY_S_TO_MGY_H = 3600000.0
@@ -228,8 +230,13 @@ if body_dose_before ~= nil then
     end
     t.click(player, 2, 1, bottle_target)
     t.run_ticks(2)
-    t.use_self(player)
+    composition.click_deck(player, 1, 1)
     t.run_ticks(2)
+    local circ_po = t.circulation(player).polonium or 0.0
+    assert(
+        circ_po > 0.0,
+        "AC 3: sipping the bottle must move polonium into circulation, got " .. tostring(circ_po)
+    )
     t.radiation_step_pass(1.0)
     local body_dose_after = t.radiation_body_dose(player)
     if body_dose_after == nil then

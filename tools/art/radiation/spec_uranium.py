@@ -1,7 +1,7 @@
 """Uranium material & construction set: ore, sheet, smooth wall, floor, airlock door, smooth/dir window.
 
 Uses muted mineral-metallic Service Green (`SG1..SG5`) + Structure Steel (`S1..S7`)
-patina rather than cartoon neon slime, keeping high readability in Rec.709 greyscale.
+patina rather than cartoon neon slime, keeping high readability in Rec.709 grayscale.
 """
 from __future__ import annotations
 

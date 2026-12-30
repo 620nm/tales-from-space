@@ -3,7 +3,7 @@
 -- on the engine's fixed 0.5 s atmos cadence (`STEP_DT_S = 0.5`) and fires
 -- `sim.radiation.pulse` strictly proportional to moles burned per pass.
 --
--- Chemical tritium combustion produces zero prompt gamma in reality; this is an
+-- Conventional tritium combustion produces zero prompt gamma in reality; this is an
 -- intentional SS13/tgstation hazard (`tgstation/code/modules/atmospherics/gasmixtures/reactions.dm:357`,
 -- `code/__DEFINES/reactions.dm:71-81`; departure logged in `docs/RADIATION.md`).
 local water_energy = require("@lib/matter/water_energy")
@@ -18,6 +18,7 @@ type ActiveBurnRow = {
 
 fire_emit.POLL_TIMER = "lunatic/tfs:radiation_fire_poll"
 fire_emit.POLL_SECONDS = 0.5
+fire_emit.MAX_PULSES_PER_STEP = 16
 
 -- Prompt gamma energy pulsed per mole of fuel reacted (J/mol, `docs/RADIATION.md`):
 --   * `tritium_fire`: 1000 J/mol -> ~0.030 Sv at 2 m for a 0.5 mol burn and
@@ -55,12 +56,16 @@ local SUPERSAT_ENERGY_J_PER_MOL = 3.0e6
 
 local BISECT_STEPS = 10
 local MAX_QUIET_POLLS = 4
+local MAX_TILES_PER_STEP = 32
+local MAX_TRACKED_FIRES = 256
 
 local registered = false
 local timer_armed = false
 -- Active burning tiles by "x:y:z" bucket; each bucket holds rows distinguished
 -- by `row.at == at` across map instances. Cleared on round boundaries.
 local active_fires: { [string]: { ActiveBurnRow } } = {}
+local active_count = 0
+local poll_after_key: string? = nil
 
 local function cell_key(at: TileAddress): string
     return at.x .. ":" .. at.y .. ":" .. at.z
@@ -72,14 +77,6 @@ local function gas_moles(reading: MatterRead, substance: string): number
         return 0.0
     end
     return held.gas
-end
-
-local function total_moles(reading: MatterRead, substance: string): number
-    local held = reading.contents[substance]
-    if held == nil then
-        return 0.0
-    end
-    return (held.gas or 0.0) + (held.liquid or 0.0) + (held.solid or 0.0)
 end
 
 local function burn_ramp(temp_k: number, floor_k: number, ceiling_k: number): number
@@ -169,76 +166,81 @@ local function emit_onset_step(at: TileAddress, reading: MatterRead, rule: strin
     local heat_cap = reading.heat_capacity_j_per_k
     if rule == TRITIUM_FIRE_RULE then
         local tritium_after = gas_moles(reading, "tritium")
-        local extent = if tritium_after > MIN_PULSE_MOL
-            then estimate_onset_extent(
-                tritium_after,
-                temp_k,
-                heat_cap,
-                BURN_FLOOR_K,
-                TRITIUM_CEILING_K,
-                TRITIUM_DIVISOR,
-                TRITIUM_ENERGY_J_PER_MOL
-            )
-            else total_moles(reading, "tritiated_water")
+        if tritium_after <= MIN_PULSE_MOL then
+            return
+        end
+        local extent = estimate_onset_extent(
+            tritium_after,
+            temp_k,
+            heat_cap,
+            BURN_FLOOR_K,
+            TRITIUM_CEILING_K,
+            TRITIUM_DIVISOR,
+            TRITIUM_ENERGY_J_PER_MOL
+        )
         pulse_fire_gamma(at, extent, fire_emit.TRITIUM_GAMMA_J_PER_MOL, "tritium_fire")
     elseif rule == SUPERSAT_RULE then
         local plasma_after = gas_moles(reading, "plasma")
-        local extent = if plasma_after > MIN_PULSE_MOL
-            then estimate_onset_extent(
-                plasma_after,
-                temp_k,
-                heat_cap,
-                BURN_FLOOR_K,
-                SUPERSAT_CEILING_K,
-                SUPERSAT_DIVISOR,
-                SUPERSAT_ENERGY_J_PER_MOL
-            )
-            else gas_moles(reading, "tritium")
+        if plasma_after <= MIN_PULSE_MOL then
+            return
+        end
+        local extent = estimate_onset_extent(
+            plasma_after,
+            temp_k,
+            heat_cap,
+            BURN_FLOOR_K,
+            SUPERSAT_CEILING_K,
+            SUPERSAT_DIVISOR,
+            SUPERSAT_ENERGY_J_PER_MOL
+        )
         pulse_fire_gamma(at, extent, fire_emit.SUPERSAT_GAMMA_J_PER_MOL, "plasma_fire_supersaturated")
     end
 end
 
 -- Evaluate the upcoming 0.5 s atmos pass right before `step_matter_passes()`
--- runs on this tick, pulsing gamma strictly for whichever tracked rules qualify.
-local function emit_upcoming_step(at: TileAddress, reading: MatterRead): boolean
+-- runs on this tick, pulsing gamma strictly for whichever tracked rules qualify
+-- within the remaining per-step pulse budget.
+local function emit_upcoming_step(at: TileAddress, reading: MatterRead, pulse_budget: number): (boolean, number)
+    if pulse_budget <= 0 then
+        return false, 0
+    end
     local temp_k = reading.temp_k
     if temp_k < BURN_FLOOR_K then
-        return false
+        return false, 0
     end
     if (reading.columns.atmos_resin or 0.0) >= RESIN_FLOOR then
-        return false
+        return false, 0
     end
     local o2 = gas_moles(reading, "o2")
     if o2 < MIN_REACTANT_MOL then
-        return false
+        return false, 0
     end
 
-    local pulsed = false
+    local pulses_used = 0
     local plasma = gas_moles(reading, "plasma")
     if plasma >= MIN_REACTANT_MOL and o2 >= plasma * SUPERSAT_O2_RATIO then
         local ramp_p = burn_ramp(temp_k, BURN_FLOOR_K, SUPERSAT_CEILING_K)
         local extent_p = clamp_burn(ramp_p * plasma / SUPERSAT_DIVISOR, plasma, o2, SUPERSAT_O2_STOICH)
         if pulse_fire_gamma(at, extent_p, fire_emit.SUPERSAT_GAMMA_J_PER_MOL, "plasma_fire_supersaturated") then
-            pulsed = true
+            pulses_used += 1
         end
     end
 
-    local tritium = gas_moles(reading, "tritium")
-    if tritium >= MIN_REACTANT_MOL then
-        local ramp_t = burn_ramp(temp_k, BURN_FLOOR_K, TRITIUM_CEILING_K)
-        local extent_t = clamp_burn(ramp_t * tritium / TRITIUM_DIVISOR, tritium, o2, TRITIUM_O2_STOICH)
-        if pulse_fire_gamma(at, extent_t, fire_emit.TRITIUM_GAMMA_J_PER_MOL, "tritium_fire") then
-            pulsed = true
+    if pulses_used < pulse_budget then
+        local tritium = gas_moles(reading, "tritium")
+        if tritium >= MIN_REACTANT_MOL then
+            local ramp_t = burn_ramp(temp_k, BURN_FLOOR_K, TRITIUM_CEILING_K)
+            local extent_t = clamp_burn(ramp_t * tritium / TRITIUM_DIVISOR, tritium, o2, TRITIUM_O2_STOICH)
+            if pulse_fire_gamma(at, extent_t, fire_emit.TRITIUM_GAMMA_J_PER_MOL, "tritium_fire") then
+                pulses_used += 1
+            end
         end
     end
-    return pulsed
+    return pulses_used > 0, pulses_used
 end
 
 local function has_active_fires(): boolean
-    for _ in active_fires do
-        return true
-    end
-    return false
+    return next(active_fires) ~= nil
 end
 
 local function arm_poll_timer(): ()
@@ -276,9 +278,18 @@ local function remove_cell(at: TileAddress): ()
         return
     end
     local kept: { ActiveBurnRow } = {}
+    local removed = 0
     for _, row in bucket do
         if row.at ~= at then
             kept[#kept + 1] = row
+        else
+            removed += 1
+        end
+    end
+    if removed > 0 then
+        active_count -= removed
+        if active_count < 0 then
+            active_count = 0
         end
     end
     if #kept == 0 then
@@ -288,6 +299,7 @@ local function remove_cell(at: TileAddress): ()
     end
     if timer_armed and not has_active_fires() then
         timer_armed = false
+        poll_after_key = nil
         sim.timer.cancel({ scope = "round", id = fire_emit.POLL_TIMER })
     end
 end
@@ -304,6 +316,9 @@ local function on_ignited(ev: MatterIgnitionDonePayload): ()
         arm_poll_timer()
         return
     end
+    if active_count >= MAX_TRACKED_FIRES then
+        return
+    end
     local bucket = active_fires[key]
     if bucket == nil then
         bucket = {}
@@ -314,6 +329,7 @@ local function on_ignited(ev: MatterIgnitionDonePayload): ()
         key = key,
         quiet = 0,
     }
+    active_count += 1
     local reading = sim.matter_read(at.matter)
     if reading ~= nil then
         emit_onset_step(at, reading, ev.rule)
@@ -330,37 +346,74 @@ local function on_poll_timer(ev: TimerFirePayload): ()
         return
     end
     timer_armed = false
+    if next(active_fires) == nil then
+        poll_after_key = nil
+        return
+    end
     local keys: { string } = {}
     for key in active_fires do
         keys[#keys + 1] = key
     end
-    if #keys == 0 then
-        return
-    end
+    local count = #keys
     table.sort(keys)
-    local any_remaining = false
-    for _, key in keys do
+
+    local start_idx = 1
+    local cursor = poll_after_key
+    if cursor ~= nil then
+        for i = 1, count do
+            if keys[i] > cursor then
+                start_idx = i
+                break
+            end
+        end
+    end
+
+    local tiles_checked = 0
+    local pulses_emitted = 0
+    local stopped_early = false
+    local last_key: string? = nil
+
+    for offset = 0, count - 1 do
+        if tiles_checked >= MAX_TILES_PER_STEP or pulses_emitted >= fire_emit.MAX_PULSES_PER_STEP then
+            stopped_early = true
+            break
+        end
+        local key = keys[((start_idx - 1 + offset) % count) + 1]
         local bucket = active_fires[key]
         if bucket == nil then
             continue
         end
         local kept: { ActiveBurnRow } = {}
-        for _, row in bucket do
+        for idx_row = 1, #bucket do
+            local row = bucket[idx_row]
+            if tiles_checked >= MAX_TILES_PER_STEP or pulses_emitted >= fire_emit.MAX_PULSES_PER_STEP then
+                kept[#kept + 1] = row
+                stopped_early = true
+                continue
+            end
+            tiles_checked += 1
             local at = row.at
             if not at.instance.alive then
+                active_count -= 1
                 continue
             end
             local reading = sim.matter_read(at.matter)
             if reading == nil then
+                active_count -= 1
                 continue
             end
-            if emit_upcoming_step(at, reading) then
+            local pulsed, used =
+                emit_upcoming_step(at, reading, fire_emit.MAX_PULSES_PER_STEP - pulses_emitted)
+            pulses_emitted += used
+            if pulsed then
                 row.quiet = 0
                 kept[#kept + 1] = row
             else
                 row.quiet += 1
                 if row.quiet < MAX_QUIET_POLLS then
                     kept[#kept + 1] = row
+                else
+                    active_count -= 1
                 end
             end
         end
@@ -368,10 +421,18 @@ local function on_poll_timer(ev: TimerFirePayload): ()
             active_fires[key] = nil
         else
             active_fires[key] = kept
-            any_remaining = true
+        end
+        last_key = key
+        if stopped_early then
+            break
         end
     end
-    if any_remaining then
+
+    if active_count < 0 then
+        active_count = 0
+    end
+    poll_after_key = if stopped_early then last_key else nil
+    if has_active_fires() then
         arm_poll_timer()
     end
 end
@@ -379,6 +440,8 @@ end
 -- Clear all tracked burning tiles on round boundaries.
 function fire_emit.reset(): ()
     table.clear(active_fires)
+    active_count = 0
+    poll_after_key = nil
     timer_armed = false
 end
 

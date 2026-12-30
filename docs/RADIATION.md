@@ -6,8 +6,12 @@ departs from real-world physics.
 
 Engine contracts live in the engine's `docs/radiation.md` and its children
 (`schemas.md`, `shielding-and-films.md`, `scripting.md`, `field-solver.md`).
+Upstream parity against tgstation and SS14 lives in
+[docs/radiation/parity.md](radiation/parity.md); interactive verification runs
+in [maps/radiation_demo.ron](../maps/radiation_demo.ron).
 Files: `content/radiations.luau`, `content/surface_films.luau`,
-`content/substances/{uranium,uf6,radium,radon,polonium,lead,tritium,tritiated_water,helium,water}.luau`,
+`content/substances/radioactive/{uranium,uf6,radium,radon,polonium,lead,tritium,tritiated_water}.luau`,
+`content/substances/{helium,water}.luau`,
 `tests/radiation/substances_decay_test.luau`.
 
 ## Departures from reality
@@ -40,11 +44,11 @@ any further departures here.
 | Radiation storm sky flux (`content/weathers/radiation_storm.luau`) | Severe solar particle events deliver `~1-100 mSv/h` in free space (NOAA / NASA) | `gamma = 32.0`, `beta = 2.0 W/m2` (`0.118 Sv/s` open vacuum, `0.097 Sv/s` open air; `0.048 / 0.019 / 0.0074 Sv/s` under `roof_membrane` and 1-2 steel decks) | Compresses an orbital storm into a ~1-2 min shift event where staying outdoors causes acute ARS while roofs attenuate visibly and shelters protect crew. |
 | Radioactive nebula environment (`content/environments/radioactive_nebula.luau`) | Deep-space galactic cosmic rays deliver `~0.5-1 mSv/day` (ICRP 123) | Persistent `gamma = 1.0`, `neutron = 0.003 W/m2` (`3.79 mSv/s` open EVA, `2.08 / 0.99 / 0.52 mSv/s` under roof and 1-2 steel decks) | Makes unshielded spacewalks hazardous over minutes while two decks of steel hold interior steady-state burden (`0.89 Sv`) below the `1.0 Sv` ARS threshold. |
 | Designated shelter area tag (`radiation_shelter`, `content/area_tags.luau`) | Physical shielding scales solely with real areal mass | `resistance = { all = { factor = 0.0 } }`, `affects_transit = false` | Guarantees tagged emergency shelters protect occupants from external radiation regardless of overhead roof mass (Ruling 3). |
-| `uranium_sheet` stack self-shielding (`content/lib/radiation/uranium_and_leak.luau`) | 3D self-attenuation depends on stack geometry and photon energy spectrum | 1D slab saturation on `radiation.emit`: `P_gamma(N) = P_1 * (1 - exp(-N * tau_1)) / (1 - exp(-tau_1))` (`tau_1 = 0.007899 * 284`) with constant surface `alpha` | Prevents stacked sheets from scaling emission linearly to a pocket gamma bomb while preserving finite bulk saturation (`50` sheets `~1.12x` one sheet). |
+| Uranium ore, sheets, and structures (`uranium_ore`, `uranium_sheet`, `uranium_*`, `window_uranium`) | Natural U-238 metal/ore yields `~3.0e-6 W/mol` and `<0.05 mGy/h` at contact due to `4.468e9 yr` half-life and self-absorption (NNDC / ICRP 107) | Steady `emits` (`0.008–0.25 W` gamma, `0.10–0.50 W` surface alpha -> `~7–21 mGy/h` at `1 m`); `uranium_sheet` stacks saturate via 1D slab self-shielding (`tau_1 = 0.007899 * 284`, `50` sheets `~1.12x` one sheet; `content/lib/radiation/uranium_and_leak.luau`) | Matches the pack's hotter-than-life uranium fuel so uranium walls, doors, windows, floors, and ore read as real hazards beside their high-Z shielding while stacked sheets avoid linear pocket-bomb scaling. |
 | Radiation leak incident (`lunatic/tfs:radiation_leak_event`) | Random mechanical failures occur on a shift scheduler | Staff-triggered `staff_action` (`tfs_staff.weather`) repaired with a `wrench` or lit `welder` | Pack has no random event scheduler yet; staff trigger leaks directly until a scheduler lands. |
 | Plasma gamma radiolysis (`content/reactions/plasma_radiolysis.luau`) | Fictional plasma has no real radiolysis G-value | `1.0 plasma:gas -> 1.0 tritium:gas` (`moles_per_joule = 5e-4`, `-1000 J/mol` endothermic) | Turns bright gamma (`100 kW`–`1 MW` at `1 m`) into visible multi-pass tritium breeding (`0.15`–`1.46%/s`) while conserving `1:1` tank moles; matches `plasma_fire_supersaturated`'s mass departure. |
-| Tritium & supersaturated plasma fire prompt gamma (`content/reactions/tritium_fire.luau`, `content/lib/radiation/fire_emit.luau`) | Chemical `2 T2 + O2 -> 2 T2O` releases `241.8 kJ/mol` heat and zero prompt gamma; supersaturated plasma synthesis is fictional (NIST, tg `reactions.dm:357`) | `tritium_fire` uses pack hydrogen LHV (`241826 J/mol`, not tg's `2.8 MJ/mol`) plus `1000 J/mol` prompt gamma; `plasma_fire_supersaturated` pulses `2000 J/mol` gamma | Preserves tg's immediate radiological flash scaling with moles burned while leaving physically beta-radioactive `tritiated_water` (`1.955 W/mol`) behind. |
-| Radiological grenade (`content/items/weapons/rad_grenade.luau`) | No handheld chemical grenade produces a clean prompt gamma/neutron flash | 5 s fuse pulsing `24000 J` gamma + `35 J` fast neutrons (`~6.49 Sv` at `1 m`, `~1.61 Sv` at `2 m` open; `~0.68 Sv` behind steel `wall`, `~0.12 Sv` behind `lead_wall`) | Delivers an acute area denial hazard that makes structural shielding and radiological suits immediately decisive. |
+| Tritium & supersaturated plasma fire prompt gamma (`content/reactions/tritium_fire.luau`, `content/lib/radiation/fire_emit.luau`) | Conventional `2 T2 + O2 -> 2 T2O` releases `241.8 kJ/mol` heat and zero prompt gamma; supersaturated plasma synthesis is fictional (NIST, tg `reactions.dm:357`) | `tritium_fire` uses pack hydrogen LHV (`241826 J/mol`, not tg's `2.8 MJ/mol`) plus `1000 J/mol` prompt gamma; `plasma_fire_supersaturated` pulses `2000 J/mol` gamma | Preserves tg's immediate radiological flash scaling with moles burned while leaving physically beta-radioactive `tritiated_water` (`1.955 W/mol`) behind. |
+| Radiological grenade (`content/items/weapons/rad_grenade.luau`) | No handheld conventional grenade produces a clean prompt gamma/neutron flash | 5 s fuse pulsing `24000 J` gamma + `35 J` fast neutrons (`~6.49 Sv` at `1 m`, `~1.61 Sv` at `2 m` open; `~0.68 Sv` behind steel `wall`, `~0.12 Sv` behind `lead_wall`) | Delivers an acute area denial hazard that makes structural shielding and radiological suits immediately decisive. |
 | Hidden emitter (`content/items/electronics/hidden_emitter.luau`) | Unshielded compact 40 W gamma source would heat rapidly and need heavy shielding while stowed | Disguised relay pulsing steady `40 W` gamma (`~9.7 mSv/s` at `1 m`, `~2.4 mSv/s` at `2 m`) until opened with `screwdriver`/`wirecutters`; no traitor uplink yet (map/sandbox spawn only) | Enables covert slow-dosing sabotage detectable by Geiger counter/blame rows and attributable via server-only `lunatic/tfs:emitter_planter` and `lunatic/tfs:inspect_emitter`. |
 
 ## Kinds and shielding materials (`content/radiations.luau`)
@@ -71,8 +75,11 @@ flooded cells shield directly by real mass.
 
 Solver settings use `max_contributors = 8`, `min_distance_m = 0.5`,
 `cutoff_gy_per_s = 1e-9` (`3.6 µGy/h`), and `absorbed_heat_threshold_j = 1e-3`.
+`human` `dose.resistance` zeroes external `alpha` (`factor = 0`) to model dead
+outer epidermis (`stratum corneum`, ~70 µm stopping ~5 MeV alpha even in
+vacuum), while internal and skin-film alpha keep full `w_R = 20`.
 
-## Decay chains and calibration (`content/substances/`)
+## Decay chains and calibration (`content/substances/radioactive/`)
 
 Two acyclic chains ship:
 
@@ -106,6 +113,9 @@ Conserved contamination films default to `max_moles_per_m2 = 2.0`,
 `shed_per_step_fraction = 0.05`, `wash_fraction = 0.80`, `evaporates = true`,
 and `surface_area_m2 = 0.5`. Clean entities carry no component and pay zero
 cost; individual prototypes override or disable via `surface_film`.
+`content/lib/radiation/decon.luau` scopes passive floor pickup via
+`film.transfer` (`veto`) to tiles carrying radioactive condensed or suspended
+matter.
 
 ## Instruments (`content/lib/radiation/instruments.luau`)
 
@@ -151,7 +161,8 @@ or mod that wants radiation-driven mutations layers them cleanly on the engine's
 -- Option A: threshold-driven mutation on rising `dose_burden_sv` or `dose_lifetime_sv`.
 -- In a body plan:
 --   thresholds = { { id = "mutation_tier_1", property = "dose_lifetime_sv", at_least = 2.0 } }
--- Handler on `body.threshold.done` reacts when `ev.threshold == "mutation_tier_1"` and `ev.crossed`.
+-- A `react` handler on `body.threshold.done` (`BodyThresholdDonePayload`) fires when
+-- `ev.edge == "mutation_tier_1"` (and `"mutation_tier_1_clear"` if a repairable threshold clears).
 
 -- Option B: probabilistic roll per exposed pass on `radiation.dose` (`observe`).
 local function on_dose(ev: RadiationDosePayload): ()
@@ -159,8 +170,9 @@ local function on_dose(ev: RadiationDosePayload): ()
         return
     end
     local pass_sv = ev.rate_sv_s * ev.dt_s
-    if pass_sv >= 0.01 and sim.random_float() < pass_sv * 0.25 then
-        -- Grant a pack-defined mutation tag or rider on `ev.target`.
+    if pass_sv >= 0.01 and sim.random_for("mutation", ev.target) < pass_sv * 0.25 then
+        -- Emit a pack-defined event (`sim.emit`) whose `react` handler grants
+        -- a mutation tag or rider on `ev.target` (`observe` handlers are read-only).
     end
 end
 ```

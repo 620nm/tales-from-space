@@ -51,13 +51,31 @@ t.run_seconds(5)
 -- and its total charge over every phase in the 2 500 L reservoir (the
 -- map's per-tile blend times the tank's 2.5 tiles of volume).
 local gas_charge = 9436.868804259688 * 2.5
-local store: { { x: number, y: number, gas: string, moles: number, condenses: boolean? } } = {
+local store: {
+    {
+        x: number,
+        y: number,
+        gas: string,
+        moles: number,
+        condenses: boolean?,
+        daughter: string?,
+        daughter_ratio: number?,
+    }
+} = {
     { x = 1, y = 3, gas = "o2", moles = gas_charge },
     { x = 3, y = 3, gas = "n2", moles = gas_charge },
     { x = 5, y = 3, gas = "co2", moles = gas_charge, condenses = true },
     { x = 7, y = 3, gas = "plasma", moles = gas_charge },
     { x = 9, y = 3, gas = "water", moles = 27599.96916195394 * 2.5, condenses = true },
-    { x = 11, y = 3, gas = "tritium", moles = gas_charge },
+    -- Real tritium decay (`T2 -> 2 He`, half-life 12.32 yr) produces trace helium.
+    {
+        x = 11,
+        y = 3,
+        gas = "tritium",
+        moles = gas_charge,
+        daughter = "helium",
+        daughter_ratio = 2.0,
+    },
     { x = 13, y = 3, gas = "n2o", moles = gas_charge },
 }
 
@@ -122,28 +140,38 @@ end
 -- ...and each holds a DIFFERENT substance, which is the assertion the
 -- whole room exists for. A pressure cannot say which gas it is, and
 -- "seven tanks of oxygen" would pass every reading above.
-for _, row in ipairs(store) do
+for _, row in store do
     local x, y, held_key, want_moles = row.x, row.y, row.gas, row.moles
     local where = "(" .. x .. ", " .. y .. ")"
     local held = assert(vessel.tank_moles(x, y))
     assert(held, where .. " is a vessel with contents")
+    local daughter = row.daughter
     local kinds = 0
-    for key, moles in pairs(held) do
+    for key, moles in held do
         kinds = kinds + 1
         assert(
-            key == held_key,
+            key == held_key or (daughter ~= nil and key == daughter),
             where .. " holds " .. held_key .. ", not " .. key .. " (" .. moles .. " mol)"
         )
     end
-    assert(kinds == 1, where .. " holds ONE substance, not " .. kinds)
+    local want_kinds = if daughter ~= nil and held[daughter] ~= nil then 2 else 1
+    assert(kinds == want_kinds, where .. " holds " .. want_kinds .. " substance(s), not " .. kinds)
 
     -- Every vessel keeps its whole charge, summed over every phase it is
     -- in: the water tank's 69 000 mol is 1 243 L of liquid in a 2 500 L
     -- shell, and nothing crossed from one tank to another.
-    local n = held[held_key]
+    local n = assert(held[held_key], where .. " holds " .. held_key)
+    local daughter_moles = if daughter ~= nil then (held[daughter] or 0) else 0
+    if daughter ~= nil then
+        assert(
+            daughter_moles > 0 and daughter_moles < 0.01,
+            where .. " holds trace " .. daughter .. " daughter, got " .. daughter_moles .. " mol"
+        )
+    end
+    local conserved = n + (if daughter ~= nil then daughter_moles / (row.daughter_ratio or 1.0) else 0)
     assert(
-        math.abs(n - want_moles) < want_moles * 0.000001,
-        where .. " preserves its total charge across phases: " .. n .. " of " .. want_moles .. " mol"
+        math.abs(conserved - want_moles) < want_moles * 0.000001,
+        where .. " preserves its total charge across phases: " .. conserved .. " of " .. want_moles .. " mol"
     )
 end
 

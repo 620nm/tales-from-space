@@ -396,9 +396,11 @@ local function try_repair_leak(
         return
     end
     if tool_kind == "welder_unlit" then
+        ui.close_all({ owner = target, viewer = actor })
         send_msg(actor, MSG_WELDER_UNLIT, {})
         return
     end
+    ui.close_all({ owner = target, viewer = actor })
     sim.radiation.clear_source(target)
     sim.field.clear({
         entity = target,
@@ -411,20 +413,6 @@ local function try_repair_leak(
     send_msg(actor, MSG_LEAK_REPAIRED, {
         machine = entity_label(target),
     })
-end
-
--- Veto normal machine/structure interaction ONLY when the clicked entity is an
--- active radiation leak and the actor holds a wrench or welding tool; normal
--- interactions on every non-leaking target pass through completely untouched.
-local function veto_leaking_use(ev: InteractionUsePayload): { canceled: boolean }
-    if
-        ev.gesture == "primary"
-        and is_leaking(ev.subject)
-        and leak_tool_kind(ev.implement) ~= nil
-    then
-        return { canceled = true }
-    end
-    return { canceled = false }
 end
 
 local function on_leaking_use_done(ev: InteractionUseDonePayload): ()
@@ -507,7 +495,6 @@ function uranium_and_leak.register(): ()
     })
     leak_action:handle("staff.action", { kind = "replace" }, handle_leak_staff_action)
 
-    sim.handle("interaction.use", { kind = "veto", route = "interact" }, veto_leaking_use)
     sim.handle("interaction.use.done", { kind = "react" }, on_leaking_use_done)
     sim.handle("interaction.use.refused", { kind = "react" }, on_leaking_use_refused)
     sim.handle("examine.lines", { kind = "transform" }, on_leak_examine)

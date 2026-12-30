@@ -1,7 +1,7 @@
 -- Radioisotope thermoelectric generator (RTG): sealed steel-cased isotope
 -- battery that converts live internal decay heat into steady electrical power.
 --
--- Physics (`content/substances/polonium.luau`, `content/lib/radiation/power.luau`):
+-- Physics (`content/substances/radioactive/polonium.luau`, `content/lib/radiation/power.luau`):
 --   * Core charge: `0.1 mol` (`21.0 g`) of polonium-210 (`30.246 kW/mol`) ->
 --     `3024.6 W` thermal decay power at spawn -> `302.5 W` electrical at 10%
 --     thermoelectric conversion efficiency (`output_w <= P_th` strictly).

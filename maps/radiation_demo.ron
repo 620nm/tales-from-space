@@ -1,0 +1,325 @@
+// Radiation Demo Facility: Free Build showcase for ionizing radiation physics,
+// shielding, instrumentation, radiological power, decontamination, and storms.
+//
+// Areas (26 x 19 single-level terrestrial facility under warm breathable air):
+//   - Hot room (NW, x 2..8, y 2..6): uranium_wall baffle, 0.10 mol radium
+//     sample visible through lead glass, marked 0.01 mol radium deck spill,
+//     intact waste_barrel, radiation_collector beside a plasma emergency_tank,
+//     sealed Po-210 rtg, and radiation_alarm linked through the barrier-
+//     controller access_point to the lead_shutter doorway (with a safe-side
+//     wall button at (4, 8) to toggle and reopen the shutter after an alarm).
+//   - Shielded store (NE, x 10..16, y 2..6): lead_wall & lead_window_pane
+//     viewing into the hot room, geiger_counter & dose_badge outside the window,
+//     lead_box, rad_suit, rad_hood, rad_locker, health_analyzer, and bottled
+//     potassium_iodide, pentetic_acid, and prussian_blue with a waste beaker.
+//   - Shower line (SW, x 2..8, y 8..12): l3 decontamination shower fed from a
+//     500 L clean water dewar, adjacent floor_drain plumbed on an isolated l3
+//     waste run to a radiological waste dewar, plus wetted mop and mop_bucket.
+//   - Storm & shelter bay (SE & East): roofed central hallway (x 10..16,
+//     y 8..12) with spawns and status_display, tagged radiation_shelter room
+//     (x 10..16, y 14..16), and open-sky exterior catwalk (x 18..22, y 9..11).
+(
+    name: "Radiation Demo Facility",
+    needs: ["gravity"],
+    environment: (
+        kind: Exact(terrestrial),
+        gravity_m_s2: Exact(9.80665),
+        surface_temperature_k: Exact(293.15),
+    ),
+    legend: {
+        ' ': (composition: ()),
+        '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
+        '=': (composition: (components: [(component: "station_base"), (component: "dark_floor")])),
+        'c': (composition: (components: [(component: "catwalk")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+        'L': (composition: (components: [(component: "station_base"), (component: "lead_wall")])),
+        'W': (composition: (components: [(component: "station_base"), (component: "grille"), (component: "lead_window_pane")])),
+    },
+    blends: {
+        // 0.10 mol Ra-226 solid sample (~22.6 g, ~4.1 mL in a 50 mL beaker).
+        "radium_sample": (
+            rows: [("radium:solid", 0.10)],
+            temperature_k: 293.15,
+            amount: total,
+        ),
+        // Breathable room air over a marked 0.01 mol solid radium deck deposit.
+        "radium_spill": (
+            rows: [
+                ("o2", 26.1914),
+                ("n2", 98.5295),
+                ("radium:solid", 0.01),
+            ],
+            temperature_k: 293.15,
+            amount: total,
+        ),
+        // 1.0 mol gaseous plasma (~812 kPa in a 3 L emergency tank).
+        "plasma_charge": (
+            rows: [("plasma", 1.0)],
+            temperature_k: 293.15,
+            amount: total,
+        ),
+        // 500 L clean liquid water feeding the decontamination shower on l3.
+        "clean_water": (
+            rows: [("water", 27754.6489)],
+            temperature_k: 293.15,
+            amount: total,
+        ),
+        // Wetted mop charge (~91 mL in a 250 mL mop head, leaving headspace).
+        "mop_cleaner": (
+            rows: [("space_cleaner", 0.5), ("water", 2.0)],
+            temperature_k: 293.15,
+            amount: total,
+        ),
+        // Radiation treatment medicines in 50 mL sealed bottles (~10-29 mL each).
+        "ki_solution": (
+            rows: [("potassium_iodide", 0.12)],
+            temperature_k: 293.15,
+            amount: total,
+        ),
+        "dtpa_solution": (
+            rows: [("pentetic_acid", 0.10)],
+            temperature_k: 293.15,
+            amount: total,
+        ),
+        "prussian_blue_solution": (
+            rows: [("prussian_blue", 0.10)],
+            temperature_k: 293.15,
+            amount: total,
+        ),
+    },
+    levels: [
+        (
+            tagged_areas: [
+                (bounds: (min: (x: 10, y: 14), max: (x: 16, y: 16)), tags: ["radiation_shelter"]),
+            ],
+            rows: [
+                "                          ",
+                " ########LLLLLLLLL        ",
+                " #=======L.......L        ",
+                " #=======L.......L        ",
+                " #=======W.......L        ",
+                " #=======W.......L        ",
+                " #=======L.......L        ",
+                " LLLL=LLLLLLL.LLLL        ",
+                " #.......#.......#        ",
+                " #.......#.......#ccccc   ",
+                " #................ccccc   ",
+                " #.......#.......#ccccc   ",
+                " #.......#.......#        ",
+                " ############.####        ",
+                "         L=======L        ",
+                "         L=======L        ",
+                "         L=======L        ",
+                "         LLLLLLLLL        ",
+                "                          ",
+            ],
+            painted: [
+                (4, 5, "radium_spill"),
+            ],
+            structures: [
+                // Hot room: uranium bulkhead baffle, collector, RTG, waste barrel,
+                // radium table, radiation alarm + hub linked to lead shutter doorway.
+                (2, 2, "uranium_wall"),
+                (3, 2, "uranium_wall"),
+                (4, 2, "uranium_wall"),
+                (7, 2, "radiation_collector"),
+                (8, 2, "light", { "mount": "north", "color": "#FFE4B8" }),
+                (8, 4, "table"),
+                (3, 5, "waste_barrel"),
+                (2, 6, "rtg"),
+                (6, 6, "radiation_alarm", { "mount": "south" }),
+                (7, 6, "access_point", { "device_link_1": "network_card", "file.barrier_controller": true, "program.controller": "barrier_controller", "mount": "south" }),
+                (8, 6, "utility_outlet_port"),
+                (5, 7, "lead_shutter", { "open": true }),
+
+                // Shielded store: viewing-window instrument bench, protective gear,
+                // radiation locker, medical triage bench, and glass airlock.
+                (11, 2, "light", { "mount": "north", "color": "#E2F6FF" }),
+                (12, 2, "table"),
+                (13, 2, "table"),
+                (14, 2, "table"),
+                (15, 2, "light", { "mount": "north", "color": "#E2F6FF" }),
+                (16, 2, "rad_locker"),
+                (10, 5, "table"),
+                (15, 4, "table"),
+                (16, 4, "table"),
+                (15, 5, "table"),
+                (16, 5, "table"),
+                (16, 6, "table"),
+                (13, 7, "airlock.interior_glass"),
+
+                // Shower line / decontamination bay: safe-side lead shutter control
+                // button, l3 shower + clean water dewar, and adjacent floor_drain +
+                // isolated l3 radiological waste dewar.
+                (4, 8, "airlock_button", { "mount": "north" }),
+                (6, 8, "shower", { "mount": "north", "pipe": "east" }),
+                (8, 8, "connector_port", { "pipe": "west" }),
+                (8, 8, "dewar", { "name": "Clean water dewar", "blend": "clean_water" }),
+                (6, 9, "floor_drain", { "pipe": "south" }),
+                (8, 11, "connector_port", { "pipe": "west" }),
+                (8, 11, "dewar", { "name": "Radiological waste dewar" }),
+                (3, 12, "light", { "mount": "south", "color": "#E6F4FF" }),
+                (7, 12, "light", { "mount": "south", "color": "#E6F4FF" }),
+                (9, 10, "airlock.interior_glass"),
+
+                // Central roofed hallway: spawns, facility power, lighting, status
+                // display, and doors to shelter (south) and open-sky catwalk (east).
+                (12, 8, "light", { "mount": "north", "color": "#FFF6E5" }),
+                (14, 8, "status_display", { "mount": "north" }),
+                (13, 10, "player_spawn", { "fallback": true }),
+                (14, 10, "player_spawn", { "fallback": true }),
+                (10, 12, "generator"),
+                (11, 12, "apn", { "mount": "south", "device_link_1": "network_card", "l1_reserve": true }),
+                (15, 12, "light", { "mount": "south", "color": "#FFF6E5" }),
+                (17, 10, "airlock.interior_glass"),
+                (13, 13, "airlock.interior_glass"),
+
+                // Radiation shelter room (tagged `radiation_shelter`).
+                (12, 14, "status_display", { "mount": "north" }),
+                (15, 14, "light", { "mount": "north", "color": "#CBE8FF" }),
+                (10, 16, "rad_locker"),
+                (14, 16, "stool"),
+                (15, 16, "table"),
+            ],
+            items: [
+                // Hot room: plasma tank beside collector and radium sample inside window.
+                (6, 2, "emergency_tank", { "name": "Plasma collector tank", "blend": "plasma_charge" }),
+                (8, 4, "beaker", { "name": "Radium sample", "blend": "radium_sample" }),
+
+                // Shielded store: viewing-window instruments, containment, suit, and medicine.
+                (10, 5, "geiger_counter"),
+                (10, 5, "dose_badge"),
+                (12, 2, "lead_box", { "name": "Lead-lined sample box" }),
+                (12, 2, "crowbar"),
+                (13, 2, "rad_suit"),
+                (14, 2, "rad_hood"),
+                (15, 4, "health_analyzer"),
+                (16, 4, "bottle", { "name": "Potassium iodide (KI)", "blend": "ki_solution" }),
+                (15, 5, "beaker", { "name": "Chelation waste beaker" }),
+                (16, 5, "bottle", { "name": "Pentetic acid (DTPA)", "blend": "dtpa_solution" }),
+                (16, 6, "bottle", { "name": "Prussian blue", "blend": "prussian_blue_solution" }),
+
+                // Shower line: pre-wetted decontamination mop and wring bucket.
+                (3, 9, "mop", { "name": "Decontamination mop", "blend": "mop_cleaner" }),
+                (3, 10, "mop_bucket"),
+            ],
+            links: [
+                (7, 6, 6, 6),
+                (7, 6, 5, 7),
+                (7, 6, 4, 8),
+            ],
+            labels: [
+                (10, 5, "Observation Bench / Geiger counter and dose badge"),
+                (12, 2, "Protection Bench / Lead box, rad suit, and hood"),
+                (15, 4, "Medical Bench / Health analyzer, KI, DTPA, Prussian blue"),
+                (15, 16, "Radiation Shelter / Protected storm bunker"),
+            ],
+            decals: [
+                (x: 4, y: 5, decal: "hazard_line"),
+                (x: 5, y: 6, decal: "hazard_line"),
+                (x: 5, y: 8, decal: "hazard_line"),
+                (x: 6, y: 8, decal: "trim", paint: Some("blue")),
+                (x: 6, y: 9, decal: "trim", paint: Some("blue")),
+                (x: 10, y: 4, decal: "trim", paint: Some("yellow")),
+                (x: 13, y: 14, decal: "trim", paint: Some("blue")),
+            ],
+            conduits: [
+                // Isolated l2 power bus: main diesel generator (10, 12) -> APN (11, 12).
+                (x: 10, y: 12, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                (x: 11, y: 12, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                // Isolated l2 power stub for RTG (2, 6) so bus_supply reads RTG alone.
+                (x: 2, y: 6, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+                // Isolated l2 power stub for radiation_collector (7, 2).
+                (x: 7, y: 2, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+
+                // L1 power network from APN (11, 12) across hallway, shelter, store,
+                // decontamination bay, lead shutter, hot room alarm hub, and lights.
+                (x: 11, y: 12, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 12, y: 12, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 13, y: 12, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 14, y: 12, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 15, y: 12, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                // Shelter branch south from (13, 12) -> airlock (13, 13) + light (15, 14).
+                (x: 13, y: 13, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 13, y: 14, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 14, y: 14, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 15, y: 14, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                // East exterior catwalk airlock branch from (15, 12) -> (17, 10).
+                (x: 15, y: 11, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 15, y: 10, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 16, y: 10, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 17, y: 10, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                // North spine from (13, 12) -> hallway light (12, 8) + shielded store.
+                (x: 13, y: 11, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 13, y: 10, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 13, y: 9, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 13, y: 8, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 12, y: 8, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 13, y: 7, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 13, y: 6, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 13, y: 5, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 13, y: 4, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 13, y: 3, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 13, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 12, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 11, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 14, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 15, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                // West branch from (13, 10) -> decon bay lights + lead shutter + hot room.
+                (x: 12, y: 10, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 11, y: 10, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 10, y: 10, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 9, y: 10, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 8, y: 10, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 7, y: 10, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 6, y: 10, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 5, y: 10, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 5, y: 11, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 5, y: 12, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 4, y: 12, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 3, y: 12, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 6, y: 12, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 7, y: 12, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 5, y: 9, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 5, y: 8, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 5, y: 7, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 5, y: 6, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 6, y: 6, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 7, y: 6, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 8, y: 6, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 8, y: 5, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 8, y: 4, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 8, y: 3, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+                (x: 8, y: 2, conduit: "power", channel: "l1", kind: "cable", facing: 15),
+
+                // Isolated l3 clean supply run: clean water dewar (8, 8) -> (7, 8) -> shower (6, 8).
+                (x: 7, y: 8, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                // Isolated l3 waste run: floor_drain (6, 9) -> (6, 10) -> (6, 11) -> (7, 11) -> waste dewar (8, 11).
+                (x: 6, y: 10, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 6, y: 11, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+                (x: 7, y: 11, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
+            ],
+        ),
+    ],
+    roof: [
+        "                          ",
+        " .................        ",
+        " .................        ",
+        " .................        ",
+        " .................        ",
+        " .................        ",
+        " .................        ",
+        " .................        ",
+        " .................        ",
+        " .................        ",
+        " .................        ",
+        " .................        ",
+        " .................        ",
+        " .................        ",
+        "         .........        ",
+        "         .........        ",
+        "         .........        ",
+        "         .........        ",
+        "                          ",
+    ],
+)

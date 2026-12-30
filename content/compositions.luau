@@ -791,6 +791,7 @@ local composition_declaration: { [string]: any } = {
         -- passes ~1.4% of 1 MeV gamma.
         { id = "lead_wall", occludes_substrate = true, label = "lead wall", layer = "cover", sprite = "lead_wall-0", cover = barrier_controls(),
             occupancy = { "wall" }, floor_occupancy = { "wall" },
+            structural_response = wall_response(130, 45, "girder", "lead_sheet", 2),
             shielding = { { material = "lead", kg_per_m2 = 567 }, { material = "steel", kg_per_m2 = 40 } },
             physical = { ambient = 0, support = true, receives_gravity = true, substrate_seal = true,
                 thermal = thermal(125000, 0, 0.25) } },

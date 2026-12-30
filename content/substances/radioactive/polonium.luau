@@ -34,7 +34,7 @@ return {
         products = { lead = 1.0, helium = 1.0 },
         emissions = { alpha = 0.981 },
     },
-    -- Silvery-gray heavy metal in reagent readouts.
+    -- Silvery-gray heavy metal in substance readouts.
     color = "#8D949E",
     dangerous = true,
     metabolism_rate = 0,

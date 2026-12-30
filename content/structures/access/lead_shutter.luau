@@ -30,5 +30,23 @@ def.shielding = {
     { material = "lead", kg_per_m2 = 567 },
     { material = "steel", kg_per_m2 = 30 },
 }
+def.structural_response = {
+    capacity = 95,
+    impact = 1,
+    absorb = 40,
+    thresholds = {
+        {
+            id = "breached",
+            remaining = 0,
+            becomes = {
+                despawn = true,
+                drops = {
+                    { prototype = "lead_sheet", quantity = 2 },
+                    { prototype = "metal", quantity = 1 },
+                },
+            },
+        },
+    },
+}
 
 return def

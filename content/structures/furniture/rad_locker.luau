@@ -10,9 +10,8 @@
 -- (0.5 tile -> ~11.1% gamma, 0% alpha/beta), versus ~70.5% with the door wide
 -- open (`state_shielding.open`).
 --
--- Stock carries `rad_suit`, `rad_hood`, and `lead_box`; handheld detection
--- instruments (`geiger_counter`, `dose_badge`) arrive in P136.17 and can be
--- added alongside or placed in maps (P136.27).
+-- Default stock carries `rad_suit`, `rad_hood`, and `lead_box`; maps may place
+-- `geiger_counter` and `dose_badge` instruments alongside it.
 local closet_data = require("@lib/closets/data")
 local closet_rows = require("@lib/closets/rows")
 

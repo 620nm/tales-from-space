@@ -491,6 +491,31 @@ function decon.on_shower_examine(ev: ExamineLinesPayload): { lines: { ExamineLin
     return { lines = lines }
 end
 
+-- Scope passive floor pickup (`from == nil`) to tiles holding radioactive
+-- condensed/suspended matter so clean pools (lube, sea water) and cryogenic
+-- frost (HCN) are never tracked off the floor; shedding and entity touch
+-- pass through untouched.
+local function veto_non_radioactive_pickup(ev: FilmTransferPayload): { canceled: boolean }
+    if ev.from ~= nil or ev.to == nil then
+        return { canceled = false }
+    end
+    local reading = sim.matter_read(ev.at.matter)
+    if reading == nil then
+        return { canceled = true }
+    end
+    for substance, entry in reading.contents do
+        if RADIOACTIVE_SUBSTANCES[substance] == true then
+            local condensed = (entry.solid or 0.0)
+                + (entry.liquid or 0.0)
+                + (entry.suspended or 0.0)
+            if condensed > FILM_EPSILON_MOL then
+                return { canceled = false }
+            end
+        end
+    end
+    return { canceled = true }
+end
+
 -- Register decontamination messages, entity-scoped shower cycle timer, and the
 -- `shower` behavior (called from `content/main.luau` because
 -- `content/structures/` files do not run in the script VM).
@@ -514,6 +539,7 @@ function decon.register(): ()
     behavior:handle("interaction.use", { kind = "replace", route = "interact" }, decon.on_shower_use)
     behavior:handle("entity.initialize.done", { kind = "react" }, decon.on_shower_initialize)
     behavior:handle("examine.lines", { kind = "transform" }, decon.on_shower_examine)
+    sim.handle("film.transfer", { kind = "veto" }, veto_non_radioactive_pickup)
 end
 
 return decon

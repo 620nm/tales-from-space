@@ -11,10 +11,17 @@ local knockdown = require("@lib/knockdown")
 
 local radiation_sickness = {}
 
+export type DoseResistanceRule = {
+    read factor: number,
+}
+
 export type DosePlan = {
     mass_kg: number,
     repair_half_life_s: number,
     repair_capacity_role: string,
+    resistance: {
+        read kinds: { [string]: DoseResistanceRule },
+    },
 }
 
 -- Starting ARS burden thresholds (Sv), loosely following clinical acute whole-
@@ -35,10 +42,25 @@ radiation_sickness.LETHAL_SV = LETHAL_SV
 -- is 1200 s (20 min) — compressed from multi-day biological recovery so the
 -- same total dose over 1 min (~98% retained) vs 60 min (~42% retained, 3
 -- half-lives) produces clearly different outcomes within a shift.
+-- Dead outer epidermis (stratum corneum, ~70 um) stops external ~5 MeV alpha
+-- (~40 um range in tissue) even in vacuum (ICRP 103/116); internal inhaled or
+-- ingested alpha and skin-film alpha bypass `dose.resistance` at full w_R = 20.
+local EXTERNAL_ALPHA_SKIN_STOP: DoseResistanceRule = { factor = 0.0 }
+table.freeze(EXTERNAL_ALPHA_SKIN_STOP)
+local DOSE_RESISTANCE_KINDS: { [string]: DoseResistanceRule } = {
+    alpha = EXTERNAL_ALPHA_SKIN_STOP,
+}
+table.freeze(DOSE_RESISTANCE_KINDS)
+local DOSE_RESISTANCE = {
+    kinds = DOSE_RESISTANCE_KINDS,
+}
+table.freeze(DOSE_RESISTANCE)
+
 local DOSE_PLAN: DosePlan = {
     mass_kg = 70.0,
     repair_half_life_s = 1200.0,
     repair_capacity_role = "metabolism",
+    resistance = DOSE_RESISTANCE,
 }
 table.freeze(DOSE_PLAN)
 radiation_sickness.PLAN = DOSE_PLAN

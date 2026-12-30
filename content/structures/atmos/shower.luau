@@ -31,10 +31,10 @@ return {
     },
     facing_sprites = {
         off = {
-            north = "shower_off_n",
-            south = "shower_off_s",
-            east = "shower_off_e",
-            west = "shower_off_w",
+            north = "shower_n",
+            south = "shower_s",
+            east = "shower_e",
+            west = "shower_w",
         },
         on = {
             north = "shower_on_n",

@@ -52,14 +52,14 @@ local content = {
     motion_response = physical_profiles.loose_item1kg,
     name_label = "lunatic/tfs:entity.hidden_emitter.name",
     name = "maintenance relay",
-    sprite = "hidden_emitter",
+    sprite = "telemetry_relay",
     pickup_sound = "analyzer_pickup",
     drop_sound = "analyzer_drop",
     states = { IDLE_STATE, ACTIVE_STATE, EXPOSED_STATE },
     state = IDLE_STATE,
     state_sprites = {
-        [IDLE_STATE] = "hidden_emitter",
-        [ACTIVE_STATE] = "hidden_emitter",
+        [IDLE_STATE] = "telemetry_relay",
+        [ACTIVE_STATE] = "telemetry_relay",
         [EXPOSED_STATE] = "hidden_emitter_exposed",
     },
     interaction_labels = {
@@ -69,7 +69,7 @@ local content = {
         },
     },
     examine = {
-        flavor = "A compact grey telemetry relay housing with recessed screws "
+        flavor = "A compact gray telemetry relay housing with recessed screws "
             .. "along the seam.",
     },
     actions = {

@@ -40,7 +40,7 @@ local MIN_DT_SECONDS = 1e-6
 local LN2 = math.log(2.0)
 
 -- Exact per-mole thermal decay power (`ln(2) / half_life_s * energy_j_per_mol`)
--- matching every decaying isotope in `content/substances/*.luau`:
+-- matching every decaying isotope in `content/substances/radioactive/*.luau`:
 --   * `polonium`:        30246.05 W/mol (Po-210; 0.1 mol -> 3024.6 W th, 302.5 W el)
 --   * `radium`:             35.76 W/mol (Ra-226 secular-equilibrium chain)
 --   * `radon`:         1131680.21 W/mol (Rn-222)

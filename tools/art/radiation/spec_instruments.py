@@ -318,7 +318,7 @@ DOSE_BADGE_SPEC: dict[str, Any] = {
 #    CRITICAL: NO hard dark outer outline (`BLK`, `INK`, `SD1..2`, `*-1-outline`)
 #    on the outer perimeter! Uses step 2/3 bevels so it sits flush on walls.
 #    Tags: off-s(f1), normal-s(f2), warning-s(f3..f4), hazard-s(f5..f6)
-#    (`-s` suffix matches `Faces(27, Sprite/Anim(..., s))` in 97-radiation.ron)
+#    (`-s` suffix matches `Faces(27, Sprite/Anim(..., s))` in 95-originals.ron)
 # ==============================================================================
 ALARM_HOUSING_LEGEND = {
     # Outer bevels: strictly step 2+ (NO *-1-outline, BLK, INK, SD1..2)

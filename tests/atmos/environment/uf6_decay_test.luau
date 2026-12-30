@@ -1,7 +1,7 @@
 -- DECAY: a room of UF6 warms itself, in whatever phase the stuff
 -- is resting in.
 --
--- The substance file (content/substances/uf6.luau) declares a `decay`
+-- The substance file (content/substances/radioactive/uf6.luau) declares a `decay`
 -- block calibrated to 25 watts per mole (`half_life_s = 1.1422851e10`,
 -- `energy_j_per_mol = 4.119924e11`, `emissions = { alpha = 0.983, gamma = 0.00002 }`),
 -- emitted wherever the moles sit, in every phase: 1.7% nuclear recoil heats
@@ -82,7 +82,7 @@ t.world(
         // far under the sublimation line, and once the deck has drunk
         // the paint's heat the room rests at deck temperature with
         // p = 7.3 kPa against a vapor pressure of ~11.5 kPa
-        // (substances/uf6.luau: triple 337.2 K at 151.7 kPa).
+        // (substances/radioactive/uf6.luau: triple 337.2 K at 151.7 kPa).
         "hot_hex": (
             rows: [("uf6", 3.0)],
             temperature_k: 350.0,

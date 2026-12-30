@@ -101,7 +101,7 @@ def render_master_boards() -> list[Path]:
                 return v["frame_images"][f].convert("RGBA")
         raise KeyError(f"{name}: tag {tag_name!r} not found")
 
-    # Board 1: Every state & animation frame on station floor + dark floor + Rec.709 greyscale
+    # Board 1: Every state & animation frame on station floor + dark floor + Rec.709 grayscale
     items_1: list[tuple[str, Image.Image, Image.Image]] = [
         ("geiger_off", get_tag_frame("geiger_counter", "off"), bg_floor),
         ("geiger_idle", get_tag_frame("geiger_counter", "idle"), bg_floor),
@@ -167,7 +167,7 @@ def render_master_boards() -> list[Path]:
     b1_path = REVIEW_DIR / "master_states_board.png"
     board1.save(b1_path)
 
-    # Board 2: Worn gear on human mannequin + smooth walls/windows/doors/shutters + Rec.709 greyscale strip
+    # Board 2: Worn gear on human mannequin + smooth walls/windows/doors/shutters + Rec.709 grayscale strip
     items_2: list[tuple[str, Image.Image, Image.Image]] = []
     for d in ("s", "n", "e", "w"):
         man_im = rows_to_image(mannequin[d], PINK_LEGEND)
@@ -205,7 +205,7 @@ def render_master_boards() -> list[Path]:
 
     cols2 = 6
     rows2 = (len(items_2) + cols2 - 1) // cols2
-    # Add bottom Rec.709 greyscale row of 6 hero sprites
+    # Add bottom Rec.709 grayscale row of 6 hero sprites
     heroes = [
         ("gray:geiger", get_tag_frame("geiger_counter", "med")),
         ("gray:alarm", get_tag_frame("radiation_alarm", "warning-s", 0)),

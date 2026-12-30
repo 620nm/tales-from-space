@@ -11,7 +11,7 @@
 -- (`water_energy.BURN_J_PER_MOL = 241826 J/mol`, `content/lib/fuel_burns.luau`)
 -- rather than tg's `2.8e6 J/mol` (`docs/RADIATION.md`).
 --
--- Because `tritiated_water` declares `decay` (`content/substances/tritiated_water.luau`),
+-- Because `tritiated_water` declares `decay` (`content/substances/radioactive/tritiated_water.luau`),
 -- both hot vapor and condensed puddles remain physically radioactive (`1.955 W/mol`
 -- pure beta, `t_1/2 = 12.32 yr`). Prompt combustion gamma is pulsed proportionally
 -- to moles burned by `content/lib/radiation/fire_emit.luau`.
