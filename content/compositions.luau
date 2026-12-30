@@ -524,6 +524,7 @@ local composition_declaration: { [string]: any } = {
         -- non-living mover through (plasticflaps.dm:8,232). No PASSMOB or PASSGLASS.
         { id = "extinguisher_spray", passes = { "table", "machine", "sealed_machine", "structure",
             "grille", "blob", "vehicle", "dense_item", "flaps", "low_rail" } },
+        { id = "shutter", passes = { "door", "glass", "grille", "mob" } },
     },
     components = {
         { id = "space", label = "space", layer = "substrate", sprite = "space", substrate = { vacuum_boundary = true },

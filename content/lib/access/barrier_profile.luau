@@ -53,7 +53,9 @@ function barrier_profile.create(id: Grade): { [string]: unknown }
                 sound = sound,
             },
             autoclose = "hold",
-            close_over_bodies = true,
+            crossing = "shutter",
+            open_visual_layer = "below_open_door",
+            closed_visual_layer = "closed_firedoor",
         },
         paints = {
             {
