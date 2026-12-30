@@ -43,6 +43,9 @@ any further departures here.
 | `uranium_sheet` stack self-shielding (`content/lib/radiation/uranium_and_leak.luau`) | 3D self-attenuation depends on stack geometry and photon energy spectrum | 1D slab saturation on `radiation.emit`: `P_gamma(N) = P_1 * (1 - exp(-N * tau_1)) / (1 - exp(-tau_1))` (`tau_1 = 0.007899 * 284`) with constant surface `alpha` | Prevents stacked sheets from scaling emission linearly to a pocket gamma bomb while preserving finite bulk saturation (`50` sheets `~1.12x` one sheet). |
 | Radiation leak incident (`lunatic/tfs:radiation_leak_event`) | Random mechanical failures occur on a shift scheduler | Staff-triggered `staff_action` (`tfs_staff.weather`) repaired with a `wrench` or lit `welder` | Pack has no random event scheduler yet; staff trigger leaks directly until a scheduler lands. |
 | Plasma gamma radiolysis (`content/reactions/plasma_radiolysis.luau`) | Fictional plasma has no real radiolysis G-value | `1.0 plasma:gas -> 1.0 tritium:gas` (`moles_per_joule = 5e-4`, `-1000 J/mol` endothermic) | Turns bright gamma (`100 kW`–`1 MW` at `1 m`) into visible multi-pass tritium breeding (`0.15`–`1.46%/s`) while conserving `1:1` tank moles; matches `plasma_fire_supersaturated`'s mass departure. |
+| Tritium & supersaturated plasma fire prompt gamma (`content/reactions/tritium_fire.luau`, `content/lib/radiation/fire_emit.luau`) | Chemical `2 T2 + O2 -> 2 T2O` releases `241.8 kJ/mol` heat and zero prompt gamma; supersaturated plasma synthesis is fictional (NIST, tg `reactions.dm:357`) | `tritium_fire` uses pack hydrogen LHV (`241826 J/mol`, not tg's `2.8 MJ/mol`) plus `1000 J/mol` prompt gamma; `plasma_fire_supersaturated` pulses `2000 J/mol` gamma | Preserves tg's immediate radiological flash scaling with moles burned while leaving physically beta-radioactive `tritiated_water` (`1.955 W/mol`) behind. |
+| Radiological grenade (`content/items/weapons/rad_grenade.luau`) | No handheld chemical grenade produces a clean prompt gamma/neutron flash | 5 s fuse pulsing `24000 J` gamma + `35 J` fast neutrons (`~6.49 Sv` at `1 m`, `~1.61 Sv` at `2 m` open; `~0.68 Sv` behind steel `wall`, `~0.12 Sv` behind `lead_wall`) | Delivers an acute area denial hazard that makes structural shielding and radiological suits immediately decisive. |
+| Hidden emitter (`content/items/electronics/hidden_emitter.luau`) | Unshielded compact 40 W gamma source would heat rapidly and need heavy shielding while stowed | Disguised relay pulsing steady `40 W` gamma (`~9.7 mSv/s` at `1 m`, `~2.4 mSv/s` at `2 m`) until opened with `screwdriver`/`wirecutters`; no traitor uplink yet (map/sandbox spawn only) | Enables covert slow-dosing sabotage detectable by Geiger counter/blame rows and attributable via server-only `lunatic/tfs:emitter_planter` and `lunatic/tfs:inspect_emitter`. |
 
 ## Kinds and shielding materials (`content/radiations.luau`)
 
@@ -130,6 +133,12 @@ cost; individual prototypes override or disable via `surface_film`.
 
 - `radiation_collector`: `1 m2` receiver (`25%` efficiency, strict `output_w <= absorbed_w`) gated on active state + docked `plasma` tank/vessel (`0.204 mW` at `1 g` Ra-226, `1.97 kW` at `100 kW`, `19.7 kW` at `1 MW` at `1 m`); docked plasma undergoes gamma `plasma_radiolysis` to `tritium`.
 - `rtg`: `0.1 mol` Po-210 (`3024.6 W` thermal -> `302.5 W` electrical at `10%` efficiency) behind `40 kg/m2` steel (`0 Sv/s` outside even in vacuum), dropping smoothly to `0 W` (`idle`) on decay.
+
+## Fire, grenade, and sabotage hazards
+
+- `tritium_fire` (`2 T2 + O2 -> 2 T2O`, `373.15 K` floor, divisor `2`, `241826 J/mol`) and `plasma_fire_supersaturated` pulse `1000` / `2000 J/mol` prompt gamma per `0.5 s` atmos pass (`content/lib/radiation/fire_emit.luau`), leaving radioactive `tritiated_water` vapor/puddles behind.
+- `rad_grenade` (`content/items/weapons/rad_grenade.luau`): 5 s fuse pulsing `24000 J` gamma + `35 J` fast neutrons; sharply attenuated by steel/lead walls.
+- `hidden_emitter` (`content/items/electronics/hidden_emitter.luau`): disguised relay (`40 W` gamma when activated), disables to `exposed` with `screwdriver`/`wirecutters`; planter recorded in server-only `lunatic/tfs:emitter_planter` + `lunatic/tfs:inspect_emitter` (no traitor uplink yet).
 
 ## Extending with mutations (genetics out of scope)
 
