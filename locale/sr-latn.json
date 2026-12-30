@@ -428,5 +428,7 @@
   "lunatic/tfs:ui.power.time_left_min": "{min}m {sec}s",
   "lunatic/tfs:ui.power.time_left_safe": "Stabilno",
   "lunatic/tfs:ui.power.time_left_sec": "{sec}s",
-  "lunatic/tfs:ui.requirement.lit_welder": "upaljen aparat za zavarivanje"
+  "lunatic/tfs:ui.requirement.lit_welder": "upaljen aparat za zavarivanje",
+  "lunatic/tfs:ui.staff.round.pause_message_label": "Razlog pauze",
+  "lunatic/tfs:ui.staff.round.refused.world_hold_active": "Pauza sveta je već aktivna."
 }

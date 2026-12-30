@@ -13,8 +13,9 @@ to this pack (`--audience staff` for `ui/staff/fixtures`):
 |---|---|---|---|
 | Shared controls/type | `view.ts`, `theme/roles.ts`, `theme/kit.ts` | `node tools/test.mjs <engine>` | valid tokens, readable labels, 28px controls |
 | HUD/chat/inspection | `main.tsx`, `chat.ts`, `inspect.ts`, `inventory*.ts`, `actions.ts` | `ui/fixtures/hud/hud-busy-compact.json` | [state checklist](../docs/ui/surfaces-acceptance.md), contained regions and real input |
+| World-hold pause modal | `pause/modal.ts`, `pause/quotes.json`, `theme/hud.ts` | `ui/fixtures/hud/world-hold-*.json` | centered non-blocking card, chat focus kept, staff message & quote config |
 | Crew board/condition, the dead | `lobby.ts`, `lobby/afterlife.ts` | `ui/fixtures/lobby/` | empty/full/unavailable states |
-| Staff workspaces | `staff/` | `ui/staff/fixtures/` | [staff acceptance](../docs/STAFF.md), live edits, exact references and profile flows |
+| Staff workspaces | `staff/` (`round.ts` live pause message) | `ui/staff/fixtures/` (`round-live-pause.json`) | [staff acceptance](../docs/STAFF.md), live edits, exact references and profile flows |
 | Player staff contact | `contact/` | `ui/fixtures/contact/contact-inbox.json` | private conversation, replies and fresh-message sound |
 | Device documents | `documents*.ts`, `matter-block.ts` | `ui/fixtures/document/` | heading, status, scrolling, disclosed disabled reason |
 | Computer/files | `documents-desktop.ts`, `files*.ts`, `theme/workspace.ts` | `ui/fixtures/laptop/laptop-create-cancel.json` | previews, single modal, naming/draft preservation |

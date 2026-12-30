@@ -227,20 +227,66 @@ test("canonical metadata merges with ambient summaries and partial rows keep cou
 
 test("round control disabled matrix and refusal text fallback stay deterministic", () => {
   const preparing = { round: 84, phase: "preparing", remaining_seconds: 42, ready: 1, connected: 3, paused: false, waiting: false, fault: null };
+  const playing = { ...preparing, phase: "playing", remaining_seconds: null };
+  const ending = { ...preparing, phase: "ending", remaining_seconds: null };
+  const clientWithHold = (world_hold) => ({
+    lines: [],
+    time: { rate: 1 },
+    connection: { delayed: false },
+    hold: { frozen: false, control_held: false },
+    world_hold,
+    presentation: { assets: null, drawing: { stalled: false, device_lost: false } },
+  });
+  const simHold = clientWithHold({
+    hold_id: 1,
+    kind: "simulation",
+    stage: "applying",
+    progress_permille: 420,
+    notice: "lunatic/tfs:ui.pause.calculating",
+    message: null,
+    active: true,
+  });
+  const staffHold = clientWithHold({
+    hold_id: 2,
+    kind: "staff",
+    stage: "applying",
+    progress_permille: 0,
+    notice: "engine.world_hold.staff_paused",
+    message: "wait a sec",
+    active: true,
+  });
+
   assert.equal(roundControlDisabled(undefined, "pause", false), true);
   assert.equal(roundControlDisabled(preparing, "pause", false), false);
   assert.equal(roundControlDisabled(preparing, "resume", false), true);
   assert.equal(roundControlDisabled(preparing, "start_now", false), false);
   assert.equal(roundControlDisabled({ ...preparing, paused: true }, "pause", false), true);
   assert.equal(roundControlDisabled({ ...preparing, paused: true }, "resume", false), false);
-  assert.equal(roundControlDisabled({ ...preparing, phase: "playing" }, "pause", false), true);
-  assert.equal(roundControlDisabled({ ...preparing, phase: "playing" }, "start_now", false), true);
+  assert.equal(roundControlDisabled(playing, "pause", false), false);
+  assert.equal(roundControlDisabled(playing, "resume", false), true);
+  assert.equal(roundControlDisabled(playing, "start_now", false), true);
+  assert.equal(roundControlDisabled(playing, "pause", false, simHold), true);
+  assert.equal(roundControlDisabled(playing, "resume", false, simHold), true);
+  assert.equal(roundControlDisabled(playing, "pause", false, staffHold), true);
+  assert.equal(roundControlDisabled(playing, "resume", false, staffHold), false);
+  assert.equal(roundControlDisabled(playing, "start_now", false, staffHold), true);
+  assert.equal(roundControlDisabled(ending, "pause", false), true);
+  assert.equal(roundControlDisabled(ending, "resume", false), true);
   assert.equal(roundControlDisabled(preparing, "pause", true), true);
 
   assert.equal(roundRefusalText("staff.stale_revision"), "Staff state changed; try again.");
   assert.equal(roundRefusalText("staff.round_no_ready_players"), "At least one ready player is required to start now.");
+  assert.equal(roundRefusalText("staff.world_hold_active"), "A world pause is already active.");
   assert.notEqual(roundRefusalText("staff.round_no_ready_players"), "staff.round_no_ready_players");
   assert.equal(roundRefusalText("staff.unknown_future_key"), "Round control request was refused.");
+
+  const view = cloneView();
+  const session = readStaff(view);
+  assert(session);
+  const pauseDefault = staffRequest(session, { kind: "round_control", action: "pause" });
+  assert.deepEqual(pauseDefault.request.action, { RoundControl: { action: "pause", message: null } });
+  const pauseWithMessage = staffRequest(session, { kind: "round_control", action: "pause", message: "wait a sec" });
+  assert.deepEqual(pauseWithMessage.request.action, { RoundControl: { action: "pause", message: "wait a sec" } });
 });
 
 console.log("staff read correlation: ambient admission, latest exact query identity, and summary count preservation");

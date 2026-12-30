@@ -1,0 +1,288 @@
+{
+  "audience": "staff",
+  "note": "Live-round staff operator bar shows the optional pause reason input, sends RoundControl pause with message, enables Resume while staff hold is active, and clears on resume.",
+  "viewport": {
+    "width": 1280,
+    "height": 768,
+    "dpr": 1
+  },
+  "locale": "en",
+  "view": {
+    "version": 14,
+    "revision": 7,
+    "body": false,
+    "log": [],
+    "documents": {},
+    "state": {
+      "round": {
+        "round": 84,
+        "phase": "playing",
+        "remaining_seconds": null,
+        "ready": 3,
+        "connected": 3,
+        "paused": false,
+        "waiting": false,
+        "fault": null
+      },
+      "client": {
+        "lines": [],
+        "time": { "rate": 1 },
+        "connection": { "delayed": false },
+        "hold": { "frozen": false, "control_held": false },
+        "world_hold": null,
+        "presentation": {
+          "assets": null,
+          "drawing": { "stalled": false, "device_lost": false }
+        }
+      },
+      "staff": {
+        "allowed": true,
+        "active": true,
+        "revision": "7",
+        "round_id": "84",
+        "frozen": false,
+        "control_held": false,
+        "operator": {
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "username": "Sol",
+          "avatar": "portrait-01",
+          "role": "owner"
+        },
+        "payload": {
+          "current_round": "84",
+          "revision": "7",
+          "workspace": "live",
+          "audit": [],
+          "profiles": [],
+          "world": { "entities": [] },
+          "records": { "cases": [], "response": null }
+        }
+      }
+    }
+  },
+  "expect": {
+    "visible": [
+      "staff/round/pause-message"
+    ],
+    "omitted": [
+      "staff/round/feedback"
+    ],
+    "nodes": {
+      "staff/round/status": { "text": "Round 84 · Playing" },
+      "staff/round/cohort": { "text": "3/3 ready" },
+      "staff/round/pause-message": { "role": "textbox", "disabled": false, "value": "" },
+      "staff/round/pause": { "role": "button", "disabled": false },
+      "staff/round/resume": { "role": "button", "disabled": true },
+      "staff/round/start_now": { "role": "button", "disabled": true }
+    },
+    "actions": []
+  },
+  "steps": [
+    {
+      "type": "fill",
+      "id": "staff/round/pause-message",
+      "value": "wait a sec sorting out a problem",
+      "expect": {
+        "value": "wait a sec sorting out a problem",
+        "focused": "staff/round/pause-message",
+        "actionCount": 0
+      }
+    },
+    {
+      "type": "click",
+      "id": "staff/round/pause",
+      "expect": {
+        "nodes": {
+          "staff/round/feedback": { "text": "Pending: Pause…" },
+          "staff/round/pause": { "disabled": true }
+        },
+        "actions": [
+          {
+            "kind": "staff",
+            "request": {
+              "round_id": "84",
+              "revision": "7",
+              "action": {
+                "RoundControl": {
+                  "action": "pause",
+                  "message": "wait a sec sorting out a problem"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 14,
+        "revision": 8,
+        "body": false,
+        "log": [],
+        "documents": {},
+        "state": {
+          "round": {
+            "round": 84,
+            "phase": "playing",
+            "remaining_seconds": null,
+            "ready": 3,
+            "connected": 3,
+            "paused": false,
+            "waiting": false,
+            "fault": null
+          },
+          "client": {
+            "lines": [],
+            "time": { "rate": 1 },
+            "connection": { "delayed": false },
+            "hold": { "frozen": false, "control_held": false },
+            "world_hold": {
+              "hold_id": 4,
+              "kind": "staff",
+              "stage": "applying",
+              "progress_permille": 0,
+              "notice": "engine.world_hold.staff_paused",
+              "message": "wait a sec sorting out a problem",
+              "active": true
+            },
+            "presentation": {
+              "assets": null,
+              "drawing": { "stalled": false, "device_lost": false }
+            }
+          },
+          "staff": {
+            "allowed": true,
+            "active": true,
+            "revision": "8",
+            "round_id": "84",
+            "frozen": false,
+            "control_held": false,
+            "operator": {
+              "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "username": "Sol",
+              "avatar": "portrait-01",
+              "role": "owner"
+            },
+            "payload": {
+              "current_round": "84",
+              "revision": "8",
+              "workspace": "live",
+              "audit": [],
+              "profiles": [],
+              "world": { "entities": [] },
+              "records": { "cases": [], "response": null }
+            }
+          }
+        }
+      },
+      "expect": {
+        "omitted": [
+          "staff/round/feedback"
+        ],
+        "nodes": {
+          "staff/round/status": { "text": "Round 84 · Playing · Paused" },
+          "staff/round/pause-message": { "disabled": true, "value": "" },
+          "staff/round/pause": { "role": "button", "disabled": true },
+          "staff/round/resume": { "role": "button", "disabled": false },
+          "staff/round/start_now": { "role": "button", "disabled": true }
+        },
+        "actions": []
+      }
+    },
+    {
+      "type": "click",
+      "id": "staff/round/resume",
+      "expect": {
+        "nodes": {
+          "staff/round/feedback": { "text": "Pending: Resume…" },
+          "staff/round/resume": { "disabled": true }
+        },
+        "actions": [
+          {
+            "kind": "staff",
+            "request": {
+              "round_id": "84",
+              "revision": "8",
+              "action": {
+                "RoundControl": {
+                  "action": "resume",
+                  "message": null
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 14,
+        "revision": 9,
+        "body": false,
+        "log": [],
+        "documents": {},
+        "state": {
+          "round": {
+            "round": 84,
+            "phase": "playing",
+            "remaining_seconds": null,
+            "ready": 3,
+            "connected": 3,
+            "paused": false,
+            "waiting": false,
+            "fault": null
+          },
+          "client": {
+            "lines": [],
+            "time": { "rate": 1 },
+            "connection": { "delayed": false },
+            "hold": { "frozen": false, "control_held": false },
+            "world_hold": null,
+            "presentation": {
+              "assets": null,
+              "drawing": { "stalled": false, "device_lost": false }
+            }
+          },
+          "staff": {
+            "allowed": true,
+            "active": true,
+            "revision": "9",
+            "round_id": "84",
+            "frozen": false,
+            "control_held": false,
+            "operator": {
+              "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "username": "Sol",
+              "avatar": "portrait-01",
+              "role": "owner"
+            },
+            "payload": {
+              "current_round": "84",
+              "revision": "9",
+              "workspace": "live",
+              "audit": [],
+              "profiles": [],
+              "world": { "entities": [] },
+              "records": { "cases": [], "response": null }
+            }
+          }
+        }
+      },
+      "expect": {
+        "omitted": [
+          "staff/round/feedback"
+        ],
+        "nodes": {
+          "staff/round/status": { "text": "Round 84 · Playing" },
+          "staff/round/pause-message": { "disabled": false, "value": "" },
+          "staff/round/pause": { "role": "button", "disabled": false },
+          "staff/round/resume": { "role": "button", "disabled": true },
+          "staff/round/start_now": { "role": "button", "disabled": true }
+        },
+        "actions": []
+      }
+    }
+  ]
+}

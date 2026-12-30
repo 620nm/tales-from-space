@@ -29,13 +29,18 @@ layout. Pack rules cannot theme trusted recovery or editor controls.
 `main.tsx` places communication and controls in separate bounded regions.
 Chat history grows within the communication region, shrinking the inspection
 stack. Inventory, worn equipment, target and actions share flow on the right.
-The body controls expose separate Rest and Stand presses when the observed
-body is controllable. Both request voluntary posture; a forced knockdown
-still prevents standing. They introduce no additional keyboard binding.
-Native item controls reserve the first action pins; long document action lists
-expand inside a 240px scrolling region.
-Storage and inspection history open as host windows. Their bodies scroll
-without consuming the essential control region.
+Body controls expose separate Rest and Stand presses for voluntary posture when
+controllable (forced knockdown still blocks standing, no extra hotkey). Native
+item controls reserve the first action pins; long document action lists expand
+inside a 240px scrolling region. Storage and inspection history open as host
+windows whose bodies scroll without consuming the control region.
+
+`pause/modal.ts` mounts a centered, non-blocking world-hold notice over gameplay
+from `state.client.world_hold`, keeping `hud-comms` and `chat.ts` visible and
+interactive without stealing typing focus. Staff holds render the localized
+heading and optional verbatim operator message; simulation holds render the
+localized notice, stage, progress bar (settling at 100% on `resuming`) and a
+deterministic quote from `ui/pause/quotes.json` keyed by `hold_id`.
 
 `cameras/watch.ts` gives each server watch its own movable, maximizable window,
 including for participants without a body. The `surveillance` lens is silent
@@ -96,12 +101,14 @@ authorize device operations and supply each endpoint's identity and readings.
 
 ## Staff workspaces and contact
 
-`ui/staff/` is a separately declared staff package; its slot depends on
-`state.staff`. Ordinary HUD updates do not rerun it. The ordinary package owns
-`ui/contact/` and receives only that player's contact projection. [STAFF.md](STAFF.md)
-owns the workflows and acceptance checks; the engine's `docs/STAFF.md` owns
-authority and durable records. The themes live in `ui/theme/staff.ts` and
-`ui/theme/contact.ts`.
+`ui/staff/` is a separately declared staff package whose slot depends on
+`state.staff`; ordinary HUD updates do not rerun it. During `playing`,
+`ui/staff/round.ts` enables live-round Pause/Resume with an optional
+`staff/round/pause-message` reason field beside Pause (bounded to 256 UTF-8
+bytes, cleared on Pause or Resume). The ordinary package owns `ui/contact/`
+with only that player's contact projection. [STAFF.md](STAFF.md) owns workflows
+and acceptance; the engine's `docs/STAFF.md` owns authority and durable
+records. Themes live in `ui/theme/staff.ts` and `ui/theme/contact.ts`.
 
 ## Round preparation and OOC
 
@@ -179,22 +186,13 @@ cargo run -p lunatic-gui --features shots --bin ui_shot -- \
   "$LUNATIC_PACK/ui/fixtures/<fixture>.json" --out <dir> --web "$LUNATIC_PACK/target/web"
 ```
 
-`build-ui` compiles `ui/` in Rust (no node) and refuses a declared font the
-bake has not published. UI edits rebuild only the package; sprite composites
-use the baked atlas, so rebaking artwork does not require recompiling the
-engine. `ui_shot` draws a fixture, or every fixture under a directory, in the
-GPUI client with no browser and writes its image, geometry and tree to
-`--out`; `--steps` also keeps one frame after each input step. Pack-art shots
-require a baked delivered atlas; synthetic engine assets verify mechanism only.
-The `ui-shots` gate draws every ordinary and staff fixture and compares its
-boxes and text lines with the GPUI recordings under each fixture root's
-`baselines/`; a missing or incomplete geometry pair, an orphaned recording or
-a geometry difference fails. Record a reviewed render by copying its PNG,
-`.rects.json` and `.lines.json` there. Pictures are review artifacts, never a
-pixel comparison. The engine's `docs/pack-ui/lab.md` owns fixture syntax and
-its `docs/pack-ui/windowless-shots.md` the `ui_shot` contract.
-
-From this checkout, `node tools/test.mjs <engine>` checks theme rules,
-localization, fixture metadata and pack logic. After each audience's native
-shots, `ui-shots` checks the initial primary and awake addon trees against
-their own packages' styles and fonts.
+`ui/` builds in Rust (`xtask build-ui`, no node) and refuses fonts absent from
+the bake; UI edits rebuild only the package without recompiling the engine.
+`ui_shot` draws fixtures in headless GPUI (`--steps` keeps each step frame) and
+`ui-shots` compares every ordinary and staff box/line recording under each
+root's `baselines/` (missing, partial, orphaned or drifted recordings fail;
+copy reviewed PNG, `.rects.json` and `.lines.json` there). The engine's
+`docs/pack-ui/lab.md` owns fixture syntax and `docs/pack-ui/windowless-shots.md`
+the `ui_shot` contract. `node tools/test.mjs <engine>` checks theme rules,
+localization, fixture metadata and pack logic; `ui-shots` also lints initial
+primary and awake addon trees against their own styles and fonts.

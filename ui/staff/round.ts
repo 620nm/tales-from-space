@@ -1,7 +1,7 @@
-import type { ClientLine, ClientReport, Json, UiNode } from "@lunatic/ui";
+import type { ClientLine, ClientReport, Json, UiEvent, UiNode } from "@lunatic/ui";
 import { Stack, clientReport } from "@lunatic/ui";
 import type { PreparationIssue, RoundStatus } from "../model";
-import { press, text } from "../view";
+import { entry, press, text } from "../view";
 import type { StaffRecordResponse, StaffSession } from "./model";
 import { staffRequest } from "./shared/actions";
 import * as S from "./strings";
@@ -9,6 +9,20 @@ import * as S from "./strings";
 export type RoundControlVerb = "pause" | "resume" | "start_now";
 
 const HOST_ACTION_NOT_SENT = "engine.client.pack.action_not_sent";
+const MAX_PAUSE_MESSAGE_BYTES = 256;
+
+function clampPauseMessage(value: string): string {
+  let bytes = 0;
+  let out = "";
+  for (const ch of value) {
+    const cp = ch.codePointAt(0) ?? 0;
+    const step = cp <= 0x7f ? 1 : cp <= 0x7ff ? 2 : cp <= 0xffff ? 3 : 4;
+    if (bytes + step > MAX_PAUSE_MESSAGE_BYTES) break;
+    bytes += step;
+    out += ch;
+  }
+  return out;
+}
 
 interface RoundPanelState {
   roundId: string;
@@ -23,6 +37,8 @@ interface RoundPanelState {
   refusalKey: string | null;
   hostRefusalText: string | null;
   lastReplyId: string | null;
+  pauseMessage: string;
+  pauseMessageRevision: number;
 }
 
 const fresh = (roundId = ""): RoundPanelState => ({
@@ -33,6 +49,8 @@ const fresh = (roundId = ""): RoundPanelState => ({
   refusalKey: null,
   hostRefusalText: null,
   lastReplyId: null,
+  pauseMessage: "",
+  pauseMessageRevision: 0,
 });
 
 function latestHostActionRefusal(client: ClientReport | null | undefined): ClientLine | null {
@@ -73,6 +91,10 @@ export function observeRoundReply(
     local.phase = round.phase;
     local.refusalKey = null;
     local.hostRefusalText = null;
+    if (round.phase !== "playing" && local.pauseMessage) {
+      local.pauseMessage = "";
+      local.pauseMessageRevision += 1;
+    }
   }
   const reply = session.records?.response;
   if (local.pending) {
@@ -109,10 +131,21 @@ export function roundControlDisabled(
   round: RoundStatus | undefined,
   action: RoundControlVerb,
   pending: boolean,
+  client: ClientReport | null = null,
 ): boolean {
-  return !round || round.phase !== "preparing" || pending
-    || (action === "pause" && round.paused)
-    || (action === "resume" && !round.paused);
+  if (!round || pending) return true;
+  if (round.phase === "preparing") {
+    return (action === "pause" && round.paused)
+      || (action === "resume" && !round.paused);
+  }
+  if (round.phase === "playing") {
+    const hold = client?.world_hold ?? null;
+    const holdActive = Boolean(hold?.active);
+    if (action === "pause") return holdActive;
+    if (action === "resume") return !(holdActive && hold?.kind === "staff");
+    return true;
+  }
+  return true;
 }
 
 function sendRoundControl(
@@ -120,9 +153,21 @@ function sendRoundControl(
   round: RoundStatus | undefined,
   action: RoundControlVerb,
   client: ClientReport | null,
+  event?: UiEvent,
 ): Json | undefined {
-  if (!session.active || roundControlDisabled(round, action, !!local.pending)) return undefined;
-  const command = staffRequest(session, { kind: "round_control", action });
+  if (!session.active || roundControlDisabled(round, action, !!local.pending, client)) return undefined;
+  let payload: Record<string, Json> = { kind: "round_control", action };
+  if (action === "pause" && round?.phase === "playing") {
+    const raw = typeof event?.value === "string" ? event.value : local.pauseMessage;
+    const trimmed = clampPauseMessage(raw.trim());
+    if (trimmed) payload = { kind: "round_control", action, message: trimmed };
+    local.pauseMessage = "";
+    local.pauseMessageRevision += 1;
+  } else if (action === "resume" && round?.phase === "playing") {
+    local.pauseMessage = "";
+    local.pauseMessageRevision += 1;
+  }
+  const command = staffRequest(session, payload);
   const requestId = (command as { request?: { request_id?: string } }).request?.request_id ?? "";
   const hostRefusalSeq = latestHostActionRefusal(client)?.seq ?? 0;
   local.pending = { requestId, action, revision: session.revision, hostRefusalSeq };
@@ -167,6 +212,7 @@ const REFUSAL_LABELS: Record<string, () => string> = {
   "staff.round_no_ready_players": () => S.ROUND_REFUSED_NO_READY_PLAYERS,
   "staff.round_deferred": () => S.ROUND_REFUSED_DEFERRED,
   "staff.round_allocation_failed": () => S.ROUND_REFUSED_ALLOCATION_FAILED,
+  "staff.world_hold_active": () => S.ROUND_REFUSED_WORLD_HOLD_ACTIVE,
 };
 
 export function knownRoundRefusalText(key: string): string | null {
@@ -187,7 +233,8 @@ export function roundOperatorBar(
   observeRoundReply(session, round, client);
   if (!session.active || !round) return null;
   const countdown = round.remaining_seconds === null ? "" : ` · ${S.ROUND_COUNTDOWN(round.remaining_seconds)}`;
-  const paused = round.paused ? ` · ${S.ROUND_PAUSED}` : "";
+  const livePaused = round.phase === "playing" && Boolean(client?.world_hold?.active);
+  const paused = round.paused || livePaused ? ` · ${S.ROUND_PAUSED}` : "";
   const waiting = round.waiting ? ` · ${S.ROUND_WAITING}` : "";
   const statusLine = `${S.ROUND_STATUS(round.round, PHASE_LABELS[round.phase]())}${countdown}${paused}${waiting}`;
   const fault = round.fault ? ` · ${ISSUE_LABELS[round.fault]()}` : "";
@@ -198,28 +245,53 @@ export function roundOperatorBar(
     ? roundRefusalText(local.refusalKey)
     : local.hostRefusalText;
   const pending = !!local.pending;
+  const playing = round.phase === "playing";
+  const pauseDisabled = roundControlDisabled(round, "pause", pending, client);
   const actions: RoundControlVerb[] = ["pause", "resume", "start_now"];
+  const controlNodes: UiNode[] = [
+    ...(playing ? [
+      text("staff/round/pause-message/label", S.ROUND_PAUSE_MESSAGE_LABEL, ["staff-muted"]),
+      entry(
+        "staff/round/pause-message",
+        local.pauseMessage,
+        (value) => {
+          local.pauseMessage = clampPauseMessage(value);
+          return undefined;
+        },
+        {
+          label: S.ROUND_PAUSE_MESSAGE_LABEL,
+          cls: ["staff-round-pause-message"],
+          disabled: pauseDisabled,
+          revision: local.pauseMessageRevision,
+          debounceMs: 120,
+        },
+      ),
+    ] : []),
+    ...actions.map((action) =>
+      press(
+        `staff/round/${action}`,
+        ACTION_LABELS[action](),
+        (e, rawView) => sendRoundControl(
+          session,
+          round,
+          action,
+          rawView ? clientReport(rawView) : client,
+          e,
+        ),
+        {
+          variant: action === "start_now" ? "primary" : "ghost",
+          disabled: roundControlDisabled(round, action, pending, client),
+          ...(playing && action === "pause" ? { submit: "staff/round/pause-message" } : {}),
+        },
+      ),
+    ),
+  ];
   return Stack("staff/round", [
     Stack("staff/round/summary", [
       text("staff/round/status", statusLine, ["staff-mono"]),
       text("staff/round/cohort", cohortLine, ["staff-muted"]),
       feedback ? text("staff/round/feedback", feedback, [local.pending ? "staff-muted" : "staff-warning"]) : null,
     ].filter(Boolean) as UiNode[], { cls: ["staff-round-summary"], gap: 8, align: "center" }),
-    Stack("staff/round/controls", actions.map((action) =>
-      press(
-        `staff/round/${action}`,
-        ACTION_LABELS[action](),
-        (_e, rawView) => sendRoundControl(
-          session,
-          round,
-          action,
-          rawView ? clientReport(rawView) : client,
-        ),
-        {
-          variant: action === "start_now" ? "primary" : "ghost",
-          disabled: roundControlDisabled(round, action, pending),
-        },
-      ),
-    ), { cls: ["staff-round-controls"], gap: 6, align: "center" }),
+    Stack("staff/round/controls", controlNodes, { cls: ["staff-round-controls"], gap: 6, align: "center" }),
   ], { cls: ["staff-round-bar"], gap: 12, align: "center" });
 }

@@ -428,5 +428,7 @@
   "lunatic/tfs:ui.power.time_left_min": "{min}分{sec}秒",
   "lunatic/tfs:ui.power.time_left_safe": "稳定",
   "lunatic/tfs:ui.power.time_left_sec": "{sec}秒",
-  "lunatic/tfs:ui.requirement.lit_welder": "点燃的焊枪"
+  "lunatic/tfs:ui.requirement.lit_welder": "点燃的焊枪",
+  "lunatic/tfs:ui.staff.round.pause_message_label": "暂停原因",
+  "lunatic/tfs:ui.staff.round.refused.world_hold_active": "世界暂停已处于活动状态。"
 }

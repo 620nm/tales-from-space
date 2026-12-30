@@ -510,6 +510,8 @@
   "lunatic/tfs:ui.power.time_left_safe": "Stable",
   "lunatic/tfs:ui.power.time_left_sec": "{sec}s",
   "lunatic/tfs:ui.requirement.lit_welder": "chalumeau allumé",
+  "lunatic/tfs:ui.staff.round.pause_message_label": "Motif de pause",
+  "lunatic/tfs:ui.staff.round.refused.world_hold_active": "Une pause du monde est déjà active.",
   "lunatic/tfs:ui.tray.drop": "Lâcher",
   "lunatic/tfs:ui.tray.equip": "Équiper",
   "lunatic/tfs:ui.tray.hand": "Main {index}",

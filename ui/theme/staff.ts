@@ -33,6 +33,7 @@ export const staffRules: UiStyleRule[] = [
   rule("staff-round-bar", { width: "100%", minHeight: 40, flexShrink: 0, padding: 6, paddingLeft: 16, paddingRight: 16, backgroundColor: alpha(face, 0.9), borderBottom: edge(ruleLine), pointerEvents: "auto", justifyContent: "space-between", flexWrap: "wrap" }),
   rule("staff-round-summary", { flexGrow: 1, minWidth: 0, flexWrap: "wrap" }),
   rule("staff-round-controls", { flexShrink: 0 }),
+  rule("staff-round-pause-message", { width: 220, minWidth: 160, maxWidth: 260, minHeight: 34, flexGrow: 0 }),
   rule("staff-workspace-tabs", { width: "100%", height: 44, minHeight: 44, maxHeight: 44, flexShrink: 0, padding: 0, backgroundColor: alpha(surface, 0.96), borderBottom: edge(ruleLine), pointerEvents: "auto" }),
   rule("staff-workspace-nav", { width: "100%", height: 44, minHeight: 44, gap: 0, alignItems: "stretch", pointerEvents: "auto" }),
   rule("staff-workspace-tab", { height: 44, minHeight: 44, paddingLeft: 16, paddingRight: 16, color: dim, backgroundColor: "transparent", border: none, borderRadius: 0, fontFamily: "sans", fontSize: 12, justifyContent: "center" }),
