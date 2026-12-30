@@ -30,6 +30,37 @@ function barrier_profile.create(id: Grade): { [string]: unknown }
         occupancy = { "door" },
         states = { "idle" },
         state_occupancy = { idle = { "door" } },
+        structural_response = if blast
+            then {
+                capacity = 150,
+                impact = 1,
+                absorb = 65,
+                thresholds = {
+                    {
+                        id = "breached",
+                        remaining = 0,
+                        becomes = {
+                            despawn = true,
+                            drops = { { prototype = "plasteel", quantity = 2 } },
+                        },
+                    },
+                },
+            }
+            else {
+                capacity = 55,
+                impact = 1,
+                absorb = 30,
+                thresholds = {
+                    {
+                        id = "breached",
+                        remaining = 0,
+                        becomes = {
+                            despawn = true,
+                            drops = { { prototype = "metal", quantity = 2 } },
+                        },
+                    },
+                },
+            },
         energy_network = "power",
         load_class = "environment",
         category = "power",

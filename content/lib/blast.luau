@@ -1,122 +1,270 @@
--- THE BLAST, written once: what a detonation does to bodies and to the room.
+-- Radial blast wave dispatch, body-damage completion, flash choreography,
+-- fallout residue, and shrapnel bursts.
 --
--- Four quarters, called in detonation order. `apply` is the hurt: every
--- body within a tile and a half that the blast can reach, in two
--- Chebyshev bands off the blast tile -- the tile itself and the ring
--- round it -- with no aimed part, so each blow falls toward its
--- victim's own default zone. `ground_and_cast` lays one blast's worth of
--- center-weighted cloudy dirt and reuses the same ring for the sparks.
--- `cast` alone gives the room what it sees and hears: flash,
--- ring, sparks, shake, glow, one fire on the blast tile and the blast
--- itself, every one of them on the FOV-filtered lanes. `apply` and
--- `cast` take an optional `BlastSize` for a bigger blast; without one
--- each is exactly the grenade's. `burst` spawns shrapnel items and
--- launches each on a golden-angle spread (`items/weapons/shrapnel.luau`);
--- their own dirt -- shards -- lands where each pellet comes to rest.
---
--- The bands are the pack's own numbers, not tg's: tg's frag grenade
--- speaks in explosion radii (ex_heavy 1, ex_light 3, ex_flame 4,
--- syndieminibomb.dm:35-37) and this engine has no such system. 40 is
--- the most any handler may ask for (the engine's MAX_SCRIPT_HIT), and
--- the ring's 15/10 is a wound, not a kill. The shrapnel burst uses
--- count 15, range 10, force 14, bounces 2 (`items/weapons/shrapnel.luau`):
--- tg's shrapnel force and ricochets (shrapnel.dm:32,36) thrown to the
--- adjudicated ten tiles at less than a fifth of tg's ring count -- a
--- radius-10 ring is 80 turfs (pellet_cloud.dm:171-174) -- keeping the
--- ledger readable while the direct blast carries the kill.
+-- Blasts travel through the engine's `sim.force.radial` 8-connected wave
+-- using the pack's `blast` crossings row (`content/compositions.luau`) and
+-- per-component/structure `structural_response` absorption and breaking
+-- thresholds. `blast.on_radial_done` (registered on `force.radial.done` in
+-- `content/main.luau`) pages `sim.query.blast_hits` and applies body damage
+-- scaled by hit strength under `MAX_SCRIPT_HIT` (40 per pool).
 local bloodshed = require("@lib/bloodshed")
 local ignition = require("@lib/ignition")
 local residue_kinds = require("@lib/residue_kinds")
 
-local RADIUS = 1.5
-local CENTER: { [string]: number } = { brute = 40, burn = 20 }
--- Pack-tuned: a sized blast's middle band, between the center's kill and
--- the ring's wound.
-local MIDDLE: { [string]: number } = { brute = 25, burn = 15 }
-local RING: { [string]: number } = { brute = 15, burn = 10 }
-local SHRAPNEL_RADIUS = 10
-local GOLDEN_ANGLE = 2.399963229728653
-local CROSSING = "blast"
-local burst_seq = 0
-
 local blast = {}
 
--- A bigger blast's reach, in tg's three explosion radii (`explosion(src,
--- devastation, heavy, light)`) read as Chebyshev tiles off the blast tile,
--- each band inclusive: at most `devastation` takes the center's blows, at
--- most `heavy` the middle's, at most `light` the ring's. The fallout and the
--- flames stay on the nine tiles whatever the size: a handler with no body
--- reaches only its anchor's 3x3 for matter writes (the engine's
--- docs/luau-api/effects.md), and a write past it raises.
-export type BlastSize = { devastation: number, heavy: number, light: number }
+-- A sized blast's three ring radii (`explosion(src, devastation, heavy, light)`),
+-- mapped onto the engine blast wave's `radius`, `strength`, and `falloff`.
+export type BlastSize = {
+    devastation: number,
+    heavy: number,
+    light: number,
+}
 
--- No size is the grenade's own blast: the tile, then the ring round it.
-local GRENADE: BlastSize = { devastation = 0, heavy = 0, light = 1 }
--- The query's slack past the farthest corner, the grenade's 1.5 off root two.
-local REACH_SLACK = RADIUS - math.sqrt(2)
+-- Options for a direct engine radial wave (`blast.fire`), usable for both
+-- destructive blasts and zero-damage inward pull waves (`inward = true`).
+export type BlastFireOptions = {
+    radius: number,
+    strength: number,
+    falloff: number?,
+    level_cost: number?,
+    inward: boolean?,
+    cause: string?,
+    hold_notice: string?,
+    damage_scale: number?,
+}
 
--- The blows a body `distance` tiles off takes, or nil past the ring.
-local function band(size: BlastSize, distance: number): { [string]: number }?
-    if distance <= size.devastation then
-        return CENTER
-    elseif distance <= size.heavy then
-        return MIDDLE
-    elseif distance <= size.light then
-        return RING
-    end
-    return nil
+-- Engine `MAX_SCRIPT_HIT` ceiling per damage pool per `sim.damage.apply` call.
+local MAX_SCRIPT_HIT = 40
+local HIT_PAGE_LIMIT = 64
+local MAX_HIT_PAGES = 128
+
+-- Damage bands (pack-tuned; tg frag grenade uses explosion radii at
+-- syndieminibomb.dm:35-37). Every pool stays <= MAX_SCRIPT_HIT.
+local EXTREME: { [string]: number } = { brute = 40, burn = 40 }
+local CENTER: { [string]: number } = { brute = 40, burn = 20 }
+local MIDDLE: { [string]: number } = { brute = 25, burn = 15 }
+local RING: { [string]: number } = { brute = 15, burn = 10 }
+table.freeze(EXTREME)
+table.freeze(CENTER)
+table.freeze(MIDDLE)
+table.freeze(RING)
+
+-- Wave strength anchors matching `content/compositions.luau` structural tiers:
+-- plain window (10), plain wall -> girder (40), wall obliteration (80),
+-- plating hull breach (100), reinforced wall obliteration (160).
+local LIGHT_STRENGTH = 10
+local HEAVY_STRENGTH = 40
+local CENTER_STRENGTH = 80
+local DEVASTATE_STRENGTH = 100
+local EXTREME_STRENGTH = 160
+
+-- Compact default wave (frag grenade / LOX detonation): reaches origin (25),
+-- cardinal neighbors (10, shattering adjacent plain glass), and unobstructed
+-- diagonals (3.79), stopping before distance 2 (25 - 30 < 0).
+local COMPACT_RADIUS = 2
+local COMPACT_STRENGTH = 25
+local COMPACT_FALLOFF = 15
+local COMPACT_CENTER_FLOOR = 20
+
+local TOKEN_PREFIX = "tfs_blast:"
+local SHRAPNEL_RADIUS = 10
+local GOLDEN_ANGLE = 2.399963229728653
+local RING_SHARE = 1
+local BLAST_EFFECT = "lunatic/tfs:blast"
+
+local burst_seq = 0
+
+local function encode_token(scale: number, heavy_floor: number, center_floor: number): string
+    return TOKEN_PREFIX .. tostring(scale) .. ":" .. tostring(heavy_floor) .. ":" .. tostring(center_floor)
 end
 
--- A blast reaching the first machine tears it down. Each local store spills
--- independently, even when a remote conveyor is halfway through a trip.
-local WAREHOUSE: { [string]: boolean } = {
-    matter_lockbox = true, matter_conveyor = true,
-    department_lathe = true, recycler = true, protolathe = true,
-}
-table.freeze(WAREHOUSE)
+local function decode_token(token: unknown): (number?, number?, number?)
+    if type(token) ~= "string" then
+        return nil, nil, nil
+    end
+    local s_scale, s_heavy, s_center = string.match(token, "^tfs_blast:([^:]+):([^:]+):([^:]+)$")
+    if s_scale == nil or s_heavy == nil or s_center == nil then
+        return nil, nil, nil
+    end
+    local scale = tonumber(s_scale)
+    local heavy_floor = tonumber(s_heavy)
+    local center_floor = tonumber(s_center)
+    if scale == nil or heavy_floor == nil or center_floor == nil or scale <= 0 then
+        return nil, nil, nil
+    end
+    return scale, heavy_floor, center_floor
+end
 
--- Every body the blast can reach. The query is Euclidean, so 1.5 reaches
--- exactly the eight tiles round the blast (a diagonal is root two), and a
--- sized blast's reaches the corners of its light square (light root two);
--- the bands are Chebyshev, so the grenade's tile itself is the center and
--- everything else the ring. Machines block the wave at their near face.
-function blast.apply(at: TileAddress, size: BlastSize?): ()
-    bloodshed.note_blast(at)
-    local bands = size or GRENADE
-    local radius = if size ~= nil then size.light * math.sqrt(2) + REACH_SLACK else RADIUS
-    local at_x, at_y = at.x, at.y
-    -- Range groups destinations by tile. Damage is buffered, so a stack
-    -- shares its band and crossing, including a blocked crossing.
-    local last_tile: TileAddress? = nil
-    local amounts: { [string]: number }? = nil
-    for _, target in sim.query.range(at, radius, {}) do
-        local tile = target.tile
-        if tile ~= nil and WAREHOUSE[target.prototype or ""] then
-            local distance = math.max(math.abs(tile.x - at_x), math.abs(tile.y - at_y))
-            if distance <= math.max(1, bands.devastation) and sim.query.crossing(at, tile, CROSSING) then
-                sim.entity.despawn({ entity = target, contents = "release" })
-            end
-        elseif tile ~= nil and sim.body.read(target) ~= nil then
-            if tile ~= last_tile then
-                last_tile = tile
-                local dx = tile.x - at_x
-                if dx < 0 then
-                    dx = -dx
-                end
-                local dy = tile.y - at_y
-                if dy < 0 then
-                    dy = -dy
-                end
-                local distance = if dx > dy then dx else dy
-                amounts = band(bands, distance)
-                if amounts ~= nil and not sim.query.crossing(at, tile, CROSSING) then
-                    amounts = nil
-                end
-            end
-            if amounts ~= nil then
+local function clamp_hit(amount: number): number
+    if amount <= 0 then
+        return 0
+    end
+    if amount > MAX_SCRIPT_HIT then
+        return MAX_SCRIPT_HIT
+    end
+    return amount
+end
+
+local function hit_amounts(
+    strength: number,
+    distance: number,
+    scale: number,
+    heavy_floor: number,
+    center_floor: number
+): { [string]: number }
+    if scale == 1 then
+        if strength >= EXTREME_STRENGTH then
+            return EXTREME
+        elseif distance == 0 or strength >= center_floor then
+            return CENTER
+        elseif strength >= heavy_floor then
+            return MIDDLE
+        end
+        return RING
+    end
+    local brute: number
+    local burn: number
+    if strength >= EXTREME_STRENGTH then
+        brute, burn = 40, 40
+    elseif distance == 0 or strength >= center_floor then
+        brute, burn = 40, 20
+    elseif strength >= heavy_floor then
+        brute, burn = 25, 15
+    else
+        brute, burn = 15, 10
+    end
+    local scaled: { [string]: number } = {
+        brute = clamp_hit(brute * scale),
+        burn = clamp_hit(burn * scale),
+    }
+    return scaled
+end
+
+local function fire_wave(
+    at: TileAddress,
+    opts: BlastFireOptions,
+    heavy_floor: number,
+    center_floor: number
+): ForceRefusal?
+    local inward = opts.inward == true
+    local default_scale = if inward then 0 else 1
+    local scale = if opts.damage_scale ~= nil then opts.damage_scale else default_scale
+    local token: string? = nil
+    if scale > 0 then
+        bloodshed.note_blast(at)
+        token = encode_token(scale, heavy_floor, center_floor)
+    end
+    return sim.force.radial({
+        at = at,
+        radius = opts.radius,
+        strength = opts.strength,
+        falloff = opts.falloff,
+        level_cost = opts.level_cost,
+        inward = inward,
+        cause = opts.cause,
+        hold_notice = opts.hold_notice,
+        token = token,
+    })
+end
+
+-- Fire one radial wave through `sim.force.radial`. Inward pulls default to
+-- `damage_scale = 0`; outward blasts default to `damage_scale = 1`.
+function blast.fire(at: TileAddress, opts: BlastFireOptions): ForceRefusal?
+    return fire_wave(at, opts, HEAVY_STRENGTH, CENTER_STRENGTH)
+end
+
+-- Fire a blast wave sized either as the compact grenade/LOX charge (`size == nil`)
+-- or calibrated from `BlastSize` devastation/heavy/light radii.
+function blast.apply(at: TileAddress, size: BlastSize?, cause: string?): ForceRefusal?
+    if size == nil then
+        return fire_wave(
+            at,
+            {
+                radius = COMPACT_RADIUS,
+                strength = COMPACT_STRENGTH,
+                falloff = COMPACT_FALLOFF,
+                level_cost = COMPACT_FALLOFF,
+                cause = cause,
+                damage_scale = 1,
+            },
+            COMPACT_CENTER_FLOOR,
+            COMPACT_CENTER_FLOOR
+        )
+    end
+    local radius = if size.light >= 1 then math.ceil(size.light) else 1
+    local span = radius + 1
+    local strength = span * LIGHT_STRENGTH
+    if size.heavy > 0 then
+        local heavy_rem = span - size.heavy
+        local denom = if heavy_rem > 1 then heavy_rem else 1
+        local heavy_s = HEAVY_STRENGTH * span / denom
+        if heavy_s > strength then
+            strength = heavy_s
+        end
+    end
+    if size.devastation > 0 then
+        local dev_rem = span - size.devastation
+        local denom = if dev_rem > 1 then dev_rem else 1
+        local dev_s = DEVASTATE_STRENGTH * span / denom
+        if dev_s > strength then
+            strength = dev_s
+        end
+    end
+    local falloff = strength / span
+    return fire_wave(
+        at,
+        {
+            radius = radius,
+            strength = strength,
+            falloff = falloff,
+            level_cost = falloff,
+            cause = cause,
+            damage_scale = 1,
+        },
+        HEAVY_STRENGTH,
+        CENTER_STRENGTH
+    )
+end
+
+-- `force.radial.done` completion handler wired in `content/main.luau`.
+-- Pages `sim.query.blast_hits` within a bounded loop and applies capped body
+-- damage only to live bodies reached by the wave.
+function blast.on_radial_done(ev: ForceRadialDonePayload): ()
+    if ev.result ~= "done" then
+        return
+    end
+    local blast_id = ev.blast_id
+    if blast_id == nil then
+        return
+    end
+    local scale, heavy_floor, center_floor = decode_token(ev.token)
+    if scale == nil or heavy_floor == nil or center_floor == nil then
+        return
+    end
+    if ev.origin ~= nil then
+        bloodshed.note_blast(ev.origin)
+    end
+    local cursor: number? = nil
+    for _ = 1, MAX_HIT_PAGES do
+        local page = sim.query.blast_hits(blast_id, cursor, HIT_PAGE_LIMIT)
+        for _, hit in page.hits do
+            local target = hit.entity
+            if hit.alive and target ~= nil and sim.body.read(target) ~= nil then
+                local amounts = hit_amounts(
+                    hit.strength,
+                    hit.distance,
+                    scale,
+                    heavy_floor,
+                    center_floor
+                )
                 sim.damage.apply({ target = target, amounts = amounts })
             end
         end
+        if page.next_cursor == nil then
+            break
+        end
+        cursor = page.next_cursor
     end
 end
 
@@ -140,10 +288,8 @@ local function ray_target(at: TileAddress, at_x: number, at_y: number, at_z: num
     return at
 end
 
--- The shrapnel burst: fifteen pellets spawned and launched via
--- `sim.entity.launch` (`items/weapons/shrapnel.luau`), their shards laid
--- down where each pellet lands. The blast area wears its own cloudy dirt
--- instead (`ground_and_cast` below), never shards.
+-- Shrapnel volley: fifteen pellets spawned and launched via `sim.entity.launch`
+-- (`items/weapons/shrapnel.luau`), their shards laid where each pellet rests.
 function blast.burst(at: TileAddress): ()
     local count = residue_kinds.pellets_per_volley
     local base_angle = burst_seq * GOLDEN_ANGLE
@@ -160,14 +306,6 @@ function blast.burst(at: TileAddress): ()
     end
 end
 
--- The fallout, grounded where the blast went off: one blast's worth
--- of cloudy dirt over the nine tiles, the ring dusted a fragment each
--- and the rest heaped on the center (7 with the reference 15). The
--- center is the tile the ash already sits on, so fallout and ash
--- agree about where the blast was. Wall tiles in the nine refuse with
--- the engine's force sentence -- dirt rests where a thing can lie --
--- and the rest still land.
-local RING_SHARE = 1
 local function ground_tiles(at: TileAddress): { TileAddress }
     local ring = table.create(8) :: { TileAddress }
     local center_share = residue_kinds.cloudy_per_blast - 8 * RING_SHARE
@@ -194,12 +332,6 @@ local function ground_tiles(at: TileAddress): { TileAddress }
     return ring
 end
 
-local BLAST_EFFECT = "lunatic/tfs:blast"
-
--- The part the room sees: the `lunatic/tfs:blast` visual effect
--- (content/visual_effects.luau — flash, ring, sparks, shake, glow and the
--- nine-frame explosion sprite on the blast tile), scaled by a sized blast's
--- `light` reach up to each layer's native ceiling, plus the explosion sound.
 local function cast_center(at: TileAddress, size: BlastSize?): ()
     bloodshed.note_blast(at)
     local scale = if size ~= nil and size.light > 1 then size.light else 1

@@ -15,9 +15,9 @@ local residue_kinds = require("@lib/residue_kinds")
 -- multitool retiming (`_grenade.dm:222-270`) while a timer has no other
 -- reader. There is no disarm and no second arming: an armed grenade
 -- answers a second pin-pull with a refusal, and the only thing that
--- stops the fuse is the grenade coming apart first. The blast is the
--- pack's own two bands plus a shrapnel burst (`lib/blast.luau`,
--- `items/weapons/shrapnel.luau`), not tg's explosion radii, and the
+-- stops the fuse is the grenade coming apart first. The blast rides the
+-- engine radial wave at the pack's compact two-band size plus a shrapnel
+-- burst (`lib/blast.luau`, `items/weapons/shrapnel.luau`), and the
 -- residue is shards and fallout and ash (`lib/residue_kinds.luau`).
 local FUSE_SECONDS = 5
 
@@ -95,7 +95,7 @@ if sim ~= nil then
             moles = residue_kinds.ash_moles,
             temp_k = residue_kinds.ash_temp_k,
         })
-        blast.apply(at)
+        blast.apply(at, nil, "frag_grenade")
         blast.ground_and_cast(at)
         blast.burst(at)
     end

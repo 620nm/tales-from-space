@@ -134,6 +134,40 @@ function windoor_profile.create(grade: "standard" | "secure"): { [string]: unkno
         -- tg lights a powered leaf with a free side (windowdoor.dm:89-93).
         light = { range = 2, power = 1, enabled = false },
         layers = { south = { "glass", "window_face" } },
+        structural_response = if secure
+            then {
+                capacity = 30,
+                impact = 1,
+                absorb = 16,
+                thresholds = {
+                    {
+                        id = "shattered",
+                        remaining = 0,
+                        becomes = {
+                            despawn = true,
+                            drops = {
+                                { prototype = "shard", quantity = 2 },
+                                { prototype = "rod", quantity = 1 },
+                            },
+                        },
+                    },
+                },
+            }
+            else {
+                capacity = 16,
+                impact = 1,
+                absorb = 8,
+                thresholds = {
+                    {
+                        id = "shattered",
+                        remaining = 0,
+                        becomes = {
+                            despawn = true,
+                            drops = { { prototype = "shard", quantity = 2 } },
+                        },
+                    },
+                },
+            },
         door_profile = {
             opening = {
                 seconds = 0.9,

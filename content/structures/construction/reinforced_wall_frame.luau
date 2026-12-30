@@ -35,6 +35,27 @@ return {
     name = "reinforced wall frame",
     sprite = "reinforced_wall_1",
     occupancy = { "wall" },
+    structural_response = {
+        capacity = 120,
+        impact = 1,
+        absorb = 45,
+        thresholds = {
+            {
+                id = "dismantled",
+                remaining = 0.5,
+                becomes = {
+                    despawn = true,
+                    leaves = "reinforced_girder",
+                    drops = { { prototype = "plasteel", quantity = 1 } },
+                },
+            },
+            {
+                id = "obliterated",
+                remaining = 0,
+                becomes = { despawn = true },
+            },
+        },
+    },
     states = {
         "support_lines",
         "cover",

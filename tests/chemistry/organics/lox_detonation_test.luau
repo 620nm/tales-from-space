@@ -115,6 +115,9 @@ local onset = ignition_room.tile_of(rows_for("lox_detonation")[1])
 assert(onset.x == POOL_X and onset.y == POOL_Y, "on the pool's own tile")
 t.run_seconds(1)
 
+local summary = assert(t.blast_result(), "LOX detonation records an engine blast summary")
+assert(summary.reason == "lox_detonation", "blast summary attributes lox_detonation")
+assert(summary.tiles_reached > 0 and summary.body_hit_count >= 1, "LOX wave reaches bystander")
 assert(heard("explosion"), "the room hears the blast")
 local brute = ui_controls.number(t.health(p).brute)
 assert(

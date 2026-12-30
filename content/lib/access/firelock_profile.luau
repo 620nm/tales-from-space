@@ -65,6 +65,37 @@ function firelock_profile.create(id: FirelockId): { [string]: unknown }
         layers = if edge then { south = { "glass", "window_face" } } else nil,
         occupancy = if edge then nil else { "door" },
         state_occupancy = if edge then nil else { idle = { "door" } },
+        structural_response = if edge
+            then {
+                capacity = 30,
+                impact = 1,
+                absorb = 15,
+                thresholds = {
+                    {
+                        id = "breached",
+                        remaining = 0,
+                        becomes = {
+                            despawn = true,
+                            drops = { { prototype = "metal", quantity = 1 } },
+                        },
+                    },
+                },
+            }
+            else {
+                capacity = 40,
+                impact = 1,
+                absorb = 20,
+                thresholds = {
+                    {
+                        id = "breached",
+                        remaining = 0,
+                        becomes = {
+                            despawn = true,
+                            drops = { { prototype = "metal", quantity = 2 } },
+                        },
+                    },
+                },
+            },
         default_props = { open = true, dir = if edge then "south" else nil },
         energy_network = "power",
         load_class = "environment",

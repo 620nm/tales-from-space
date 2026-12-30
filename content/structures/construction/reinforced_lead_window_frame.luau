@@ -11,6 +11,24 @@ return {
     name = "reinforced lead window frame",
     sprite = "rlead_window-0",
     occupancy = { "glass" },
+    structural_response = {
+        capacity = 25,
+        impact = 1,
+        absorb = 14,
+        thresholds = {
+            {
+                id = "shattered",
+                remaining = 0,
+                becomes = {
+                    despawn = true,
+                    drops = {
+                        { prototype = "shard", quantity = 2 },
+                        { prototype = "rod", quantity = 1 },
+                    },
+                },
+            },
+        },
+    },
     states = window_ladders.REINFORCED_STATES,
     state_sprites = window_ladders.reinforced_state_sprites("rlead_window-0"),
     examine = {

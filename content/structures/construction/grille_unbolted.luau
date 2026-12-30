@@ -12,6 +12,21 @@ return {
     name = "unbolted grille",
     sprite = "grille",
     occupancy = { "grille" },
+    structural_response = {
+        capacity = 14,
+        impact = 1,
+        absorb = 2,
+        thresholds = {
+            {
+                id = "destroyed",
+                remaining = 0,
+                becomes = {
+                    despawn = true,
+                    drops = { { prototype = "rod", quantity = 2 } },
+                },
+            },
+        },
+    },
     motion_response = {
         mass = 50.0,
         restitution = 0.1,

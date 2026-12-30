@@ -35,6 +35,21 @@ return {
     name = "girder",
     sprite = "girder",
     occupancy = { "structure" },
+    structural_response = {
+        capacity = 35,
+        impact = 1,
+        absorb = 0,
+        thresholds = {
+            {
+                id = "destroyed",
+                remaining = 0,
+                becomes = {
+                    despawn = true,
+                    drops = { { prototype = "metal", quantity = 2 } },
+                },
+            },
+        },
+    },
     motion_response = {
         mass = 50.0,
         restitution = 0.1,

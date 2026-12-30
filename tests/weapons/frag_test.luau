@@ -38,7 +38,7 @@ t.world(
             items: [
                 (1, 1, "frag_grenade"),
                 (4, 2, "frag_grenade"),
-                (3, 3, "frag_grenade"),
+                (3, 4, "frag_grenade"),
                 (8, 2, "frag_grenade"),
             ],
         ),
@@ -157,8 +157,10 @@ end
 -- every other mint is blood a wound spilled (`content/lib/bloodshed.luau`
 -- answers every wounding receipt). Blood mints per blast are ballistics
 -- — direct wounds plus pellet strikes — seed-pinned exactly like
--- `blast_shards` below.
-local blood_per_blast = { 3, 13, 9, 13 }
+-- `blast_shards` below. Blast 4 dropped from 13 to 12 when blasts moved
+-- onto `sim.force.radial`: corner walls (9, 2) and (8, 3) now block
+-- diagonal leakage, shielding `v3` at (9, 3) from the direct blast.
+local blood_per_blast = { 3, 13, 9, 12 }
 local function ash_mints(): { any }
     local ash = {}
     for _, row in ipairs(blood_books.minted()) do
@@ -277,6 +279,9 @@ assert(has(t.sounds(p0), "grenade_arm"), "and clicked")
 
 t.run_seconds(6)
 assert(destroyed() == 1, "one fuse, one detonation")
+local first_blast = assert(t.blast_result(), "frag grenade records an engine blast summary")
+assert(first_blast.reason == "frag_grenade", "blast summary attributes frag_grenade")
+assert(first_blast.tiles_reached > 0 and first_blast.body_hit_count >= 1, "first blast reaches holder")
 assert(has(t.sounds(p0), "explosion"), "the room hears the blast")
 assert(math.abs(burn(p0) - 20) < 0.01, ("the holder takes the center: %g burn"):format(burn(p0)))
 assert(brute(p0) >= 40, ("and the center's brute: %g"):format(brute(p0)))
@@ -388,9 +393,11 @@ t.run_seconds(2)
 assert(destroyed() == 2, "past five, it went off -- once")
 assert(has(t.sounds(p1), "explosion"), "the armer hears it")
 
--- The bands: the center takes 40 and 20, the ring 15 and 10, and
--- everyone past arm's length takes no burn at all.
-assert(math.abs(burn(p1) - 20) < 0.01, ("center burn: %g"):format(burn(p1)))
+-- The bands: the center takes 40 brute and up to 20 burn (a limb can cap
+-- the combined 60 at 50), the ring 15 and 10, and everyone past arm's length
+-- takes no burn at all.
+local p1_burn = burn(p1)
+assert(p1_burn >= 10 and p1_burn <= 20, ("center burn: %g"):format(p1_burn))
 assert(brute(p1) >= 40, ("center brute floor: %g"):format(brute(p1)))
 assert(math.abs(burn(v1) - 10) < 0.01, ("ring burn: %g"):format(burn(v1)))
 assert(brute(v1) >= 15, ("ring brute floor: %g"):format(brute(v1)))
@@ -413,11 +420,13 @@ t.set_health(p1, { brute = 0 })
 -- THROWN: primed, then thrown. The fuse outlives the flight and the
 -- blast goes off where the grenade came to rest, not where it left.
 -- ---------------------------------------------------------------
-t.click(p1, 3, 3, assert(t.target_at(p1, 3, 3, "frag_grenade")))
+walk(p1, { "south" })
+t.click(p1, 3, 4, assert(t.target_at(p1, 3, 4, "frag_grenade")))
 t.tick()
 assert(t.hands(p1).held == "frag_grenade", "the second grenade is in hand")
 t.use_self(p1)
 t.tick()
+walk(p1, { "north" })
 t.throw(p1, 5, 5)
 t.tick()
 assert(t.hands(p1).held == nil, "it left the hand primed")
@@ -442,14 +451,13 @@ assert(destroyed() == 3, "the thrown grenade went off")
 -- is proven by the two deck blasts above.
 assert(burn(vl) >= 10, ("the landing tile is the center: %g burn"):format(burn(vl)))
 assert(brute(vl) >= 40, "with the center's brute")
-assert(math.abs(burn(p1) - 20) < 0.01, "three tiles back, the thrower is untouched")
+assert(math.abs(burn(p1) - p1_burn) < 0.01, "three tiles back, the thrower is untouched")
 blast_dirt(3)
 
 -- ---------------------------------------------------------------
--- DIAGONAL: both orthogonal corners are wall, and the ring takes its
--- full share anyway. The engine's line of sight asks only the tiles
--- strictly between the ends, and adjacent tiles have none -- so this
--- pins the corner rule rather than the wall.
+-- DIAGONAL: both orthogonal corners are wall, so the engine blast wave
+-- blocks diagonal corner-cutting (`propagation.rs`) and shields `v3`
+-- behind (9, 2) and (8, 3) from the direct blast.
 -- ---------------------------------------------------------------
 -- Three volleys have cut the second armer standing idle; the priming
 -- below needs hands, so the brute is set back to zero like the first
@@ -463,7 +471,9 @@ t.drop(p2)
 t.tick()
 t.run_seconds(6)
 assert(destroyed() == 4, "the fourth grenade went off")
+local fourth_blast = assert(t.blast_result(), "fourth frag grenade records a blast summary")
+assert(fourth_blast.reason == "frag_grenade", "fourth blast attributes frag_grenade")
 assert(math.abs(burn(p2) - 20) < 0.01, "its armer takes the center")
-assert(math.abs(burn(v3) - 10) < 0.01, ("past corner walls, the full ring: %g"):format(burn(v3)))
+assert(burn(v3) == 0, ("corner walls shield the diagonal witness: %g"):format(burn(v3)))
 assert(burn(v2) == 0, "four tiles down, still no burn")
 blast_dirt(4)

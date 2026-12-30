@@ -19,6 +19,21 @@ return {
     occupancy = { "door" },
     states = { "idle" },
     state_occupancy = { idle = { "door" } },
+    structural_response = {
+        capacity = 85,
+        impact = 1,
+        absorb = 35,
+        thresholds = {
+            {
+                id = "destroyed",
+                remaining = 0,
+                becomes = {
+                    despawn = true,
+                    drops = { { prototype = "titanium", quantity = 4 } },
+                },
+            },
+        },
+    },
     door_profile = {
         opening = {
             seconds = 0.6,

@@ -104,6 +104,8 @@ native_edges = [
     "rig.play",
     "conveyance.run",
     "weather.events",
+    "force.command",
+    "force.radial",
 ]
 
 [paths]

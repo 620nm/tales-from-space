@@ -24,6 +24,24 @@ return {
     name = "reinforced girder",
     sprite = "girder_reinforced",
     occupancy = { "structure" },
+    structural_response = {
+        capacity = 65,
+        impact = 1,
+        absorb = 0,
+        thresholds = {
+            {
+                id = "destroyed",
+                remaining = 0,
+                becomes = {
+                    despawn = true,
+                    drops = {
+                        { prototype = "plasteel", quantity = 1 },
+                        { prototype = "metal", quantity = 2 },
+                    },
+                },
+            },
+        },
+    },
     states = { "reinforced", "struts" },
     examine = {
         flavor = "A girder with a plasteel grille strutted into its frame.",

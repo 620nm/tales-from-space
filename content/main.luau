@@ -233,11 +233,15 @@ cell_gear.register()
 local flame_timer = sim.define("timer", ignition.FLAME_TIMER, { scope = "entity" })
 flame_timer:handle("timer.fire", { kind = "react" }, ignition.on_timer_fire)
 sim.handle("matter.ignition.done", { kind = "react" }, ignition.on_ignited)
+-- Radial blast-wave body damage (`lib/blast.luau`): every blast fired via
+-- `blast.fire` or `blast.apply` settles its body hits here on completion.
+sim.handle("force.radial.done", { kind = "react" }, blast.on_radial_done)
+
 -- A detonating rule's onset is also a blast on its tile (`lib/blast.luau`):
--- the hurt, then what the room sees and the hotspots round it.
+-- the engine radial wave, then what the room sees and the hotspots round it.
 sim.handle("matter.ignition.done", { kind = "react" }, function(ev: MatterIgnitionDonePayload)
     if ignition.detonates(ev.rule) then
-        blast.apply(ev.at)
+        blast.apply(ev.at, nil, "lox_detonation")
         blast.cast(ev.at)
     end
 end)

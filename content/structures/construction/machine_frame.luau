@@ -10,6 +10,21 @@ return {
     name = "machine frame",
     sprite = "frame",
     occupancy = { "structure" },
+    structural_response = {
+        capacity = 35,
+        impact = 1,
+        absorb = 0,
+        thresholds = {
+            {
+                id = "destroyed",
+                remaining = 0,
+                becomes = {
+                    despawn = true,
+                    drops = { { prototype = "metal", quantity = 5 } },
+                },
+            },
+        },
+    },
     states = { "empty", "wired", "boarded" },
     build = {
         sound = "smash",

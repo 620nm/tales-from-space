@@ -18,6 +18,21 @@ return {
     default_props = { dir = "south" },
     -- tg's frame never turns dense (:12, :329); it holds its edge clear.
     layers = { south = {} },
+    structural_response = {
+        capacity = 20,
+        impact = 1,
+        absorb = 0,
+        thresholds = {
+            {
+                id = "destroyed",
+                remaining = 0,
+                becomes = {
+                    despawn = true,
+                    drops = { { prototype = "shard", quantity = 2 } },
+                },
+            },
+        },
+    },
     states = states,
     facing_sprites = windoor_assembly.facing_sprites(states),
     scripted_states = states,

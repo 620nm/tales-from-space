@@ -379,9 +379,82 @@ stripped_components[#stripped_components + 1] = "roof_membrane"
 -- `light_transmission`); lead glass tints transmitted light warm steeped-tea/amber.
 local LEAD_GLASS_LIGHT = { r = 1.0, g = 0.82, b = 0.38 }
 
-local function glass_floor(id: string, label: string, light_transmission: { r: number, g: number, b: number }?)
+type DropRow = { prototype: string, quantity: number }
+
+-- Structural response profiles shared by terrain components.
+-- Wall outcomes follow tgstation/code/game/turfs/closed/walls.dm:7,118-143
+-- (middle ring dismantles to girder + sheets; innermost ring obliterates) and
+-- reinforced wall/floor ladders follow reinf_walls.dm:12-17 and
+-- reinforced_floor.dm:55-76; glazing/grille tiers follow window.dm:11,501-502,674-675
+-- and grille.dm:16.
+local function remove_response(capacity: number, absorb: number?, drops: { DropRow }?)
+    return {
+        capacity = capacity,
+        impact = 1,
+        absorb = absorb,
+        thresholds = {
+            {
+                id = "broken",
+                remaining = 0,
+                becomes = { turf = "remove_component", drops = drops },
+            },
+        },
+    }
+end
+
+local function wall_response(capacity: number, absorb: number, girder: string, sheet: string, sheet_count: number)
+    return {
+        capacity = capacity,
+        impact = 1,
+        absorb = absorb,
+        thresholds = {
+            {
+                id = "dismantled",
+                remaining = 0.5,
+                becomes = {
+                    turf = "remove_component",
+                    leaves = girder,
+                    drops = { { prototype = sheet, quantity = sheet_count } },
+                },
+            },
+            {
+                id = "obliterated",
+                remaining = 0,
+                becomes = { turf = "remove_component" },
+            },
+        },
+    }
+end
+
+local function glass_floor_response(reinforced: boolean)
+    if reinforced then
+        return remove_response(35, 14, {
+            { prototype = "shard", quantity = 1 },
+            { prototype = "rod", quantity = 1 },
+        })
+    end
+    return remove_response(15, 6, { { prototype = "shard", quantity = 1 } })
+end
+
+local function window_pane_response(reinforced: boolean)
+    if reinforced then
+        return remove_response(25, 14, {
+            { prototype = "shard", quantity = 2 },
+            { prototype = "rod", quantity = 1 },
+        })
+    end
+    return remove_response(10, 6, { { prototype = "shard", quantity = 2 } })
+end
+
+local function glass_floor(
+    id: string,
+    label: string,
+    reinforced: boolean,
+    light_transmission: { r: number, g: number, b: number }?
+)
     return { id = id, label = label, layer = "cover", sprite = id .. "-0", cover = glass_floor_controls(),
         floor_occupancy = { "glass" },
+        structural_response = glass_floor_response(reinforced),
         physical = { ambient = 0.10, support = true, receives_gravity = true, substrate_seal = true,
             light_transmission = light_transmission, thermal = thermal(20000, 0.02, 0.5) } }
 end
@@ -390,6 +463,7 @@ local function window_pane(
     id: string,
     label: string,
     sprite: string,
+    reinforced: boolean,
     light_transmission: { r: number, g: number, b: number }?
 )
     local physical: { [string]: any } = { retains_cell = true }
@@ -403,6 +477,7 @@ local function window_pane(
         sprite = sprite,
         cover = glazing_controls(),
         occupancy = { "glass" },
+        structural_response = window_pane_response(reinforced),
         physical = physical,
     }
 end
@@ -505,7 +580,11 @@ local composition_declaration: { [string]: any } = {
         { id = "spectator", passes = { "wall", "table", "glass", "window_face", "grille", "blob",
             "mob", "machine", "structure", "flaps", "door", "vehicle", "dense_item", "sealed_machine", "low_rail" } },
         { id = "shot", engine = "projectile", passes = { "table", "low_rail" } },
-        { id = "blast", passes = { "low_rail" } },
+        -- Engine blast-wave crossing: walls, glazing, closed doors and grilles
+        -- absorb the shockwave via `structural_response.absorb`; loose/non-sealing
+        -- occupancy kinds let the wave wash past while still receiving hits and damage.
+        { id = "blast", engine = "blast", passes = { "table", "mob", "machine", "structure",
+            "sealed_machine", "flaps", "vehicle", "dense_item", "blob", "low_rail" } },
         { id = "thrown", passes = { "low_rail" } },
         { id = "gas", engine = "gas", passes = { "table", "grille", "mob", "machine",
             "structure", "vehicle", "dense_item", "low_rail" } },
@@ -547,6 +626,16 @@ local composition_declaration: { [string]: any } = {
             physical = { ambient = 0, support = true, thermal = thermal(20000, 0.02, 0.5) } },
         { id = "station_base", occludes_substrate = true, label = "plating", layer = "support", sprite = "plating",
             floor_occupancy = { "wall" },
+            -- tg floor.dm:62-66: heavy blasts crack plating to lattice; devastation breaches to bare substrate.
+            structural_response = {
+                capacity = 100,
+                impact = 1,
+                absorb = 25,
+                thresholds = {
+                    { id = "lattice", remaining = 0.15, becomes = { turf = "lattice" } },
+                    { id = "breached", remaining = 0, becomes = { turf = "bare_substrate" } },
+                },
+            },
             physical = { ambient = 0.10, support = true, receives_gravity = true, substrate_seal = true, thermal = thermal(62500, 0.025, 0.5) } },
         -- The outside of a ceiling (docs/turfs/roofing.md). It carries what `station_base` does, but
         -- nothing fastens to it: fixtures ask for `station_base` by name. Its picture is one 2x6-tile
@@ -555,59 +644,95 @@ local composition_declaration: { [string]: any } = {
             pattern = { sprite = "roof_membrane", columns = 2, rows = 6, stagger = 3,
                 tints = { "#FFFFFF", "#F2F2F2", "#E6E6E6" } },
             floor_occupancy = { "wall" },
+            structural_response = remove_response(70, 25, nil),
             physical = { ambient = 0.10, support = true, receives_gravity = true, substrate_seal = true,
                 sheds_fallout = true, thermal = thermal(62500, 0.025, 0.5) } },
         { id = "floor_tiles", label = "floor", layer = "cover", sprite = "floor", cover = controls(false, nil, "exposed_cover"),
+            structural_response = remove_response(30, nil, { { prototype = "floor_tile", quantity = 1 } }),
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
         -- tg /turf/open/floor/iron/dark (iron_floor.dm:119-122).
         { id = "dark_floor", label = "dark floor", layer = "cover", sprite = "dark_floor", cover = controls(false, nil, "exposed_cover"),
+            structural_response = remove_response(30, nil, { { prototype = "floor_tile", quantity = 1 } }),
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
         { id = "wood_floor", label = "wooden floor", layer = "cover", sprite = "wood_floor-0", cover = controls(false, "open_floor", "exposed_cover"),
+            structural_response = remove_response(30, nil, nil),
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
         { id = "carpet_red", label = "red carpet", layer = "cover", sprite = "carpet_red-0", cover = controls(false, "open_floor", "exposed_cover"),
+            structural_response = remove_response(30, nil, nil),
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
         { id = "carpet_green", label = "green carpet", layer = "cover", sprite = "carpet_green-0", cover = controls(false, "open_floor", "exposed_cover"),
+            structural_response = remove_response(30, nil, nil),
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
         { id = "carpet_blue", label = "blue carpet", layer = "cover", sprite = "carpet_blue-0", cover = controls(false, "open_floor", "exposed_cover"),
+            structural_response = remove_response(30, nil, nil),
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
         { id = "carpet_purple", label = "purple carpet", layer = "cover", sprite = "carpet_purple-0", cover = controls(false, "open_floor", "exposed_cover"),
+            structural_response = remove_response(30, nil, nil),
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
         { id = "carpet_orange", label = "orange carpet", layer = "cover", sprite = "carpet_orange-0", cover = controls(false, "open_floor", "exposed_cover"),
+            structural_response = remove_response(30, nil, nil),
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
         { id = "carpet_black", label = "black carpet", layer = "cover", sprite = "carpet_black-0", cover = controls(false, "open_floor", "exposed_cover"),
+            structural_response = remove_response(30, nil, nil),
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
         { id = "carpet_pink", label = "pink carpet", layer = "cover", sprite = "carpet_pink-0", cover = controls(false, "open_floor", "exposed_cover"),
+            structural_response = remove_response(30, nil, nil),
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
         { id = "carpet_cyan", label = "cyan carpet", layer = "cover", sprite = "carpet_cyan-0", cover = controls(false, "open_floor", "exposed_cover"),
+            structural_response = remove_response(30, nil, nil),
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
         { id = "carpet_deco", label = "deco carpet", layer = "cover", sprite = "carpet_deco", cover = controls(false, "open_floor", "exposed_cover"),
+            structural_response = remove_response(30, nil, nil),
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
         { id = "titanium_blue", label = "titanium blue floor", layer = "cover", sprite = "titanium_blue", cover = controls(false, "open_floor", "exposed_cover"),
+            structural_response = remove_response(40, nil, nil),
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
         -- The two plates of a ship's roof shed snow, which would hide its markings.
         { id = "titanium_white", label = "titanium white floor", layer = "cover", sprite = "titanium_white", cover = controls(false, "open_floor", "exposed_cover"),
+            structural_response = remove_response(40, nil, nil),
             physical = { sheds_fallout = true, thermal = thermal(20000, 0.02, 0.5) } },
         -- `reinforcement` as a roof: the same rods, art and heat.
         { id = "hull_plate", label = "reinforced hull plate", layer = "cover", sprite = "reinforced_floor", cover = controls(false, nil, "exposed_cover"),
+            structural_response = remove_response(60, nil, { { prototype = "rod", quantity = 2 } }),
             physical = { sheds_fallout = true, thermal = thermal(62500, 0.01, 0.03) } },
         { id = "grid_cover", label = "open grid floor", layer = "cover", sprite = "open_floor", cover = controls(true),
+            structural_response = remove_response(30, nil, nil),
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
         -- No open occupant art: the rods stay in place when exposed, so the
         -- cover keeps its own sprite with the runs disclosed over it.
         { id = "reinforcement", label = "reinforced floor", layer = "cover", sprite = "reinforced_floor", cover = controls(false, nil, "exposed_cover"),
+            structural_response = remove_response(60, nil, { { prototype = "rod", quantity = 2 } }),
             physical = { thermal = thermal(62500, 0.01, 0.03) } },
-        { id = "lattice", label = "lattice", layer = "support", sprite = "lattice-0", physical = { support = true, handhold = true } },
-        { id = "catwalk", label = "catwalk", layer = "support", sprite = "catwalk-0", physical = { support = true, handhold = true } },
+        { id = "lattice", label = "lattice", layer = "support", sprite = "lattice-0",
+            structural_response = remove_response(25, nil, { { prototype = "rod", quantity = 1 } }),
+            physical = { support = true, handhold = true } },
+        { id = "catwalk", label = "catwalk", layer = "support", sprite = "catwalk-0",
+            structural_response = {
+                capacity = 35,
+                impact = 1,
+                thresholds = {
+                    {
+                        id = "stripped",
+                        remaining = 0.4,
+                        becomes = { turf = "lattice", drops = { { prototype = "rod", quantity = 1 } } },
+                    },
+                    { id = "broken", remaining = 0, becomes = { turf = "remove_component" } },
+                },
+            },
+            physical = { support = true, handhold = true } },
         { id = "wall", occludes_substrate = true, label = "wall", layer = "cover", sprite = "wall-0", cover = barrier_controls(),
             occupancy = { "wall" }, floor_occupancy = { "wall" },
+            structural_response = wall_response(80, 25, "girder", "metal", 2),
             physical = { ambient = 0, support = true, receives_gravity = true, substrate_seal = true,
                 thermal = thermal(62500, 0, 0.5) } },
         { id = "titanium_wall", occludes_substrate = true, label = "titanium wall", layer = "cover", sprite = "titanium_wall-0", cover = barrier_controls(),
             occupancy = { "wall" }, floor_occupancy = { "wall" },
+            structural_response = wall_response(90, 30, "girder", "titanium", 2),
             physical = { ambient = 0, support = true, receives_gravity = true, substrate_seal = true,
                 thermal = thermal(62500, 0, 0.5) } },
         { id = "reinforced_wall", occludes_substrate = true, label = "reinforced wall", layer = "cover", sprite = "reinforced_wall-0", cover = barrier_controls(),
             occupancy = { "wall" }, floor_occupancy = { "wall" },
+            structural_response = wall_response(160, 60, "reinforced_girder", "plasteel", 1),
             physical = { ambient = 0, support = true, receives_gravity = true, substrate_seal = true,
                 thermal = thermal(312500, 0, 0.03) } },
         -- tg /turf/closed/mineral: opaque, dense (minerals.dm:6-51, :15-16), airtight as a closed turf
@@ -619,20 +744,22 @@ local composition_declaration: { [string]: any } = {
         { id = "rock", occludes_substrate = true, label = "rock", layer = "cover", sprite = "rock-0",
             material_face = "wall", cover = barrier_controls(),
             occupancy = { "wall" }, floor_occupancy = { "wall" },
+            structural_response = remove_response(60, 30, nil),
             physical = { ambient = 0, support = true, receives_gravity = true, substrate_seal = true } },
         -- Bolted metal grille over `station_base`: stops bodies and shots while
         -- passing sight and air; keeps conduits visible underneath without tool access.
         { id = "grille", label = "grille", layer = "cover", sprite = "grille", cover = controls(true),
             occupancy = { "grille" },
+            structural_response = remove_response(16, 2, { { prototype = "rod", quantity = 2 } }),
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
-        window_pane("window_pane", "window pane", "window-0"),
-        window_pane("reinforced_window_pane", "reinforced window pane", "rwindow-0"),
-        window_pane("lead_window_pane", "lead window pane", "lead_window-0", LEAD_GLASS_LIGHT),
-        window_pane("reinforced_lead_window_pane", "reinforced lead window pane", "rlead_window-0", LEAD_GLASS_LIGHT),
-        glass_floor("glass_floor", "glass floor"),
-        glass_floor("reinforced_glass_floor", "reinforced glass floor"),
-        glass_floor("lead_glass_floor", "lead glass floor", LEAD_GLASS_LIGHT),
-        glass_floor("reinforced_lead_glass_floor", "reinforced lead glass floor", LEAD_GLASS_LIGHT),
+        window_pane("window_pane", "window pane", "window-0", false),
+        window_pane("reinforced_window_pane", "reinforced window pane", "rwindow-0", true),
+        window_pane("lead_window_pane", "lead window pane", "lead_window-0", false, LEAD_GLASS_LIGHT),
+        window_pane("reinforced_lead_window_pane", "reinforced lead window pane", "rlead_window-0", true, LEAD_GLASS_LIGHT),
+        glass_floor("glass_floor", "glass floor", false),
+        glass_floor("reinforced_glass_floor", "reinforced glass floor", true),
+        glass_floor("lead_glass_floor", "lead glass floor", false, LEAD_GLASS_LIGHT),
+        glass_floor("reinforced_lead_glass_floor", "reinforced lead glass floor", true, LEAD_GLASS_LIGHT),
     },
     conduits = {
         { id = "power", label = "power cable",

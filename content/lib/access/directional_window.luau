@@ -283,6 +283,41 @@ function directional_window.create(spec: DirectionalWindowSpec): { [string]: unk
         default_props = { dir = "south" },
         -- Passes sight and sound while blocking movement, gas, shots, sprays, blasts, and throws.
         layers = { south = { "glass", "window_face" } },
+        -- tg window.dm:11,501-502,674-675: directional glass breaks before plain walls.
+        structural_response = if reinforced
+            then {
+                capacity = 25,
+                impact = 1,
+                absorb = 14,
+                thresholds = {
+                    {
+                        id = "shattered",
+                        remaining = 0,
+                        becomes = {
+                            despawn = true,
+                            drops = {
+                                { prototype = "shard", quantity = 1 },
+                                { prototype = "rod", quantity = 1 },
+                            },
+                        },
+                    },
+                },
+            }
+            else {
+                capacity = 10,
+                impact = 1,
+                absorb = 6,
+                thresholds = {
+                    {
+                        id = "shattered",
+                        remaining = 0,
+                        becomes = {
+                            despawn = true,
+                            drops = { { prototype = "shard", quantity = 1 } },
+                        },
+                    },
+                },
+            },
         states = states,
         -- Commissioned state only; disassembly rungs stay off the editor palette.
         palette_states = palette_states,

@@ -52,6 +52,21 @@ return {
     occupancy = { "door" },
     states = { "idle" },
     state_occupancy = { idle = { "glass" } },
+    structural_response = {
+        capacity = 65,
+        impact = 1,
+        absorb = 25,
+        thresholds = {
+            {
+                id = "destroyed",
+                remaining = 0,
+                becomes = {
+                    despawn = true,
+                    drops = { { prototype = "metal", quantity = 4 } },
+                },
+            },
+        },
+    },
     -- The swing: tg's airlock, 0.6 s either way, clearing sight at 0.1 s
     -- and passage at 0.5 s opening, sealing passage at 0.2 s and sight at
     -- 0.5 s closing (`animation_segment_delay`,

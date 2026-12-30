@@ -17,6 +17,21 @@ return {
     sprite = "windoor_frame_left_s",
     -- tg's `density = FALSE` (:12): nothing stops on a loose frame.
     occupancy = {},
+    structural_response = {
+        capacity = 20,
+        impact = 1,
+        absorb = 0,
+        thresholds = {
+            {
+                id = "destroyed",
+                remaining = 0,
+                becomes = {
+                    despawn = true,
+                    drops = { { prototype = "shard", quantity = 2 } },
+                },
+            },
+        },
+    },
     states = states,
     loose = states,
     facings = windoor_assembly.FACINGS,

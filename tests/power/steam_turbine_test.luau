@@ -235,3 +235,82 @@ assert(
     p1_full > 0,
     string.format("steam_core continues producing power at full throttle, got %.1f W", p1_full)
 )
+
+-- Overheat failure: a running turbine exposed to gas far past its rating
+-- wears to zero integrity and detonates through `sim.force.radial`,
+-- breaking the adjacent plain wall into a girder.
+t.world(
+    [==[(
+    name: "steam turbine failure blast",
+    environment: (gravity_m_s2: Exact(9.80665)),
+    legend: {
+        '.': (composition: (components: [(component: "station_base")])),
+        '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
+        'R': (composition: (components: [(component: "station_base"), (component: "reinforced_wall")])),
+        'r': (composition: (components: [(component: "station_base"), (component: "reinforcement")])),
+    },
+    levels: [
+        (
+            rows: [
+                "RRRRRRR",
+                "Rr...RR",
+                "RR###RR",
+                "R.....R",
+                "R.....R",
+                "RRRRRRR",
+            ],
+            conduits: [
+                (x: 3, y: 1, conduit: "power", channel: "l2", kind: "cable", facing: 15),
+            ],
+            structures: [
+                (5, 3, "player_spawn"),
+                (2, 1, "steam_inlet", "closed", { "dir": "east" }),
+                (3, 1, "steam_core", "closed", { "dir": "east", "running": true }),
+                (4, 1, "steam_exhaust", "closed", { "dir": "east" }),
+            ],
+            painted: [
+                (1, 1, "superhot_n2"),
+                (1, 3, "room_air"), (2, 3, "room_air"), (3, 3, "room_air"), (4, 3, "room_air"), (5, 3, "room_air"),
+                (1, 4, "room_air"), (2, 4, "room_air"), (3, 4, "room_air"), (4, 4, "room_air"), (5, 4, "room_air"),
+            ],
+        ),
+    ],
+    roof: [
+        ".......",
+        ".......",
+        ".......",
+        ".......",
+        ".......",
+        ".......",
+    ],
+    blends: {
+        "superhot_n2": (rows: [("n2", 10000000.0)], temperature_k: 1500000.0, amount: per_m3),
+        "room_air": (rows: [("n2", 32.9), ("o2", 8.7)], temperature_k: 293.15, amount: per_m3),
+    },
+)]==],
+    0
+)
+t.set_round_flag("lunatic/tfs:breathing", false)
+local _observer = t.join()
+t.tick()
+
+local failed: SpecBlastResult? = nil
+for _ = 1, 380 do
+    t.run_seconds(2)
+    local res = t.blast_result()
+    if res ~= nil then
+        failed = res
+        break
+    end
+end
+local summary = assert(failed, "overheated steam turbine fails and fires an engine blast wave")
+assert(summary.reason == "steam_turbine", "blast summary attributes steam_turbine")
+assert(summary.tiles_reached > 0 and summary.break_count > 0, "turbine blast breaks surrounding hull")
+local broken_wall = assert(
+    t.structure_at(3, 2),
+    "adjacent plain wall leaves a girder under the turbine blast"
+)
+assert(
+    broken_wall.id == "girder",
+    "adjacent plain wall breaks down into a girder under the turbine blast"
+)

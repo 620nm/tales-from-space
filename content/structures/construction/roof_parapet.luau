@@ -13,6 +13,21 @@ return {
     facings = { "south", "west", "north", "east" },
     default_props = { dir = "south" },
     layers = { south = { "low_rail" } },
+    structural_response = {
+        capacity = 30,
+        impact = 1,
+        absorb = 0,
+        thresholds = {
+            {
+                id = "destroyed",
+                remaining = 0,
+                becomes = {
+                    despawn = true,
+                    drops = { { prototype = "metal", quantity = 1 } },
+                },
+            },
+        },
+    },
     states = { "whole" },
     -- The editor's picture; in play the edge joins draw it.
     facing_sprites = {

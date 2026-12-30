@@ -37,6 +37,21 @@ return {
     name = "wall frame",
     sprite = "wall_frame",
     mount = true,
+    structural_response = {
+        capacity = 20,
+        impact = 1,
+        absorb = 0,
+        thresholds = {
+            {
+                id = "destroyed",
+                remaining = 0,
+                becomes = {
+                    despawn = true,
+                    drops = { { prototype = "metal", quantity = 2 } },
+                },
+            },
+        },
+    },
     states = { "empty", "wired", "boarded" },
     state_sprites = {
         wired = "wall_frame_wired",

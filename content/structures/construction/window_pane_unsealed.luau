@@ -11,6 +11,21 @@ return {
     name = "unsealed window pane",
     sprite = "window-0",
     occupancy = { "glass" },
+    structural_response = {
+        capacity = 10,
+        impact = 1,
+        absorb = 6,
+        thresholds = {
+            {
+                id = "shattered",
+                remaining = 0,
+                becomes = {
+                    despawn = true,
+                    drops = { { prototype = "shard", quantity = 2 } },
+                },
+            },
+        },
+    },
     states = window_ladders.PLAIN_STATES,
     examine = {
         flavor = "A glass window pane loosened from its frame, ready to be pried out or fastened back down.",

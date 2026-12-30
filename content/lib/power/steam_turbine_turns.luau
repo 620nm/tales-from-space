@@ -196,7 +196,7 @@ local function wear(rotor: Handle, record: RunRecord, intake_k: number, max_k: n
             radius = FAILURE_RADIUS,
             message = sim.msg(record_lib.MESSAGE .. "failed", {}),
         })
-        blast.apply(at, size)
+        blast.apply(at, size, "steam_turbine")
         blast.cast(at, size)
     end
     return false

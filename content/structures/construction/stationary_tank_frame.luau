@@ -50,6 +50,21 @@ return {
     name = "tank frame",
     sprite = "stationary_tank_frame",
     occupancy = { "structure" },
+    structural_response = {
+        capacity = 40,
+        impact = 1,
+        absorb = 0,
+        thresholds = {
+            {
+                id = "destroyed",
+                remaining = 0,
+                becomes = {
+                    despawn = true,
+                    drops = { { prototype = "metal", quantity = 4 } },
+                },
+            },
+        },
+    },
     motion_response = {
         mass = 50.0,
         restitution = 0.1,
