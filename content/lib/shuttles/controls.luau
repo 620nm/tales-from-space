@@ -76,7 +76,7 @@ end
 
 -- A notice runs at the receiving console. Only nearby viewers see the line.
 function controls.timer(ev: TimerFirePayload): ()
-    if ev.key == warning.START or ev.key == warning.PULSE then
+    if ev.key == warning.PULSE then
         warning.fire(ev)
         return
     elseif engines.owns(ev.key) then
@@ -219,13 +219,16 @@ function controls.use(ev: InteractionUsePayload): boolean | { refused: string }
         helm.take(ev.subject, route, flight, ev.actor)
         return true
     end
+    local other, surveyed = berths.squatter(route)
+    if not surveyed then
+        return { refused = STATUS .. "offline" }
+    end
     local berth: berths.Stop? = if ev.subject == route.ground then "apron" elseif ev.subject == route.upper then "terminal" else nil
     dispatch.operate(route, flight, ev.actor, berth)
     sim.message.send({ recipient = ev.actor, message = status(route, flight) })
     if flight.phase == "boarding" and open(route, flight) then
         sim.message.send({ recipient = ev.actor, message = sim.msg(STATUS .. "hull_open", {}) })
     end
-    local other = berths.squatter(route)
     if other then
         sim.message.send({ recipient = ev.actor, message = sim.msg(STATUS .. "in_way_" .. other, {}) })
     end

@@ -12,18 +12,22 @@ local sides = require("@lib/access/windoor_sides")
 
 local aboard = {}
 
+type TurnRule = { prototype: string, turn: (thing: Handle, quarters: number) -> () }
+type TurnGroup = { rule: TurnRule, things: { Handle } }
+
 -- Every thing whose own fields name a direction, and what turns them.
 local function turn_leaf(leaf: Handle, quarters: number): ()
     sides.turn(leaf, quarters)
     airlock_electronics.turn(leaf, quarters)
 end
-local TURNED: { [string]: (thing: Handle, quarters: number) -> () } = table.freeze({
-    windoor = turn_leaf,
-    windoor_secure = turn_leaf,
-    windoor_assembly = airlock_electronics.turn,
-    windoor_assembly_anchored = airlock_electronics.turn,
-    [paper_plane.PAPER_ID] = paper_plane.carry,
-})
+local TURNED: { TurnRule } = {
+    { prototype = "windoor", turn = turn_leaf },
+    { prototype = "windoor_secure", turn = turn_leaf },
+    { prototype = "windoor_assembly", turn = airlock_electronics.turn },
+    { prototype = "windoor_assembly_anchored", turn = airlock_electronics.turn },
+    { prototype = paper_plane.PAPER_ID, turn = paper_plane.carry },
+}
+table.freeze(TURNED)
 
 -- How many quarters clockwise the ship turned between two berths.
 local function quarters_between(from: berths.Frame, to: berths.Frame): number
@@ -47,22 +51,37 @@ function aboard.carry(hull: berths.Hull, from: berths.Frame, to: berths.Frame): 
     local quarters = quarters_between(from, to)
     local reach = berths.reach(hull)
     local middle = berths.middle(hull, to)
+    -- Finish both levels before turning the first fixture.
+    local groups: { TurnGroup } = {}
     for level = 0, 1 do
         local center = if level == 0 then middle
             elseif middle then sim.map_tile(middle, middle.x, middle.y, middle.z + level)
             else nil
         if center then
-            for prototype, turn in TURNED do
+            for _, rule in TURNED do
                 -- A plane still clears its surfed tiles on a straight move.
-                if quarters == 0 and (turn == turn_leaf or turn == airlock_electronics.turn) then
+                if quarters == 0 and rule.prototype ~= paper_plane.PAPER_ID then
                     continue
                 end
-                for _, thing in sim.query.range(center, reach, { prototype = prototype }) do
-                    local at = thing.tile
-                    if at and berths.carry(hull, to, to, at) then
-                        turn(thing, quarters)
-                    end
+                local matches = sim.query.things({
+                    center = center,
+                    shape = { circle = { radius = reach } },
+                    filter = { placement = "placed", prototype = rule.prototype },
+                })
+                if matches.cut_short or matches.next_cursor then
+                    return
                 end
+                if #matches.rows > 0 then
+                    groups[#groups + 1] = { rule = rule, things = matches.rows }
+                end
+            end
+        end
+    end
+    for _, group in groups do
+        for _, thing in group.things do
+            local at = thing.tile
+            if at and berths.carry(hull, to, to, at) then
+                group.rule.turn(thing, quarters)
             end
         end
     end

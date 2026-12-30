@@ -115,10 +115,13 @@ local function held_above_liquid(at: TileAddress): boolean
     return false
 end
 
--- The live tile query and the support read are synchronous. Keep the
--- unfiltered page so a crowded tile has the same cut as other crossings.
+-- Any placed climbable may support the body, regardless of its kind.
 function wading.support_at(body: Handle, at: TileAddress): Handle?
-    for _, candidate in sim.query.range(at, 0, {}) do
+    for _, candidate in sim.query.things({
+        center = at,
+        shape = { circle = { radius = 0 } },
+        filter = { placement = "placed" },
+    }).rows do
         if candidate.climbable ~= nil and sim.is_supported_by(body, candidate) then
             return candidate
         end

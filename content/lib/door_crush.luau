@@ -26,8 +26,8 @@ table.freeze(GHOSTS)
 -- Who shut the door, when somebody did. A scheduled closing names nobody.
 export type Closer = { read mind: Mind?, read name: string? }
 
-local function tell(at: TileAddress, body: Handle, message: Message): ()
-    for _, viewer in sim.query.range(at, SEEN_TILES, { kind = "body" }) do
+local function tell(witnesses: { Handle }, at: TileAddress, body: Handle, message: Message): ()
+    for _, viewer in witnesses do
         if viewer ~= body then
             sim.message.send({ recipient = viewer, message = message, seen_at = at })
         end
@@ -43,7 +43,12 @@ function door_crush.close_on(body: Handle, door: Handle, closer: Closer): boolea
     end
     local mind = body.mind
     local names = { door = door.name or "", name = if mind then mind.name else body.name or "" }
-    tell(at, body, sim.msg(door_crush.SEEN, names))
+    local witnesses = sim.query.things({
+        center = at,
+        shape = { circle = { radius = SEEN_TILES } },
+        filter = { placement = "placed", kind = "body" },
+    }).rows
+    tell(witnesses, at, body, sim.msg(door_crush.SEEN, names))
     sim.message.send({ recipient = body, message = sim.msg(door_crush.FELT, { door = names.door }) })
     sim.ledger.record({
         kind = door_crush.LEDGER_KIND,
@@ -59,7 +64,7 @@ function door_crush.close_on(body: Handle, door: Handle, closer: Closer): boolea
         part = if parts and parts[ZONE] then ZONE else nil,
     })
     if HUMANS[read.plan] and read.animate then
-        tell(at, body, sim.msg(door_crush.SCREAMS, { name = names.name }))
+        tell(witnesses, at, body, sim.msg(door_crush.SCREAMS, { name = names.name }))
         sim.sound.play({ sound = SOUND, at = at })
         knockdown.floor(body, DOWN_SECONDS)
     end
@@ -78,7 +83,12 @@ function door_crush.at_rest(ev: DoorRestPayload): ()
     local actor = ev.actor
     local mind = if actor and actor.alive then actor.mind else nil
     local closer = { mind = mind, name = if mind then mind.name else nil }
-    for _, body in sim.query.range(at, 0, { kind = "body" }) do
+    local occupants = sim.query.things({
+        center = at,
+        shape = { circle = { radius = 0 } },
+        filter = { placement = "placed", kind = "body" },
+    })
+    for _, body in occupants.rows do
         if body.tile == at then
             door_crush.close_on(body, ev.subject, closer)
         end

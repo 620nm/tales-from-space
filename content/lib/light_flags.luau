@@ -6,11 +6,11 @@
 -- changes, when the program itself does, and on the beats it asked for.
 --
 -- One light can cost a handler 4,600 fuel (its own run and the stock one), and a
--- handler that runs dry is stopped for the round. So whoever has several lights
--- to relight goes through `settle_page`, which marks what it has no fuel for,
--- and a power box only marks. One timer drains the marked lights. The same marks
--- hold a light back whose look moved a moment ago: no light changes faster than
--- `LOOK_SECONDS`, whoever asks, and what it burns then is the last thing wanted.
+-- handler that runs dry is stopped for the round. Sweeps mark what they have no
+-- fuel for and a power box only marks. The drain and beat timers each resume
+-- where they stopped. A mark also holds a light back whose look just changed.
+-- No light changes faster than `LOOK_SECONDS`, whoever asks, and what it burns
+-- then is the last thing wanted.
 --
 -- A room's alarms reach a light over its device network. That its circuit runs
 -- on stored power it hears from the box feeding it, on a network or not
@@ -80,10 +80,13 @@ type LitRecord = {
 -- A captured absence is false. With nil, relight must read the store itself.
 type StoreSample = FlowStore | false
 local lit: { [string]: LitRecord } = {}
--- Where the drain stopped short: spawn order, nil for the start.
-local due_after: number? = nil
--- The half second beats were last counted in.
+-- A cursor resumes after a whole page. A timer can also stop within it.
+type PausedLights = { page: ThingPage, first: number }
+local due_scan: PausedLights? = nil
+local beat_scan: PausedLights? = nil
+-- Only advance the last completed half second once the whole beat is counted.
 local last_beat = 0
+local counting_beat = 0
 local watcher: LightWatcher? = nil
 
 local function record_of(light: Handle): LitRecord
@@ -138,12 +141,12 @@ local function arm_drain(ticks: number): ()
     end
 end
 
-local function arm_beats(): ()
-    if sim.timer.remaining({ scope = "round", id = BEAT_TIMER }) == nil then
+local function arm_beats(resume: boolean?): ()
+    if resume or sim.timer.remaining({ scope = "round", id = BEAT_TIMER }) == nil then
         sim.timer.schedule({
             id = BEAT_TIMER,
             scope = "round",
-            delay_seconds = light_program.BEAT_SECONDS,
+            delay_seconds = if resume then sim.seconds(1) else light_program.BEAT_SECONDS,
         })
     end
 end
@@ -307,35 +310,74 @@ local function settle_page(lights: { Handle }, samples: { StoreSample }?): ()
     end
 end
 
--- Relights the marked lights, in spawn order from where it last stopped, until
--- they are done or the fuel is. A light still at rest keeps its mark.
-local function on_due(): ()
-    local started = due_after
-    local after = started
-    local soonest: number? = nil
+local function marked_lights(tag: string, after: QueryCursor?): ThingPage
+    if after then
+        return sim.query.things({ after = after, limit = PAGE })
+    end
+    return sim.query.things({
+        shape = { world = true },
+        filter = { all_tags = { tag } },
+        order = "oldest",
+        limit = PAGE,
+    })
+end
+
+-- An interrupted query leaves just enough fuel to save the page and rearm.
+-- The cursor pins membership, so even later pages need a live tag check on resume.
+local function visit_marks(
+    tag: string,
+    paused: PausedLights?,
+    visit: (Handle) -> ()
+): PausedLights?
+    local resumed = paused ~= nil
+    local after: QueryCursor? = nil
     repeat
-        local page = sim.query.entities({ tag = DUE_TAG, after = after, limit = PAGE })
-        for _, light in page.entities do
-            if sim.headroom() < SPARE_FUEL then
-                due_after = after
-                arm_drain(1)
-                return
+        local page: ThingPage
+        local first = 1
+        if paused then
+            page, first = paused.page, paused.first
+            paused = nil
+        else
+            page = marked_lights(tag, after)
+            if page.cut_short then
+                return { page = page, first = 1 }
             end
-            local rest = rest_ticks(light)
-            if rest == 0 then
-                local _, later = relight(light)
-                if not later then
-                    sim.tag.remove({ entity = light, tag = DUE_TAG })
-                end
-            elseif soonest == nil or rest < soonest then
-                soonest = rest
+        end
+        for index = first, #page.rows do
+            if sim.headroom() < SPARE_FUEL then
+                return { page = page, first = index }
+            end
+            local light = page.rows[index]
+            if not resumed or (light.alive and sim.tag.has({ entity = light, tag = tag })) then
+                visit(light)
             end
         end
         after = page.next_cursor
+        if after and sim.headroom() < SPARE_FUEL then
+            return { page = page, first = #page.rows + 1 }
+        end
     until after == nil
-    due_after = nil
-    if started ~= nil then
-        arm_drain(1) -- the lights before it have not been seen
+    return nil
+end
+
+-- Relights the marked lights in spawn order. A light still at rest keeps its mark.
+local function on_due(): ()
+    local paused = due_scan
+    due_scan = nil
+    local soonest: number? = nil
+    due_scan = visit_marks(DUE_TAG, paused, function(light: Handle): ()
+        local rest = rest_ticks(light)
+        if rest == 0 then
+            local _, later = relight(light)
+            if not later then
+                sim.tag.remove({ entity = light, tag = DUE_TAG })
+            end
+        elseif soonest == nil or rest < soonest then
+            soonest = rest
+        end
+    end)
+    if due_scan or paused then
+        arm_drain(1) -- recheck earlier lights and marks added during the scan
     elseif soonest ~= nil then
         arm_drain(soonest)
     end
@@ -477,40 +519,41 @@ end
 
 -- Relights the lights whose beat came round since the last count.
 local function on_beat(): ()
-    local beat = half_seconds()
-    local due: { Handle } = {}
-    local after: number? = nil
-    local beating = false
-    repeat
-        local page = sim.query.entities({ tag = BEAT_TAG, after = after, limit = PAGE })
-        for _, light in page.entities do
-            beating = true
-            local again: number? = sim.field.get(light, AGAIN)
-            if again ~= nil and beat // again ~= last_beat // again then
-                due[#due + 1] = light
-            end
-        end
-        after = page.next_cursor
-    until after == nil
-    last_beat = beat
-    if beating then
-        arm_beats()
+    local paused = beat_scan
+    beat_scan = nil
+    if not paused then
+        counting_beat = half_seconds()
     end
-    settle_page(due)
+    local beating = false
+    beat_scan = visit_marks(BEAT_TAG, paused, function(light: Handle): ()
+        beating = true
+        local again: number? = sim.field.get(light, AGAIN)
+        if again ~= nil and counting_beat // again ~= last_beat // again then
+            settle(light)
+        end
+    end)
+    if beat_scan then
+        arm_beats(true)
+        return
+    end
+    last_beat = counting_beat
+    if beating or paused then
+        arm_beats(half_seconds() > last_beat)
+    end
+end
+
+-- A pending verdict is enough to rearm a timer. Its drain checks the marks.
+local function may_have_marks(tag: string): boolean
+    return sim.query.things({
+        shape = { world = true },
+        filter = { all_tags = { tag } },
+        mode = "any",
+    }).any ~= false
 end
 
 -- Relights the lights whose slot runs another program than it did, or whose
 -- cell has moved a tenth: nothing announces either.
 local function on_program_page(ev: SweepPagePayload): ()
-    if ev.page_index == 0 then
-        -- A handler that raised lost the timer it had set.
-        if sim.query.any({ tag = DUE_TAG }) then
-            arm_drain(1)
-        end
-        if sim.query.any({ tag = BEAT_TAG }) then
-            arm_beats()
-        end
-    end
     local changed: { Handle } = {}
     local samples: { StoreSample }? = nil
     for _, light in ev.entities do
@@ -529,6 +572,15 @@ local function on_program_page(ev: SweepPagePayload): ()
         end
     end
     settle_page(changed, samples)
+    if ev.page_index == 0 then
+        -- Recover lost timers last: either probe can consume the remaining fuel.
+        if sim.headroom() < SPARE_FUEL or may_have_marks(DUE_TAG) then
+            arm_drain(1)
+        end
+        if sim.headroom() < SPARE_FUEL or may_have_marks(BEAT_TAG) then
+            arm_beats()
+        end
+    end
 end
 
 -- Sets a light's color, its brightness, or both, both checked by the caller.
@@ -632,6 +684,12 @@ function light_flags.register(): ()
     sim.define("tag", WARNED_TAG, {})
     sim.define("tag", BEAT_TAG, {})
     sim.define("tag", DUE_TAG, {})
+    sim.handle("round.bootstrap", { kind = "react" }, function()
+        due_scan = nil
+        beat_scan = nil
+        last_beat = 0
+        counting_beat = 0
+    end)
     local drain = sim.define("timer", DUE_TIMER, { scope = "round" })
     drain:handle("timer.fire", { kind = "react" }, on_due)
     local beats = sim.define("timer", BEAT_TIMER, { scope = "round" })

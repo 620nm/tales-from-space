@@ -36,11 +36,13 @@ local function knock_off_riders(actor: Handle, support: Handle): ()
 	if actor_tile == nil or support_tile == nil then
 		return
 	end
-	for _, candidate in sim.query.range(support_tile, 0, {}) do
-		if candidate ~= actor
-			and sim.body.read(candidate) ~= nil
-			and sim.is_supported_by(candidate, support)
-		then
+	local riders = sim.query.things({
+		center = support_tile,
+		shape = { circle = { radius = 0 } },
+		filter = { placement = "placed", kind = "body" },
+	})
+	for _, candidate in riders.rows do
+		if candidate ~= actor and sim.is_supported_by(candidate, support) then
 			local candidate_tile = candidate.tile
 			if candidate_tile ~= nil then
 				local direction_x = candidate_tile.x - actor_tile.x

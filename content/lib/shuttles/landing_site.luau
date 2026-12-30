@@ -152,7 +152,11 @@ function landing_site.walk(route: berths.Route, flight: berths.Flight): Look
     -- A berth is kept for its own service, even while it is empty.
     local mine = berths.ground_of(hull, { gate = gate, aft_x = aft_x, aft_y = aft_y })
     local ship = false
-    for _, other in berths.taken(corner.instance) do
+    local taken = berths.taken(corner.instance)
+    if not taken then
+        return no("other", hull, cells, {})
+    end
+    for _, other in taken do
         if berths.meet(mine, other.ground) then
             if not other.ship then
                 return no("pad", hull, cells, {})

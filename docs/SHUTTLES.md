@@ -66,23 +66,23 @@ every few seconds. The console says why. See [map markers](MAP-MARKERS.md) for l
 
 ## Under a landing ship
 
-**Whoever is under the hull when it comes down is dead**, also under a hole in
-its deck and also shut in a locker. Ten seconds before:
+**Anyone under the hull at touchdown dies**, even under a hole in the deck
+or inside a locker. The ship checks the pad and cabin before starting the
+ten-second countdown. If either search stops early, the ship checks both
+again and delays touchdown to give everyone the full warning.
 
-- the berth's console announces the ship to everyone near it;
-- everybody under the outline is told to move, also one level up, where the roof
-  comes down;
-- a striped outline of the hull and the word DANGER appear at the pad,
-  and stay until the ship is down. The outline pulses, so nobody takes it for
-  paint. The seconds below the word count down to the landing.
+- The berth's console announces the ship to everyone near it.
+- Everyone under the outline gets a warning to move, including those one
+  level up where the roof comes down.
+- A striped outline pulses on the pad until touchdown. The word DANGER
+  appears with the seconds remaining below it.
 
 In the open you see the ship's shadow first and the hull once it is low.
 A landing stops for nothing on the pad. Lockers, machines, floors, walls and
 cables there are destroyed. Remains, gear and up to 250 loose items end up beside
 the hull; the rest of a larger heap is destroyed.
-The ledger keeps a `landing_warned` row for each warning and a `crushed` row for
-each death, with the ship, the place and whoever ordered the flight
-(`content/lib/shuttles/crush.luau`).
+The ledger records each completed warning as `landing_warned` and each death as
+[`crushed`](../content/lib/shuttles/crush.luau), with the ship, place and sender.
 
 The engines blow loose snow away on every open side, from six seconds before a
 landing and at a takeoff. A takeoff also pushes away whoever stands within two

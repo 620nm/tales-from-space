@@ -16,7 +16,7 @@ local install = observe.install
 function observe.install(behavior: Definition): ()
     install(behavior)
     behavior:handle("participant.join.done", { kind = "react" }, function(ev: ParticipantJoinDonePayload)
-        if #sim.query.all("pump") ~= 1 then
+        if sim.query.things({ filter = { prototype = "pump" }, mode = "count" }).count ~= 1 then
             return
         end
         ui.open_participant({

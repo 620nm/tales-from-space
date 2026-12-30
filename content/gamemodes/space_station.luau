@@ -1,5 +1,4 @@
 local admission_record = require("@lib/crew/admission_record")
-local berths = require("@lib/shuttles/berths")
 local afterlife = require("@lib/rounds/afterlife")
 local brace = require("@lib/brace")
 local dead_chat = require("@lib/rounds/dead_chat")
@@ -119,25 +118,62 @@ if sim ~= nil then
     -- A posted playtest can begin before anyone arrives. A prepared
     -- cohort publishes every successful admission on its first tick.
     local awaiting_crew = false
+    local first_spawn: number? = nil
     behavior:handle("round.start", { kind = "react" }, function()
         vending.set_infinite_stock(false)
         dispatch.prepare_shift()
-        awaiting_crew = true
+        awaiting_crew = first_spawn == nil
     end)
+
+    -- An incomplete console survey needs a fresh handler budget. Keep only the
+    -- service name and original clock, never a route from the previous attempt.
+    local timer = sim.define("timer", shift.SERVICE_TIMER, {
+        scope = "round", keyed = true, payload_schema = "first_tick:int",
+    })
+    local function start_service(placement: string, first_tick: number, joining: boolean): boolean
+        local active = dispatch.start_service(placement, first_tick, joining)
+        if active == nil then
+            shift.defer_service(placement, first_tick)
+            return false
+        elseif active and placement == "departures" then
+            shift.start_flights(first_tick, dispatch.shift_event)
+        end
+        return true
+    end
+    local function retry_service(placement: string, first_tick: number): boolean
+        return start_service(placement, first_tick, false)
+    end
+    timer:handle("timer.fire", { kind = "react" }, function(ev: TimerFirePayload)
+        local tick = first_spawn
+        if ev.key and tick and ev.payload.first_tick == tick then
+            retry_service(ev.key, tick)
+        end
+    end)
+    -- Separate handlers give each refused survey a fresh budget.
+    for _, placement in { "arrivals", "departures" } do
+        behavior:handle("clock.second", { kind = "react" }, function()
+            shift.poll_service(placement, retry_service)
+        end)
+    end
 
     behavior:handle("player.join.done", { kind = "react" }, function(ev: PlayerJoinDonePayload)
         if not awaiting_crew or ev.result ~= "done" or ev.body == nil then
             return
         end
         awaiting_crew = false
-        local join = sim.join_instance()
-        local departures = join ~= nil and berths.scheduled_service(join, "departures")
-        shift.on_start(shift_rules, if departures then dispatch.shift_event else nil)
-        dispatch.start_shift(sim.tick())
+        local first_tick = sim.tick()
+        first_spawn = first_tick
+        shift.on_start(shift_rules)
+        if start_service("arrivals", first_tick, true) then
+            start_service("departures", first_tick, true)
+        else
+            shift.defer_service("departures", first_tick)
+        end
     end)
 
     behavior:handle("round.end", { kind = "react" }, function()
         awaiting_crew = false
+        first_spawn = nil
         shift.on_end(shift_rules)
         join_board.on_round_end()
         map_markers.on_round_end()

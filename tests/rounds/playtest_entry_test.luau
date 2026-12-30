@@ -116,13 +116,14 @@ assert(
     "and the joiner is told why, in words: " .. heard
 )
 
--- The first 4,096 cells are empty space. The next page holds a sealed
--- pocket, a contaminated room and two clear tiles with a way out.
+-- Past 4,096 cells of space, seven sealed pockets and two contaminated
+-- tiles exceed a page. Loose tools occupy one of the two walkable tiles
+-- in the last room without blocking the other one's exit.
 local void = string.rep(" ", 64)
 local rows = table.create(67, string.format("%q", void))
 local roof = table.create(67, string.format("%q", string.rep(".", 64)))
-rows[65] = string.format("%q", "##########" .. string.rep(" ", 54))
-rows[66] = string.format("%q", "#.#..##..#" .. string.rep(" ", 54))
+rows[65] = string.format("%q", string.rep("#", 22) .. string.rep(" ", 42))
+rows[66] = string.format("%q", "#.#..##.#.#.#.#.#.#..#" .. string.rep(" ", 42))
 rows[67] = rows[65]
 local sparse = string.format([==[(
     name: "outer rooms",
@@ -131,7 +132,7 @@ local sparse = string.format([==[(
         '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
         '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
     },
-    levels: [(rows: [%s])],
+    levels: [(rows: [%s], items: [(19, 65, "crowbar"), (19, 65, "wrench")])],
     roof: [%s],
 )]==], table.concat(rows, ","), table.concat(roof, ","))
 t.world(sparse, 7, "space_station", { playtest = true })
@@ -139,7 +140,8 @@ assert(t.foul_room(3, 65, "co2", 500) and t.foul_room(4, 65, "co2", 500))
 local visitor = t.connect()
 t.run_ticks(1)
 x, y = t.pos(visitor)
-assert((x == 7 or x == 8) and y == 65, "the fallback reaches the clear room past an empty page")
+assert(t.item_at(19, 65, "crowbar") ~= nil, "the loose tools still occupy the first clear tile")
+assert(x == 20 and y == 65, "the fallback reaches the vacant floor past space, hazards and loose tools")
 
 -- A jobless Free Build join still needs a matching marker.
 local MEDIC_ONLY = [==[(

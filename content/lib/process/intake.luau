@@ -33,7 +33,15 @@ local function occupied(body: Handle, at: TileAddress, solid: TileSolidity): boo
             return true
         end
     end
-    for _, entity in sim.query.range(at, 0, {}) do
+    local page = sim.query.things({
+        center = at,
+        shape = { circle = { radius = 0 } },
+        filter = { placement = "placed" },
+    })
+    if page.cut_short then
+        return true
+    end
+    for _, entity in page.rows do
         if entity ~= body and entity.kind ~= nil then
             return true
         end

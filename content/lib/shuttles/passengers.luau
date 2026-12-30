@@ -1,10 +1,7 @@
--- The station's two passenger services. The opening warning starts with the
--- crew's clock, before the arrivals ship has a flight map to descend on.
+-- The station's two passenger services. The opening warning precedes A's flight map.
 local observe = require("@lib/observation/observe")
 local berths = require("@lib/shuttles/berths")
-local call = require("@lib/shuttles/call")
 local timings = require("@lib/shuttles/timings")
-local warning = require("@lib/shuttles/warning")
 
 local passengers = {}
 passengers.EMPTY = "empty"
@@ -40,36 +37,10 @@ function passengers.scheduled(route: berths.Route): boolean
     return station and (route.letter == "a" or route.letter == "b")
 end
 
--- Round start can precede the console's own commissioning timer.
-function passengers.service(placement: string): (berths.Route?, berths.Flight?)
-    local instance = sim.join_instance()
-    if not instance then
-        return nil, nil
-    end
-    local route, flight = berths.passenger_service(instance, placement)
-    if route and flight then
-        berths.link(route, flight)
-    end
-    return route, flight
-end
-
--- A late wake gets the first available tick. Setup and retries consume the
--- remaining time on the approach instead of moving the landing deadline.
+-- A late wake gets the first available tick.
 function passengers.remaining(deadline: number): number
     local ticks = deadline - sim.tick()
     return sim.seconds(if ticks > 0 then ticks else 1)
-end
-
-function passengers.warn(route: berths.Route, flight: berths.Flight, seconds: number): ()
-    local pad, deck = berths.pad(route, flight, "apron"), berths.deck(route, flight)
-    if not pad or not deck then
-        return
-    end
-    local hull = berths.hull(flight)
-    warning.record(route.ground, route.placement, berths.destination(route, "apron"), pad, hull)
-    warning.mark(pad, hull, timings.MARKING_PULSE_SECONDS, seconds)
-    call.give(hull, deck, route.placement, false, seconds)
-    flight.warned = true
 end
 
 function passengers.check(ground: Handle): ()
@@ -103,14 +74,13 @@ function passengers.empty(route: berths.Route, flight: berths.Flight): (boolean,
     if not deck or not center then
         return false, nil
     end
-    for up = 0, 1 do
-        local middle = sim.map_tile(center, center.x, center.y, center.z + up)
-        if middle then
-            for _, body in sim.query.range(middle, berths.reach(hull), { kind = "body" }) do
-                if aboard(route, deck, hull, body) then
-                    return false, body
-                end
-            end
+    local nearby = berths.nearby_bodies(hull, center)
+    if not nearby then
+        return false, nil
+    end
+    for _, body in nearby do
+        if aboard(route, deck, hull, body) then
+            return false, body
         end
     end
     for _, mind in sim.query.minds({ current = true }) do

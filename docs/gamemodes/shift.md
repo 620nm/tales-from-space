@@ -25,7 +25,9 @@ whole minutes strictly inside the shift, expressed in seconds remaining.
 ## Passenger flights in Space Station
 
 Each passenger service runs only on a map with its own [berths](../SHUTTLE-ROUTES.md).
-The crew cannot redirect a scheduled flight by console or helm.
+The crew cannot redirect a scheduled flight by console or helm. A delayed
+[landing warning](../SHUTTLES.md#under-a-landing-ship) postpones that touchdown.
+The departure and shift deadlines still count from the first spawn.
 
 | Shift time | Service |
 | --- | --- |

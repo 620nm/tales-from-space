@@ -51,6 +51,31 @@ end
 
 full_cohort()
 
+-- Other services can have many offline consoles. The first two arrivals take
+-- the eastern column of A together, regardless of who wins the job draw.
+local function first_column(): ()
+    local consoles: { string } = {}
+    for index = 0, 32 do
+        consoles[#consoles + 1] = string.format(
+            '(%d,%d,"berth_console","terminal_c"),', 1 + index % 11, 1 + index // 11
+        )
+    end
+    local first = bench.world("a", 7, 11, { mode = "space_station", ground = table.concat(consoles) })
+    local second = t.connect()
+    for index, player in { first, second } do
+        assert(t.prepare(player, { name = `Crew {index}`, choices = { ranked = { "assistant" } } }))
+        assert(t.ready(player))
+    end
+    t.preparation_steps(120 * t.tick_hz())
+    assert(#t.ledger_rows("BodyFastened") == 2, "the arrivals service has both of its consoles")
+    local x1, y1 = t.pos(first)
+    local x2, y2 = t.pos(second)
+    assert(x1 == 9 and x2 == 9 and y1 ~= y2, `expected the east column, got ({x1}, {y1}) and ({x2}, {y2})`)
+    bench.clean()
+end
+
+first_column()
+
 local function start(letter: string): number
     local captain = bench.world(letter, 7, 11, { mode = "space_station" })
     assert(t.prepare(captain, { name = "Ada Captain", choices = { ranked = { "captain" }, fallback = false } }))
@@ -94,6 +119,10 @@ end
 local captain = start("a")
 local aboard_x, aboard_y = t.pos(captain)
 local spawned = t.ledger_rows("MindSeated")[1].tick
+local warned = t.ledger_rows("lunatic/tfs:landing_warned")
+assert(#warned == 1 and warned[1].tick == spawned, "A warns on the first spawn")
+local fields = warned[1].fields :: { [string]: string }
+assert(fields.site == "apron_a" and fields.on_pad == "0", "A has surveyed an empty pad")
 bench.crossing(10)
 local first: number? = nil
 local taken: { [number]: boolean } = {}
@@ -135,7 +164,8 @@ bench.clean()
 local x, y = t.pos(rider)
 local moves = t.ledger_rows("region_moved")
 assert(#moves == 2 and y == 25 and PLACES[x - 7], `they land with it, at ({x}, {y})`)
-assert(moves[2].tick == spawned + 10 * t.tick_hz(), "touchdown ten seconds from first spawn")
+assert(moves[2].tick == warned[1].tick + 10 * t.tick_hz(), "touchdown ten seconds after A warns")
+assert(#t.ledger_rows("lunatic/tfs:landing_warned") == 1, "the flight map does not repeat the warning")
 assert(#t.ledger_rows("BodyUnfastened") == 0, "the harness holds through landing")
 
 -- The last rider releases the harness and walks through both doors.
@@ -230,18 +260,35 @@ local _, foul_x, foul_y = arrive()
 assert(foul_x == GROUND_X and foul_y == GROUND_Y, `nobody arrives in bad air: ({foul_x}, {foul_y})`)
 bench.clean()
 
--- A duplicate console keeps A out of service even with a ship at the terminal.
-local ashore = bench.world("a", 7, 11, {
-    mode = "space_station",
-    ground = '(6,18,"berth_console","apron_a"),',
-})
-assert(t.prepare(ashore, { name = "Ada Captain", choices = { ranked = { "captain" } } }))
-assert(t.ready(ashore))
-t.preparation_steps(120 * t.tick_hz())
-local shore_x, shore_y = t.pos(ashore)
-assert(shore_x == GROUND_X and shore_y == GROUND_Y, "no working service, no remote boarding")
-assert(#t.ledger_rows("BodyFastened") == 0)
-bench.clean()
+-- An interrupted survey and a missing service can both return nil capacity.
+local placement = t.content_module("preparation").placement :: (number?, boolean) -> string?
+assert(placement(nil, false) == nil, "an unresolved route withholds both ground and boarding")
+assert(placement(nil, true) == "ground", "a completed negative survey permits fallback")
+assert(placement(0, true) == "shuttle", "a full ship still owns the spawn decision")
+
+-- Between first spawn and its retry, even a fresh handler must withhold
+-- ground before consulting the apron, which has no scheduled flight yet.
+local deck = t.content_module("shuttles/arrivals").deck :: (unknown, boolean) -> (unknown, boolean)
+local pending_deck, resolved = deck({}, true)
+assert(pending_deck == nil and not resolved, "pending arrivals cannot authorize a late ground spawn")
+local absent_deck, complete = deck(nil, false)
+assert(absent_deck == nil and complete, "known absence still permits a late ground spawn")
+
+-- A duplicate console at either end rules out A even with a ship at the terminal.
+for _, duplicate in { "apron_a", "terminal_a" } do
+    local grounded = bench.world("a", 7, 11, {
+        mode = "space_station",
+        ground = `(6,18,"berth_console","{duplicate}"),`,
+    })
+    local choices: { [string]: unknown } = if duplicate == "apron_a" then { ranked = { "captain" } } else { fallback = true }
+    assert(t.prepare(grounded, { name = "Ada Ground", choices = choices }))
+    assert(t.ready(grounded))
+    t.preparation_steps(120 * t.tick_hz())
+    local ground_x, ground_y = t.pos(grounded)
+    assert(ground_x == GROUND_X and ground_y == GROUND_Y, `ground spawn after duplicate {duplicate}`)
+    assert(#t.ledger_rows("BodyFastened") == 0)
+    bench.clean()
+end
 
 -- Ship B stands at its berth with the same markers aboard.
 start("b")

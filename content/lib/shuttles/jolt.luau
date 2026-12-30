@@ -27,15 +27,29 @@ function jolt.fire(ev: TimerFirePayload): ()
         return
     end
     sim.visual.emit({ effect = jolt.EFFECT, at = at })
-    local reach = berths.reach(hull)
+    local circle: QueryShape = { circle = { center = center, radius = berths.reach(hull) } }
+    local chairs = sim.query.things({
+        shape = circle,
+        filter = { placement = "placed", prototype = SEAT },
+    })
+    if chairs.cut_short or chairs.next_cursor then
+        return
+    end
     local seats: { [number]: boolean } = {}
-    for _, seat in sim.query.range(center, reach, { prototype = SEAT }) do
+    for _, seat in chairs.rows do
         local tile = seat.tile
         if tile then
             seats[tile.y * ROW + tile.x] = true
         end
     end
-    for _, body in sim.query.range(center, reach, { kind = "body" }) do
+    local bodies = sim.query.things({
+        shape = circle,
+        filter = { placement = "placed", kind = "body" },
+    })
+    if bodies.cut_short or bodies.next_cursor then
+        return
+    end
+    for _, body in bodies.rows do
         local tile = body.tile
         if body.alive and tile and berths.under(hull, deck, tile) and not seats[tile.y * ROW + tile.x] then
             knockdown.floor(body, timings.JOLT_SECONDS)

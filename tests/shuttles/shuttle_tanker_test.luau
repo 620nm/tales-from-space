@@ -23,6 +23,14 @@ assert(cargo.contents.crude_oil.liquid == 1500)
 assert(table.find(t.overlays(partial), "shuttle_manifold_quarter"))
 assert(#t.ledger_rows("region_moved") == 2 and t.same_target(partial, docked(dry)))
 
+-- A confirmed missing coupling stops the stroke and leaves the partial load aboard.
+assert(t.destroy(assert(t.target_at(dry, 7, 20, "stationary_tank"))) == nil)
+bench.use(dry, 8, 20, "berth_console")
+assert(string.find(bench.read(dry), "Loading crude oil", 1, true), bench.read(dry))
+t.run_seconds(1)
+assert(string.find(bench.read(dry), "Transfer stopped", 1, true), bench.read(dry))
+assert(assert(t.vessel(docked(dry))).moles == 1500)
+
 -- With room for just 175 L, the refinery credits that partial stroke.
 -- The tanker stays there with the other 825 L through a manual retry.
 local limited = bench.world("c", 7, 11, { intake_moles = 9300 })

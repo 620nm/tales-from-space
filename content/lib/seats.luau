@@ -194,6 +194,14 @@ local function linear_state(has_right: boolean, has_left: boolean): LinearState
     return "solo"
 end
 
+local function linear_neighbors(at: TileAddress, proto_id: string): { Handle }
+    return sim.query.things({
+        center = at,
+        shape = { circle = { radius = 1 } },
+        filter = { prototype = proto_id, placement = "placed" },
+    }).rows
+end
+
 local function sync_linear_one(seat: Handle, proto_id: string): ()
     if not seat.alive then
         return
@@ -206,7 +214,7 @@ local function sync_linear_one(seat: Handle, proto_id: string): ()
     end
     local has_right = false
     local has_left = false
-    for _, other in sim.query.range(at, 1, { prototype = proto_id }) do
+    for _, other in linear_neighbors(at, proto_id) do
         if other ~= seat and other.alive and (other.facing or "south") == facing then
             local ot = other.tile
             if ot ~= nil and ot.z == at.z and ot.instance == at.instance then
@@ -228,7 +236,7 @@ local function refresh_linear_around(at: TileAddress?, proto_id: string): ()
     if at == nil then
         return
     end
-    for _, nearby in sim.query.range(at, 1, { prototype = proto_id }) do
+    for _, nearby in linear_neighbors(at, proto_id) do
         sync_linear_one(nearby, proto_id)
     end
 end

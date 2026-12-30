@@ -40,6 +40,8 @@ before(55)
 assert(not t.door_at(7, 21), "the pad is still empty")
 t.tick()
 assert(t.door_at(7, 21), "B docks at minute 55")
+local warnings = t.ledger_rows("lunatic/tfs:landing_warned")
+assert(#warnings == 1 and warnings[1].tick == t.now() - 10 * hz, "B gives a full warning on the shift clock")
 
 before(58)
 assert(t.door_at(7, 21), "B stays for the full boarding window")

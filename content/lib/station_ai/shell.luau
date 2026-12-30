@@ -194,7 +194,15 @@ local function commission(
     end
     local eligible: Handle? = nil
     local eligible_count = 0
-    for _, target in sim.query.range(tile, 0, {}) do
+    local page = sim.query.things({
+        center = tile,
+        shape = { circle = { radius = 0 } },
+        filter = { kind = "body", placement = "placed" },
+    })
+    if page.cut_short then
+        return
+    end
+    for _, target in page.rows do
         if usable_shell_tile(target) then
             local existing = android_shell.id_of(target)
             if existing == nil or paired_ids[existing] ~= true then

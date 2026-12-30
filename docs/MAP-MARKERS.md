@@ -66,9 +66,10 @@ The job uses eligible authored points first. If none is walkable,
 `rounds/fallback_spawn.luau` pages through vacant ground on that same
 instance. It skips every marked tile, requires breathable air free of
 standard air alarm hazards, and prefers a tile with a walkable exit.
-The search keeps a cursor for a retry when it reaches the handler's fuel
-budget. A private retry by the same player on matching map bounds keeps
-only the offset and checks the new tiles. With no safe tile the player waits.
+If fuel runs low, the search saves the local tile offset for a retry.
+The next attempt checks current vacancies from that offset. A private
+repost can reuse it only for the same player, starting tile and map bounds.
+With no safe tile the player waits.
 
 On a direct lobby start the allocator skips blocked choices and reserves
 distinct unmarked tiles before assigning this job. An extra player waits
@@ -84,7 +85,8 @@ Both boxes default to that card when `device_link_1` is omitted. Leave
 This explicit marker is required even on a map with just one network box.
 The `silicon` category alone cannot select a host. Two marked host tiles or
 two fitted boxes sharing the marked tile make the choice ambiguous and
-exclude the AI. These rules also apply to late entry and Playtest.
+exclude the AI. Every marked site must finish its scan before a single
+host can qualify. These rules also apply to late entry and Playtest.
 See [Station AI](STATION-AI.md) for the console and network.
 
 ### Arrivals

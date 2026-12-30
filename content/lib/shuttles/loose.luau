@@ -16,7 +16,15 @@ local MAX_PLACES = 6
 -- for the move, so each viewer gets a line of their own.
 local function tell(at: TileAddress, line: string): ()
     local message = sim.msg(loose.MESSAGES .. line, {})
-    for _, viewer in sim.query.range(at, SEEN_TILES, { kind = "body" }) do
+    local viewers = sim.query.things({
+        center = at,
+        shape = { circle = { radius = SEEN_TILES } },
+        filter = { placement = "placed", kind = "body" },
+    })
+    if viewers.next_cursor or viewers.cut_short then
+        return
+    end
+    for _, viewer in viewers.rows do
         sim.message.send({ recipient = viewer, message = message, seen_at = at })
     end
 end

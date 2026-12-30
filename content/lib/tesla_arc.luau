@@ -430,22 +430,31 @@ local function is_closer(
     return key < best.choice.key
 end
 
+-- A missing tier could hide a better target. Stop this branch if the
+-- search runs out of fuel before the tier is ranked.
+local function hop_candidates(at: TileAddress, hop_range: number, kind: EntityKind): { Handle }?
+    local page = sim.query.things({
+        center = at,
+        shape = { circle = { radius = hop_range } },
+        filter = { kind = kind, placement = "placed" },
+        order = "distance",
+    })
+    return if page.cut_short or page.next_cursor ~= nil then nil else page.rows
+end
+
 local function scan_fixtures(
     at: TileAddress,
     at_instance: MapInstance,
     at_ax: number,
     at_ay: number,
-    hop_range: number,
-    kind: string,
+    nearby: { Handle },
     source: Handle?,
     from_entity: Handle?,
     shocked_entities: { [string]: boolean },
     best_attractor: ScoredChoice?,
     best_metal: ScoredChoice?
 ): (ScoredChoice?, ScoredChoice?)
-    local nearby = sim.query.range(at, hop_range, { kind = kind, order = "distance" })
-    for i = 1, #nearby do
-        local entity = nearby[i]
+    for _, entity in nearby do
         if
             entity.alive
             and (source == nil or entity ~= source)
@@ -531,26 +540,32 @@ local function pick_target(
     local at_ax = at.absolute_x
     local at_ay = at.absolute_y
 
+    local structures = hop_candidates(at, hop_range, "structure")
+    if structures == nil then
+        return nil
+    end
     local best_attractor, best_metal = scan_fixtures(
         at,
         at_instance,
         at_ax,
         at_ay,
-        hop_range,
-        "structure",
+        structures,
         source,
         from_entity,
         shocked_entities,
         nil,
         nil
     )
+    local machines = hop_candidates(at, hop_range, "machine")
+    if machines == nil then
+        return nil
+    end
     best_attractor, best_metal = scan_fixtures(
         at,
         at_instance,
         at_ax,
         at_ay,
-        hop_range,
-        "machine",
+        machines,
         source,
         from_entity,
         shocked_entities,
@@ -561,40 +576,53 @@ local function pick_target(
         return best_attractor.choice
     end
 
-    local bodies = sim.query.range(at, hop_range, { kind = "body", order = "distance" })
-    for i = 1, #bodies do
-        local entity = bodies[i]
+    local bodies = hop_candidates(at, hop_range, "body")
+    if bodies == nil then
+        return nil
+    end
+    -- Equal-distance bodies rank by column, then row. Keep the first
+    -- eligible body on the winning tile (newest birth first).
+    local mob: TargetChoice? = nil
+    local best_dist2, best_x, best_y = math.huge, math.huge, math.huge
+    for _, entity in bodies do
+        if not entity.alive or entity == source or entity == from_entity then
+            continue
+        end
+        local target_tile = entity.tile
+        if target_tile == nil or target_tile.instance ~= at_instance then
+            continue
+        end
+        local x, y = target_tile.absolute_x, target_tile.absolute_y
+        local dx, dy = x - at_ax, y - at_ay
+        local dist2 = dx * dx + dy * dy
+        if dist2 > best_dist2 then
+            break
+        elseif dist2 == best_dist2 and (x > best_x or (x == best_x and y >= best_y)) then
+            continue
+        end
+        local ekey = entity_key(entity)
         if
-            entity.alive
-            and (source == nil or entity ~= source)
-            and (from_entity == nil or entity ~= from_entity)
+            not shocked_entities[ekey]
+            and electrocution.is_shockable_mob(entity)
+            and not sim.tag.has({ entity = entity, tag = electrocution.TAG_TESLA_IMMUNE })
+            and sim.query.crossing(at, target_tile, ARC_CROSSING)
         then
-            local target_tile = entity.tile
-            if target_tile ~= nil and target_tile.instance == at_instance then
-                local ekey = entity_key(entity)
-                if
-                    not shocked_entities[ekey]
-                    and electrocution.is_shockable_mob(entity)
-                    and not sim.tag.has({
-                        entity = entity,
-                        tag = electrocution.TAG_TESLA_IMMUNE,
-                    })
-                    and sim.query.crossing(at, target_tile, ARC_CROSSING)
-                then
-                    return {
-                        tier = "mob",
-                        tile = target_tile,
-                        entity = entity,
-                        attractor_handler = nil,
-                        component_instance = nil,
-                        key = ekey,
-                    }
-                end
-            end
+            best_dist2, best_x, best_y = dist2, x, y
+            local choice: TargetChoice = {
+                tier = "mob",
+                tile = target_tile,
+                entity = entity,
+                attractor_handler = nil,
+                component_instance = nil,
+                key = ekey,
+            }
+            mob = choice
         end
     end
 
-    if best_metal ~= nil then
+    if mob ~= nil then
+        return mob
+    elseif best_metal ~= nil then
         return best_metal.choice
     end
     return find_turf_target(at, hop_range, shocked_tiles)

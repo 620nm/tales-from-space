@@ -24,18 +24,24 @@ local OVER = "lunatic/tfs:shift_over"
 local WARNING_TIMER = "lunatic/tfs:shift_warning_timer"
 local FLIGHT_TIMER = "lunatic/tfs:shift_flight"
 local END_TIMER = "lunatic/tfs:shift_end"
+local SERVICE_TIMER = "lunatic/tfs:passenger_service"
 
 shift.WARNING_TIMER = WARNING_TIMER
 shift.END_TIMER = END_TIMER
 shift.FLIGHT_TIMER = FLIGHT_TIMER
+shift.SERVICE_TIMER = SERVICE_TIMER
 
 -- Lead time for staging, closing the doors and flying. The berth owns
 -- the precise move deadlines, including the final tick of each flight.
 local INBOUND = "departures_inbound"
 local OUTBOUND = "departures_outbound"
 local DEPARTURE_NOTICE = "lunatic/tfs:departure_notice"
-type FlightHandler = (string) -> ()
+-- False leaves this wake pending until the service can finish its survey.
+type FlightHandler = (string) -> boolean
+type ShiftPayload = { minutes: number } | { first_tick: number }
 local flight_handler: FlightHandler? = nil
+-- Only a rejected timer needs the mode's one-second clock as a backstop.
+local unarmed_services: { [string]: number } = {}
 
 local MINUTE = 60
 local MAX_MINUTES = 1440
@@ -142,7 +148,7 @@ function shift.arm(schedule: (number) -> string?, seconds: number): (number?, st
 end
 
 -- Arms one shift timer for `seconds`; a refusal is a ledger row, never a raise.
-local function arm_timer(timer: string, key: string?, payload: { minutes: number }?, seconds: number): boolean
+local function arm_timer(timer: string, key: string?, payload: ShiftPayload?, seconds: number): boolean
     local rest, refusal = shift.arm(function(step: number): string?
         return sim.timer.schedule({
             id = timer,
@@ -160,24 +166,54 @@ local function arm_timer(timer: string, key: string?, payload: { minutes: number
         })
         return false
     end
-    left_after[slot(timer, key)] = rest
+    left_after[slot(timer, key)] = if rest > 0 then rest else nil
     return true
 end
 
--- Schedules the shift's warning marks and closing deadline from this tick.
-function shift.on_start(rules: Rules, flights: FlightHandler?): ()
+-- Keep the original spawn tick through either wake. A refused timer stays
+-- on the clock until resolved, without reissuing a refused order every second.
+function shift.defer_service(placement: string, first_tick: number): ()
+    if not unarmed_services[placement]
+        and not arm_timer(SERVICE_TIMER, placement, { first_tick = first_tick }, timings.EXPECT_SECONDS)
+    then
+        unarmed_services[placement] = first_tick
+    end
+end
+
+function shift.service_pending(placement: string): boolean
+    return unarmed_services[placement] ~= nil
+        or sim.timer.remaining({ scope = "round", id = SERVICE_TIMER, key = placement }) ~= nil
+end
+
+function shift.poll_service(placement: string, start: (string, number) -> boolean): ()
+    local first_tick = unarmed_services[placement]
+    if first_tick and start(placement, first_tick) then
+        unarmed_services[placement] = nil
+    end
+end
+
+-- The shift clock starts even if a shuttle survey needs another tick.
+function shift.on_start(rules: Rules): ()
     active_rules = rules
-    flight_handler = flights
+    flight_handler = nil
     left_after = {}
     local total = rules.shift_minutes * MINUTE
     arm_timer(END_TIMER, nil, nil, total)
-    if flights then
-        arm_timer(FLIGHT_TIMER, INBOUND, nil, timings.DEPARTURES_DOCK_SECONDS - 20)
-        arm_timer(FLIGHT_TIMER, OUTBOUND, nil, timings.DEPARTURES_LEAVE_SECONDS - 10)
-    end
     for _, mark in rules.warnings do
         arm_timer(WARNING_TIMER, tostring(mark), { minutes = mark // MINUTE }, total - mark)
     end
+end
+
+-- A delayed survey spends part of the lead time before the launch.
+function shift.start_flights(first_spawn_tick: number, flights: FlightHandler): ()
+    if not active_rules or flight_handler then
+        return
+    end
+    flight_handler = flights
+    local elapsed = sim.seconds(sim.tick() - first_spawn_tick)
+    local next_tick = sim.seconds(1)
+    arm_timer(FLIGHT_TIMER, INBOUND, nil, math.max(next_tick, timings.DEPARTURES_DOCK_SECONDS - 20 - elapsed))
+    arm_timer(FLIGHT_TIMER, OUTBOUND, nil, math.max(next_tick, timings.DEPARTURES_LEAVE_SECONDS - 10 - elapsed))
 end
 
 -- Seconds remaining until the shift's closing timer fires, or nil once over.
@@ -192,6 +228,9 @@ end
 -- Cancels every pending shift timer for `rules`.
 function shift.cancel(rules: Rules): ()
     left_after = {}
+    table.clear(unarmed_services)
+    sim.timer.cancel({ scope = "round", id = SERVICE_TIMER, key = "arrivals" })
+    sim.timer.cancel({ scope = "round", id = SERVICE_TIMER, key = "departures" })
     sim.timer.cancel({ scope = "round", id = END_TIMER })
     if flight_handler then
         sim.timer.cancel({ scope = "round", id = FLIGHT_TIMER, key = INBOUND })
@@ -226,8 +265,8 @@ function shift.on_timer_fire(ev: TimerFirePayload): ()
     end
     if ev.timer == FLIGHT_TIMER then
         local handler = flight_handler
-        if handler and ev.key then
-            handler(ev.key)
+        if handler and ev.key and not handler(ev.key) then
+            arm_timer(FLIGHT_TIMER, ev.key, nil, timings.EXPECT_SECONDS)
         end
         return
     end

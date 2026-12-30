@@ -321,27 +321,16 @@ local function take_pending_origin(stage: string, x: number, y: number, z: numbe
 end
 
 local function find_structure_at(proto: string, origin: TileAddress): Handle?
-    local origin_instance = origin.instance
-    local ox, oy, oz = origin.x, origin.y, origin.z
-    for _, entity in sim.query.all(proto) do
-        if entity.alive then
-            local tile = entity.tile
-            if
-                tile ~= nil
-                and tile.instance == origin_instance
-                and tile.x == ox
-                and tile.y == oy
-                and tile.z == oz
-            then
-                return entity
-            end
-        end
-    end
-    return nil
+    return sim.query.things({
+        center = origin,
+        shape = { circle = { radius = 0 } },
+        filter = { prototype = proto, placement = "placed" },
+        mode = "nearest",
+    }).nearest
 end
 
 local function find_structure_coords(proto: string, x: number, y: number, z: number): Handle?
-    for _, entity in sim.query.all(proto) do
+    for _, entity in sim.query.things({ filter = { prototype = proto, placement = "placed" } }).rows do
         if entity.alive then
             local tile = entity.tile
             if tile ~= nil and tile.x == x and tile.y == y and tile.z == z then

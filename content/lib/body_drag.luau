@@ -107,7 +107,15 @@ local function lay_blocked(dest: TileAddress, body: Handle): boolean
     if state == nil or not state.walkable or state.body_occupied then
         return true
     end
-    for _, other in sim.query.range(dest, 0, {}) do
+    local occupants = sim.query.things({
+        center = dest,
+        shape = { circle = { radius = 0 } },
+        filter = { placement = "placed", kind = "body" },
+    })
+    if occupants.cut_short then
+        return true
+    end
+    for _, other in occupants.rows do
         if other ~= body and is_colliding_body(other) then
             return true
         end
