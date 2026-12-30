@@ -13,6 +13,7 @@ type Delivered = (Handle, string, number) -> ()
 
 local ACTIVE = "lunatic/tfs:vault_transfer"
 local RECEIVER = "lunatic/tfs:vault_receiver"
+local DESTINATION = "lunatic/tfs:vault_deposit_lift"
 
 local function shift(lift: Handle, queue: { orders.Order }): ()
     sim.field.clear({ entity = lift, key = ACTIVE })
@@ -97,6 +98,27 @@ function dispatch.wake(lift: Handle, current: banks.Array?): ()
     end
 end
 
+-- Keep the deposit destination through a power cut. A wrench can release
+-- stock even while the machine cannot discover its conveyor on the wire.
+local function destination(machine: Handle): Handle?
+    local ref: EntityRef? = sim.field.get(machine, DESTINATION)
+    return if ref then sim.resolve(ref) else nil
+end
+
+local function trim(lift: Handle, machine: Handle, material: string?): ()
+    if orders.trim(lift, machine, material) then
+        sim.field.clear({ entity = lift, key = ACTIVE })
+        dispatch.wake(lift)
+    end
+end
+
+function dispatch.spent(machine: Handle, material: string): ()
+    local lift = destination(machine)
+    if lift then
+        trim(lift, machine, material)
+    end
+end
+
 function dispatch.submit(
     machine: Handle, material: string, amount: number, importing: boolean,
     route: orders.Route?, reserve: number?, job: orders.Job?
@@ -104,6 +126,17 @@ function dispatch.submit(
     local path = route or orders.find(machine)
     if not path then
         return nil
+    end
+    if importing then
+        local prior = destination(machine)
+        if prior ~= path.lift then
+            if prior then
+                trim(prior, machine, nil)
+            end
+            if sim.field.set({ entity = machine, key = DESTINATION, value = path.lift }) then
+                return nil
+            end
+        end
     end
     local ticket = orders.append(path, machine, material, amount, importing, reserve, job)
     if ticket and #orders.list(path.lift) == 1 then
@@ -210,6 +243,7 @@ function dispatch.register(delivered: Delivered): ()
         },
     })
     sim.define("entity_field", RECEIVER, { schema = "entity" })
+    sim.define("entity_field", DESTINATION, { schema = "entity" })
     motion.register(function(lift: Handle)
         dispatch.wake(lift)
     end)

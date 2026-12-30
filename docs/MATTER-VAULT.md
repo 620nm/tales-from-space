@@ -54,6 +54,7 @@ stock and offers the excess. Sheets deliberately requested stay local.
   free stock-part designs and has a separate Materials page.
 - Each conveyor accepts 16 orders including the current trip. The head
   owns the lift until delivery. A local print cannot spend reserved sheets.
+  Ejected sheets lose their place. Reloading them starts a new order.
   A deposit prefers the less occupied bank and a withdrawal the fuller one.
   If only one bank can complete the order it takes the trip. Otherwise both
   banks may contribute through one animated side.

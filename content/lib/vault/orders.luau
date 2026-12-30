@@ -64,13 +64,17 @@ function orders.clear(lift: Handle): ()
     sim.field.clear({ entity = lift, key = QUEUE })
 end
 
-function orders.remove(lift: Handle, queue: { Order }, index: number): ()
-    table.remove(queue, index)
+local function save(lift: Handle, queue: { Order }): ()
     if #queue > 0 then
         sim.field.set({ entity = lift, key = QUEUE, value = queue })
     else
         orders.clear(lift)
     end
+end
+
+function orders.remove(lift: Handle, queue: { Order }, index: number): ()
+    table.remove(queue, index)
+    save(lift, queue)
 end
 
 -- A lathe offers only fresh intake. A manual ejection may have withdrawn
@@ -83,6 +87,34 @@ function orders.deposit_size(order: Order, peer: Handle, held: number, promised:
         due = math.min(due, fresh - promised)
     end
     return math.max(0, due)
+end
+
+-- A spent or ejected sheet loses its place permanently. Keep the oldest
+-- promises that still fit. Changing conveyors withdraws all prior deposits.
+function orders.trim(lift: Handle, machine: Handle, material: string?): boolean
+    local queue = orders.list(lift)
+    local held = if material then stock.count(machine, material) else 0
+    local promised = 0
+    local changed = false
+    local kept: { Order } = {}
+    local source = machine:ref()
+    for _, order in queue do
+        if order.importing and order.peer == source and (not material or order.material == material) then
+            local amount = if material then orders.deposit_size(order, machine, held, promised) else 0
+            if amount < order.amount then
+                order.amount = amount
+                changed = true
+            end
+            promised += amount
+        end
+        if order.amount > 0 then
+            kept[#kept + 1] = order
+        end
+    end
+    if changed then
+        save(lift, kept)
+    end
+    return kept[1] ~= queue[1]
 end
 
 -- Only unpromised local stock can pay for a print before the conveyor moves.

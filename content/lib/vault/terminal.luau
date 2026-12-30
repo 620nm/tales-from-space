@@ -74,6 +74,8 @@ local function exchanged(ev: StoreExchangeDonePayload): ()
             feed = feed or {}
             feed[id] = (feed[id] or 0) + token.amount
             sim.field.set({ entity = machine, key = FEED, value = feed })
+        elseif token.vault == "eject" or token.vault == "print" then
+            dispatch.spent(machine, token.material)
         end
         if feed then
             offer(machine, feed)
