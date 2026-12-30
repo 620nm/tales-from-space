@@ -25,6 +25,20 @@ export type QuenchEventPayload = {
 
 type MatterPhase = "solid" | "liquid" | "gas" | "suspended"
 
+type PendingBlast = {
+    payload: QuenchEventPayload,
+    origin: TileAddress,
+    radii: tuning.QuenchRadii,
+}
+
+type PendingEventOrigin = {
+    stage: string,
+    x: number,
+    y: number,
+    z: number,
+    origin: TileAddress,
+}
+
 local BODY = "grav_smes"
 local WRECK = "grav_smes_wreck"
 local MESSAGE = "lunatic/tfs:lib.grav_quench."
@@ -116,9 +130,10 @@ local MESSAGE_SPECS: { grav_smes_run.MessageSpec } = table.freeze({
     table.freeze({ key = MESSAGE .. "begin_radio", placeholders = EMPTY_PLACEHOLDERS }),
 })
 
--- Pending main-blast payloads awaiting `force.radial.done` (reset each round).
+-- Pending main-blast entries and event origins awaiting completion (reset each round).
 local quench_seq = 0
-local pending_blasts: { [string]: QuenchEventPayload } = {}
+local pending_blasts: { [string]: PendingBlast } = {}
+local pending_event_origins: { PendingEventOrigin } = {}
 
 -- Every message key and placeholder list spoken by this module.
 function grav_quench.message_specs(): { grav_smes_run.MessageSpec }
@@ -156,6 +171,7 @@ end
 function grav_quench.reset(): ()
     quench_seq = 0
     table.clear(pending_blasts)
+    table.clear(pending_event_origins)
 end
 
 local function read_state(body: Handle): QuenchStage
@@ -256,7 +272,53 @@ local function add_energy_chunked(body: Handle, joules: number): ()
     end
 end
 
-local function find_structure_at(proto: string, x: number, y: number, z: number): Handle?
+local function emit_quench_event(
+    event: string,
+    stage: string,
+    payload: QuenchEventPayload,
+    origin: TileAddress
+): ()
+    sim.emit(event, payload :: { [string]: any })
+    pending_event_origins[#pending_event_origins + 1] = {
+        stage = stage,
+        x = payload.x,
+        y = payload.y,
+        z = payload.z,
+        origin = origin,
+    }
+end
+
+local function take_pending_origin(stage: string, x: number, y: number, z: number): TileAddress?
+    for i, item in pending_event_origins do
+        if item.stage == stage and item.x == x and item.y == y and item.z == z then
+            table.remove(pending_event_origins, i)
+            return item.origin
+        end
+    end
+    return nil
+end
+
+local function find_structure_at(proto: string, origin: TileAddress): Handle?
+    local origin_instance = origin.instance
+    local ox, oy, oz = origin.x, origin.y, origin.z
+    for _, entity in sim.query.all(proto) do
+        if entity.alive then
+            local tile = entity.tile
+            if
+                tile ~= nil
+                and tile.instance == origin_instance
+                and tile.x == ox
+                and tile.y == oy
+                and tile.z == oz
+            then
+                return entity
+            end
+        end
+    end
+    return nil
+end
+
+local function find_structure_coords(proto: string, x: number, y: number, z: number): Handle?
     for _, entity in sim.query.all(proto) do
         if entity.alive then
             local tile = entity.tile
@@ -269,9 +331,18 @@ local function find_structure_at(proto: string, x: number, y: number, z: number)
 end
 
 local function record_event_audit(stage: string, stage_num: number, ev: QuenchEventPayload): ()
-    local target = if stage == "done"
-        then find_structure_at(WRECK, ev.x, ev.y, ev.z) or find_structure_at(BODY, ev.x, ev.y, ev.z)
-        else find_structure_at(BODY, ev.x, ev.y, ev.z)
+    local origin = take_pending_origin(stage, ev.x, ev.y, ev.z)
+    local target: Handle?
+    if origin ~= nil then
+        target = if stage == "done"
+            then find_structure_at(WRECK, origin) or find_structure_at(BODY, origin)
+            else find_structure_at(BODY, origin)
+    else
+        target = if stage == "done"
+            then find_structure_coords(WRECK, ev.x, ev.y, ev.z)
+                or find_structure_coords(BODY, ev.x, ev.y, ev.z)
+            else find_structure_coords(BODY, ev.x, ev.y, ev.z)
+    end
     if target == nil or not target.alive then
         return
     end
@@ -317,7 +388,12 @@ local function begin_warning(body: Handle, at: TileAddress, charge_j: number): (
     local boiled_l = tuning.boilable_liters(charge_j, he.liquid_l)
     local radii = tuning.quench_radii(charge_j, boiled_l)
     local actor = grav_smes_run.last_touched_by(body) or ""
-    sim.emit(EVENTS.WARNING, build_payload(charge_j, boiled_l, radii, at, actor) :: { [string]: any })
+    emit_quench_event(
+        EVENTS.WARNING,
+        "warning",
+        build_payload(charge_j, boiled_l, radii, at, actor),
+        at
+    )
     sim.timer.schedule({
         id = TIMERS.WARNING,
         scope = body,
@@ -390,7 +466,7 @@ function grav_quench.on_warning_timer(ev: TimerFirePayload): ()
     local boiled_l = tuning.boilable_liters(energy_j, he.liquid_l)
     local radii = tuning.quench_radii(energy_j, boiled_l)
     local actor = grav_smes_run.last_touched_by(body) or ""
-    sim.emit(EVENTS.BEGIN, build_payload(energy_j, boiled_l, radii, at, actor) :: { [string]: any })
+    emit_quench_event(EVENTS.BEGIN, "begin", build_payload(energy_j, boiled_l, radii, at, actor), at)
     sim.timer.schedule({
         id = TIMERS.RUPTURE,
         scope = body,
@@ -507,31 +583,38 @@ function grav_quench.on_detonate_timer(ev: TimerFirePayload): ()
     if radii.light >= 1.0 then
         quench_seq += 1
         local tag = QUENCH_TAG_PREFIX .. tostring(quench_seq)
-        pending_blasts[tag] = payload
+        pending_blasts[tag] = {
+            payload = payload,
+            origin = at,
+            radii = radii,
+        }
         local refused = blast.apply(at, radii, cause, HOLD_NOTICE, tag)
-        blast.cast(at, radii)
         if refused ~= nil then
             pending_blasts[tag] = nil
-            sim.emit(EVENTS.DONE, payload :: { [string]: any })
+            emit_quench_event(EVENTS.DONE, "done", payload, at)
         end
     else
-        sim.emit(EVENTS.DONE, payload :: { [string]: any })
+        emit_quench_event(EVENTS.DONE, "done", payload, at)
     end
 end
 
--- `force.radial.done`: emit `grav_quench.done` once the main quench wave
--- finishes (including after a staged World Hold).
+-- `force.radial.done`: cast flash/sound/fire on completion and emit
+-- `grav_quench.done` once the main quench wave finishes (including after a
+-- staged World Hold).
 function grav_quench.on_radial_done(ev: ForceRadialDonePayload): ()
     local tag = blast.token_tag(ev.token)
     if tag == nil then
         return
     end
-    local payload = pending_blasts[tag]
-    if payload == nil then
+    local entry = pending_blasts[tag]
+    if entry == nil then
         return
     end
     pending_blasts[tag] = nil
-    sim.emit(EVENTS.DONE, payload :: { [string]: any })
+    if ev.result == "done" then
+        blast.cast(entry.origin, entry.radii)
+    end
+    emit_quench_event(EVENTS.DONE, "done", entry.payload, entry.origin)
 end
 
 function grav_quench.on_event_warning(ev: QuenchEventPayload): ()

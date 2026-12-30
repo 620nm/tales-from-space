@@ -1,7 +1,7 @@
 -- The gravity battery's operating cycle and cryogenic loop: spin up, hold
 -- the gravity field, spin down, south-panel status glyph, slow helium heating
 -- and self-discharge, dynamic store capacity, relief venting, damage leaks,
--- temperature watches, engineering radio alarms, and P135.17 quench seams.
+-- temperature watches, engineering radio alarms, and quench seams.
 local power_panel = require("@lib/power/power_panel")
 local radio = require("@lib/radio")
 local tuning = require("@lib/power/grav_battery_tuning")
@@ -62,6 +62,7 @@ local WATCH_RISE = "grav_smes_rise"
 local WATCH_COOL = "grav_smes_cool"
 local RAMP_SECONDS = 0.8
 local START_RESERVE_SECONDS = 10
+local MAX_LAST_TOUCHED_BYTES = 128
 
 type MatterPhase = "solid" | "liquid" | "gas" | "suspended"
 local GAS_PHASES: { MatterPhase } = table.freeze({ "gas" :: MatterPhase })
@@ -139,7 +140,7 @@ function grav_smes_run.define_fields(): ()
     end
     sim.define("entity_field", FIELDS.QUENCH_FAULT, { schema = "bool", replicate = "server" })
     sim.define("entity_field", FIELDS.LAST_TOUCHED_BY, {
-        schema = { kind = "str", max_bytes = 128 },
+        schema = { kind = "str", max_bytes = MAX_LAST_TOUCHED_BYTES },
         replicate = "server",
     })
     sim.define("entity_field", FIELDS.WATCH_STATE, {
@@ -175,6 +176,21 @@ end
 
 local function round_to(value: number, scale: number): number
     return ((value * scale + 0.5) // 1) / scale
+end
+
+local function truncate_utf8(text: string, max_bytes: number): string
+    if #text <= max_bytes then
+        return text
+    end
+    local cut = max_bytes
+    while cut > 0 do
+        local byte = string.byte(text, cut + 1)
+        if byte == nil or byte < 128 or byte >= 192 then
+            break
+        end
+        cut -= 1
+    end
+    return string.sub(text, 1, cut)
 end
 
 local function base_of(state: string?): string?
@@ -247,7 +263,7 @@ function grav_smes_run.read_helium(body: Handle): HeliumSnapshot
     }
 end
 
--- Resolve a human-readable attribution label for `actor` (P135.17 seam).
+-- Resolve a human-readable attribution label for `actor`.
 function grav_smes_run.actor_attribution(actor: Handle?): string?
     if actor == nil or not actor.alive then
         return nil
@@ -266,19 +282,23 @@ function grav_smes_run.record_touch(body: Handle, actor: Handle?): ()
         return
     end
     local who = grav_smes_run.actor_attribution(actor)
-    if who ~= nil and sim.field.get(body, FIELDS.LAST_TOUCHED_BY) ~= who then
-        sim.field.set({ entity = body, key = FIELDS.LAST_TOUCHED_BY, value = who })
+    if who == nil then
+        return
+    end
+    local clipped = truncate_utf8(who, MAX_LAST_TOUCHED_BYTES)
+    if clipped ~= "" and sim.field.get(body, FIELDS.LAST_TOUCHED_BY) ~= clipped then
+        sim.field.set({ entity = body, key = FIELDS.LAST_TOUCHED_BY, value = clipped })
     end
 end
 
--- Last recorded operator name on `body`, or nil if untouched (P135.17 seam).
+-- Last recorded operator name on `body`, or nil if untouched.
 function grav_smes_run.last_touched_by(body: Handle): string?
     local raw = sim.field.get(body, FIELDS.LAST_TOUCHED_BY)
     return if type(raw) == "string" and raw ~= "" then raw else nil
 end
 
 -- Deduct up to `joules` from `body`'s store via `store.charge_j` (self-discharge
--- and P135.17 quench energy dump). Returns actual joules deducted.
+-- and quench energy dump). Returns actual joules deducted.
 function grav_smes_run.drain_charge(body: Handle, joules: number): number
     if joules <= 0.0 or not body.alive then
         return 0.0
@@ -360,7 +380,7 @@ local function show_status(body: Handle, report: Report?, fault_override: boolea
 end
 grav_smes_run.show_status = show_status
 
--- Seam for P135.17 to assert or clear the fault LED during quench warning.
+-- Assert or clear the quench fault overlay during quench warning.
 function grav_smes_run.set_fault_dress(body: Handle, on: boolean): ()
     if body.alive then
         sim.field.set({ entity = body, key = FIELDS.QUENCH_FAULT, value = on })
@@ -381,11 +401,12 @@ local function spin_down(body: Handle): ()
     sim.timer.schedule({ id = grav_smes_run.RAMP_TIMER, scope = body, delay_seconds = RAMP_SECONDS })
 end
 
--- Seam for P135.17 to drop the gravity field immediately on quench warning.
+-- Drop the gravity field immediately when a quench commits.
 function grav_smes_run.force_field_stop(body: Handle): ()
     if not body.alive then
         return
     end
+    sim.timer.cancel({ scope = body, id = grav_smes_run.RAMP_TIMER })
     sim.property.set({
         subject = body,
         values = { internal_load = false, ["gravity_source.on"] = false },
@@ -514,7 +535,7 @@ function grav_smes_run.panel_config(): power_panel.Config
     return PANEL_CONFIG
 end
 
--- Arm directional vessel temperature watches (P135.12) for boil, quench, Tc,
+-- Arm directional vessel temperature watches for boil, quench, Tc,
 -- and re-cooling crossings without redundant re-arming when targets hold.
 local function arm_temperature_watches(body: Handle, he: HeliumSnapshot, charge_j: number): ()
     if not he.has_helium then
@@ -650,26 +671,26 @@ local function vent_helium_out(
 end
 
 -- Apply one 2-second heating, self-discharge, damage-leak, and relief pass.
+-- Returns the post-discharge charge without writing `store.charge_j` so
+-- `sync_thermal_state` can order charge and capacity writes monotonically.
 local function apply_thermal_step(
     body: Handle,
     store: FlowStore,
     he: HeliumSnapshot,
-    has_he: boolean,
-    prop_writes: { [string]: any }
+    has_he: boolean
 ): (number, boolean)
     local charge_j = store.charge_j
-    local wrote_charge = false
+    local charge_changed = false
     local heat_j = tuning.heat_w(charge_j) * tuning.HEATING_INTERVAL_SECONDS
     if not store.unlimited and charge_j > 0.0 then
         local next_charge = if charge_j > heat_j then charge_j - heat_j else 0.0
         if next_charge ~= charge_j then
-            prop_writes["store.charge_j"] = next_charge
-            wrote_charge = true
             charge_j = next_charge
+            charge_changed = true
         end
     end
     if not has_he then
-        return charge_j, wrote_charge
+        return charge_j, charge_changed
     end
     sim.matter.add_energy({ owner = body, joules = heat_j })
     local vent = grav_smes_run.vent_tile(body)
@@ -683,7 +704,7 @@ local function apply_thermal_step(
     end
     local vent_mol = tuning.relief_vent_moles(he.temp_k, he.pressure_kpa, he.gas_moles)
     vent_helium_out(body, vent, vent_mol, GAS_PHASES)
-    return charge_j, wrote_charge
+    return charge_j, charge_changed
 end
 
 local function sync_thermal_state(body: Handle, apply_step: boolean): ThermalSnapshot?
@@ -698,23 +719,16 @@ local function sync_thermal_state(body: Handle, apply_step: boolean): ThermalSna
     local he = grav_smes_run.read_helium(body)
     local has_he = piped and he.has_helium
     local charge_j = store.charge_j
-    local target_cap = tuning.capacity_j(he.temp_k, has_he)
-    local leak_l_s = if piped then effective_leak_rate(body, he) else 0.0
-
-    local prop_writes: { [string]: any } = {}
-    local has_prop_write = false
+    local charge_changed = false
     if apply_step and piped then
-        charge_j, has_prop_write = apply_thermal_step(body, store, he, has_he, prop_writes)
+        charge_j, charge_changed = apply_thermal_step(body, store, he, has_he)
     end
-    if tuning.should_sync_capacity(store.capacity_j, target_cap, charge_j) then
-        prop_writes["store.capacity_j"] = target_cap
-        has_prop_write = true
-    else
+    local target_cap = tuning.capacity_j(he.temp_k, has_he)
+    local sync_cap = tuning.should_sync_capacity(store.capacity_j, target_cap, charge_j)
+    if not sync_cap then
         target_cap = store.capacity_j
     end
-    if has_prop_write then
-        sim.property.set({ subject = body, values = prop_writes })
-    end
+    local leak_l_s = if piped then effective_leak_rate(body, he) else 0.0
 
     local exceeded = charge_j > target_cap
     local margin = tuning.margin_ratio(charge_j, he.temp_k, has_he)
@@ -735,10 +749,28 @@ local function sync_thermal_state(body: Handle, apply_step: boolean): ThermalSna
     end
     local changed = persist_telemetry(body, he, target_cap, leak_l_s, margin, ttq)
     if (band >= tuning.OVERTEMP_BAND) ~= (prev_band >= tuning.OVERTEMP_BAND) then
-        if not exceeded then
+        if not exceeded and sim.field.get(body, FIELDS.QUENCH_FAULT) ~= true then
             show_status(body, nil)
         end
         changed = true
+    end
+    -- Write store properties after telemetry/dress updates in monotonic order
+    -- (since self-discharge only reduces `charge_j`) so `flow.store_excess.done`
+    -- never flaps transiently across a single thermal step.
+    if exceeded then
+        if sync_cap then
+            sim.property.set({ subject = body, values = { ["store.capacity_j"] = target_cap } })
+        end
+        if charge_changed then
+            sim.property.set({ subject = body, values = { ["store.charge_j"] = charge_j } })
+        end
+    else
+        if charge_changed then
+            sim.property.set({ subject = body, values = { ["store.charge_j"] = charge_j } })
+        end
+        if sync_cap then
+            sim.property.set({ subject = body, values = { ["store.capacity_j"] = target_cap } })
+        end
     end
     if changed then
         power_panel.refresh(body, PANEL_CONFIG)
@@ -758,7 +790,7 @@ local function sync_thermal_state(body: Handle, apply_step: boolean): ThermalSna
     }
 end
 
--- Public sync seam for P135.17 or external callers.
+-- Re-sync thermal telemetry and capacity limits for quench or external callers.
 function grav_smes_run.sync_thermal(body: Handle): ThermalSnapshot?
     return sync_thermal_state(body, false)
 end
@@ -816,7 +848,7 @@ function grav_smes_run.set_leak_rate(body: Handle, rate_l_s: number, actor: Hand
     sync_thermal_state(body, false)
 end
 
--- Additive leak damage seam for blasts and chain quenches (P135.17).
+-- Additive leak damage seam for blasts and chain quenches.
 function grav_smes_run.add_leak_damage(body: Handle, delta_l_s: number, actor: Handle?): ()
     if delta_l_s > 0.0 and body.alive then
         grav_smes_run.set_leak_rate(body, read_float(body, FIELDS.DAMAGE_LEAK_L_S) + delta_l_s, actor)
@@ -831,15 +863,7 @@ function grav_smes_run.on_changed(ev: StructureChangedPayload): ()
         -- Unbolting the 9 coolant pipes vents any helium held in the cryostat.
         local he = grav_smes_run.read_helium(body)
         local vent = grav_smes_run.vent_tile(body)
-        if he.total_moles > 0.0 and vent ~= nil then
-            sim.matter.transfer({
-                from = body,
-                to = vent.matter,
-                amount = he.total_moles,
-                phases = LEAK_PHASES,
-                substance = tuning.HELIUM_SUBSTANCE,
-            })
-        end
+        vent_helium_out(body, vent, he.total_moles, LEAK_PHASES)
         sync_thermal_state(body, false)
         return
     end
@@ -907,7 +931,7 @@ function grav_smes_run.on_structural_threshold(ev: StructuralThresholdDonePayloa
 end
 
 -- `flow.store_excess.done`: sync overtemp alarm/panel immediately on excess
--- crossings; P135.17 attaches the quench sequence beside this seam.
+-- crossings; the quench sequence attaches beside this handler.
 function grav_smes_run.on_store_excess(ev: FlowStoreExcessDonePayload): ()
     local body = ev.subject
     if body.alive and body.prototype == BODY then

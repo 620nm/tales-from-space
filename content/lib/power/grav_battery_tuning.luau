@@ -1,7 +1,7 @@
 -- Gravity battery cryogenic tuning and pure thermal/superconductivity math:
 -- helium vessel sizing, temperature-dependent capacity curve, self-discharge
 -- heat load, relief valve, leak thresholds, radio alarm bands, and quench
--- sizing constants shared across P135.16 and P135.17.
+-- sizing constants shared by the cryogenic loop and quench sequence.
 local grav_battery_tuning = {}
 
 export type LeakThreshold = {
@@ -127,7 +127,7 @@ local VALUES = table.freeze({
     LEAK_SOUND = "spray",
     OVERTEMP_BAND = 2,
 
-    -- Quench sequence constants shared with P135.17 (`grav_quench.luau`).
+    -- Quench sequence constants shared with `grav_quench.luau`.
     QUENCH_WARNING_SECONDS = 8.0,
     QUENCH_BASE_RADIUS = 39.0,
     QUENCH_RING_RATIO = QUENCH_RING_RATIO,
@@ -396,7 +396,7 @@ function grav_battery_tuning.leak_rate_for_threshold(threshold_id: string): numb
     return nil
 end
 
--- Liquid helium liters that `energy_j` can flash-boil (P135.17 seam).
+-- Liquid helium liters that `energy_j` can flash-boil.
 function grav_battery_tuning.boilable_liters(energy_j: number, liquid_l: number): number
     if energy_j <= 0.0 or liquid_l <= 0.0 then
         return 0.0
@@ -405,7 +405,7 @@ function grav_battery_tuning.boilable_liters(energy_j: number, liquid_l: number)
     return if paid < liquid_l then paid else liquid_l
 end
 
--- Unclamped quench blast radii in tiles (P135.17 seam):
+-- Unclamped quench blast radii in tiles:
 -- outer = 39 * sqrt((MJ/50 + boiled_l/1000) / 2), scaled 18/37/39.
 function grav_battery_tuning.quench_radii(energy_j: number, boiled_l: number): QuenchRadii
     local mj = if energy_j > 0.0 then energy_j / 1_000_000.0 else 0.0
