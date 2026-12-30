@@ -36,6 +36,7 @@ any further departures here.
 | Potassium iodide (`potassium_iodide`) general radioprotection | Real KI only blocks radioactive iodine-131 uptake in the thyroid and offers zero protection against whole-body gamma or alpha/beta exposure (WHO / FDA) | Active KI halves ongoing external and internal dose rates (`radiation.dose` transform, 6 s window) and clears `0.06 Sv` burden per 2 s pass (`content/substances/medicine/potassium_iodide.luau`) | Makes KI broadly useful across the pack's non-iodine isotope roster without adding thyroid iodine-131 kinetics. |
 | Prussian blue (`prussian_blue`) systemic repair acceleration | Real Prussian blue binds monovalent Cs-137 and Tl-201 in the GI tract rather than repairing acute tissue burden (FDA / IAEA) | Accelerates acute burden clearance (`0.22 Sv` per 2 s pass) and toxin recovery, with liver wear above `0.15 mol` (`content/substances/medicine/prussian_blue.luau`) | Provides an active medbay recovery drug for severe 4-6 Sv ARS alongside `pentetic_acid` chelation. |
 | Pentetic acid (`pentetic_acid`, DTPA) broad conserved chelation | Real Ca/Zn-DTPA chelates transuranic actinides (Pu, Am, Cm) over hours-days into urine without clearing radium or tritium (FDA / NCRP 161) | Clears up to `0.005 mol` per 2 s pass of all 7 pack radioisotopes out of circulation into an open held/in-reach waste vessel or onto the floor tile via `sim.matter.transfer` (`content/substances/medicine/pentetic_acid.luau`) | Removes internal radioisotopes within a shift while conserving 100% of moles and leaving excreted waste physically radioactive wherever it lands. |
+| Decontamination shower (`shower`) | Real showers only remove external surface contamination; tgstation's `/obj/machinery/shower` self-refills and grants washing regen (`code/game/objects/structures/shower.dm`) | Wall-mounted unary `l3` piped fixture (`10.0 mol/s`); washes `80%/s` surface film into floor runoff and adjacent `floor_drain`; contaminated supply sprays `25%` onto bathers; zero dose pause or healing | Enforces mass conservation (no phantom water, waste goes to plumbing) and keeps radiation harm separate from surface decontamination. |
 
 ## Kinds and shielding materials (`content/radiations.luau`)
 
@@ -102,6 +103,11 @@ cost; individual prototypes override or disable via `surface_film`.
 - `geiger_counter`: `2.0e5 cps/(Sv/s)` Poisson ticker (`geiger_click`, `geiger_buzz` at `>= 40 Hz`), silent/blind when off; bands `1e-6`/`1e-4`/`1e-3`/`1e-2 Sv/s`; scans target rate and surface films.
 - `dose_badge`: `id`-slot cumulative shift receiver (`tracks_total = true`), `warn` at `5 mSv`, `exposed` at `50 mSv` (ICRP 103), `alt_primary` reset.
 - `radiation_alarm`: wall-mounted endpoint (`warning` `1e-5 Sv/s`, `hazard` `1e-3 Sv/s`), edge-latched siren, emits `radiation.alarm`, closes linked shutters.
+
+## Decontamination (`content/lib/radiation/decon.luau`)
+
+- `shower`: wall-mounted unary `l3` fixture (`content/structures/atmos/shower.luau`). Clean supply sprays `10.0 mol/s` on a `1.0 s` cycle, washing standing bodies, worn/held gear, floor items, and the fixture (`0.80`) into tile runoff and any plumbed `floor_drain` within 1 tile. Dry supply sprays nothing; contaminated supply deposits `0.25` onto bathers. Never pauses or heals radiation dose.
+- Wet `mop` wiping (`content/lib/vessel.luau`): transfers surface film from items, structures, or bodies into the mop (`space_cleaner` `0.95`, `water` `0.80`, dry `0`); wringing into a `mop_bucket` conserves lifted radioisotopes.
 
 ## Extending with mutations (genetics out of scope)
 

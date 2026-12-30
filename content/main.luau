@@ -24,6 +24,7 @@ local liquid_splash = require("@lib/liquid_splash")
 local matter_examine = require("@lib/matter_examine")
 local mind_resume = require("@lib/crew/mind_resume")
 local preserved_organ = require("@lib/medical/preserved_organ")
+local radiation_decon = require("@lib/radiation/decon")
 local radiation_instruments = require("@lib/radiation/instruments")
 local research_ai_tree = require("@lib/research/ai_tree")
 local research_awards = require("@lib/research/awards")
@@ -322,6 +323,7 @@ shift_end_timer:handle("timer.fire", { kind = "react" }, shift.on_timer_fire)
 -- Breathing, internals, and inhalation (`content/lib/breathing.luau`).
 breathing.register()
 surgery.register()
+radiation_decon.register()
 radiation_instruments.register()
 
 -- Staff actions the pack declares and draws (`lib/staff_actions/`).
