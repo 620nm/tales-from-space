@@ -25,18 +25,20 @@
 --     130; the liquid between the two, 188.
 --   * solid density 5.09 g/mL at 20 C (USEC-651, NRC ML22327A183).
 --
--- `decay_heat` -- TfS tuning. Real U-238 decay power is ~8.5 W per
+-- `decay` -- TfS tuning (temporary thermal-equivalent until the full chain
+-- and emissions are authored). Real U-238 decay power is ~8.5 W per
 -- tonne, which is 8.5e-6 W/g x 352.02 g/mol = 3.0e-6 W/mol: nothing.
--- The gameplay number is 25 W/mol, chosen so a canister's worth is a
--- storeroom problem on the scale of minutes: a 40-mol fill emits
--- 40 x 25 = 1000 W into its own 40 x 130 = 5200 J/K, which is
--- 1000 / 5200 = 0.19 K/s while the gas holds the heat alone. In a
+-- The gameplay power is 25 W/mol (`25.0 * 1.0e16 / ln(2)` J/mol at
+-- `half_life_s = 1.0e16` s, comparable to real U-238's 1.41e17 s half-life),
+-- chosen so a canister's worth is a storeroom problem on the scale of minutes:
+-- a 40-mol fill emits 40 x 25 = 1000 W into its own 40 x 130 = 5200 J/K, which
+-- is 1000 / 5200 = 0.19 K/s while the gas holds the heat alone. In a
 -- walled room the deck under it drinks most of that (a walled tile's
 -- deck is ~1.5e5 J/K against the ~4e3 of the air over it, a 1 m3
 -- cell's air; a 3 m3 cell carries three times that), so a sealed
 -- room holding a canister per cell climbs ~0.005 K/s = 0.3 K/min, with
 -- the air standing a few kelvin over the deck within the first minutes
--- -- warm on a gauge fast, dangerous on the scale of a shift, never a
+-- -- warm on a gauge fast, dangerous over a long tour, never a
 -- bomb.
 --
 -- `visible.tint` is a GAMEPLAY CALL: real UF6 gas is colorless and the
@@ -52,7 +54,10 @@ return {
     molar_mass = 352.02,
     cv = { solid = 166.0, liquid = 188.0, gas = 130.0 },
     phase = { triple = { t = 337.2, kpa = 151.7 }, l_fus = 19.2e3, l_vap = 29.5e3, critical = 503.35 },
-    decay_heat = 25.0,
+    decay = {
+        half_life_s = 1.0e16,
+        energy_j_per_mol = 3.6067376022224086e17,
+    },
     density = { solid = 5.09 },
     visible = { mol_per_m3 = 0.25, factor = 20, tint = "#E9F2E4", visual_layer = "gas_haze" },
     -- Twelve times the air by mass: it pools and billows as a cloud.

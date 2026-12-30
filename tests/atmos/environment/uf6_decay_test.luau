@@ -1,12 +1,13 @@
--- DECAY HEAT: a room of UF6 warms itself, in whatever phase the stuff
+-- DECAY: a room of UF6 warms itself, in whatever phase the stuff
 -- is resting in.
 --
--- The substance file (content/substances/uf6.luau) declares
--- `decay_heat = 25` watts per mole, emitted wherever the moles sit, in
--- every phase. This spec is that number made flesh, twice:
+-- The substance file (content/substances/uf6.luau) declares a `decay`
+-- block calibrated to 25 watts per mole (`half_life_s = 1.0e16`,
+-- `energy_j_per_mol = 3.6067376022224086e17`), emitted wherever the
+-- moles sit, in every phase. This spec is that number made flesh, twice:
 --
 --   ONE, a sealed room holding UF6 GAS must gain energy at exactly
---   decay_heat x moles -- the room's whole book is readable
+--   25 W/mol x moles -- the room's whole book is readable
 --   (`t.room_energy` for the air, `t.deck` for the deck under it), so
 --   the assertion is on JOULES, with the hull's radiation the only
 --   leak. The fill is THIN on purpose: UF6's vapor pressure over its
