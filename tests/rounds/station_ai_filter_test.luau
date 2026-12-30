@@ -172,9 +172,11 @@ assert(
 )
 
 local initial_filter_ids = operation_order(selected, "5,9")
-assert(#initial_filter_ids == 18, "all declared filters have one current add or remove operation")
+assert(#initial_filter_ids == 19, "all declared filters have one current add or remove operation")
 assert(
-    initial_filter_ids[3] == "pipe.filter.remove.co2" and initial_filter_ids[4] == "pipe.filter.add.plasma",
+    initial_filter_ids[3] == "pipe.filter.remove.co2"
+        and initial_filter_ids[4] == "pipe.filter.add.helium"
+        and initial_filter_ids[5] == "pipe.filter.add.plasma",
     "selected and unselected options keep their order in the scrubber roster"
 )
 local remove_co2 = assert(operation(selected, "pipe.filter.remove.co2"), "the default carbon dioxide choice can be removed")
