@@ -1,4 +1,4 @@
--- Gravity battery quench sequence: cancellable 8 s overtemp warning,
+-- Gravity battery quench sequence: cancelable 8 s overtemp warning,
 -- pre-blast gravity field collapse, cryogenic helium flash-boil and vessel
 -- rupture, brief inward tug, unclamped 18/37/39 radial blast wave, atomic
 -- 3x3 wreck transition, pack event emissions, and operator attribution.
@@ -126,7 +126,7 @@ local SECONDS_PLACEHOLDERS: { string } = table.freeze({ "seconds" })
 local MESSAGE_SPECS: { grav_smes_run.MessageSpec } = table.freeze({
     table.freeze({ key = MESSAGE .. "warning_radio", placeholders = SECONDS_PLACEHOLDERS }),
     table.freeze({ key = MESSAGE .. "warning_local", placeholders = EMPTY_PLACEHOLDERS }),
-    table.freeze({ key = MESSAGE .. "cancelled_radio", placeholders = EMPTY_PLACEHOLDERS }),
+    table.freeze({ key = MESSAGE .. "canceled_radio", placeholders = EMPTY_PLACEHOLDERS }),
     table.freeze({ key = MESSAGE .. "begin_radio", placeholders = EMPTY_PLACEHOLDERS }),
 })
 
@@ -408,7 +408,7 @@ local function cancel_warning(body: Handle): ()
     sim.radio.say({
         speaker = body,
         channel = radio.channels.engineering,
-        text = sim.msg(MESSAGE .. "cancelled_radio", {}),
+        text = sim.msg(MESSAGE .. "canceled_radio", {}),
     })
 end
 

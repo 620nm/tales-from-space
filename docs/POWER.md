@@ -182,7 +182,7 @@ at 4.22 K, ~13.3 MJ at 8 K, 1 MJ dry or `T ≥ 9.2 K`; spawns at 1 MJ). Every 2 
 and deducts it from `store.charge_j` while charged; above 4.22 K or 1,200 kPa
 relief vents vapor, damage opens helium leaks, watches resync, and alarms call
 `Wrench` (`lib/power/grav_battery_tuning.luau`). Crossing `store.charge_j >
-store.capacity_j` (`flow.store_excess.done` alone) starts a cancellable 8 s
+store.capacity_j` (`flow.store_excess.done` alone) starts a cancelable 8 s
 warning (`standby_quench`/`active_quench`, `grav_quench_alarm`, `Wrench` radio,
 `grav_quench.warning`); cooling back cancels it. On expiry, `grav_quench.luau`
 drops the gravity field first (`grav_quench.begin`), drains charge, flash-boils

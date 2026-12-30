@@ -3,7 +3,7 @@
 -- interactions we know exist but don't need:
 --   He-4 superfluid lambda transition at 2.17 K: sits below the 2.7 K
 --     cosmic background floor, so the pack never enters the He II regime
---   helium chemical reactions: noble gas, chemically inert under station
+--   helium reactions: noble gas, inert under station
 --     conditions
 --
 -- Physics from NIST Chemistry WebBook (C7440597, thermophysical fluid

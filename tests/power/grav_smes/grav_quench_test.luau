@@ -27,7 +27,7 @@ local FIELD_LAST_EVENT = "lunatic/tfs:grav_quench.last_event"
 local FIELD_EVENT_STAGE = "lunatic/tfs:grav_quench.event_stage"
 
 local RADIO_WARNING = "lunatic/tfs:lib.grav_quench.warning_radio"
-local RADIO_CANCELLED = "lunatic/tfs:lib.grav_quench.cancelled_radio"
+local RADIO_CANCELED = "lunatic/tfs:lib.grav_quench.canceled_radio"
 local RADIO_BEGIN = "lunatic/tfs:lib.grav_quench.begin_radio"
 
 local function must_structure(x: number, y: number): SpecStructureAt
@@ -605,8 +605,8 @@ t.run_seconds(12)
 assert(must_structure(6, 5).id == "grav_smes", "cooled battery stays intact past 8 s window")
 assert(t.field(body4, FIELD_QUENCH_STATE) == "idle", "cooling clears quench warning state back to idle")
 assert(must_structure(6, 5).state ~= "standby_quench", "cooling clears venting warning overlay")
-assert(count_radio_key(RADIO_CANCELLED) >= 1, "quench cancellation broadcasts on engineering radio")
-assert(t.blast_result() == nil, "cancelled quench fires no blast")
+assert(count_radio_key(RADIO_CANCELED) >= 1, "quench cancellation broadcasts on engineering radio")
+assert(t.blast_result() == nil, "canceled quench fires no blast")
 
 -- ---------------------------------------------------------------------------
 -- 5. BLACKOUT LEADS TO QUENCH ONLY BY WARMING PAST THE LIMIT

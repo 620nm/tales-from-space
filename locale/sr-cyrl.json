@@ -140,7 +140,7 @@
   "lunatic/tfs:lib.closets.close_blocked_large": "Нешто превелико је у {subject}, па се не може затворити.",
   "lunatic/tfs:lib.device_link.locked": "Мрежна веза уређаја „{noun}“ је закључана.",
   "lunatic/tfs:lib.grav_quench.begin_radio": "ХИТНО: Квенч гравитационе батерије — гравитационо поље се урушило, криогено пуцање је непосредно!",
-  "lunatic/tfs:lib.grav_quench.cancelled_radio": "Квенч гравитационе батерије је избегнут — хелијум се охладио у безбедне границе капацитета.",
+  "lunatic/tfs:lib.grav_quench.canceled_radio": "Квенч гравитационе батерије је избегнут — хелијум се охладио у безбедне границе капацитета.",
   "lunatic/tfs:lib.grav_quench.warning_local": "Гравитациона батерија избацује иње и завија док њени супермагнети губе суперпроводност!",
   "lunatic/tfs:lib.grav_quench.warning_radio": "КРИТИЧНО: Упозорење на квенч гравитационе батерије — магнетни колапс за {seconds}! Одмах се евакуишите!",
   "lunatic/tfs:lib.grav_smes_run.alarm_caution": "Обавештење гравитационе батерије: хелијум се загрева ({temp}), граница капацитета {limit}, топлотна маргина {margin}.",

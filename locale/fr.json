@@ -127,7 +127,7 @@
   "lunatic/tfs:lib.closets.close_blocked_large": "Fermeture impossible : quelque chose de trop grand se trouve dans {subject}.",
   "lunatic/tfs:lib.device_link.locked": "La liaison réseau de l’appareil « {noun} » est verrouillée.",
   "lunatic/tfs:lib.grav_quench.begin_radio": "URGENCE : Transition résistive de la batterie gravitationnelle — champ gravitationnel effondré, rupture cryogénique imminente !",
-  "lunatic/tfs:lib.grav_quench.cancelled_radio": "Transition résistive de la batterie gravitationnelle évitée — hélium refroidi sous la limite de sécurité.",
+  "lunatic/tfs:lib.grav_quench.canceled_radio": "Transition résistive de la batterie gravitationnelle évitée — hélium refroidi sous la limite de sécurité.",
   "lunatic/tfs:lib.grav_quench.warning_local": "La batterie gravitationnelle projette du givre et hurle tandis que ses supra-aimants perdent leur supraconductivité !",
   "lunatic/tfs:lib.grav_quench.warning_radio": "CRITIQUE : Alerte de transition résistive de la batterie gravitationnelle — effondrement magnétique dans {seconds} ! Évacuez immédiatement !",
   "lunatic/tfs:lib.grav_smes_run.alarm_caution": "Avis batterie gravitationnelle : réchauffement de l'hélium ({temp}), limite de capacité {limit}, marge thermique {margin}.",

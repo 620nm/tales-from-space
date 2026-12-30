@@ -189,5 +189,10 @@
         ("grav_led_fault", AseLayer("art/machines/gravity/led_display.aseprite", "status_glyphs", 3)),
         ("grav_led_unpowered", AseLayer("art/machines/gravity/led_display.aseprite", "status_glyphs", 4)),
         ("grav_led_overtemp", Ase("art/machines/gravity/led-overtemp.aseprite", "led_overtemp")),
+
+        // Helium cryocooler (32x32 cryogenic chiller cabinet for gravity batteries).
+        ("helium_cryocooler_idle", Ase("art/machines/atmos/helium-cryocooler.aseprite", "idle")),
+        ("helium_cryocooler_running", AseAnim("art/machines/atmos/helium-cryocooler.aseprite", "running")),
+        ("helium_cryocooler_unpowered", Ase("art/machines/atmos/helium-cryocooler.aseprite", "unpowered")),
     ],
 )
