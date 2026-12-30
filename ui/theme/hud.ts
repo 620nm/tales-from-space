@@ -5,9 +5,9 @@
 // last word on its class.
 import type { UiStyleRule } from "@lunatic/ui";
 import { rule } from "@lunatic/ui";
-import { cover, edge, flat, none, press, stroke } from "./parts";
+import { cover, edge, flat, none, press, shade, stroke } from "./parts";
 import {
-  alpha, amber, amberLine, black, bright, dim, face, faint, ink, line,
+  alpha, amber, amberLine, black, bright, dim, face, faint, field, ink, line,
   ruleLine, sky, skyFace, skyLine, surface, teal, titleFace,
 } from "./tokens";
 
@@ -208,4 +208,66 @@ export const hudRules: UiStyleRule[] = [
   rule("storage-grid", { gridTemplateColumns: { repeat: 6, min: 40, max: 40 } }, { within: "remote-storage-pane" }),
   rule("remote-progress-strip", { alignItems: "center", gap: 3, pointerEvents: "none" }),
   rule("remote-progress-gauge", { width: 140, maxWidth: "100%", height: 8 }),
+
+  // Centered non-blocking world-hold notice: clears `hud-comms` on the left
+  // and never intercepts clicks or steals typing focus from `ui/chat.ts`.
+  rule("world-hold-stage", {
+    position: "absolute", left: 0, top: 0, right: 0, bottom: 0,
+    alignItems: "center", backgroundColor: "transparent",
+    border: none, boxShadow: flat, pointerEvents: "none", zIndex: 40,
+  }),
+  rule("world-hold-lead", {
+    width: 0, minWidth: "35%", flexGrow: 1, flexShrink: 0,
+    backgroundColor: "transparent", border: none, boxShadow: flat, pointerEvents: "none",
+  }),
+  rule("world-hold-trail", {
+    width: 0, minWidth: 16, flexGrow: 1, flexShrink: 0,
+    backgroundColor: "transparent", border: none, boxShadow: flat, pointerEvents: "none",
+  }),
+  rule("world-hold-card", {
+    width: 440, minWidth: 280, maxWidth: 460, flexShrink: 1, gap: 12,
+    paddingTop: 18, paddingBottom: 18, paddingLeft: 22, paddingRight: 22,
+    backgroundColor: alpha(surface, 0.96), border: edge(line), borderRadius: 4,
+    boxShadow: shade, pointerEvents: "none",
+  }),
+  rule("world-hold-simulation", { borderTop: edge(amber, 3) }),
+  rule("world-hold-staff", { borderTop: edge(teal, 3) }),
+  rule("world-hold-title", {
+    fontFamily: "sans", fontSize: 16, fontWeight: 700, lineHeight: 1.3, color: bright,
+  }),
+  rule("world-hold-callout", {
+    paddingTop: 10, paddingBottom: 10, paddingLeft: 12, paddingRight: 12,
+    backgroundColor: alpha(field, 0.85), border: edge(ruleLine),
+    borderLeft: edge(teal, 2), borderRadius: 2,
+  }),
+  rule("world-hold-message", {
+    fontFamily: "sans", fontSize: 13, lineHeight: 1.45, color: ink,
+    whiteSpace: "pre-wrap", overflowWrap: "anywhere",
+  }),
+  rule("world-hold-meta", {
+    alignItems: "center", justifyContent: "space-between", gap: 12,
+  }),
+  rule("world-hold-stage-label", {
+    fontFamily: "mono", fontSize: 11, letterSpacing: 1,
+    textTransform: "uppercase", color: dim,
+  }),
+  rule("world-hold-percent", {
+    fontFamily: "mono", fontSize: 12, fontWeight: 700, color: amber,
+  }),
+  rule("world-hold-stage-resuming", { color: teal }),
+  rule("world-hold-progress", {
+    width: "100%", height: 10, backgroundColor: field,
+    border: edge(line), borderRadius: 2, accentColor: amber,
+  }),
+  rule("world-hold-progress-resuming", { accentColor: teal }),
+  rule("world-hold-quote-box", {
+    gap: 6, paddingTop: 10, borderTop: edge(ruleLine),
+  }),
+  rule("world-hold-quote", {
+    fontFamily: "sans", fontSize: 13, fontStyle: "italic",
+    lineHeight: 1.45, color: ink, whiteSpace: "pre-wrap",
+  }),
+  rule("world-hold-attribution", {
+    fontFamily: "mono", fontSize: 11, color: dim, textAlign: "right",
+  }),
 ];

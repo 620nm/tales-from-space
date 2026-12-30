@@ -2,6 +2,7 @@
 // The words live in `locale/<tag>.json`; an unrendered key answers with
 // itself, which is visible rather than blank (docs/localization/catalogs.md).
 // Server-authored UiLabel values use the SDK resolver in `labels.ts`.
+import type { WorldHoldStage } from "@lunatic/ui";
 import { scoped, t } from "@lunatic/ui";
 
 /** This mod's namespace, bound once: `tfs("ui.tray.drop")`. */
@@ -201,3 +202,19 @@ export const statusLoadingFailed = (done: number, total: number): string =>
   tfs("ui.status.loading_failed", { done, total });
 export const storageFill = (count: number, cap: number): string =>
   tfs("ui.tray.storage_fill", { count, cap });
+
+// World-hold modal: staff pauses and staged destructive calculations.
+export const pauseStaffTitle = (): string => tfs("ui.pause.staff_title");
+export const pauseCalculating = (): string => tfs("ui.pause.calculating");
+export const pauseStage = (stage: WorldHoldStage): string =>
+  stage === "computing"
+    ? tfs("ui.pause.stage_computing")
+    : stage === "applying"
+      ? tfs("ui.pause.stage_applying")
+      : tfs("ui.pause.stage_resuming");
+export const pausePercent = (percent: number): string =>
+  tfs("ui.pause.percent", { percent });
+export const pauseQuote = (quote: string): string =>
+  tfs("ui.pause.quote", { quote });
+export const pauseAttribution = (attribution: string): string =>
+  tfs("ui.pause.attribution", { attribution });

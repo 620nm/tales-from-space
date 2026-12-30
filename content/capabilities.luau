@@ -47,6 +47,16 @@ return {
         -- tiles (`content/lib/fall_limits.luau`: 2 per level a paper plane
         -- drops, times four levels).
         fall = { glide_max = fall_limits.glide_max_tiles },
+        -- Large synchronous mutations pause the clock across deterministic
+        -- stages instead of tripping time dilation (`docs/netcode/world-holds.md`).
+        hold = {
+            min_tiles = 500,
+            notice = "lunatic/tfs:ui.pause.calculating",
+            allow_ooc = true,
+            allow_speech = true,
+            allow_radio = true,
+            resume_wait_seconds = 3.0,
+        },
     },
     -- Seeing down is tg's multi-z look (the engine's
     -- docs/architecture/map-instancing/levels.md "Seeing down"): three levels

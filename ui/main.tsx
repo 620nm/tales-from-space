@@ -34,6 +34,7 @@ import { openRemoteDesktopCamera } from "./documents-desktop";
 import { openRemoteCockpitCamera } from "./documents/cockpit";
 import { hudControls } from "./actions";
 import { contactOnView, contactPanel } from "./contact/actions";
+import { worldHoldModal } from "./pause/modal";
 import {
   stationAiDocumentFor,
   stationAiPanel,
@@ -78,10 +79,13 @@ function statusCluster(view: GameplayView, scope: HudScope = MAIN_HUD_SCOPE): Ui
       : null,
     view.body ? text(scopeId(scope, "identity"), view.state.identity?.name ?? "", ["statusname"]) : null,
   );
+  const worldHoldActive = Boolean(report?.world_hold?.active);
   const hold = report?.hold.frozen ? STATUS_FROZEN : report?.hold.control_held ? STATUS_HELD : null;
   const note = hold
     ? text(scopeId(scope, "status-hold"), hold, ["statusnote", "statusnote-hold"])
-    : report?.connection.delayed ? text(scopeId(scope, "status-hold"), STATUS_DELAYED, ["statusnote"]) : null;
+    : !worldHoldActive && report?.connection.delayed
+      ? text(scopeId(scope, "status-hold"), STATUS_DELAYED, ["statusnote"])
+      : null;
   const lines = report ? recentLines(report, 3, ["refused", "fault"]).reverse() : [];
   const rows = some(
     where.length ? row(scopeId(scope, "status-where"), where, { cls: ["hudgroup", "statusline"] }) : null,
@@ -225,6 +229,8 @@ const ui: GuestUi = {
     if (view.state.round?.phase === "preparing" && !view.state.staff_view) {
       renderedRemote = undefined;
       sweepRemoteHud();
+      const pauseOverlay = worldHoldModal(view);
+      if (pauseOverlay) children.push(pauseOverlay);
       finishPaperPreviews();
       return Pane("gameplay", children, { cls: ["hud", "centered", "lobby-backdrop"] });
     }
@@ -253,6 +259,8 @@ const ui: GuestUi = {
     if (stationAiWatch) children.push(stationAiWatch);
     const operatorPanel = stationAiPanel(view, stationAi);
     if (operatorPanel) children.push(operatorPanel);
+    const pauseOverlay = worldHoldModal(view);
+    if (pauseOverlay) children.push(pauseOverlay);
     finishPaperPreviews();
     return Pane("gameplay", children, { cls: ["hud", "centered"] });
   },

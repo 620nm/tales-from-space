@@ -1,0 +1,244 @@
+{
+  "note": "Destructive simulation world hold at compact 1024x768 viewport: transitions from computing to resuming settle while expanded chat stays unobscured.",
+  "viewport": {
+    "width": 1024,
+    "height": 768,
+    "dpr": 1
+  },
+  "locale": "en",
+  "view": {
+    "version": 14,
+    "revision": 1,
+    "body": true,
+    "state": {
+      "identity": {
+        "you": 1,
+        "name": "Production UI fixture"
+      },
+      "location": {
+        "name": "Engineering"
+      },
+      "round": {
+        "round": 84,
+        "phase": "playing",
+        "remaining_seconds": null,
+        "ready": 3,
+        "connected": 3,
+        "paused": false,
+        "waiting": false,
+        "fault": null
+      },
+      "effectiveBindings": {
+        "use_self": [
+          "P"
+        ]
+      },
+      "inventory": {
+        "active": 0,
+        "hands": [
+          {
+            "name": "Tool",
+            "sprite": "toolbox"
+          },
+          null
+        ],
+        "held": [
+          null,
+          null
+        ],
+        "equipment": [
+          { "slot": 0, "item": { "name": "ears", "sprite": "headset" }, "contents": null },
+          { "slot": 1, "item": null, "contents": null },
+          { "slot": 2, "item": null, "contents": null },
+          { "slot": 3, "item": null, "contents": null },
+          { "slot": 4, "item": null, "contents": null },
+          { "slot": 5, "item": null, "contents": null },
+          { "slot": 6, "item": null, "contents": null },
+          { "slot": 7, "item": null, "contents": null },
+          { "slot": 8, "item": { "name": "back", "sprite": "backpack" }, "contents": null },
+          { "slot": 9, "item": null, "contents": null }
+        ]
+      },
+      "equipment": {
+        "slots": [
+          { "id": "ears", "label": "ears", "quick_store": false },
+          { "id": "headwear", "label": "head", "quick_store": false },
+          { "id": "mask", "label": "mask", "quick_store": false },
+          { "id": "gloves", "label": "gloves", "quick_store": false },
+          { "id": "uniform", "label": "uniform", "quick_store": false },
+          { "id": "suit", "label": "suit", "quick_store": false },
+          { "id": "shoes", "label": "shoes", "quick_store": false },
+          { "id": "id", "label": "id", "quick_store": false },
+          { "id": "back", "label": "back", "quick_store": false },
+          { "id": "belt", "label": "belt", "quick_store": false }
+        ]
+      },
+      "client": {
+        "lines": [],
+        "time": { "rate": 1 },
+        "connection": { "delayed": false },
+        "hold": { "frozen": false, "control_held": false },
+        "world_hold": {
+          "hold_id": 1,
+          "kind": "simulation",
+          "stage": "computing",
+          "progress_permille": 250,
+          "notice": "lunatic/tfs:ui.pause.calculating",
+          "message": null,
+          "active": true
+        },
+        "presentation": {
+          "assets": null,
+          "drawing": { "stalled": false, "device_lost": false }
+        }
+      }
+    },
+    "log": [
+      { "sequence": 1, "second": 412, "channel": "Engineering", "name": "Chief Engineer", "text": "Cryoloop temperature is climbing past nominal." },
+      { "sequence": 2, "second": 416, "name": "Station Engineer", "text": "Backing clear of the coil room now." },
+      { "sequence": 3, "second": 419, "kind": "ooc", "name": "Player 01", "text": "Hold on, here it goes." }
+    ],
+    "documents": {}
+  },
+  "expect": {
+    "visible": [
+      "world-hold",
+      "world-hold/progress",
+      "chat"
+    ],
+    "omitted": [
+      "world-hold/message"
+    ],
+    "nodes": {
+      "world-hold/title": { "text": "Calculating destruction" },
+      "world-hold/stage": { "text": "Computing impact…" },
+      "world-hold/percent": { "text": "25%" },
+      "world-hold/quote": { "text": "“For a successful technology, reality must take precedence over public relations, for Nature cannot be fooled.”" },
+      "world-hold/attribution": { "text": "— Richard P. Feynman" }
+    },
+    "actions": []
+  },
+  "steps": [
+    {
+      "type": "click",
+      "id": "chat-history",
+      "expect": {
+        "visible": [
+          "world-hold",
+          "world-hold/progress",
+          "chat"
+        ]
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 14,
+        "revision": 2,
+        "body": true,
+        "state": {
+          "identity": {
+            "you": 1,
+            "name": "Production UI fixture"
+          },
+          "location": {
+            "name": "Engineering"
+          },
+          "round": {
+            "round": 84,
+            "phase": "playing",
+            "remaining_seconds": null,
+            "ready": 3,
+            "connected": 3,
+            "paused": false,
+            "waiting": false,
+            "fault": null
+          },
+          "effectiveBindings": {
+            "use_self": [
+              "P"
+            ]
+          },
+          "inventory": {
+            "active": 0,
+            "hands": [
+              {
+                "name": "Tool",
+                "sprite": "toolbox"
+              },
+              null
+            ],
+            "held": [
+              null,
+              null
+            ],
+            "equipment": [
+              { "slot": 0, "item": { "name": "ears", "sprite": "headset" }, "contents": null },
+              { "slot": 1, "item": null, "contents": null },
+              { "slot": 2, "item": null, "contents": null },
+              { "slot": 3, "item": null, "contents": null },
+              { "slot": 4, "item": null, "contents": null },
+              { "slot": 5, "item": null, "contents": null },
+              { "slot": 6, "item": null, "contents": null },
+              { "slot": 7, "item": null, "contents": null },
+              { "slot": 8, "item": { "name": "back", "sprite": "backpack" }, "contents": null },
+              { "slot": 9, "item": null, "contents": null }
+            ]
+          },
+          "equipment": {
+            "slots": [
+              { "id": "ears", "label": "ears", "quick_store": false },
+              { "id": "headwear", "label": "head", "quick_store": false },
+              { "id": "mask", "label": "mask", "quick_store": false },
+              { "id": "gloves", "label": "gloves", "quick_store": false },
+              { "id": "uniform", "label": "uniform", "quick_store": false },
+              { "id": "suit", "label": "suit", "quick_store": false },
+              { "id": "shoes", "label": "shoes", "quick_store": false },
+              { "id": "id", "label": "id", "quick_store": false },
+              { "id": "back", "label": "back", "quick_store": false },
+              { "id": "belt", "label": "belt", "quick_store": false }
+            ]
+          },
+          "client": {
+            "lines": [],
+            "time": { "rate": 1 },
+            "connection": { "delayed": false },
+            "hold": { "frozen": false, "control_held": false },
+            "world_hold": {
+              "hold_id": 1,
+              "kind": "simulation",
+              "stage": "resuming",
+              "progress_permille": 1000,
+              "notice": "lunatic/tfs:ui.pause.calculating",
+              "message": null,
+              "active": true
+            },
+            "presentation": {
+              "assets": null,
+              "drawing": { "stalled": false, "device_lost": false }
+            }
+          }
+        },
+        "log": [
+          { "sequence": 1, "second": 412, "channel": "Engineering", "name": "Chief Engineer", "text": "Cryoloop temperature is climbing past nominal." },
+          { "sequence": 2, "second": 416, "name": "Station Engineer", "text": "Backing clear of the coil room now." },
+          { "sequence": 3, "second": 419, "kind": "ooc", "name": "Player 01", "text": "Hold on, here it goes." }
+        ],
+        "documents": {}
+      },
+      "expect": {
+        "visible": [
+          "world-hold",
+          "world-hold/progress",
+          "chat"
+        ],
+        "nodes": {
+          "world-hold/title": { "text": "Calculating destruction" },
+          "world-hold/stage": { "text": "Resuming…" },
+          "world-hold/percent": { "text": "100%" }
+        },
+        "actions": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,154 @@
+{
+  "note": "Destructive simulation world hold at standard viewport: centered progress bar and quote stay clear of an active, interactive chat pane.",
+  "viewport": {
+    "width": 1280,
+    "height": 720,
+    "dpr": 1
+  },
+  "locale": "en",
+  "view": {
+    "version": 14,
+    "revision": 1,
+    "body": true,
+    "state": {
+      "identity": {
+        "you": 1,
+        "name": "Production UI fixture"
+      },
+      "location": {
+        "name": "Engineering"
+      },
+      "round": {
+        "round": 84,
+        "phase": "playing",
+        "remaining_seconds": null,
+        "ready": 3,
+        "connected": 3,
+        "paused": false,
+        "waiting": false,
+        "fault": null
+      },
+      "effectiveBindings": {
+        "use_self": [
+          "P"
+        ]
+      },
+      "inventory": {
+        "active": 0,
+        "hands": [
+          {
+            "name": "Tool",
+            "sprite": "toolbox"
+          },
+          null
+        ],
+        "held": [
+          null,
+          null
+        ],
+        "equipment": [
+          { "slot": 0, "item": { "name": "ears", "sprite": "headset" }, "contents": null },
+          { "slot": 1, "item": null, "contents": null },
+          { "slot": 2, "item": null, "contents": null },
+          { "slot": 3, "item": null, "contents": null },
+          { "slot": 4, "item": null, "contents": null },
+          { "slot": 5, "item": null, "contents": null },
+          { "slot": 6, "item": null, "contents": null },
+          { "slot": 7, "item": null, "contents": null },
+          { "slot": 8, "item": { "name": "back", "sprite": "backpack" }, "contents": null },
+          { "slot": 9, "item": null, "contents": null }
+        ]
+      },
+      "equipment": {
+        "slots": [
+          { "id": "ears", "label": "ears", "quick_store": false },
+          { "id": "headwear", "label": "head", "quick_store": false },
+          { "id": "mask", "label": "mask", "quick_store": false },
+          { "id": "gloves", "label": "gloves", "quick_store": false },
+          { "id": "uniform", "label": "uniform", "quick_store": false },
+          { "id": "suit", "label": "suit", "quick_store": false },
+          { "id": "shoes", "label": "shoes", "quick_store": false },
+          { "id": "id", "label": "id", "quick_store": false },
+          { "id": "back", "label": "back", "quick_store": false },
+          { "id": "belt", "label": "belt", "quick_store": false }
+        ]
+      },
+      "client": {
+        "lines": [],
+        "time": { "rate": 1 },
+        "connection": { "delayed": true },
+        "hold": { "frozen": false, "control_held": false },
+        "world_hold": {
+          "hold_id": 0,
+          "kind": "simulation",
+          "stage": "applying",
+          "progress_permille": 420,
+          "notice": "lunatic/tfs:ui.pause.calculating",
+          "message": null,
+          "active": true
+        },
+        "presentation": {
+          "assets": null,
+          "drawing": { "stalled": false, "device_lost": false }
+        }
+      }
+    },
+    "log": [
+      { "sequence": 1, "second": 412, "channel": "Engineering", "name": "Chief Engineer", "text": "Cryoloop temperature is climbing past nominal." },
+      { "sequence": 2, "second": 416, "name": "Station Engineer", "text": "Backing clear of the coil room now." },
+      { "sequence": 3, "second": 419, "kind": "ooc", "name": "Player 01", "text": "Hold on, here it goes." }
+    ],
+    "documents": {}
+  },
+  "expect": {
+    "visible": [
+      "world-hold",
+      "world-hold/progress",
+      "chat"
+    ],
+    "omitted": [
+      "world-hold/message",
+      "status-hold"
+    ],
+    "nodes": {
+      "world-hold/title": { "text": "Calculating destruction" },
+      "world-hold/stage": { "text": "Applying changes…" },
+      "world-hold/percent": { "text": "42%" },
+      "world-hold/quote": { "text": "“Now, I am become Death, the destroyer of worlds.”" },
+      "world-hold/attribution": { "text": "— J. Robert Oppenheimer (quoting the Bhagavad Gita)" }
+    },
+    "actions": []
+  },
+  "steps": [
+    {
+      "type": "fill",
+      "id": "chat",
+      "value": "Anyone else feel that shockwave?",
+      "expect": {
+        "value": "Anyone else feel that shockwave?",
+        "focused": "chat",
+        "actionCount": 0
+      }
+    },
+    {
+      "type": "key",
+      "id": "chat",
+      "key": "Enter",
+      "expect": {
+        "actionCount": 1,
+        "value": "",
+        "visible": [
+          "world-hold",
+          "world-hold/progress",
+          "chat"
+        ],
+        "actions": [
+          {
+            "kind": "say",
+            "text": "Anyone else feel that shockwave?"
+          }
+        ]
+      }
+    }
+  ]
+}
