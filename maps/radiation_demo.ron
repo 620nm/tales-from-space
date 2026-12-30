@@ -90,7 +90,7 @@
     levels: [
         (
             tagged_areas: [
-                (bounds: (min: (x: 10, y: 14), max: (x: 16, y: 16)), tags: ["radiation_shelter"]),
+                (key: "storm_shelter", name: (key: "lunatic/tfs:area.radiation_shelter.name"), spans: [(y: 14, x0: 10, x1: 16), (y: 15, x0: 10, x1: 16), (y: 16, x0: 10, x1: 16)], tags: ["radiation_shelter"]),
             ],
             rows: [
                 "                          ",

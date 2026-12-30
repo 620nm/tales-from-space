@@ -40,7 +40,7 @@ local THREE_LEVEL_SKY_MAP = [==[(
         ),
         (
             tagged_areas: [
-                (bounds: (min: (x: 4, y: 1), max: (x: 4, y: 1)), tags: ["radiation_shelter"]),
+                (key: "storm_shelter", name: (key: "lunatic/tfs:area.radiation_shelter.name"), spans: [(y: 1, x0: 4, x1: 4)], tags: ["radiation_shelter"]),
             ],
             rows: [
                 "#######",
@@ -70,7 +70,7 @@ local STORM_CYCLE_MAP = [==[(
     levels: [
         (
             tagged_areas: [
-                (bounds: (min: (x: 4, y: 1), max: (x: 5, y: 1)), tags: ["radiation_shelter"]),
+                (key: "storm_shelter", name: (key: "lunatic/tfs:area.radiation_shelter.name"), spans: [(y: 1, x0: 4, x1: 5)], tags: ["radiation_shelter"]),
             ],
             rows: [
                 "#######",
@@ -377,6 +377,11 @@ assert(
 assert(
     peak_shelter_rate == 0.0,
     "peak storm rate inside radiation_shelter must stay 0, got " .. tostring(peak_shelter_rate)
+)
+assert(
+    require_read({ x = 5, y = 1 }, "shelter edge").rate_sv_s == 0.0
+        and require_read({ x = 5, y = 2 }, "beside shelter").rate_sv_s > 0.0,
+    "the shelter shields its last tile and leaves the next row exposed"
 )
 
 -- Advance through the rest of peak (16 s) + ramp-down (1 s) + clear margin.
