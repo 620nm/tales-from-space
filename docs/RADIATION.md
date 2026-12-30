@@ -40,6 +40,8 @@ any further departures here.
 | Radiation storm sky flux (`content/weathers/radiation_storm.luau`) | Severe solar particle events deliver `~1-100 mSv/h` in free space (NOAA / NASA) | `gamma = 32.0`, `beta = 2.0 W/m2` (`0.118 Sv/s` open vacuum, `0.097 Sv/s` open air; `0.048 / 0.019 / 0.0074 Sv/s` under `roof_membrane` and 1-2 steel decks) | Compresses an orbital storm into a ~1-2 min shift event where staying outdoors causes acute ARS while roofs attenuate visibly and shelters protect crew. |
 | Radioactive nebula environment (`content/environments/radioactive_nebula.luau`) | Deep-space galactic cosmic rays deliver `~0.5-1 mSv/day` (ICRP 123) | Persistent `gamma = 1.0`, `neutron = 0.003 W/m2` (`3.79 mSv/s` open EVA, `2.08 / 0.99 / 0.52 mSv/s` under roof and 1-2 steel decks) | Makes unshielded spacewalks hazardous over minutes while two decks of steel hold interior steady-state burden (`0.89 Sv`) below the `1.0 Sv` ARS threshold. |
 | Designated shelter area tag (`radiation_shelter`, `content/area_tags.luau`) | Physical shielding scales solely with real areal mass | `resistance = { all = { factor = 0.0 } }`, `affects_transit = false` | Guarantees tagged emergency shelters protect occupants from external radiation regardless of overhead roof mass (Ruling 3). |
+| `uranium_sheet` stack self-shielding (`content/lib/radiation/uranium_and_leak.luau`) | 3D self-attenuation depends on stack geometry and photon energy spectrum | 1D slab saturation on `radiation.emit`: `P_gamma(N) = P_1 * (1 - exp(-N * tau_1)) / (1 - exp(-tau_1))` (`tau_1 = 0.007899 * 284`) with constant surface `alpha` | Prevents stacked sheets from scaling emission linearly to a pocket gamma bomb while preserving finite bulk saturation (`50` sheets `~1.12x` one sheet). |
+| Radiation leak incident (`lunatic/tfs:radiation_leak_event`) | Random mechanical failures occur on a shift scheduler | Staff-triggered `staff_action` (`tfs_staff.weather`) repaired with a `wrench` or lit `welder` | Pack has no random event scheduler yet; staff trigger leaks directly until a scheduler lands. |
 
 ## Kinds and shielding materials (`content/radiations.luau`)
 
@@ -117,6 +119,11 @@ cost; individual prototypes override or disable via `surface_film`.
 - `radiation_storm` (`content/weathers/radiation_storm.luau`): amber-ochre sky (`#C89852`, `0.72`), `gamma = 32.0`, `beta = 2.0 W/m2`; omits air fields for space + terrestrial use. `content/lib/radiation/storm.luau` drives `warning -> ramp -> peak -> ramp_down -> clear` via round timers, notices, `status_display`, and `lunatic/tfs:radiation_storm_cycle`.
 - `radioactive_nebula` (`content/environments/radioactive_nebula.luau`): space profile with persistent `gamma = 1.0`, `neutron = 0.003 W/m2` (`#C49A6C`, `0.78`).
 - `radiation_shelter` (`content/area_tags.luau`): zero-factor receiver resistance (`affects_transit = false`) blocking external radiation on tagged shelter tiles.
+
+## Uranium construction, waste barrels, and leaks (`content/lib/radiation/uranium_and_leak.luau`)
+
+- Uranium structures (`uranium_wall`, `uranium_floor`, `uranium_window`, `window_uranium`, `uranium_door`) are installed structures carrying both high-Z uranium shielding and steady `emits`; `uranium_sheet` stacks saturate sub-linearly via 1D slab self-shielding.
+- `waste_barrel` seals `water` + `tritiated_water` + solid `radium` inside a `79 kg/m2` steel drum; breaching (`crowbar`, lit `welder`, or melee strike) conserves 100% of moles across floor runoff/dust and an exterior surface film (`sim.film.deposit(..., { from = barrel })`) that spreads by step, dust pickup, and touch.
 
 ## Extending with mutations (genetics out of scope)
 

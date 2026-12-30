@@ -108,6 +108,18 @@ return {
             start = "You start lining the girder with lead sheets.",
             done = "The lead wall stands.",
         },
+        -- Two heavy uranium sheets line a bolted steel girder into an installed
+        -- 3 cm uranium bulkhead that both shields and emits radiation.
+        {
+            sound = "smash",
+            at = "anchored",
+            with = { uranium_sheet = 2 },
+            secs = 5.0,
+            gone = true,
+            leaves = "uranium_wall",
+            start = "lunatic/tfs:entity.girder.uranium_wall.start",
+            done = "lunatic/tfs:entity.girder.uranium_wall.done",
+        },
         -- One sheet of plasteel makes it the reinforced frame instead,
         -- five seconds (tg girders.dm:59-61, `try_construction_step(...,
         -- 5 SECONDS, req_state = GIRDER_NORMAL, amount = 1)` followed by
