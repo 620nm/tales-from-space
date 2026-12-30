@@ -63,20 +63,20 @@ local WAREHOUSE: { [string]: boolean } = {
 table.freeze(WAREHOUSE)
 
 -- Wave strength anchors matching `content/compositions.luau` structural tiers:
--- plain window (10), plain wall -> girder (40), wall obliteration (80),
+-- plain window (8), plain wall -> girder (40), wall obliteration (80),
 -- plating hull breach (100), reinforced wall obliteration (160).
-local LIGHT_STRENGTH = 10
+local LIGHT_STRENGTH = 8
 local HEAVY_STRENGTH = 40
 local CENTER_STRENGTH = 80
 local DEVASTATE_STRENGTH = 100
 local EXTREME_STRENGTH = 160
 
--- Compact default wave (frag grenade / LOX detonation): reaches origin (25),
--- cardinal neighbors (10, shattering adjacent plain glass), and unobstructed
--- diagonals (3.79), stopping before distance 2 (25 - 30 < 0).
+-- Compact default wave (frag grenade / LOX detonation): reaches origin (24),
+-- cardinal neighbors (8, shattering adjacent plain glass), and unobstructed
+-- diagonals (1.37), stopping before distance 2 (24 - 32 < 0).
 local COMPACT_RADIUS = 2
-local COMPACT_STRENGTH = 25
-local COMPACT_FALLOFF = 15
+local COMPACT_STRENGTH = 24
+local COMPACT_FALLOFF = 16
 local COMPACT_CENTER_FLOOR = 20
 
 local TOKEN_PREFIX = "tfs_blast:"

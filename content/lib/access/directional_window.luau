@@ -304,7 +304,7 @@ function directional_window.create(spec: DirectionalWindowSpec): { [string]: unk
                 },
             }
             else {
-                capacity = 10,
+                capacity = 8,
                 impact = 1,
                 absorb = 6,
                 thresholds = {

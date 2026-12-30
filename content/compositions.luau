@@ -443,7 +443,7 @@ local function window_pane_response(reinforced: boolean)
             { prototype = "rod", quantity = 1 },
         })
     end
-    return remove_response(10, 6, { { prototype = "shard", quantity = 2 } })
+    return remove_response(8, 6, { { prototype = "shard", quantity = 2 } })
 end
 
 local function glass_floor(
