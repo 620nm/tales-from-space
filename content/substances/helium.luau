@@ -52,6 +52,9 @@ return {
     -- Cryogenic specialty gas, below atmospheric mainstays and above hydrogen.
     relevance = 40,
     group = "atmospheric",
+    -- Decay daughter of alpha emitters (Ra-226, Rn-222, Po-210); inert in
+    -- the body, so metabolism_rate stays zero.
+    metabolism_rate = 0,
     -- NFPA 704 for helium: non-toxic, non-flammable, chemically stable simple
     -- asphyxiant once it displaces oxygen below breathable partial pressure.
     hazard = { health = 0, fire = 0, instability = 0, special = "asphyxiant", above = 0.85 },

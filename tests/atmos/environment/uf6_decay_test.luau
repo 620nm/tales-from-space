@@ -2,9 +2,11 @@
 -- is resting in.
 --
 -- The substance file (content/substances/uf6.luau) declares a `decay`
--- block calibrated to 25 watts per mole (`half_life_s = 1.0e16`,
--- `energy_j_per_mol = 3.6067376022224086e17`), emitted wherever the
--- moles sit, in every phase. This spec is that number made flesh, twice:
+-- block calibrated to 25 watts per mole (`half_life_s = 1.1422851e10`,
+-- `energy_j_per_mol = 4.119924e11`, `emissions = { alpha = 0.983, gamma = 0.00002 }`),
+-- emitted wherever the moles sit, in every phase: 1.7% nuclear recoil heats
+-- the host mixture directly and 98.3% alpha self-absorbs in the room cell,
+-- leaving 25.0 W/mol in the room book. This spec is that number made flesh, twice:
 --
 --   ONE, a sealed room holding UF6 GAS must gain energy at exactly
 --   25 W/mol x moles -- the room's whole book is readable
@@ -36,6 +38,7 @@ end
 -- The substance file's numbers, restated so the spec fails when the
 -- file drifts, not when it is read.
 local DECAY_W_PER_MOL = 25.0
+local UF6_HALF_LIFE_S = 1.1422851e10
 local CV_GAS = 130.0
 local CV_SOLID = 166.0
 -- Fills are densities (mol per m3, the blends' `per_m3`); a 3 m3 cell holds
@@ -256,15 +259,40 @@ near(
 )
 
 -- ---------------------------------------------------------------
--- CONSERVED. Decay ADDS joules; it does not spend moles.
+-- CONSERVED. Decay transmutes UF6 into radium + 3 fluorine + 3 helium
+-- (with radium chaining to radon -> polonium -> lead), conserving heavy
+-- atoms and fluorine stoichiometry exactly across the full run.
 -- ---------------------------------------------------------------
 local closed = t.matter_totals()
+local uf6_now = closed.substances.uf6 or 0.0
+local heavy_now = uf6_now
+    + (closed.substances.radium or 0.0)
+    + (closed.substances.radon or 0.0)
+    + (closed.substances.polonium or 0.0)
+    + (closed.substances.lead or 0.0)
 near(
-    closed.substances.uf6,
+    heavy_now,
     booked.substances.uf6,
     1e-9,
-    "every mole of UF6 is still somewhere: "
-        .. closed.substances.uf6
+    "every heavy atom from UF6 is conserved across decay products: "
+        .. heavy_now
         .. " vs "
         .. booked.substances.uf6
+)
+local decayed_uf6 = booked.substances.uf6 - uf6_now
+local expected_decayed = booked.substances.uf6 * (1.0 - math.exp(-math.log(2.0) * (SETTLE_S + MEASURE_S) / UF6_HALF_LIFE_S))
+near(
+    decayed_uf6,
+    expected_decayed,
+    1e-7,
+    "UF6 decayed by the 362 yr tuned half-life: "
+        .. decayed_uf6
+        .. " vs "
+        .. expected_decayed
+)
+near(
+    closed.substances.fluorine or 0.0,
+    3.0 * decayed_uf6,
+    1e-9,
+    "UF6 decay released 3 mol F2 per mol decayed"
 )

@@ -1,0 +1,116 @@
+# Radiation
+
+Ionizing radiation kinds, shielding materials, radioactive substance chains,
+surface-film contamination defaults, and every place this pack intentionally
+departs from real-world physics.
+
+Engine contracts live in the engine's `docs/radiation.md` and its children
+(`schemas.md`, `shielding-and-films.md`, `scripting.md`, `field-solver.md`).
+Files: `content/radiations.luau`, `content/surface_films.luau`,
+`content/substances/{uranium,uf6,radium,radon,polonium,lead,tritium,tritiated_water,helium,water}.luau`,
+`tests/radiation/substances_decay_test.luau`.
+
+## Departures from reality
+
+Every intentional tuning or simplification in this pack is listed here with
+its real-world figure and source beside the pack value. Tuned files cite
+their row below; downstream shielding, sickness, and reaction files append
+any further departures here.
+
+| Subject | Real figure (source) | Pack value | Why |
+|---|---|---|---|
+| `uf6` / `uranium` half-life and thermal power | U-238 `t_1/2 = 4.468e9 yr` (`1.410e17 s`), `~3.0e-6 W/mol` (NNDC/ENSDF) | `362.0 yr` (`1.1422851e10 s`) at real `Q = 4.270 MeV` -> `25.0 W/mol` | Uranium stays hotter than life so canisters and cascade halls pose a storeroom thermal hazard over minutes to hours. |
+| `uf6` / `uranium` gamma share | Bare U-238 `~7.4e-6` (`49.55 keV` at `0.064%`); with Th-234/Pa-234m `~2.5e-3` (NNDC/ICRP 107) | `emissions.gamma = 0.00002` (`20 ppm`) | A `40 mol` UF6 canister reads `17.6 mGy/h` bare (`~15 mGy/h` through steel) at `1 m` — audible on a Geiger counter instead of a lethal `7.7 Gy/h` at `1%`. |
+| `radium` secular-equilibrium lumping | Fresh Ra-226 emits `4.87 MeV` alpha and `0.0067 MeV` gamma until Rn-222/Pb-214/Bi-214 grow in over ~25 d (NNDC/ICRP 107) | `27.0 MeV` chain Q-value and `1.765 MeV` gamma (`0.0654`) lumped into `radium` | `1 g` Ra-226 reads `9.04-9.11 mGy/h` at `1 m` immediately (within `11.2%` of the `8.2 mGy/h` aged-radium benchmark) without waiting weeks in-round. |
+| Elided heavy-chain daughters & isotope species lumping | 14 steps from U-238 to Pb-206 (`205.97 g/mol`); tritium decays to He-3 (`3.016 g/mol`) (NNDC, IUPAC) | `uranium`/`uf6 -> radium -> radon -> polonium -> lead` (`207.2 g/mol`); both He-4 and He-3 land in `helium` (`4.0026 g/mol`) | Keeps the roster playable without ten short-lived intermediates while conserving alpha/helium counts (`3+1+3+1 = 8 He` from U-238 to Pb). |
+| Pure-alpha simplification (`polonium`, `radon`) | Po-210 has `0.0012%` `803 keV` gamma; Rn-222 has `0.076%` `510 keV` gamma (NNDC/ENSDF) | `gamma` omitted (`alpha` only) | Ensures sealed vessels of `polonium` or `radon` read exact `0` outside at any fill, isolating the pure internal alpha hazard. |
+| Single-band `beta`, `gamma`, and `neutron` kinds | Betas span `18.6 keV` (tritium, ~6 mm air) to `>3 MeV`; gammas span keV–MeV; neutrons span thermal–fast (NIST ESTAR/XCOM, ENDF/B) | One band per kind: `beta` `8.2 m2/kg` (`0.25 MeV` Katz-Penfold), `gamma` `1.0 MeV`, `neutron` `1-2 MeV` fission | Compact 4-kind roster: sealed glass (`>= 2 mm`) and steel stop `beta` completely while open-air `tritium` remains detectable up close. |
+| `tritium` `cv`, fire numbers, and `T2O` molar mass | Real `T2` `cv ≈ 20.8 J/(mol*K)` (NIST-JANAF); real `T2O` `22.031 g/mol` (IUPAC); real tritium burns as hydrogen | `tritium` keeps tg `cv = 10.0` and tg fire/supersaturated-burn tuning; `tritiated_water` uses `22.0 g/mol` | Preserves tg's runaway supersaturated-fire thermodynamics and exact `2 T2 (6.0) + O2 (32.0) -> 2 T2O (22.0)` mass balance. |
+| Fictional `plasteel` shielding | Alloy does not exist in reality | `mu/rho` and `mu_en/rho` modeled as a 50/50 Fe-W composite (NIST XCOM) | Provides a physically grounded dense-alloy shielding profile beside `steel` and `lead`. |
+| Corners cast sharp shadows | Real photons Compton-scatter around wall corners (skyshine / corner scatter of a few percent) | Straight center-to-center 3D DDA rays with no multi-scatter bounce | Deterministic `< 2 ms` field solver (the engine's `docs/radiation/field-solver.md`). |
+| Biological retention (`metabolism_rate = 0`) | Real biological half-lives span days (`T2O` ~10 d, Po-210 ~50 d) to decades (Ra-226) (ICRP 134/137) | `metabolism_rate = 0` on all radioactive substances and `lead` / `helium` | Prevents the 2 s metabolism pass from silently deleting internal isotope moles before treatment or chelation removes them. |
+
+## Kinds and shielding materials (`content/radiations.luau`)
+
+Four kinds cover all pack sources (weighting factors from ICRP 103 Table 2
+and eq. 4.3; `mu_en/rho` in soft tissue from NIST XCOM / ICRU-44 / ICRU 63):
+
+| Kind | `w_R` | Tissue `mu_en/rho` (`m2/kg`) | `internal_outward_fraction` | Default `mu/rho` (`m2/kg`) |
+|---|---:|---:|---:|---:|
+| `alpha` | 20 | 0.010 | 0.00 | 120.0 |
+| `beta` | 1 | 0.010 | 0.00 | 8.2 |
+| `gamma` | 1 | 0.003074 | 0.50 | 0.006358 |
+| `neutron` | 20 | 0.012 | 0.40 | 0.00410 |
+
+Fourteen shared material IDs (`air`, `water`, `plastic`, `wood`, `cloth`,
+`aluminium`, `glass`, `rock`, `titanium`, `steel`, `plasteel`, `lead_glass`,
+`lead`, `uranium`) carry NIST XCOM `1.0 MeV` photon `mu/rho` and `mu_en/rho`,
+NIST ASTAR ~5 MeV alpha stopping, Katz-Penfold `0.25 MeV` beta attenuation,
+and ENDF/B / Chapman-Storrs `1-2 MeV` fast-neutron removal cross-sections.
+Hydrogenous materials (`plastic` `0.01210`, `water` `0.01030 m2/kg`) shield
+fast neutrons roughly ten times better per kilogram than `lead` (`0.00103`)
+or `uranium` (`0.00091`). `water` sets `shielding_material = "water"` so
+flooded cells shield directly by real mass.
+
+Solver settings use `max_contributors = 8`, `min_distance_m = 0.5`,
+`cutoff_gy_per_s = 1e-9` (`3.6 µGy/h`), and `absorbed_heat_threshold_j = 1e-3`.
+
+## Decay chains and calibration (`content/substances/`)
+
+Two acyclic chains ship:
+
+- **Uranium-radium series**: `uf6` (`-> radium + 3 fluorine + 3 helium`) and
+  `uranium` (`-> radium + 3 helium`) -> `radium` (`-> radon + helium`) ->
+  `radon` (`-> polonium + 3 helium`) -> `polonium` (`-> lead + helium`).
+- **Tritium series**: `tritium` (`T2 -> 2 helium`) and `tritiated_water`
+  (`T2O -> 2 helium + 0.5 o2`).
+
+Key calibration checks verified by `tests/radiation/substances_decay_test.luau`
+and `tests/atmos/environment/uf6_decay_test.luau`:
+
+- **1 g `radium` (`1/226 mol`)**: `0.1582 W` total, `10.34 mW` gamma ->
+  `9.04-9.11 mGy/h` (`2.51-2.53e-6 Gy/s`) at `1 m` in open air (`+10.2` to
+  `+11.1%` vs `8.2 mGy/h`, inside 15%), and one quarter at `2 m`. Air stops
+  its alpha and beta lines within `1 m`.
+- **1 mol `tritium` (`T2`, 2 decays/molecule)**: `1.955 W` pure beta (`0.326
+  W/g`). Stopped completely by glass (`>= 2 mm`) or metal vessels; when
+  inhaled (`f_out = 0`), deposits `100%` of its power into body mass.
+- **1 mol `polonium` (`Po-210`) / `radon` (`Rn-222`)**: pure alpha (`w_R = 20`,
+  `f_out = 0`). Stopped completely by air and sealed shells; inside a body,
+  `1e-6 mol` (`0.21 mg`) of `polonium` delivers `0.52 Sv/min`.
+- **`uf6` (`25.0 W/mol`)**: `98.3%` alpha self-absorbs in room UF6 plus `1.7%`
+  recoil prompt heat, conserving exact `25 W/mol` room heating while `20 ppm`
+  gamma gives `17.6 mGy/h` bare at `1 m` for a `40 mol` canister.
+
+## Surface films (`content/surface_films.luau`)
+
+Conserved contamination films default to `max_moles_per_m2 = 2.0`,
+`pickup_fraction = 0.25`, `touch_share_fraction = 0.30`,
+`shed_per_step_fraction = 0.05`, `wash_fraction = 0.80`, `evaporates = true`,
+and `surface_area_m2 = 0.5`. Clean entities carry no component and pay zero
+cost; individual prototypes override or disable via `surface_film`.
+
+## Extending with mutations (genetics out of scope)
+
+Genetics is intentionally out of scope for Tales from Space. A downstream pack
+or mod that wants radiation-driven mutations layers them cleanly on the engine's
+`radiation.dose` anchor or rising `at_least` body thresholds (the engine's
+`docs/radiation/scripting.md` §6 and `docs/radiation/shielding-and-films.md` §3):
+
+```luau
+-- Option A: threshold-driven mutation on rising `dose_burden_sv` or `dose_lifetime_sv`.
+-- In a body plan:
+--   thresholds = { { id = "mutation_tier_1", property = "dose_lifetime_sv", at_least = 2.0 } }
+-- Handler on `body.threshold.done` reacts when `ev.threshold == "mutation_tier_1"` and `ev.crossed`.
+
+-- Option B: probabilistic roll per exposed pass on `radiation.dose` (`observe`).
+local function on_dose(ev: RadiationDosePayload): ()
+    if ev.canceled or ev.rate_sv_s <= 0 then
+        return
+    end
+    local pass_sv = ev.rate_sv_s * ev.dt_s
+    if pass_sv >= 0.01 and sim.random_float() < pass_sv * 0.25 then
+        -- Grant a pack-defined mutation tag or rider on `ev.target`.
+    end
+end
+```
