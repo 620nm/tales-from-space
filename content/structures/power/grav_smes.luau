@@ -6,27 +6,31 @@
 -- is the only one a glass panel fits (lib/power/grav_smes.luau). Not opaque.
 --
 -- ASSEMBLY, pack-tuned (tg has no such machine): welded, then metal for the
--- yoke clamps, one coil of cable, nine lengths of pipe, metal for the
--- casing, and glass for the status panel. Each step runs backwards with
--- the opposite tool and returns what it cost. Welded joints are permanent,
--- and the screen stays in while the machine runs: both are steps that
--- only refuse. The weld is a script (lib/power/grav_smes.luau).
+-- yoke clamps, one coil of cable, nine lengths of pipe (which plumb the
+-- internal 1,000 L liquid-helium cryostat jacket; unbolting them vents any
+-- stored helium), metal for the casing, and glass for the status panel. Each
+-- step runs backwards with the opposite tool and returns what it cost. Welded
+-- joints are permanent, and the screen stays in while the machine runs: both
+-- are steps that only refuse. The weld is a script (lib/power/grav_smes.luau).
 --
 -- RUNNING STATES are a script's (lib/power/grav_smes_run.luau) and
 -- `scripted_states` hands them over: the disc over the center tile rides
 -- the center cell's stack on a layer above standing things, and the
 -- south cell wears one status glyph per `<run state>_<status>` state.
 --
--- POWER. One store, one bridge, four cable cells: the middle of each
--- edge, the tiles the emitters stood on, each keeping the SMES's line
--- roles (power/smes.luau: output, input, output). The store takes the
--- SMES's numbers, five plain batteries (power.dm:32, battery.dm:17) in
--- and out at 200 kW (smes.dm:26, :37), and bills tg's gravity generator
--- draw while the field runs (lib/power/grav_smes_run.luau `SELF_DRAW_W`).
--- The field is 30 tiles of connected deck at standard gravity, and only
--- while that draw is met.
+-- POWER & CRYOSTAT. One store, one bridge, four cable cells (the middle of
+-- each edge, keeping the SMES's line roles), and one unpowered 1,000 L
+-- liquid-helium cryostat vessel on the north emitter cell (`port_cell = 1`,
+-- `vent_cell = 1`). Cold helium raises the superconducting capacity up to
+-- 50 MJ at 2.7 K (`lib/power/grav_battery_tuning.luau`); without helium the
+-- bank sits at its 1 MJ floor (and spawns at 1 MJ so unfilled units never
+-- start in excess). Both `store.capacity_j` and `store.charge_j` are script-
+-- writable so the slow thermal loop tracks temperature limits and bills
+-- heating as slow self-discharge. The gravity field covers 30 tiles of
+-- connected deck while `SELF_DRAW_W` (3 kW) is paid.
 local assembly = require("@lib/assembly")
 local run = require("@lib/power/grav_smes_run")
+local tuning = require("@lib/power/grav_battery_tuning")
 local ui_label = require("@lib/ui_label")
 local welding = require("@lib/welding")
 
@@ -69,8 +73,8 @@ local PORT_ROLES: { [string]: string } = { l1 = "output", l2 = "input", l3 = "ou
 local port_cells = {}
 local default_props: { [string]: string } = {}
 local properties: { [string]: { read: { string }, write: { string }? } } = {
-    ["store.charge_j"] = { read = { "panel", "script" } },
-    ["store.capacity_j"] = { read = { "panel", "script" } },
+    ["store.charge_j"] = { read = { "panel", "script" }, write = { "script" } },
+    ["store.capacity_j"] = { read = { "panel", "script" }, write = { "script" } },
     ["store.level"] = { read = { "panel", "script" } },
     ["store.state"] = { read = { "panel", "script" } },
     ["store.unlimited"] = { read = { "panel", "script" } },
@@ -78,6 +82,8 @@ local properties: { [string]: { read: { string }, write: { string }? } } = {
     ["store.gave"] = { read = { "panel", "script" } },
     ["store.fed"] = { read = { "panel", "script" } },
     ["store.on_reserve"] = { read = { "panel", "script" } },
+    holding_kpa = { read = { "panel", "script" } },
+    rated_kpa = { read = { "panel", "script" } },
     input_on = { read = { "panel", "script" }, write = { "script" } },
     output_on = { read = { "panel", "script" }, write = { "script" } },
     input_limit_w = { read = { "panel", "script" }, write = { "script" } },
@@ -88,9 +94,9 @@ local properties: { [string]: { read: { string }, write: { string }? } } = {
     ["gravity_source.effective"] = { read = { "panel", "script" } },
     ports = { read = { "panel", "script" } },
 }
-for cell_idx, port in ipairs(PORTS) do
-    table.insert(port_cells, port.cell)
-    for channel, role in pairs(PORT_ROLES) do
+for cell_idx, port in PORTS do
+    port_cells[#port_cells + 1] = port.cell
+    for channel, role in PORT_ROLES do
         default_props[`{port.key}.{channel}`] = role
     end
     for layer = 0, 2 do
@@ -190,13 +196,64 @@ local entry: { [string]: any } = {
     scripted_states = scripted_states,
     default_props = default_props,
     store = {
-        capacity_j = 5000000,
+        capacity_j = tuning.MAX_CAPACITY_J,
         charge_w = 200000,
         discharge_w = 200000,
+        initial = tuning.INITIAL_CHARGE_FRACTION,
         report = true,
         self_draw_w = run.SELF_DRAW_W,
     },
     bridge = { throttles = true, ports = { cells = port_cells } },
+    atmos = {
+        conduit = "pipe",
+        channel = "l3",
+        ports = "cardinal",
+        port_volume_l = tuning.VESSEL_PORT_VOLUME_L,
+        powered = false,
+        holds = {
+            volume_l = tuning.HELIUM_CAPACITY_L,
+            rated_kpa = tuning.VESSEL_RATED_KPA,
+        },
+        port_cell = tuning.VESSEL_PORT_CELL,
+        transfers = {
+            {
+                stage = 50,
+                always = true,
+                rule = "equalize",
+                a = { holder = "own" },
+                b = { port = "all" },
+                pool = true,
+                a_gives = "all",
+                b_gives = "all",
+                when = { intact_or_leaking = true },
+            },
+        },
+    },
+    failure = {
+        integrity = 250,
+        break_at = 0.4,
+        limit_kpa = 3000,
+        jitter = 0.0,
+        damage_min = 10,
+        damage_max = 60,
+        on_break = "leak",
+        leak_fraction = 0.15,
+        vent_cell = tuning.VESSEL_VENT_CELL,
+        sound = tuning.LEAK_SOUND,
+        message = "lunatic/tfs:lib.grav_smes_run.vessel_leak",
+    },
+    structural_response = {
+        capacity = tuning.STRUCTURAL_CAPACITY,
+        impact = 1.0,
+        heat = 0.0,
+        erosion = 0.0,
+        absorb = tuning.STRUCTURAL_ABSORB,
+        thresholds = {
+            { id = tuning.LEAK_THRESHOLDS[1].id, remaining = tuning.LEAK_THRESHOLDS[1].remaining },
+            { id = tuning.LEAK_THRESHOLDS[2].id, remaining = tuning.LEAK_THRESHOLDS[2].remaining },
+            { id = tuning.LEAK_THRESHOLDS[3].id, remaining = tuning.LEAK_THRESHOLDS[3].remaining },
+        },
+    },
     gravity_source = {
         radius_tiles = 30,
         acceleration_m_s2 = 9.80665,

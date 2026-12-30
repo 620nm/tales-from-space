@@ -53,15 +53,51 @@ const switched = (live: Live, key: string): boolean | undefined => {
 const asNumber = (value: Json | undefined): number | undefined =>
   typeof value === "number" && Number.isFinite(value) ? value : undefined;
 
+const numberOrReading = (live: Live, key: string): number | undefined => {
+  const row = live[key];
+  if (!row) return undefined;
+  if (row.kind === "number") return Number.isFinite(row.value) ? row.value : undefined;
+  if (row.kind === "reading") return asNumber(row.value);
+  return undefined;
+};
+
+interface CryoView {
+  helium_l?: unknown;
+  helium_capacity_l?: unknown;
+  has_helium?: unknown;
+  temp_k?: unknown;
+  capacity_limit_j?: unknown;
+  max_capacity_j?: unknown;
+  leak_rate_l_s?: unknown;
+  time_to_quench_s?: unknown;
+  alarm_band?: unknown;
+  excess?: unknown;
+}
+
+type GravityPowerState = PowerState & { cryo?: CryoView };
+
+const finiteNumber = (value: unknown): number | undefined =>
+  typeof value === "number" && Number.isFinite(value) ? value : undefined;
+
 function formatJoules(joules: number, scaleBy: number): string {
   if (scaleBy >= 1_000_000) return S.tfs("ui.power.mj", { value: (joules / 1_000_000).toFixed(2) });
   if (scaleBy >= 1_000) return S.tfs("ui.power.kj", { value: (joules / 1_000).toFixed(1) });
   return S.tfs("ui.power.j", { value: Math.round(joules) });
 }
 
+function formatTimeLeft(seconds: number): string {
+  const total = Math.max(0, Math.round(seconds));
+  if (total >= 60) {
+    const min = Math.floor(total / 60);
+    const sec = total % 60;
+    return S.tfs("ui.power.time_left_min", { min, sec });
+  }
+  return S.tfs("ui.power.time_left_sec", { sec: total });
+}
+
 function storeSection(id: string, live: Live): UiNode[] {
-  const cap = asNumber(reading(live, "store.capacity_j"));
-  const charge = asNumber(reading(live, "store.charge_j"));
+  const cap = numberOrReading(live, "store.capacity_j");
+  const charge = numberOrReading(live, "store.charge_j");
   if (cap === undefined || charge === undefined) return [];
   if (cap === 0) {
     return [
@@ -71,15 +107,16 @@ function storeSection(id: string, live: Live): UiNode[] {
     ];
   }
   const unlimited = reading(live, "store.unlimited") === true;
-  const level = asNumber(reading(live, "store.level")) ?? (cap > 0 ? charge / cap : 0);
+  const level = numberOrReading(live, "store.level") ?? (cap > 0 ? charge / cap : 0);
   const share = unlimited ? 1 : Math.max(0, Math.min(1, level));
+  const scale = Math.max(cap, charge);
   const stateWord = reading(live, "store.state");
   const stateKey = typeof stateWord === "string" ? `ui.power.state_${stateWord}` : "ui.power.state_flat";
   const rows: ListRow[] = [
-    { label: S.tfs("ui.power.stored"), value: formatJoules(charge, cap) },
+    { label: S.tfs("ui.power.stored"), value: formatJoules(charge, scale) },
     {
       label: S.tfs("ui.power.capacity"),
-      value: unlimited ? S.tfs("ui.power.unlimited_symbol") : formatJoules(cap, cap),
+      value: unlimited ? S.tfs("ui.power.unlimited_symbol") : formatJoules(cap, scale),
     },
     { label: S.tfs("ui.power.state"), value: S.tfs(stateKey) },
   ];
@@ -90,6 +127,64 @@ function storeSection(id: string, live: Live): UiNode[] {
     Section(`${id}/store`, S.tfs("ui.power.store"), [
       Gauge(`${id}/store/gauge`, share, { tone: share >= 0.99 ? "on" : share > 0.2 ? "idle" : "off" }),
       LabeledList(`${id}/store/list`, rows),
+    ]),
+  ];
+}
+
+function cryoSection(id: string, state: PowerState, live: Live): UiNode[] {
+  const cryo = (state as GravityPowerState).cryo;
+  if (!cryo || typeof cryo !== "object" || Array.isArray(cryo)) return [];
+  const heliumL = finiteNumber(cryo.helium_l) ?? 0;
+  const heliumCapL = finiteNumber(cryo.helium_capacity_l) ?? 1000;
+  const hasHelium = cryo.has_helium === true;
+  const tempK = finiteNumber(cryo.temp_k);
+  const liveCap = numberOrReading(live, "store.capacity_j") ?? finiteNumber(cryo.capacity_limit_j);
+  const maxCap = finiteNumber(cryo.max_capacity_j) ?? liveCap ?? 0;
+  const leakRate = finiteNumber(cryo.leak_rate_l_s) ?? 0;
+  const timeLeft = finiteNumber(cryo.time_to_quench_s);
+  const excess = cryo.excess === true;
+  const fillShare = heliumCapL > 0 ? Math.max(0, Math.min(1, heliumL / heliumCapL)) : 0;
+  const gaugeTone = excess || leakRate > 0 || !hasHelium || fillShare < 0.2
+    ? "off"
+    : fillShare >= 0.5
+      ? "on"
+      : "idle";
+  const rows: ListRow[] = [
+    {
+      label: S.tfs("ui.power.helium"),
+      value: hasHelium
+        ? S.tfs("ui.power.helium_amount", { liters: heliumL.toFixed(1), max: Math.round(heliumCapL) })
+        : S.tfs("ui.power.helium_empty"),
+    },
+    {
+      label: S.tfs("ui.power.helium_temp"),
+      value: hasHelium && tempK !== undefined
+        ? S.tfs("ui.power.kelvin", { value: tempK.toFixed(2) })
+        : S.tfs("ui.power.cryo_dry"),
+    },
+  ];
+  if (liveCap !== undefined) {
+    rows.push({
+      label: S.tfs("ui.power.live_limit"),
+      value: formatJoules(liveCap, Math.max(liveCap, maxCap)),
+    });
+  }
+  if (leakRate > 0) {
+    rows.push({
+      label: S.tfs("ui.power.leak"),
+      value: S.tfs("ui.power.leak_rate", { rate: leakRate.toFixed(1) }),
+    });
+  }
+  const timeText = excess || timeLeft === 0
+    ? S.tfs("ui.power.quench_imminent")
+    : timeLeft !== undefined
+      ? formatTimeLeft(timeLeft)
+      : S.tfs("ui.power.time_left_safe");
+  rows.push({ label: S.tfs("ui.power.time_left"), value: timeText });
+  return [
+    Section(`${id}/cryo`, S.tfs("ui.power.cryo"), [
+      Gauge(`${id}/cryo/gauge`, fillShare, { tone: gaugeTone }),
+      LabeledList(`${id}/cryo/list`, rows),
     ]),
   ];
 }
@@ -447,6 +542,7 @@ export function powerBody(
   if (!live) return [text(`${id}/unavailable`, S.tfs("ui.document.unavailable"), ["notice"])];
   return [
     ...storeSection(id, live),
+    ...cryoSection(id, state, live),
     ...gatesSection(id, doc, live, active),
     ...throttlesSection(id, doc, live, active),
     ...gravitySection(id, doc, state, live, active),

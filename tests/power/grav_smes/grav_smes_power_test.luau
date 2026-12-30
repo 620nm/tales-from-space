@@ -228,6 +228,20 @@ assert(
 )
 assert(string.find(state(), STANDBY) ~= nil, "the battery stands in standby, got " .. state())
 assert_weights(b, NONE, "standby")
+-- Unfilled with helium, the cryogenic bank holds at its 1 MJ dry floor
+-- (replacing the legacy flat 5 MJ assumption) and exposes writable capacity/charge.
+local dry_store = assert(t.store_at(CENTER_X, CENTER_Y))
+assert(
+    dry_store.capacity_j == 1_000_000,
+    "dry gravity battery sits at the 1 MJ floor, got " .. tostring(dry_store.capacity_j)
+)
+bench.open_panel(b.operator, CENTER_X + 1, CENTER_Y)
+assert(power_window.row(b.operator, "store.capacity_j").kind == "number", "capacity_j streams as number")
+assert(power_window.row(b.operator, "store.charge_j").kind == "number", "charge_j streams as number")
+assert(power_window.value(b.operator, "store.capacity_j") == 1_000_000, "panel reads 1 MJ dry limit")
+assert(bench.cryo_view(b.operator).has_helium == false, "panel reports empty helium cryostat")
+t.ui_close(b.operator)
+t.tick()
 
 -- Too little charge refuses the start and says so.
 t.set_store_charge(CENTER_X, CENTER_Y, 0.0)

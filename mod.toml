@@ -106,6 +106,9 @@ native_edges = [
     "weather.events",
     "force.command",
     "force.radial",
+    "vessel.temperature_watch",
+    "structural.threshold",
+    "flow.store_excess",
 ]
 
 [paths]

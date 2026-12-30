@@ -1,6 +1,8 @@
 -- The gravity battery's test room: eight parts around a center tile
--- (5, 4) in an 11x9 room, a player, and the hand-juggling the assembly
--- specs share.
+-- (5, 4) in an 11x9 room, a player, and the hand-juggling and cryo panel
+-- helpers the gravity battery specs share.
+local ui_controls = require("@helpers/ui_controls")
+
 local bench = {}
 
 export type Override = {
@@ -153,12 +155,59 @@ end
 
 -- The parts at `keys` still stand as their own prototypes.
 function bench.assert_standing(keys: { string })
-    for _, key in ipairs(keys) do
+    for _, key in keys do
         local spot = bench.position(key)
         local found = t.structure_at(spot.x, spot.y)
         local standing = tostring(found and found.id)
         assert(found ~= nil and found.id == spot.id, key .. " still stands: " .. standing)
     end
+end
+
+-- Exact P135.16 capacity formula (50 MJ at 2.7 K, 1 MJ floor dry or >= 9.2 K).
+function bench.expected_capacity_j(temp_k: number, has_helium: boolean): number
+    local min_j = 1_000_000.0
+    local max_j = 50_000_000.0
+    local ref_k = 2.7
+    local tc_k = 9.2
+    if not has_helium or temp_k >= tc_k then
+        return min_j
+    end
+    if temp_k <= ref_k then
+        return max_j
+    end
+    local ref_factor = 1.0 - (ref_k / tc_k) * (ref_k / tc_k)
+    local ratio = temp_k / tc_k
+    local raw = max_j * (1.0 - ratio * ratio) / ref_factor
+    if raw < min_j then
+        return min_j
+    end
+    if raw > max_j then
+        return max_j
+    end
+    return raw
+end
+
+-- Open the gravity battery power panel by clicking cell `(click_x, click_y)`.
+function bench.open_panel(p: number, click_x: number, click_y: number): { [string]: any }
+    local target = assert(t.target_at(p, click_x, click_y, "grav_smes"), "grav_smes target")
+    t.click(p, click_x, click_y, target)
+    t.run_ticks(2)
+    return ui_controls.state(p)
+end
+
+-- Read the `cryo` sub-table from the player's open gravity battery panel.
+function bench.cryo_view(p: number): { [string]: any }
+    local state = ui_controls.state(p)
+    local data = ui_controls.record(state.data)
+    return ui_controls.record(data.cryo)
+end
+
+-- Read liquid and gas helium moles from a vessel reading.
+function bench.helium_moles(vessel: SpecMatterVessel): (number, number)
+    local he = vessel.contents.helium
+    local liquid = if he ~= nil then (he.liquid or 0.0) else 0.0
+    local gas = if he ~= nil then (he.gas or 0.0) else 0.0
+    return liquid, gas
 end
 
 return bench

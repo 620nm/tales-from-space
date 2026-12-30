@@ -17,6 +17,10 @@ export type Config = {
     on_use: ((ev: any) -> any)?,
     on_open: ((ev: any) -> ())?,
     on_act: ((ev: any) -> (boolean | { replaced: boolean })?)?,
+    -- Optional extra fields merged onto `{ kind = "power", ... }` on open/refresh.
+    extra_view: ((subject: Handle) -> { [string]: any }?)?,
+    -- Notified whenever a player submits a panel action (touch attribution).
+    on_touch: ((ev: any) -> ())?,
 }
 
 export type Row = { value: any, min: number?, max: number? }
@@ -158,6 +162,34 @@ local function resolve_act(
 end
 power_panel.resolve_act = resolve_act
 
+local function build_view(subject: Handle, cfg: Config): { [string]: any }
+    local view: { [string]: any } = { kind = "power" }
+    if cfg.gravity_controls then
+        view.gravity_controls = true
+    end
+    if cfg.extra_view ~= nil then
+        local extras = cfg.extra_view(subject)
+        if extras ~= nil then
+            for key, value in extras do
+                view[key] = value
+            end
+        end
+    end
+    return view
+end
+power_panel.build_view = build_view
+
+-- Push refreshed `extra_view` fields to every open viewer while keeping the
+-- existing native live property subscriptions intact.
+function power_panel.refresh(subject: Handle, cfg: Config): ()
+    ui.update_all({
+        owner = subject,
+        view = build_view(subject, cfg),
+        actions = action_map(cfg),
+        include_native = cfg.include_native,
+    })
+end
+
 -- Attach `interaction.use` and `interaction.act` handlers to `behavior`.
 function power_panel.handle(behavior: any, cfg: Config): ()
     local keys = live_keys(cfg)
@@ -176,14 +208,10 @@ function power_panel.handle(behavior: any, cfg: Config): ()
         if cfg.empty_hand_only and ev.implement ~= nil then
             return { replaced = false }
         end
-        local view: { [string]: any } = { kind = "power" }
-        if cfg.gravity_controls then
-            view.gravity_controls = true
-        end
         ui.open({
             viewer = ev.actor,
             owner = ev.subject,
-            view = view,
+            view = build_view(ev.subject, cfg),
             actions = actions,
             live = { keys = keys },
             include_native = cfg.include_native,
@@ -198,6 +226,9 @@ function power_panel.handle(behavior: any, cfg: Config): ()
         local action = ev.action :: string
         if actions[action] ~= nil then
             if cfg.gravity_controls and (action == "start" or action == "stop") then
+                if cfg.on_touch ~= nil then
+                    cfg.on_touch(ev)
+                end
                 if cfg.on_act ~= nil then
                     local res = cfg.on_act(ev)
                     if res ~= nil then
@@ -211,6 +242,9 @@ function power_panel.handle(behavior: any, cfg: Config): ()
                 local text = if type(ev.value) == "string" then ev.value else ""
                 local values = resolve_act(cfg, action, text, now)
                 if values ~= nil then
+                    if cfg.on_touch ~= nil then
+                        cfg.on_touch(ev)
+                    end
                     sim.property.set({ subject = ev.subject, values = values })
                 end
             end
