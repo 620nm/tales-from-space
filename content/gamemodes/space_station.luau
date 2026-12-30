@@ -1,3 +1,4 @@
+local admission = require("@lib/rounds/admission")
 local admission_record = require("@lib/crew/admission_record")
 local afterlife = require("@lib/rounds/afterlife")
 local brace = require("@lib/brace")
@@ -17,16 +18,10 @@ local shift = require("@lib/shift")
 local station_ai = require("@lib/station_ai/console")
 local vending = require("@lib/vending")
 
--- The full station round: persistent characters, finite supplies, and an
--- hour on the clock. A crewman the pack calls dead may leave the body
--- behind and return to the job board as somebody new; the corpse stays
--- where it fell for whoever finds it.
---
--- The shift itself is `content/lib/shift.luau` -- which second a warning
--- goes out on, when the round is asked to end. This file declares the
--- numbers and binds the two handlers to the mode.
+-- Persistent characters and finite supplies. The configured shift starts
+-- with the first crew spawn. A dead crew member can return to the job
+-- board as somebody new, leaving the old body where it fell.
 local shift_rules = {
-    shift_minutes = 60,
     grace_seconds = 0,
     -- Seconds of shift REMAINING at each warning.
     warnings = { 600, 300, 60 },
@@ -78,6 +73,7 @@ if sim ~= nil then
         prototype = content.id,
     })
 
+    admission.install(behavior)
     admission_record.install(behavior)
     map_boot.install(behavior)
     level_crossing.install(behavior)

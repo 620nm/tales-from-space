@@ -12,8 +12,10 @@ local course = require("@lib/shuttles/course")
 local crush = require("@lib/shuttles/crush")
 local doors = require("@lib/shuttles/doors")
 local engines = require("@lib/shuttles/engines")
+local flight_wakes = require("@lib/shuttles/flight_wakes")
 local landing_move = require("@lib/shuttles/landing_move")
 local loose = require("@lib/shuttles/loose")
+local passengers = require("@lib/shuttles/passengers")
 local ship_maps = require("@lib/shuttles/ship_maps")
 local timings = require("@lib/shuttles/timings")
 local warning = require("@lib/shuttles/warning")
@@ -47,6 +49,8 @@ type Landing = {
     home_pad: berths.Pad,
     spot: boolean,
     warned: boolean,
+    -- The whole countdown, even when the round timer carries only part of it.
+    due_tick: number?,
     beacon_at: TileAddress?,
     tries: number,
     sender: string?,
@@ -69,34 +73,32 @@ local asked: { [string]: { request: RequestId, landing: Landing, lay: berths.Fra
 
 local function arm(landing: Landing, seconds: number): ()
     kept[landing.letter] = landing
-    sim.timer.schedule({
+    landing.due_tick = if landing.warned then sim.tick() + sim.ticks(seconds) else nil
+    flight_wakes.schedule({
         scope = "round",
         id = keeper.TIMER,
         key = landing.letter,
         delay_seconds = seconds,
         payload = nil,
-    })
+    }, landing.due_tick)
 end
 
 local function pulse_after(letter: string, seconds: number): ()
-    sim.timer.schedule({ scope = "round", id = keeper.PULSES, key = letter, delay_seconds = seconds, payload = nil })
+    flight_wakes.schedule({ scope = "round", id = keeper.PULSES, key = letter, delay_seconds = seconds, payload = nil })
 end
 
 local function plain(pad: berths.Frame): berths.Pad
     return { x = pad.gate.x, y = pad.gate.y, z = pad.gate.z, turns = berths.turns(pad) }
 end
 
--- Writes down how this trip ends: `warned`, that it lands `seconds` from now, or
--- else that people are to be warned then. Until they are it ends at a berth.
+-- A warned flight carries the measured hull and lands in `seconds`.
+-- Otherwise the warning is due then, with a berth as the fallback.
 function keeper.keep(route: berths.Route, flight: berths.Flight, warned: boolean, seconds: number): ()
     local home: berths.Stop = if flight.target == "spot" then flight.home or "apron" else flight.target
     local stop: berths.Stop = if warned then flight.target else home
     local pad, home_pad = berths.pad(route, flight, stop), berths.pad(route, flight, home)
     if not pad or not home_pad then
         return
-    end
-    if warned then
-        berths.measure(route, flight)
     end
     arm({
         letter = route.letter,
@@ -193,7 +195,7 @@ end
 function keeper.pulse(ev: TimerFirePayload): ()
     local letter = ev.key
     local landing = if letter then kept[letter] else nil
-    if not letter or not landing or not landing.warned or landing.down then
+    if not letter or not landing or not landing.warned or landing.down or flight_wakes.waiting(ev) then
         return
     end
     local sky, base, surveyed = aloft(landing)
@@ -225,7 +227,7 @@ function keeper.pulse(ev: TimerFirePayload): ()
 end
 
 local function speak_after(beacon: Handle, seconds: number): ()
-    sim.timer.schedule({ scope = beacon, id = berths.TIMER, key = keeper.SPEAK, delay_seconds = seconds, payload = { serial = 0 } })
+    flight_wakes.schedule({ scope = beacon, id = berths.TIMER, key = keeper.SPEAK, delay_seconds = seconds, payload = { serial = 0 } })
 end
 
 -- The first beacon completes both surveys. A replacement only takes over
@@ -242,8 +244,8 @@ function keeper.laid(beacon: Handle, token: string): boolean
         sim.entity.despawn({ entity = beacon })
         return true
     end
-    local left = sim.timer.remaining({ scope = "round", id = keeper.TIMER, key = letter })
-    local next_pulse = (left or 0) - timings.LANDING_WARNING_SECONDS + timings.MARKING_PULSE_SECONDS
+    local left = if landing.due_tick then passengers.remaining(landing.due_tick) else 0
+    local next_pulse = left - timings.LANDING_WARNING_SECONDS + timings.MARKING_PULSE_SECONDS
     speak_after(beacon, math.max(timings.CUE_SECONDS, next_pulse))
     return true
 end
@@ -255,10 +257,10 @@ function keeper.speak(ev: TimerFirePayload): ()
     if not beacon or not at then
         return
     end
-    for letter, landing in kept do
+    for _, landing in kept do
         local pad = pad_of(landing, at.instance)
-        local left = sim.timer.remaining({ scope = "round", id = keeper.TIMER, key = letter })
-        if pad and landing.beacon_at == at and left and landing.warned and not landing.down then
+        if pad and landing.beacon_at == at and landing.due_tick and landing.warned and not landing.down then
+            local left = passengers.remaining(landing.due_tick)
             local hull = berths.hull_of(landing.ship, landing.grown)
             speak_after(beacon, timings.MARKING_PULSE_SECONDS)
             warning.mark(pad, hull, timings.MARKING_PULSE_SECONDS, left)
@@ -441,7 +443,7 @@ end
 
 function keeper.fire(ev: TimerFirePayload): ()
     local landing = if ev.key then kept[ev.key] else nil
-    if not landing then
+    if not landing or flight_wakes.waiting(ev) then
         return
     elseif landing.down then
         if landing.leaving then

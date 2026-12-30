@@ -1,9 +1,9 @@
-import { readRef, refKey } from "../cases/records";
+import { readRef, refKey } from "../model";
 
 type ObjectValue = Record<string, unknown>;
-export type StaffReadKind = "profile" | "conversation" | "economy";
+export type StaffReadKind = "profile" | "conversation" | "economy" | "case" | "cases" | "context";
 
-/** Keep one latest read for each profile/conversation in the current round. */
+/** Keep the latest read for each exact target in the current round. */
 export const MAX_READ_INTENTS = 128;
 
 interface ReadIntent {
@@ -23,11 +23,10 @@ export function resetReadIntents(): void {
 export function rememberStaffRead(round: string, requestId: string, action: unknown): void {
   const query = queryFromAction(action);
   if (!query) return;
-  const kind = query.op === "profile" || query.op === "conversation"
-    ? query.op
-    : query.op === "economy" ? "economy" : null;
-  if (!kind) return;
-  const identity = readIdentity(kind, query, round);
+  const kind = query.op;
+  if (kind !== "profile" && kind !== "conversation" && kind !== "case" && kind !== "cases"
+      && kind !== "context" && kind !== "economy") return;
+  const identity = readIdentity(kind, query);
   if (!identity) return;
   ensureRound(round);
   const key = `${kind}\u0000${identity}`;
@@ -46,7 +45,7 @@ export function admitStaffReadResponse(round: string, kind: StaffReadKind, respo
   const raw = objectValue(response);
   const query = objectValue(raw?.query);
   if (!raw || !query || query.op !== kind) return false;
-  const identity = readIdentity(kind, query, round);
+  const identity = readIdentity(kind, query);
   if (!identity) return false;
   const intent = intents.get(`${kind}\u0000${identity}`);
   // A reconnect or fixture may carry an authorized response from before this
@@ -73,13 +72,15 @@ function queryFromAction(action: unknown): ObjectValue | null {
   }
 }
 
-function readIdentity(kind: StaffReadKind, query: ObjectValue, round: string): string | null {
+function readIdentity(kind: StaffReadKind, query: ObjectValue): string | null {
+  // Every cursor moves the same directory. A late page must not undo a restart.
+  if (kind === "cases") return "directory";
+  if (kind === "context") return refKey(readRef(query.anchor)) || null;
   if (kind === "economy") return typeof query.source_db === "string" && query.selector && typeof query.selector === "object"
     ? `${query.source_db}\u0000${canonical(query.selector)}`
     : null;
-  const field = kind === "profile" ? query.target : query.conversation;
-  const reference = readRef(field, round);
-  if (!reference || reference.kind !== (kind === "profile" ? "account" : "conversation")) return null;
+  const reference = readRef(kind === "profile" ? query.target : query[kind]);
+  if (!reference || reference.kind !== (kind === "profile" ? "account" : kind)) return null;
   return refKey(reference);
 }
 

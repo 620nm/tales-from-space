@@ -47,6 +47,8 @@ export const staffRules: UiStyleRule[] = [
   // The world/case layouts own their bounded panes. The Screen body itself
   // must not form a second wheel target over the game's canvas.
   rule("scroll", { flexGrow: 1, minWidth: 0, minHeight: 0, padding: 0, gap: 0, overflowX: "hidden", overflowY: "hidden", pointerEvents: "none" }, { within: "staff-shell" }),
+  // Settings fills the canvas. Its single-column editor uses the Screen body.
+  rule("scroll", { overflowY: "auto", pointerEvents: "auto", backgroundColor: surface, padding: 16 }, { within: "staff-settings-shell" }),
   rule("staff-live-layout", { display: "flex", flexGrow: 1, minWidth: 0, minHeight: 0, gap: 7, alignItems: "stretch", pointerEvents: "none" }),
   rule("staff-live-stage", { flexGrow: 1, minWidth: 0, minHeight: 0, gap: 7, pointerEvents: "none", backgroundColor: "transparent" }),
   rule("staff-world-heading", { minHeight: 45, flexShrink: 0 }),

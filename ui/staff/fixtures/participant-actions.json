@@ -1,0 +1,160 @@
+{
+  "audience": "staff",
+  "note": "Review one of two sessions on an earlier round's case. A public removal reason stays separate from the private note.",
+  "viewport": { "width": 1366, "height": 768, "dpr": 1 },
+  "locale": "en",
+  "view": {
+    "version": 5,
+    "revision": 7,
+    "body": false,
+    "state": {
+      "staff": {
+        "allowed": true,
+        "active": true,
+        "revision": "7",
+        "round_id": "84",
+        "frozen": false,
+        "control_held": false,
+        "operator": {
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "username": "Sol",
+          "avatar": "portrait-01",
+          "role": "owner"
+        },
+        "payload": {
+          "current_round": "84",
+          "revision": "7",
+          "workspace": "cases",
+          "participant_control": true,
+          "profiles": [
+            {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "username": "Rowan",
+              "avatar": "portrait-02",
+              "role": "player",
+              "session": "9007199254740993"
+            },
+            {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "username": "Rowan",
+              "avatar": "portrait-02",
+              "role": "player",
+              "session": "9007199254740995"
+            }
+          ],
+          "records": {
+            "cases": [
+              {
+                "reference": { "round": "83", "kind": "case", "id": "1201" },
+                "label": "Arrival review",
+                "direct_anchor_history": [
+                  { "round": "", "kind": "account", "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" }
+                ]
+              }
+            ],
+            "response": {
+              "request_id": "case-read",
+              "query": { "op": "case", "case": { "round": "83", "kind": "case", "id": "1201" }, "limit": 64 },
+              "result": {
+                "kind": "case",
+                "case": {
+                  "reference": { "round": "83", "kind": "case", "id": "1201" },
+                  "label": "Arrival review",
+                  "direct_anchor_history": [
+                    { "round": "", "kind": "account", "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" }
+                  ],
+                  "case_addressed_events": [],
+                  "attachments": [],
+                  "notes": [{ "text": "Staff interview pending." }],
+                  "statuses": [],
+                  "outcomes": [],
+                  "participant_actions": [
+                    {
+                      "request_id": "prior-removal",
+                      "author": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                      "profile": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                      "action": { "Disconnect": { "session": "6", "reason": "Check in with staff." } },
+                      "at": 83,
+                      "state": "failed",
+                      "event": null,
+                      "error": "staff.stale_session"
+                    }
+                  ]
+                }
+              },
+              "refs": [],
+              "cursor": null,
+              "error": null
+            }
+          }
+        }
+      }
+    },
+    "log": [],
+    "documents": {}
+  },
+  "expect": {
+    "visible": ["staff/cases/participant/target", "staff/cases/participant/scope", "staff/cases/participant/history/0/result"],
+    "omitted": ["staff/cases/participant/confirm"],
+    "actions": []
+  },
+  "steps": [
+    {
+      "type": "select",
+      "id": "staff/cases/participant/target",
+      "value": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/9007199254740995",
+      "expect": {
+        "nodes": {
+          "staff/cases/participant/reason": { "value": "" },
+          "staff/cases/participant/remove": { "disabled": true }
+        },
+        "actions": []
+      }
+    },
+    {
+      "type": "fill",
+      "id": "staff/cases/participant/reason",
+      "value": "Check in with staff.",
+      "expect": { "actions": [], "nodes": { "staff/cases/participant/reason": { "value": "Check in with staff." } } }
+    },
+    {
+      "type": "key",
+      "id": "staff/cases/participant/reason",
+      "key": "Tab",
+      "expect": { "actions": [], "nodes": { "staff/cases/participant/remove": { "disabled": false } } }
+    },
+    {
+      "type": "click",
+      "id": "staff/cases/participant/remove",
+      "expect": {
+        "actions": [],
+        "nodes": {
+          "staff/cases/participant/effect": { "text": "Disconnect session 9007199254740995 only. The player can try to rejoin." },
+          "staff/cases/participant/public": { "text": "The player sees “Check in with staff.”" }
+        }
+      }
+    },
+    {
+      "type": "click",
+      "id": "staff/cases/participant/confirm",
+      "expect": {
+        "visible": ["staff/cases/participant/check"],
+        "omitted": ["staff/cases/participant/confirm"],
+        "actions": [{
+          "kind": "staff",
+          "request": {
+            "round_id": "84",
+            "revision": "7",
+            "action": {
+              "Participant": {
+                "case": { "round": "83", "kind": "case", "id": "1201" },
+                "profile": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "action": { "Disconnect": { "session": "9007199254740995", "reason": "Check in with staff." } }
+              }
+            }
+          }
+        }]
+      }
+    }
+  ]
+}

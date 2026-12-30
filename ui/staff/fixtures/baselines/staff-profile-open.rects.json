@@ -74,13 +74,13 @@
     "lunatic/tfs/staff/cases/chain/ref/8": {
       "x": 605.640625,
       "y": 320,
-      "w": 75.546875,
+      "w": 130.171875,
       "h": 34
     },
     "lunatic/tfs/staff/cases/chain/ref/9": {
-      "x": 685.171875,
+      "x": 739.8125,
       "y": 320,
-      "w": 76.40625,
+      "w": 131.046875,
       "h": 34
     },
     "lunatic/tfs/staff/cases/chain/refs": {
@@ -107,229 +107,229 @@
       "w": 80.8125,
       "h": 34
     },
-    "lunatic/tfs/staff/cases/event/901": {
+    "lunatic/tfs/staff/cases/event/84-901": {
       "x": 216,
       "y": 431.25,
       "w": 75.59375,
       "h": 34
     },
-    "lunatic/tfs/staff/cases/event/901/action": {
+    "lunatic/tfs/staff/cases/event/84-901/action": {
       "x": 295.59375,
       "y": 419.25,
       "w": 224.796875,
       "h": 58
     },
-    "lunatic/tfs/staff/cases/event/901/action/actor": {
+    "lunatic/tfs/staff/cases/event/84-901/action/actor": {
       "x": 295.59375,
       "y": 449.25,
       "w": 224.796875,
       "h": 13
     },
-    "lunatic/tfs/staff/cases/event/901/action/mind": {
+    "lunatic/tfs/staff/cases/event/84-901/action/mind": {
       "x": 295.59375,
       "y": 464.25,
       "w": 224.796875,
       "h": 13
     },
-    "lunatic/tfs/staff/cases/event/901/action/name": {
+    "lunatic/tfs/staff/cases/event/84-901/action/name": {
       "x": 295.59375,
       "y": 419.25,
       "w": 224.796875,
       "h": 13
     },
-    "lunatic/tfs/staff/cases/event/901/action/target": {
+    "lunatic/tfs/staff/cases/event/84-901/action/target": {
       "x": 295.59375,
       "y": 434.25,
       "w": 224.796875,
       "h": 13
     },
-    "lunatic/tfs/staff/cases/event/901/profile": {
+    "lunatic/tfs/staff/cases/event/84-901/profile": {
       "x": 753.203125,
       "y": 412,
       "w": 224.796875,
       "h": 72.5
     },
-    "lunatic/tfs/staff/cases/event/901/profile/avatar": {
+    "lunatic/tfs/staff/cases/event/84-901/profile/avatar": {
       "x": 760.203125,
       "y": 422.5,
       "w": 34,
       "h": 34
     },
-    "lunatic/tfs/staff/cases/event/901/profile/avatar/fallback": {
+    "lunatic/tfs/staff/cases/event/84-901/profile/avatar/fallback": {
       "x": 760.203125,
       "y": 422.5,
       "w": 34,
       "h": 34
     },
-    "lunatic/tfs/staff/cases/event/901/profile/avatar/image": {
+    "lunatic/tfs/staff/cases/event/84-901/profile/avatar/image": {
       "x": 760.203125,
       "y": 422.5,
       "w": 34,
       "h": 34
     },
-    "lunatic/tfs/staff/cases/event/901/profile/body": {
+    "lunatic/tfs/staff/cases/event/84-901/profile/body": {
       "x": 760.203125,
       "y": 419,
       "w": 210.796875,
       "h": 41
     },
-    "lunatic/tfs/staff/cases/event/901/profile/context": {
+    "lunatic/tfs/staff/cases/event/84-901/profile/context": {
       "x": 760.203125,
       "y": 464,
       "w": 210.796875,
       "h": 13.5
     },
-    "lunatic/tfs/staff/cases/event/901/profile/copy": {
+    "lunatic/tfs/staff/cases/event/84-901/profile/copy": {
       "x": 800.203125,
       "y": 419,
       "w": 93.265625,
       "h": 41
     },
-    "lunatic/tfs/staff/cases/event/901/profile/identity": {
+    "lunatic/tfs/staff/cases/event/84-901/profile/identity": {
       "x": 760.203125,
       "y": 419,
       "w": 133.265625,
       "h": 41
     },
-    "lunatic/tfs/staff/cases/event/901/profile/open": {
+    "lunatic/tfs/staff/cases/event/84-901/profile/open": {
       "x": 760.203125,
       "y": 419,
       "w": 210.796875,
       "h": 34
     },
-    "lunatic/tfs/staff/cases/event/901/profile/open-label": {
+    "lunatic/tfs/staff/cases/event/84-901/profile/open-label": {
       "x": 901.46875,
       "y": 424.5,
       "w": 69.53125,
       "h": 30
     },
-    "lunatic/tfs/staff/cases/event/901/profile/role": {
+    "lunatic/tfs/staff/cases/event/84-901/profile/role": {
       "x": 800.203125,
       "y": 448,
       "w": 93.265625,
       "h": 12
     },
-    "lunatic/tfs/staff/cases/event/901/profile/username": {
+    "lunatic/tfs/staff/cases/event/84-901/profile/username": {
       "x": 800.203125,
       "y": 419,
       "w": 93.265625,
       "h": 28
     },
-    "lunatic/tfs/staff/cases/event/901/reason": {
+    "lunatic/tfs/staff/cases/event/84-901/reason": {
       "x": 524.40625,
       "y": 441.75,
       "w": 224.796875,
       "h": 13
     },
-    "lunatic/tfs/staff/cases/event/902": {
+    "lunatic/tfs/staff/cases/event/84-902": {
       "x": 216,
       "y": 508.25,
       "w": 75.59375,
       "h": 34
     },
-    "lunatic/tfs/staff/cases/event/902/action": {
+    "lunatic/tfs/staff/cases/event/84-902/action": {
       "x": 295.59375,
       "y": 496.25,
       "w": 224.796875,
       "h": 58
     },
-    "lunatic/tfs/staff/cases/event/902/action/actor": {
+    "lunatic/tfs/staff/cases/event/84-902/action/actor": {
       "x": 295.59375,
       "y": 526.25,
       "w": 224.796875,
       "h": 13
     },
-    "lunatic/tfs/staff/cases/event/902/action/mind": {
+    "lunatic/tfs/staff/cases/event/84-902/action/mind": {
       "x": 295.59375,
       "y": 541.25,
       "w": 224.796875,
       "h": 13
     },
-    "lunatic/tfs/staff/cases/event/902/action/name": {
+    "lunatic/tfs/staff/cases/event/84-902/action/name": {
       "x": 295.59375,
       "y": 496.25,
       "w": 224.796875,
       "h": 13
     },
-    "lunatic/tfs/staff/cases/event/902/action/target": {
+    "lunatic/tfs/staff/cases/event/84-902/action/target": {
       "x": 295.59375,
       "y": 511.25,
       "w": 224.796875,
       "h": 13
     },
-    "lunatic/tfs/staff/cases/event/902/profile": {
+    "lunatic/tfs/staff/cases/event/84-902/profile": {
       "x": 753.203125,
       "y": 492.5,
       "w": 224.796875,
       "h": 65.5
     },
-    "lunatic/tfs/staff/cases/event/902/profile/avatar": {
+    "lunatic/tfs/staff/cases/event/84-902/profile/avatar": {
       "x": 760.203125,
       "y": 499.5,
       "w": 34,
       "h": 34
     },
-    "lunatic/tfs/staff/cases/event/902/profile/avatar/fallback": {
+    "lunatic/tfs/staff/cases/event/84-902/profile/avatar/fallback": {
       "x": 760.203125,
       "y": 499.5,
       "w": 34,
       "h": 34
     },
-    "lunatic/tfs/staff/cases/event/902/profile/avatar/image": {
+    "lunatic/tfs/staff/cases/event/84-902/profile/avatar/image": {
       "x": 760.203125,
       "y": 499.5,
       "w": 34,
       "h": 34
     },
-    "lunatic/tfs/staff/cases/event/902/profile/body": {
+    "lunatic/tfs/staff/cases/event/84-902/profile/body": {
       "x": 760.203125,
       "y": 499.5,
       "w": 210.796875,
       "h": 34
     },
-    "lunatic/tfs/staff/cases/event/902/profile/context": {
+    "lunatic/tfs/staff/cases/event/84-902/profile/context": {
       "x": 760.203125,
       "y": 537.5,
       "w": 210.796875,
       "h": 13.5
     },
-    "lunatic/tfs/staff/cases/event/902/profile/copy": {
+    "lunatic/tfs/staff/cases/event/84-902/profile/copy": {
       "x": 800.203125,
       "y": 503,
       "w": 46.015625,
       "h": 27
     },
-    "lunatic/tfs/staff/cases/event/902/profile/identity": {
+    "lunatic/tfs/staff/cases/event/84-902/profile/identity": {
       "x": 760.203125,
       "y": 499.5,
       "w": 86.015625,
       "h": 34
     },
-    "lunatic/tfs/staff/cases/event/902/profile/open": {
+    "lunatic/tfs/staff/cases/event/84-902/profile/open": {
       "x": 760.203125,
       "y": 499.5,
       "w": 210.796875,
       "h": 34
     },
-    "lunatic/tfs/staff/cases/event/902/profile/open-label": {
+    "lunatic/tfs/staff/cases/event/84-902/profile/open-label": {
       "x": 854.203125,
       "y": 509,
       "w": 73.4375,
       "h": 15
     },
-    "lunatic/tfs/staff/cases/event/902/profile/role": {
+    "lunatic/tfs/staff/cases/event/84-902/profile/role": {
       "x": 800.203125,
       "y": 518,
       "w": 46.015625,
       "h": 12
     },
-    "lunatic/tfs/staff/cases/event/902/profile/username": {
+    "lunatic/tfs/staff/cases/event/84-902/profile/username": {
       "x": 800.203125,
       "y": 503,
       "w": 46.015625,
       "h": 14
     },
-    "lunatic/tfs/staff/cases/event/902/reason": {
+    "lunatic/tfs/staff/cases/event/84-902/reason": {
       "x": 524.40625,
       "y": 518.75,
       "w": 224.796875,
@@ -361,9 +361,15 @@
     },
     "lunatic/tfs/staff/cases/rail/divider": {
       "x": 9,
-      "y": 292,
+      "y": 332,
       "w": 170,
       "h": 1
+    },
+    "lunatic/tfs/staff/cases/rail/first": {
+      "x": 9,
+      "y": 248,
+      "w": 170,
+      "h": 34
     },
     "lunatic/tfs/staff/cases/rail/kicker": {
       "x": 9,
@@ -373,73 +379,73 @@
     },
     "lunatic/tfs/staff/cases/rail/records": {
       "x": 9,
-      "y": 311,
+      "y": 351,
       "w": 170,
       "h": 391
     },
     "lunatic/tfs/staff/cases/rail/records/title": {
       "x": 9,
-      "y": 311,
+      "y": 351,
       "w": 170,
       "h": 21
     },
     "lunatic/tfs/staff/cases/rail/ref/0": {
       "x": 9,
-      "y": 335,
+      "y": 375,
       "w": 170,
       "h": 34
     },
     "lunatic/tfs/staff/cases/rail/ref/1": {
       "x": 9,
-      "y": 372,
+      "y": 412,
       "w": 170,
       "h": 34
     },
     "lunatic/tfs/staff/cases/rail/ref/2": {
       "x": 9,
-      "y": 409,
+      "y": 449,
       "w": 170,
       "h": 34
     },
     "lunatic/tfs/staff/cases/rail/ref/3": {
       "x": 9,
-      "y": 446,
+      "y": 486,
       "w": 170,
       "h": 34
     },
     "lunatic/tfs/staff/cases/rail/ref/4": {
       "x": 9,
-      "y": 483,
+      "y": 523,
       "w": 170,
       "h": 34
     },
     "lunatic/tfs/staff/cases/rail/ref/5": {
       "x": 9,
-      "y": 520,
+      "y": 560,
       "w": 170,
       "h": 34
     },
     "lunatic/tfs/staff/cases/rail/ref/6": {
       "x": 9,
-      "y": 557,
+      "y": 597,
       "w": 170,
       "h": 34
     },
     "lunatic/tfs/staff/cases/rail/ref/7": {
       "x": 9,
-      "y": 594,
+      "y": 634,
       "w": 170,
       "h": 34
     },
     "lunatic/tfs/staff/cases/rail/ref/8": {
       "x": 9,
-      "y": 631,
+      "y": 671,
       "w": 170,
       "h": 34
     },
     "lunatic/tfs/staff/cases/rail/ref/9": {
       "x": 9,
-      "y": 668,
+      "y": 708,
       "w": 170,
       "h": 34
     },
@@ -451,7 +457,7 @@
     },
     "lunatic/tfs/staff/cases/select/1201": {
       "x": 9,
-      "y": 248,
+      "y": 288,
       "w": 170,
       "h": 34
     },

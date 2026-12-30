@@ -301,7 +301,7 @@ export async function openGui(deps, chrome, { gatewayOrigin, apiOrigin, apiSecre
       };
     })()`,
   });
-  await cdp.call("Page.navigate", { url: `${gatewayOrigin}/?session-trace` });
+  await cdp.call("Page.navigate", { url: `${gatewayOrigin}/?join&session-trace` });
   await deps.joinFromTitle(cdp, apiOrigin, apiSecret);
   await waitForBoxKey(deps, cdp, /./, "the first pack layout");
   return { cdp, errors, warnings };

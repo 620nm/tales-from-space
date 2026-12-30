@@ -11,7 +11,7 @@ const output = await build({
   stdin: {
     contents: [
       "export { readStaff } from './staff/model';",
-      "export { casePageFor, eventFrom, readRef, rememberRecordResponse, resetRecordCaches, responseCase } from './staff/cases/records';",
+      "export { casePageFor, eventFrom, MAX_CASE_NESTED_ROWS, readRef, rememberRecordResponse, resetRecordCaches, responseCase } from './staff/cases/records';",
       "export { conversationFor, profileView } from './staff/profile/data';",
       "export { historicalEventTime } from './staff/shared/presentation';",
     ].join("\n"),
@@ -21,7 +21,7 @@ const output = await build({
   alias: { "@lunatic/ui": resolve(engine, "pack-ui/sdk/index.ts") },
   bundle: true, format: "esm", platform: "node", write: false,
 });
-const { casePageFor, conversationFor, eventFrom, profileView, readRef, readStaff, rememberRecordResponse, resetRecordCaches, responseCase, historicalEventTime } = await import(
+const { casePageFor, conversationFor, eventFrom, MAX_CASE_NESTED_ROWS, profileView, readRef, readStaff, rememberRecordResponse, resetRecordCaches, responseCase, historicalEventTime } = await import(
   `data:text/javascript;base64,${Buffer.from(output.outputFiles[0].text).toString("base64")}`,
 );
 globalThis.__lunaticLocale = {
@@ -237,17 +237,23 @@ test("case response dedup is linear, capped after unique rows and reset by round
     assert.deepEqual(casePageFor(session, reference).items[0].notes, expected);
 
     const cappedRef = { round: "85", kind: "case", id: "1804" };
-    const notes = Array.from({ length: 960 }, (_, i) => ({ marker: 'cap-' + i }));
-    for (let offset = 0; offset < notes.length; offset += 64) {
-      setCaseResponse(session, "cap-" + offset, cappedRef, notes.slice(offset, offset + 64), offset ? String(offset) : null);
+    const history = Array.from({ length: MAX_CASE_NESTED_ROWS + 8 }, (_, i) => ({ value: String(i), text: String(i) }));
+    const load = (offset, rows) => {
+      setCaseResponse(session, "cap-" + offset, cappedRef, rows, offset ? String(offset) : null);
+      Object.assign(session.records.response.result.case, { statuses: rows, outcomes: rows });
       rememberRecordResponse(session);
+    };
+    const last = history.length - 48;
+    for (let offset = 0; offset < last; offset += 64) load(offset, history.slice(offset, Math.min(last, offset + 64)));
+    load(last, history.slice(last - 16));
+    const retained = history.slice(-MAX_CASE_NESTED_ROWS);
+    for (const key of ["notes", "statuses", "outcomes"]) {
+      assert.deepEqual(responseCase(session, cappedRef)[key], retained);
+      assert.deepEqual(casePageFor(session, cappedRef).items[0][key], retained);
     }
-    const fresh = Array.from({ length: 48 }, (_, i) => ({ marker: 'new-' + i }));
-    setCaseResponse(session, "cap-last", cappedRef, [...notes.slice(-16), ...fresh], "960");
-    rememberRecordResponse(session);
-    const prefix = [...notes, ...fresh.slice(0, 40)];
-    assert.deepEqual(responseCase(session, cappedRef)?.notes, prefix);
-    assert.deepEqual(casePageFor(session, cappedRef).items[0].notes, prefix);
+    assert.equal(responseCase(session, cappedRef).outcome.label, history.at(-1).value);
+    load(0, history.slice(0, 64));
+    assert.deepEqual(responseCase(session, cappedRef).notes, history.slice(0, 64));
     session.roundId = "86";
     const nextRound = { round: "86", kind: "case", id: cappedRef.id };
     setCaseResponse(session, "round-86", nextRound, [{ marker: "new-round" }]);

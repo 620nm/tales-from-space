@@ -3,8 +3,8 @@
 Three services fly between the ground and an upper terminal. See
 [shuttle routes](SHUTTLE-ROUTES.md) to add berths to a map.
 
-In Space Station, A and B follow the [shift timetable](gamemodes/shift.md).
-In Free Build the controls work as follows.
+In Space Station, A follows the first spawn and B follows [the shift deadline](gamemodes/shift.md#passenger-flights-in-space-station).
+Free Build uses the controls below.
 
 | Service | Console | What it does by itself |
 | --- | --- | --- |

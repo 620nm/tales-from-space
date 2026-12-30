@@ -166,7 +166,7 @@
           {
             "kind": "staff",
             "request": {
-              "request_id": "session-2-1",
+              "request_id": "session-4-1",
               "round_id": "84",
               "revision": "7",
               "action": {
@@ -208,7 +208,7 @@
               "revision": "8",
               "records": {
                 "response": {
-                  "request_id": "session-2-1",
+                  "request_id": "session-4-1",
                   "query": {
                     "RoundControl": {
                       "action": "pause"
@@ -260,7 +260,7 @@
           {
             "kind": "staff",
             "request": {
-              "request_id": "session-2-2",
+              "request_id": "session-4-2",
               "action": {
                 "RoundControl": {
                   "action": "start_now"
@@ -301,7 +301,7 @@
               "error": "staff.stale_revision",
               "records": {
                 "response": {
-                  "request_id": "session-2-1",
+                  "request_id": "session-4-1",
                   "query": {
                     "RoundControl": {
                       "action": "pause"
@@ -393,7 +393,7 @@
           {
             "kind": "staff",
             "request": {
-              "request_id": "session-2-3"
+              "request_id": "session-4-3"
             }
           }
         ]
@@ -429,7 +429,7 @@
               "error": "staff.rejected",
               "records": {
                 "response": {
-                  "request_id": "session-2-3",
+                  "request_id": "session-4-3",
                   "query": {
                     "RoundControl": {
                       "action": "start_now"
@@ -532,7 +532,7 @@
           {
             "kind": "staff",
             "request": {
-              "request_id": "session-2-4",
+              "request_id": "session-4-4",
               "action": {
                 "RoundControl": {
                   "action": "pause"
@@ -707,7 +707,7 @@
           {
             "kind": "staff",
             "request": {
-              "request_id": "session-2-5",
+              "request_id": "session-4-5",
               "action": {
                 "RoundControl": {
                   "action": "pause"
@@ -960,7 +960,7 @@
           {
             "kind": "staff",
             "request": {
-              "request_id": "session-2-6",
+              "request_id": "session-4-6",
               "action": {
                 "RoundControl": {
                   "action": "pause"

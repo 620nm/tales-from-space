@@ -3,6 +3,7 @@ local blast = require("@lib/shuttles/blast")
 local cargo = require("@lib/shuttles/cargo")
 local dispatch = require("@lib/shuttles/dispatch")
 local engines = require("@lib/shuttles/engines")
+local flight_wakes = require("@lib/shuttles/flight_wakes")
 local helm = require("@lib/shuttles/helm")
 local holes = require("@lib/shuttles/holes")
 local jolt = require("@lib/shuttles/jolt")
@@ -76,6 +77,11 @@ end
 
 -- A notice runs at the receiving console. Only nearby viewers see the line.
 function controls.timer(ev: TimerFirePayload): ()
+    -- A beacon or a repeating outline can survive a change of trip serial.
+    local deadline = ev.payload.due
+    if deadline ~= nil and flight_wakes.waiting(ev, ev.payload.serial ~= 0 and ev.key ~= warning.PULSE) then
+        return
+    end
     if ev.key == warning.PULSE then
         warning.fire(ev)
         return

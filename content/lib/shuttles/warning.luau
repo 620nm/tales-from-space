@@ -2,6 +2,8 @@
 local observe = require("@lib/observation/observe")
 local berths = require("@lib/shuttles/berths")
 local call = require("@lib/shuttles/call")
+local flight_wakes = require("@lib/shuttles/flight_wakes")
+local passengers = require("@lib/shuttles/passengers")
 local timings = require("@lib/shuttles/timings")
 
 local warning = {}
@@ -115,10 +117,12 @@ function warning.fire(ev: TimerFirePayload): ()
     if not pad or berths.stop(route, flight) ~= "transit" or (flight.phase == "helm" and flight.descent ~= "down") then
         return
     end
-    -- The trip's own timer says when.
-    local left = sim.timer.remaining({ scope = route.ground, id = berths.TIMER, key = "trip" })
+    -- Use the next landing attempt, even if its timer is shorter. A spot's
+    -- brief retries fit in one timer and carry no landing deadline.
+    local left = if flight.land_tick then passengers.remaining(flight.land_tick)
+        else sim.timer.remaining({ scope = route.ground, id = berths.TIMER, key = flight_wakes.TRIP })
     warning.mark(pad, hull, timings.MARKING_PULSE_SECONDS, left)
-    sim.timer.schedule({
+    flight_wakes.schedule({
         scope = console,
         id = berths.TIMER,
         key = warning.PULSE,

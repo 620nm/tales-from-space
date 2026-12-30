@@ -10,6 +10,8 @@ export type ProfileId = string;
 
 export interface StaffProfile {
   id: ProfileId;
+  /** Only a current, controllable connection can name a removal target. */
+  session?: DecimalId;
   username: string;
   avatar: "portrait-01" | "portrait-02" | "portrait-03" | "portrait-04" | "unknown";
   role: string;
@@ -134,6 +136,23 @@ export interface StaffEntity {
   capabilityReasons?: Record<string, string>;
 }
 
+export type ParticipantControl =
+  | { Disconnect: { session: DecimalId; reason: string } }
+  | { Refuse: { reason: string; duration_ms?: number } }
+  | "Lift";
+
+/** Native decisions are separate from the case's annotation-only outcomes. */
+export interface ParticipantCaseEntry {
+  request_id: string;
+  author: ProfileId;
+  profile: ProfileId;
+  action: ParticipantControl;
+  at: number;
+  state: "pending" | "unknown" | "failed" | "succeeded";
+  event: StaffRef | null;
+  error: string | null;
+}
+
 export interface StaffCase {
   reference: StaffRef;
   id: DecimalId;
@@ -148,6 +167,7 @@ export interface StaffCase {
   notes: Record<string, unknown>[];
   statuses: Record<string, unknown>[];
   outcomes: Record<string, unknown>[];
+  participantActions: ParticipantCaseEntry[];
   /** Resolved display conveniences populated only from canonical refs. */
   entityRefs?: StaffRef[];
   accountIds?: ProfileId[];
@@ -175,6 +195,7 @@ export interface StaffPayload {
   contact_updates?: Array<{ account: StaffRef; conversation: StaffRef; change: StaffRef }>;
   selected?: StaffInspection | null;
   audit?: StaffEvent[];
+  participant_control?: boolean;
   profiles?: StaffProfile[];
   world?: { entities?: StaffEntity[] };
   records?: {
@@ -279,6 +300,7 @@ export interface StaffSession extends StaffPayload {
   driving: DecimalId | null;
   inspector: StaffInspection | null;
   entities: StaffEntity[];
+  participantControl: boolean;
   profiles: StaffProfile[];
   llmSessions: StaffLlmSession[];
   cases: StaffCase[];
@@ -336,7 +358,8 @@ export function profileCardValue(value: unknown): StaffProfileCard | null {
   return { id: raw.id, username: raw.username, avatar: avatar(raw.avatar) };
 }
 
-function refValue(value: unknown): StaffRef | null {
+/** Wire references supply their own round. Never recover an id from a JSON number. */
+export function readRef(value: unknown, _round?: string): StaffRef | null {
   const raw = object(value);
   if (!raw || typeof raw.round !== "string" || typeof raw.kind !== "string" || !raw.kind || typeof raw.id !== "string" || !raw.id) return null;
   if ((raw.kind === "account") !== (raw.round === "")) return null;
@@ -347,14 +370,18 @@ function refValue(value: unknown): StaffRef | null {
 }
 
 const refs = (value: unknown): StaffRef[] =>
-  Array.isArray(value) ? value.map(refValue).filter((item): item is StaffRef => !!item) : [];
+  Array.isArray(value) ? value.map((item) => readRef(item)).filter((item): item is StaffRef => !!item) : [];
 
-function profileValue(value: unknown): StaffProfile | null {
+function profileValue(value: unknown, participantControl = false): StaffProfile | null {
   const raw = object(value);
   if (!raw || !isProfileId(raw.id) || typeof raw.username !== "string" || typeof raw.role !== "string") return null;
   const warnings = Array.isArray(raw.warnings) ? raw.warnings.filter((item): item is string => typeof item === "string") : undefined;
   const messageCount = typeof raw.message_count === "number" && Number.isSafeInteger(raw.message_count) && raw.message_count >= 0 ? raw.message_count : undefined;
-  return { id: raw.id, username: raw.username, avatar: avatar(raw.avatar), role: raw.role, ...(warnings?.length ? { warnings } : {}), ...(messageCount === undefined ? {} : { messageCount }) };
+  return {
+    id: raw.id, username: raw.username, avatar: avatar(raw.avatar), role: raw.role,
+    ...(participantControl && isDecimalId(raw.session) ? { session: raw.session } : {}),
+    ...(warnings?.length ? { warnings } : {}), ...(messageCount === undefined ? {} : { messageCount }),
+  };
 }
 
 export function propertyValue(value: unknown): StaffProperty | null {
@@ -393,7 +420,7 @@ const decimalValue = (value: unknown): DecimalId | null => {
 
 const optionalRef = (value: unknown, round: string): StaffRef | null => {
   if (value === undefined || value === null) return null;
-  const reference = refValue(value);
+  const reference = readRef(value);
   void round;
   return reference;
 };
@@ -401,14 +428,14 @@ const optionalRef = (value: unknown, round: string): StaffRef | null => {
 /** Parse the native HistoricalRow shape: `reference` is `{round, event, seq}`. */
 function eventValue(value: unknown, round: string): StaffEvent | null {
   const raw = object(value);
-  const reference = refValue(raw?.reference);
+  const reference = readRef(raw?.reference);
   if (!raw || !reference || reference.kind !== "event"
     || typeof raw.event_type !== "string" || typeof raw.server_id !== "string"
     || typeof raw.created_at_ms !== "number" || !Number.isSafeInteger(raw.created_at_ms)
     || typeof raw.tick !== "number" || !Number.isSafeInteger(raw.tick) || raw.tick < 0
     || !Object.hasOwn(raw, "payload") || !Array.isArray(raw.refs)
     || typeof raw.deleted !== "boolean") return null;
-  const rowRefs = raw.refs.map(refValue);
+  const rowRefs = raw.refs.map((item) => readRef(item));
   if (rowRefs.some((item) => !item)) return null;
   const refsValue = rowRefs as StaffRef[];
   const bodyRef = optionalRef(raw.body, round);
@@ -437,8 +464,8 @@ function eventValue(value: unknown, round: string): StaffEvent | null {
     || (control.origin !== undefined && typeof control.origin !== "string")
     || (control.request_id !== undefined && typeof control.request_id !== "string"))) return null;
   const targetRefs = payload?.target_refs;
-  if (targetRefs !== undefined && (!Array.isArray(targetRefs) || targetRefs.map(refValue).some((item) => !item))) return null;
-  const targetRefList = Array.isArray(targetRefs) ? targetRefs.map(refValue) as StaffRef[] : undefined;
+  if (targetRefs !== undefined && (!Array.isArray(targetRefs) || targetRefs.map((item) => readRef(item)).some((item) => !item))) return null;
+  const targetRefList = Array.isArray(targetRefs) ? targetRefs.map((item) => readRef(item)) as StaffRef[] : undefined;
   const sourceSeq = decimalValue(payload?.seq);
   const presentation = historicalEventPresentation(
     raw.event_type,
@@ -504,7 +531,7 @@ function eventValue(value: unknown, round: string): StaffEvent | null {
 function entityValue(value: unknown, round: string): StaffEntity | null {
   const raw = object(value);
   if (!raw || !isDecimalId(raw.id) || typeof raw.kind !== "string" || !raw.kind) return null;
-  const ref = refValue(raw.ref);
+  const ref = readRef(raw.ref);
   if (!ref || ref.round !== round || ref.id !== raw.id || ref.kind !== "entity") return null;
   const position = object(raw.position);
   const accountId = raw.account_id === undefined || raw.account_id === null
@@ -530,10 +557,22 @@ function entityValue(value: unknown, round: string): StaffEntity | null {
   return entity;
 }
 
+/** The compact profile key is for display. Commands and filters use the full id. */
+export function shortProfileId(id: ProfileId): string {
+  return `${id.slice(0, 8)}…${id.slice(-6)}`;
+}
+
+/** An unlabeled case can identify its direct account anchor, never a bystander. */
+export function caseTitle(label: unknown, id: string, anchors: StaffRef[]): string {
+  if (typeof label === "string" && label.trim()) return label;
+  const account = anchors.find((ref) => ref.kind === "account");
+  return account ? shortProfileId(account.id) : id;
+}
+
 function caseValue(value: unknown, round: string): StaffCase | null {
   const raw = object(value);
-  const reference = refValue(raw?.reference);
-  if (!raw || !reference || reference.kind !== "case" || typeof raw.label !== "string") return null;
+  const reference = readRef(raw?.reference);
+  if (!raw || !reference || reference.kind !== "case" || reference.id === "0") return null;
   const anchorHistory = refs(raw.direct_anchor_history);
   const addressedEvents = refs(raw.case_addressed_events).filter((ref) => ref.kind === "event");
   const attachments = refs(raw.attachments);
@@ -546,12 +585,13 @@ function caseValue(value: unknown, round: string): StaffCase | null {
   const latest = outcomes.length ? outcomes[outcomes.length - 1] : undefined;
   const outcome = latest && typeof latest.value === "string" ? { label: latest.value, ...(typeof latest.label === "string" ? { duration: latest.label } : {}), ...(typeof latest.reason === "string" ? { reason: latest.reason } : {}), ...(Array.isArray(latest.recipients) ? { accountIds: latest.recipients.filter(isProfileId) } : {}) } : undefined;
   return {
-    reference, id: reference.id, title: raw.label,
+    reference, id: reference.id, title: caseTitle(raw.label, reference.id, anchorHistory),
     ...(typeof raw.created_at === "number" ? { createdAt: raw.created_at } : {}),
     ...(typeof raw.status === "string" ? { status: raw.status } : {}),
     anchorHistory, addressedEvents, attachments,
     notes: Array.isArray(raw.notes) ? raw.notes.filter((item): item is Record<string, unknown> => !!object(item)) : [],
-    statuses, outcomes,
+    // The case list carries anchors. Only a detail read supplies decisions.
+    statuses, outcomes, participantActions: [],
     ...(entityRefs.length ? { entityRefs } : {}), ...(accountIds.length ? { accountIds } : {}),
     ...(mindIds.length ? { mindIds } : {}), ...(eventRefs.length ? { eventRefs } : {}), ...(outcome ? { outcome } : {}),
   };
@@ -565,7 +605,7 @@ function decodePayload(value: unknown): StaffPayload | null {
 
 export function inspectionValue(value: unknown, round: string): StaffInspection | null {
   const raw = object(value);
-  const target = refValue(raw?.target);
+  const target = readRef(raw?.target);
   if (!raw || !target || typeof raw.found !== "boolean" || typeof raw.tombstone !== "boolean") return null;
   return { target, found: raw.found, tombstone: raw.tombstone, payload: object(raw.payload), related: refs(raw.related), audit: Array.isArray(raw.audit) ? raw.audit.map((item) => eventValue(item, round)).filter((item): item is StaffEvent => !!item) : [], historyRecorded: raw.history !== "not_recorded" };
 }
@@ -591,7 +631,10 @@ export function readStaff(view: GameplayView): StaffSession | null {
   const payload = decodePayload(raw.payload);
   if (!payload) return null;
   const roundId = raw.round_id;
-  const profiles = Array.isArray(payload.profiles) ? payload.profiles.map(profileValue).filter((item): item is StaffProfile => !!item) : [];
+  const active = raw.allowed && raw.active;
+  const participantControl = active && payload.participant_control === true;
+  // Keep every current session, including several cards for the same profile.
+  const profiles = Array.isArray(payload.profiles) ? payload.profiles.map((card) => profileValue(card, participantControl)).filter((item): item is StaffProfile => !!item) : [];
   const llmSessions = Array.isArray(payload.llm_sessions) ? payload.llm_sessions.map(llmSessionValue).filter((item): item is StaffLlmSession => !!item) : [];
   const entities = Array.isArray(payload.world?.entities) ? payload.world!.entities.map((item) => entityValue(item, roundId)).filter((item): item is StaffEntity => !!item) : [];
   const cases = Array.isArray(payload.records?.cases) ? payload.records!.cases.map((item) => caseValue(item, roundId)).filter((item): item is StaffCase => !!item) : [];
@@ -609,7 +652,7 @@ export function readStaff(view: GameplayView): StaffSession | null {
     }
     : null;
   return {
-    ...payload, allowed: raw.allowed, active: raw.allowed && raw.active, revision: raw.revision, roundId,
+    ...payload, allowed: raw.allowed, active, revision: raw.revision, roundId, participantControl,
     operator: profileValue(raw.operator), frozen: raw.frozen, hold: raw.control_held,
     camera: cameraPosition,
     driving: isDecimalId(raw.driving) ? raw.driving : null, inspector: selected,

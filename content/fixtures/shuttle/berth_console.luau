@@ -82,17 +82,19 @@ if sim ~= nil then
     local timer = sim.define("timer", dispatch.TIMER, {
         scope = "entity",
         keyed = true,
-        payload_schema = "serial:int",
+        -- Both optional values are ticks. With 80 bytes per integer plus
+        -- its name, the three-field departure call uses 255 of 256 bytes.
+        payload_schema = "serial:int,due?:int,launch?:int",
     })
     timer:handle("timer.fire", { kind = "react" }, controls.timer)
     timer:handle("maps.move_region.done", { kind = "react" }, dispatch.moved)
     timer:handle("maps.instantiate.done", { kind = "react" }, ship_maps.answered)
     timer:handle("matter.transfer.done", { kind = "react", issued_by_me = true }, dispatch.transferred)
-    local kept = sim.define("timer", keeper.TIMER, { scope = "round", keyed = true })
+    local kept = sim.define("timer", keeper.TIMER, { scope = "round", keyed = true, payload_schema = "due?:int" })
     kept:handle("timer.fire", { kind = "react" }, keeper.fire)
     kept:handle("maps.move_region.done", { kind = "react" }, keeper.moved)
     kept:handle("maps.instantiate.done", { kind = "react" }, ship_maps.answered)
-    local pulses = sim.define("timer", keeper.PULSES, { scope = "round", keyed = true })
+    local pulses = sim.define("timer", keeper.PULSES, { scope = "round", keyed = true, payload_schema = "due?:int" })
     pulses:handle("timer.fire", { kind = "react" }, keeper.pulse)
     local shut_in = sim.define("timer", crush.TIMER, { scope = "entity", keyed = true })
     shut_in:handle("timer.fire", { kind = "react" }, crush.fire)

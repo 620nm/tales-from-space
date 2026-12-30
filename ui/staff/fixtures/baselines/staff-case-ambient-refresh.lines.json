@@ -6,6 +6,17 @@
         "start": 0,
         "x": 233,
         "y": 292,
+        "w": 96.703125,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/cases/chain/ref/1": [
+      {
+        "start": 0,
+        "x": 351.703125,
+        "y": 292,
         "w": 95.890625,
         "h": 14,
         "slack": 0,
@@ -17,9 +28,9 @@
         "start": 0,
         "x": 224,
         "y": 321,
-        "w": 193.890625,
+        "w": 122.171875,
         "h": 13,
-        "slack": 786.109375,
+        "slack": 857.828125,
         "need": null
       }
     ],
@@ -122,6 +133,17 @@
         "need": null
       }
     ],
+    "lunatic/tfs/staff/cases/rail/first": [
+      {
+        "start": 0,
+        "x": 49.25,
+        "y": 258,
+        "w": 89.5,
+        "h": 14,
+        "slack": 62.5,
+        "need": null
+      }
+    ],
     "lunatic/tfs/staff/cases/rail/kicker": [
       {
         "start": 0,
@@ -137,7 +159,7 @@
       {
         "start": 0,
         "x": 9,
-        "y": 311,
+        "y": 351,
         "w": 100,
         "h": 18,
         "slack": 70,
@@ -148,7 +170,18 @@
       {
         "start": 0,
         "x": 18,
-        "y": 345,
+        "y": 385,
+        "w": 96.703125,
+        "h": 14,
+        "slack": 55.296875,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/cases/rail/ref/1": [
+      {
+        "start": 0,
+        "x": 18,
+        "y": 422,
         "w": 95.890625,
         "h": 14,
         "slack": 56.109375,
@@ -170,7 +203,7 @@
       {
         "start": 0,
         "x": 18,
-        "y": 258,
+        "y": 298,
         "w": 114.921875,
         "h": 14,
         "slack": 37.078125,
@@ -182,6 +215,17 @@
         "start": 0,
         "x": 225,
         "y": 226,
+        "w": 164.046875,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
+    "lunatic/tfs/staff/cases/timeline/anchor/1": [
+      {
+        "start": 0,
+        "x": 411.046875,
+        "y": 226,
         "w": 163.25,
         "h": 14,
         "slack": 0,
@@ -191,7 +235,7 @@
     "lunatic/tfs/staff/cases/timeline/count": [
       {
         "start": 0,
-        "x": 469.03125,
+        "x": 440.390625,
         "y": 179.5,
         "w": 57.53125,
         "h": 13,
@@ -224,7 +268,7 @@
     "lunatic/tfs/staff/cases/timeline/query": [
       {
         "start": 0,
-        "x": 541.5625,
+        "x": 512.921875,
         "y": 179,
         "w": 58.109375,
         "h": 14,
@@ -237,7 +281,7 @@
         "start": 0,
         "x": 327,
         "y": 177.5,
-        "w": 136.03125,
+        "w": 107.390625,
         "h": 17,
         "slack": 0,
         "need": null

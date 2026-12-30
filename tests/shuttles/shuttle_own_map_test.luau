@@ -2,6 +2,8 @@
 -- panel knows the trip all the while, and brings the ship home should the
 -- console that keeps the trip be lost.
 local bench = require("@helpers/shuttle_bench")
+-- The trip and the backup landing both have to cross many short waits.
+t.use_script_limits({ timer_delay_ceiling_secs = 1 })
 local timings = t.content_module("shuttles/timings") :: any
 
 local function until_moved(count: number, limit_seconds: number): any
@@ -43,6 +45,8 @@ local docked = panel_says()
 bench.use(caller, 8, 20, "berth_console")
 local launch = until_moved(1, 10)
 assert(launch.arrival, "the ship flies on a map of its own")
+local notice = table.concat(t.messages(rider), " ")
+assert(string.find(notice, "The ship leaves in 5 s", 1, true), notice)
 -- A wall on its berth stops neither the ship nor the sight of it.
 assert(t.set_composition(9, 10, "wall", 2))
 t.run_seconds(1)
@@ -68,5 +72,7 @@ t.run_seconds(1)
 assert(t.destroy(assert(t.target_at(caller, 8, 20, "berth_console"))) == nil)
 local home = until_moved(4, bench.FLIGHT_SECONDS + timings.RETRY_SECONDS + 1)
 assert(home.arrival and home.target_site == "apron_b", "the panel lands the ship on the station's map")
+local warnings = t.ledger_rows("lunatic/tfs:landing_warned")
+assert(#warnings == 2 and home.tick == warnings[2].tick + 10 * t.tick_hz(), "the keeper also gives one full warning")
 t.run_seconds(2 * timings.RETRY_SECONDS + 1)
 until_moved(4, 0)

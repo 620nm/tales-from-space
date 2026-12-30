@@ -17,7 +17,7 @@ export interface StaffLocalState {
   selectedRef: StaffRef | null;
   inspector: "read" | "edit" | "audit";
   query: string;
-  recordFilter: string | null;
+  recordFilter: StaffRef | null;
   /** The target is the exact frozen reference selected by the operator. */
   review: { verb: "delete"; target: StaffRef; name?: string } | null;
   spawnOpen: boolean;
@@ -172,7 +172,7 @@ export function recordButton(id: string, ref: StaffRef, selected: boolean, sessi
   if (session) return inspectPress(id, `${ref.label ?? ref.kind} · ${ref.id}`, session, ref, { variant: selected ? "selected" : "default", cls: ["staff-record-button"] });
   return localPress(id, `${ref.label ?? ref.kind} · ${ref.id}`, () => {
     local.selectedRef = freezeActionReference(ref);
-    local.recordFilter = refKey(ref);
+    local.recordFilter = local.selectedRef;
     local.workspace = "cases";
   }, { variant: selected ? "selected" : "default", cls: ["staff-record-button"] });
 }

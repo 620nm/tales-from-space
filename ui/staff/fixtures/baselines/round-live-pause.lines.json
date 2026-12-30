@@ -230,6 +230,17 @@
         "need": null
       }
     ],
+    "lunatic/tfs/staff/navigation/stop-wait/session-2-2": [
+      {
+        "start": 0,
+        "x": 179.78125,
+        "y": 90.5,
+        "w": 67.578125,
+        "h": 14,
+        "slack": 0,
+        "need": null
+      }
+    ],
     "lunatic/tfs/staff/round/cohort": [
       {
         "start": 0,

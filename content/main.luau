@@ -13,6 +13,7 @@ local disinfection = require("@lib/medical/disinfection")
 local dock = require("@lib/dock")
 local door_crush = require("@lib/door_crush")
 local electrocution = require("@lib/electrocution")
+local endpoints = require("@lib/rounds/endpoints")
 local fall = require("@lib/fall")
 local freezer_watch = require("@lib/closets/freezer_watch")
 local ignition = require("@lib/ignition")
@@ -299,16 +300,13 @@ local disinfection_sweep = sim.define("sweep", disinfection.SWEEP_ID, {
 })
 disinfection_sweep:handle("sweep.page", { kind = "react" }, disinfection.on_sweep_page)
 
--- The shift clock's own words and round-scoped timers. `content/lib/shift.luau`
--- is the policy and every `gamemodes/` file declares the numbers; what lives
--- here is what the pack DECLARES rather than what it decides.
---
--- Each line is one finished sentence with its values passed in, never a
--- fragment another site frames (docs/LOCALIZATION.md §5). The last
--- minute gets its own line rather than a plural carrying a one. What
--- each one SAYS is in `locale/<tag>.json` beside every other word this
--- pack has; declared here because the shift's keys are the pack's own
--- vocabulary whether or not a language renders them.
+-- Both modes use the same authority routes and announcement identity.
+sim.define("message", "lunatic/tfs:lib.rounds.announcement", { placeholders = { "text" } })
+sim.handle("http.request", { kind = "react" }, endpoints.on_request)
+
+-- Settings supply the shift duration. Each mode chooses the warnings and
+-- grace period. The shift clock owns the round timers (lib/shift.luau).
+sim.define("message", "lunatic/tfs:departure_approach", { placeholders = {} })
 sim.define("message", "lunatic/tfs:departure_notice", { placeholders = {} })
 sim.define("message", "lunatic/tfs:shift_warning", { placeholders = { "minutes" } })
 sim.define("message", "lunatic/tfs:shift_final_minute", { placeholders = {} })

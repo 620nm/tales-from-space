@@ -15,7 +15,7 @@ const output = await build({
       "export { readStaff } from './staff/model';",
       "export { casesWorkspace } from './staff/cases';",
       "export { resetStaffLocal, staffLocal } from './staff/actions';",
-      "export { cachedCase, contextFullRows, contextPageFor, MAX_CASE_ENTRIES, MAX_CASE_NESTED_ROWS, MAX_CONTEXT_ENTRIES, MAX_CONTEXT_PAGES, MAX_CONTEXT_PROFILES, MAX_CONTEXT_ROWS, rememberRecordResponse, resetRecordCaches, responseProfileFor } from './staff/cases/records';",
+      "export { cachedCase, contextFullRows, contextPageFor, MAX_CASE_ENTRIES, MAX_CASE_NESTED_ROWS, MAX_CONTEXT_ENTRIES, MAX_CONTEXT_PROFILES, MAX_CONTEXT_ROWS, rememberRecordResponse, resetRecordCaches, responseProfileFor } from './staff/cases/records';",
     ].join("\n"),
     resolveDir: fileURLToPath(new URL("../../ui", import.meta.url)),
     loader: "ts",
@@ -29,7 +29,7 @@ const output = await build({
 const staffModules = await import(
   `data:text/javascript;base64,${Buffer.from(output.outputFiles[0].text).toString("base64")}`,
 );
-const { cachedCase, casesWorkspace, createCaseRequest, readStaff, resetStaffFlows, resetStaffLocal, staffLocal, staffViewAction, contextFullRows, contextPageFor, MAX_CASE_ENTRIES, MAX_CASE_NESTED_ROWS, MAX_CONTEXT_ENTRIES, MAX_CONTEXT_PAGES, MAX_CONTEXT_PROFILES, MAX_CONTEXT_ROWS, rememberRecordResponse, resetRecordCaches } = staffModules;
+const { cachedCase, casesWorkspace, createCaseRequest, readStaff, resetStaffFlows, resetStaffLocal, staffLocal, staffViewAction, contextFullRows, contextPageFor, MAX_CASE_ENTRIES, MAX_CASE_NESTED_ROWS, MAX_CONTEXT_ENTRIES, MAX_CONTEXT_PROFILES, MAX_CONTEXT_ROWS, rememberRecordResponse, resetRecordCaches } = staffModules;
 const fixture = JSON.parse(await readFile(new URL("../../ui/staff/fixtures/staff-live.json", import.meta.url))).view;
 const caseContextFixture = JSON.parse(await readFile(new URL("../../ui/staff/fixtures/staff-case-context-chain.json", import.meta.url)));
 const anchor = { round: "84", kind: "body", id: "4294967297" };
@@ -170,6 +170,10 @@ test("record caches use LRU and per-context bounds", { concurrency: false }, () 
   contextFullRows(session, extra);
   assert.equal(contextFullRows(session, anchors[0]).length, 1, "recently read context stays hot");
   assert.equal(contextFullRows(session, anchors[1]).length, 0, "oldest untouched context is evicted");
+  for (let index = 0; index < MAX_CONTEXT_ENTRIES; index++) {
+    contextPageFor(session, { ...extra, id: String(9000 + index) });
+  }
+  assert.equal(contextFullRows(session, extra).length, 1, "rendering unloaded subjects never evicts a loaded page");
 
   const crowded = { round: "84", kind: "body", id: "7000" };
   const profiles = Array.from({ length: 300 }, (_, i) => ({ id: i.toString(16).padStart(64, "0"), username: `P${i}`, avatar: "portrait-01", role: "player" }));
@@ -179,16 +183,16 @@ test("record caches use LRU and per-context bounds", { concurrency: false }, () 
   assert.equal(crowdedPage.rows.length, MAX_CONTEXT_ROWS);
   assert.equal(crowdedPage.fullRows.length, MAX_CONTEXT_ROWS);
   assert.equal(crowdedPage.profiles.length, MAX_CONTEXT_PROFILES);
-  assert.equal(crowdedPage.next, null);
+  assert.equal(crowdedPage.next, "more", "a full cache still exposes the next server page");
 
   const paged = { round: "84", kind: "body", id: "7100" };
-  for (let page = 0; page < MAX_CONTEXT_PAGES; page += 1) {
+  for (let page = 0; page < 17; page += 1) {
     const query = { op: "context", anchor: paged, limit: 64, ...(page ? { after: `cursor-${page}` } : {}) };
     response(payload, `context-page-${page}`, query, { kind: "context", context: { anchor: paged, next: `cursor-${page + 1}` }, rows: [row(String(32000 + page), paged)], profiles: [] });
     contextPageFor(session, paged);
   }
-  assert.equal(contextPageFor(session, paged).rows.length, MAX_CONTEXT_PAGES);
-  assert.equal(contextPageFor(session, paged).next, null, "page cap ends the manual pager");
+  assert.equal(contextPageFor(session, paged).rows.length, 17);
+  assert.equal(contextPageFor(session, paged).next, "cursor-17", "sparse pages do not exhaust a page counter");
 
   const cases = Array.from({ length: MAX_CASE_ENTRIES + 1 }, (_, i) => ({ ...caseRecord, reference: { round: "84", kind: "case", id: String(8000 + i) }, notes: Array.from({ length: MAX_CASE_NESTED_ROWS + 100 }, (_, n) => ({ text: `${i}:${n}` })) }));
   for (const [i, item] of cases.entries()) {

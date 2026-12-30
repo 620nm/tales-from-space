@@ -1,9 +1,10 @@
 import type { Json } from "@lunatic/ui";
-import type { StaffCase, StaffEntity, StaffEvent, StaffProfile, StaffRef, StaffSession } from "../model";
-import { isDecimalId, isProfileId, isStaffIdentifier, isStaffRefId, isStaffRound, staffRef } from "../model";
+import type { ParticipantCaseEntry, ParticipantControl, StaffCase, StaffEntity, StaffEvent, StaffProfile, StaffRef, StaffSession } from "../model";
+import { caseTitle, isDecimalId, isProfileId, readRef } from "../model";
 import { refKey } from "../../refs";
+import { admitStaffReadResponse, canonical } from "../profile/read-intents";
 import { historicalEventPresentation } from "../shared/presentation";
-import { compareEventOrder, eventReference } from "../shared/records";
+import { caseReference, compareEventOrder, eventReference } from "../shared/records";
 
 type ObjectValue = Record<string, unknown>;
 
@@ -12,6 +13,13 @@ export interface RecordPage {
   next: string | null;
   error: string | null;
   loading: boolean;
+}
+
+interface CaseListPage {
+  /** Null uses the live snapshot. An empty array is a real directory result. */
+  items: StaffCase[] | null;
+  next: string | null;
+  error: string | null;
 }
 
 export interface ContextPage {
@@ -28,7 +36,6 @@ export const MAX_CONTEXT_ENTRIES = 64;
 export const MAX_CASE_ENTRIES = 64;
 export const MAX_CONTEXT_ROWS = 1000;
 export const MAX_CONTEXT_PROFILES = 256;
-export const MAX_CONTEXT_PAGES = 16;
 export const MAX_CASE_NESTED_ROWS = 1000;
 
 export const objectValue = (value: unknown): ObjectValue | null =>
@@ -36,38 +43,19 @@ export const objectValue = (value: unknown): ObjectValue | null =>
 
 function boundedObjectRows(value: unknown): ObjectValue[] {
   return Array.isArray(value)
-    ? value.slice(0, MAX_CASE_NESTED_ROWS).map(objectValue).filter((item): item is ObjectValue => !!item)
+    ? value.slice(-MAX_CASE_NESTED_ROWS).map(objectValue).filter((item): item is ObjectValue => !!item)
     : [];
 }
 
 export const stringValue = (value: unknown, fallback = ""): string =>
   typeof value === "string" || typeof value === "number" ? String(value) : fallback;
 
-export function readRef(value: unknown, round: string): StaffRef | null {
-  const raw = objectValue(value);
-  if (!raw) return null;
-  const kind = stringValue(raw.kind);
-  const id = stringValue(raw.id);
-  const refRound = stringValue(raw.round);
-  if (!isStaffIdentifier(kind, 96) || !isStaffRefId(kind, id)) return null;
-  if (kind === "account" ? refRound !== "" || !isProfileId(id) : refRound === "" || !isStaffRound(refRound)) return null;
-  void round;
-  return {
-    round: refRound,
-    kind,
-    id,
-    ...(typeof raw.label === "string" ? { label: raw.label } : {}),
-  };
-}
-
 export function readRefs(value: unknown, round: string): StaffRef[] {
   if (!Array.isArray(value)) return [];
   return value.slice(0, MAX_CONTEXT_ROWS).map((item) => readRef(item, round)).filter((item): item is StaffRef => !!item);
 }
 
-// The one collision-proof key lives in `../../refs`; re-exported here
-// so every existing `from "../cases/records"` import keeps working.
-export { refKey };
+export { readRef, refKey };
 
 export function uniqueRefs(refs: StaffRef[]): StaffRef[] {
   const records = new Map<string, StaffRef>();
@@ -76,9 +64,8 @@ export function uniqueRefs(refs: StaffRef[]): StaffRef[] {
 }
 
 export function caseRef(session: StaffSession, item: StaffCase): StaffRef | null {
-  const raw = item as unknown as ObjectValue;
-  const reference = readRef(raw.reference, session.roundId);
-  if (reference?.kind === "case" && isDecimalId(reference.id)) return reference;
+  const reference = readRef(item.reference, session.roundId);
+  if (reference?.kind === "case" && reference.id !== "0") return caseReference(item);
   return null;
 }
 
@@ -90,17 +77,50 @@ export function caseLabel(item: StaffCase): string {
   return item.title;
 }
 
+function participantAction(value: unknown): ParticipantControl | null {
+  if (value === "Lift") return value;
+  const raw = objectValue(value);
+  if (!raw || Object.keys(raw).length !== 1) return null;
+  const disconnect = objectValue(raw.Disconnect);
+  if (disconnect && isDecimalId(disconnect.session) && typeof disconnect.reason === "string") {
+    return { Disconnect: { session: disconnect.session, reason: disconnect.reason } };
+  }
+  const refuse = objectValue(raw.Refuse);
+  if (!refuse || typeof refuse.reason !== "string") return null;
+  // The stored form uses null for an indefinite refusal. A command omits it.
+  const { reason, duration_ms } = refuse;
+  if (duration_ms == null) return { Refuse: { reason } };
+  return typeof duration_ms === "number" && Number.isSafeInteger(duration_ms) && duration_ms > 0
+    ? { Refuse: { reason, duration_ms } }
+    : null;
+}
+
+function participantEntry(row: ObjectValue): ParticipantCaseEntry | null {
+  const { request_id, author, profile, at, state } = row;
+  if (typeof request_id !== "string" || !request_id || !isProfileId(author) || !isProfileId(profile)
+    || typeof at !== "number" || !Number.isSafeInteger(at) || at < 0
+    || (state !== "pending" && state !== "unknown" && state !== "succeeded" && state !== "failed")) return null;
+  const action = participantAction(row.action);
+  const event = readRef(row.event);
+  const error = typeof row.error === "string" ? row.error : null;
+  if (!action || (state === "succeeded" ? event?.kind !== "event" || error !== null : row.event != null)
+    || (state === "failed" && !error)) return null;
+  return { request_id, author, profile, at, action, state, event, error };
+}
+
 /** Parse one response case without weakening the model's wire validation. */
 export function caseFromRaw(value: unknown, round: string): StaffCase | null {
   const raw = objectValue(value);
   const reference = readRef(raw?.reference, round);
-  if (!raw || !reference || reference.kind !== "case") return null;
+  if (!raw || !reference || reference.kind !== "case" || reference.id === "0") return null;
   const anchors = readRefs(raw.direct_anchor_history, round);
   const addressed = readRefs(raw.case_addressed_events, round).filter((ref) => ref.kind === "event");
   const attachments = readRefs(raw.attachments, round);
   const notes = boundedObjectRows(raw.notes);
   const statuses = boundedObjectRows(raw.statuses);
   const outcomes = boundedObjectRows(raw.outcomes);
+  const participantActions = boundedObjectRows(raw.participant_actions)
+    .map(participantEntry).filter((entry): entry is ParticipantCaseEntry => !!entry);
   const refs = uniqueRefs([...anchors, ...attachments]);
   const accounts = refs.filter((ref) => ref.kind === "account").map((ref) => ref.id).filter(isProfileId);
   const minds = refs.filter((ref) => ref.kind === "mind").map((ref) => ref.id).filter(isDecimalId);
@@ -117,7 +137,7 @@ export function caseFromRaw(value: unknown, round: string): StaffCase | null {
   return {
     reference,
     id: reference.id,
-    title: typeof raw.label === "string" ? raw.label : reference.id,
+    title: caseTitle(raw.label, reference.id, anchors),
     ...(typeof raw.created_at === "number" ? { createdAt: raw.created_at } : {}),
     ...(typeof raw.status === "string" ? { status: raw.status } : {}),
     anchorHistory: anchors,
@@ -126,6 +146,7 @@ export function caseFromRaw(value: unknown, round: string): StaffCase | null {
     notes,
     statuses,
     outcomes,
+    participantActions,
     ...(refs.length ? { entityRefs: refs } : {}),
     ...(accounts.length ? { accountIds: accounts } : {}),
     ...(minds.length ? { mindIds: minds } : {}),
@@ -269,26 +290,12 @@ export function eventMatchesRef(event: StaffEvent, ref: StaffRef, round: string)
     .map((item) => readRef(item, round)).filter((item): item is StaffRef => !!item);
   if (targets.some((target) => sameRef(target, ref))) return true;
   if (ref.kind === "account") return event.accountId === ref.id;
+  if (ref.round !== event.reference.round) return false;
   if (ref.kind === "mind") return event.actorMind === ref.id;
   if (ref.kind === "body" || ref.kind === "entity") {
     return event.actorBody === ref.id || event.target === ref.id;
   }
   return false;
-}
-
-/** Case history is the exact anchor union plus explicit case rows. */
-export function localCaseEvents(session: StaffSession, item: StaffCase): StaffEvent[] {
-  const eventRefs = caseEventRefs(session, item);
-  const id = caseId(item);
-  const anchors = caseAnchorRefs(session, item);
-  const contextRows = anchors.flatMap((anchor) => contextRowsFor(session, anchor));
-  const contextIds = new Set(contextRows.map((event) => refKey(event.reference)));
-  return eventRows(session)
-    .concat(contextRows)
-    .filter((event) => event.caseId === id
-      || eventRefs.some((ref) => eventMatchesRef(event, ref, session.roundId))
-      || contextIds.has(refKey(event.reference)))
-    .sort((left, right) => left.time.localeCompare(right.time) || compareEventOrder(left, right));
 }
 
 /**
@@ -301,7 +308,6 @@ interface SavedContext {
   rows: Map<string, StaffEvent>;
   fullRows: Map<string, ObjectValue>;
   profiles: Map<string, StaffProfile>;
-  pages: number;
   next: string | null;
   error: string | null;
 }
@@ -316,6 +322,8 @@ interface SavedCase {
 const contextCache = new Map<string, SavedContext>();
 const caseCache = new Map<string, SavedCase>();
 const responseProfiles = new Map<string, StaffProfile>();
+const EMPTY_CASE_LIST: CaseListPage = { items: null, next: null, error: null };
+let caseListPage = EMPTY_CASE_LIST;
 let cacheRound = "";
 let rememberedResponseKey = "";
 
@@ -323,17 +331,15 @@ export function resetRecordCaches(): void {
   contextCache.clear();
   caseCache.clear();
   responseProfiles.clear();
+  caseListPage = EMPTY_CASE_LIST;
   cacheRound = "";
   rememberedResponseKey = "";
 }
 
 function ensureCacheRound(round: string): void {
   if (cacheRound === round) return;
-  contextCache.clear();
-  caseCache.clear();
-  responseProfiles.clear();
+  resetRecordCaches();
   cacheRound = round;
-  rememberedResponseKey = "";
 }
 
 function lruGet<K, V>(cache: Map<K, V>, key: K): V | undefined {
@@ -354,26 +360,10 @@ function lruSet<K, V>(cache: Map<K, V>, key: K, value: V, capacity: number): voi
   }
 }
 
-function trimRows(entry: SavedContext): void {
-  while (entry.rows.size > MAX_CONTEXT_ROWS) {
-    const oldest = entry.rows.keys().next().value as string | undefined;
-    if (oldest === undefined) break;
-    entry.rows.delete(oldest);
-    entry.fullRows.delete(oldest);
-  }
-  while (entry.fullRows.size > MAX_CONTEXT_ROWS) {
-    const oldest = entry.fullRows.keys().next().value as string | undefined;
-    if (oldest === undefined) break;
-    entry.fullRows.delete(oldest);
-    entry.rows.delete(oldest);
-  }
-}
-
 function clearContext(entry: SavedContext): void {
   entry.rows.clear();
   entry.fullRows.clear();
   entry.profiles.clear();
-  entry.pages = 0;
   entry.next = null;
   entry.error = null;
 }
@@ -381,77 +371,101 @@ function clearContext(entry: SavedContext): void {
 function contextEntry(key: string): SavedContext {
   const existing = lruGet(contextCache, key);
   if (existing) return existing;
-  const created: SavedContext = { rows: new Map(), fullRows: new Map(), profiles: new Map(), pages: 0, next: null, error: null };
+  const created: SavedContext = { rows: new Map(), fullRows: new Map(), profiles: new Map(), next: null, error: null };
   lruSet(contextCache, key, created, MAX_CONTEXT_ENTRIES);
   return created;
 }
 
-function caseEntry(session: StaffSession, value: unknown): SavedCase | null {
-  const parsed = caseFromRaw(value, session.roundId);
-  if (!parsed) return null;
-  const key = refKey(parsed.reference);
-  const raw = boundedRawCase(objectValue(value)!);
-  const previous = lruGet(caseCache, key);
-  const merged = previous ? mergeCases(previous.value, parsed) : parsed;
-  const mergedRaw = previous ? mergeRawCases(previous.raw, raw) : raw;
-  const saved: SavedCase = {
-    value: merged,
-    raw: mergedRaw,
-    next: previous?.next ?? null,
-    error: previous?.error ?? null,
-  };
-  lruSet(caseCache, key, saved, MAX_CASE_ENTRIES);
-  return saved;
+function rememberCasePage(session: StaffSession, response: ObjectValue, query: ObjectValue): void {
+  const target = readRef(query.case);
+  if (target?.kind !== "case") return;
+  const key = refKey(target);
+  const previous = nextCursor(query.after) ? caseCache.get(key) : null;
+  const result = objectValue(response.result);
+  const raw = result?.kind === "case" ? objectValue(result.case) : null;
+  const parsed = caseFromRaw(raw, session.roundId);
+  if (response.error || !raw || !parsed || !sameRef(parsed.reference, target)) {
+    if (previous) previous.error = responseError(response);
+    else caseCache.delete(key);
+    return;
+  }
+  const bounded = boundedRawCase(raw);
+  lruSet(caseCache, key, {
+    value: previous ? mergeCases(previous.value, parsed) : parsed,
+    raw: previous ? mergeRawCases(previous.raw, bounded) : bounded,
+    next: nextCursor(result?.next),
+    error: null,
+  }, MAX_CASE_ENTRIES);
 }
+
+const CASE_HISTORY = ["notes", "statuses", "outcomes", "participant_actions"];
+const CASE_LISTS = ["direct_anchor_history", "case_addressed_events", "attachments", ...CASE_HISTORY];
 
 function boundedRawCase(raw: ObjectValue): ObjectValue {
   const bounded: ObjectValue = { ...raw };
-  for (const key of ["direct_anchor_history", "case_addressed_events", "attachments", "notes", "statuses", "outcomes"]) {
-    if (Array.isArray(raw[key])) bounded[key] = raw[key].slice(0, MAX_CASE_NESTED_ROWS);
+  for (const key of CASE_LISTS) {
+    const rows = raw[key];
+    if (Array.isArray(rows)) bounded[key] = CASE_HISTORY.includes(key)
+      ? rows.slice(-MAX_CASE_NESTED_ROWS) : rows.slice(0, MAX_CONTEXT_ROWS);
   }
   return bounded;
 }
 
+/** A durable request id belongs to its author. Keep later pages reachable
+ * when the decision window fills, including an updated pending intent. */
+function mergeDecisions<T>(left: T[], right: T[]): T[] {
+  const rows = new Map<string, T>();
+  for (const row of [...left, ...right]) {
+    const entry = objectValue(row);
+    if (entry && isProfileId(entry.author) && typeof entry.request_id === "string") {
+      rows.set(`${entry.author}:${entry.request_id}`, row);
+    }
+  }
+  return [...rows.values()].slice(-MAX_CASE_NESTED_ROWS);
+}
+
+/** Keep the latest distinct rows in page order. An opening read restores the beginning. */
+function mergeRows<T>(left: T[], right: T[], keepFirst = false): T[] {
+  const seen = new Set<string | undefined>();
+  const rows: T[] = [];
+  for (const row of [...left, ...right]) {
+    const key = JSON.stringify(row);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    rows.push(row);
+    if (keepFirst && rows.length === MAX_CASE_NESTED_ROWS) break;
+  }
+  return keepFirst ? rows : rows.slice(-MAX_CASE_NESTED_ROWS);
+}
+
 function mergeRawCases(left: ObjectValue, right: ObjectValue): ObjectValue {
   const merged: ObjectValue = { ...left, ...right };
-  for (const key of ["direct_anchor_history", "case_addressed_events", "attachments", "notes", "statuses", "outcomes"]) {
+  for (const key of CASE_LISTS) {
     const a = Array.isArray(left[key]) ? left[key] : [];
     const b = Array.isArray(right[key]) ? right[key] : [];
-    if (a.length || b.length) {
-      const seen = new Set<string | undefined>();
-      const rows: unknown[] = [];
-      for (const item of [...a, ...b]) {
-        const serialized = JSON.stringify(item);
-        if (seen.has(serialized)) continue;
-        seen.add(serialized);
-        rows.push(item);
-        if (rows.length === MAX_CASE_NESTED_ROWS) break;
-      }
-      merged[key] = rows.slice(0, MAX_CASE_NESTED_ROWS);
-    }
+    if (a.length || b.length) merged[key] = key === "participant_actions"
+      ? mergeDecisions(a, b) : mergeRows(a, b, key === "direct_anchor_history");
   }
   return merged;
 }
 
 function mergeCases(left: StaffCase, right: StaffCase): StaffCase {
-  const refs = (a: StaffRef[], b: StaffRef[]) => uniqueRefs([...a, ...b]).slice(0, MAX_CONTEXT_ROWS);
-  const rows = (a: ObjectValue[], b: ObjectValue[]) => {
-    const key = (row: ObjectValue) => JSON.stringify(row);
-    return [...new Map([...a, ...b].map((row) => [key(row), row])).values()].slice(0, MAX_CASE_NESTED_ROWS);
-  };
+  // Keep each new page reachable even after the local window fills.
+  const refs = (a: StaffRef[], b: StaffRef[]) => uniqueRefs([...a, ...b]).slice(-MAX_CONTEXT_ROWS);
   const merged: StaffCase = {
     ...left,
     ...right,
     anchorHistory: refs(left.anchorHistory, right.anchorHistory),
     addressedEvents: refs(left.addressedEvents, right.addressedEvents),
     attachments: refs(left.attachments, right.attachments),
-    notes: rows(left.notes, right.notes),
-    statuses: rows(left.statuses, right.statuses),
-    outcomes: rows(left.outcomes, right.outcomes),
+    notes: mergeRows(left.notes, right.notes),
+    statuses: mergeRows(left.statuses, right.statuses),
+    outcomes: mergeRows(left.outcomes, right.outcomes),
+    participantActions: mergeDecisions(left.participantActions, right.participantActions),
   };
   const entityRefs = refs(left.entityRefs ?? [], right.entityRefs ?? []);
-  const accountIds = [...new Set([...(left.accountIds ?? []), ...(right.accountIds ?? [])])];
-  const mindIds = [...new Set([...(left.mindIds ?? []), ...(right.mindIds ?? [])])];
+  const accountIds = [...new Set([...(left.accountIds ?? []), ...(right.accountIds ?? [])])].slice(-MAX_CONTEXT_ROWS);
+  const mindIds = [...new Set([...(left.mindIds ?? []), ...(right.mindIds ?? [])])].slice(-MAX_CONTEXT_ROWS);
   const eventRefs = refs(left.eventRefs ?? [], right.eventRefs ?? []);
   if (entityRefs.length) merged.entityRefs = entityRefs;
   if (accountIds.length) merged.accountIds = accountIds;
@@ -492,8 +506,22 @@ export function rememberRecordResponse(session: StaffSession): void {
   if (responseKey === rememberedResponseKey) return;
   rememberedResponseKey = responseKey;
   const result = objectValue(response.result);
+  const query = objectValue(response.query);
+  if (query?.op === "cases") {
+    const error = responseError(response);
+    if (error) {
+      caseListPage = { ...caseListPage, error, next: error === CURSOR_NOT_ISSUED ? null : caseListPage.next };
+    } else if (result?.kind === "cases" && Array.isArray(result.items)) {
+      const items = result.items.map((item) => caseFromRaw(item, session.roundId)).filter((item): item is StaffCase => !!item);
+      caseListPage = { items, next: typeof result.next === "string" ? result.next : null, error: null };
+    }
+    return;
+  }
+  if (query?.op === "case") {
+    rememberCasePage(session, response, query);
+    return;
+  }
   if (!result) {
-    const query = objectValue(response.query);
     const anchor = readRef(query?.anchor, session.roundId);
     if (query?.op === "context" && anchor) {
       const entry = contextEntry(refKey(anchor));
@@ -502,28 +530,13 @@ export function rememberRecordResponse(session: StaffSession): void {
     }
     return;
   }
-  if (result.kind === "case") {
-    const query = objectValue(response.query);
-    if (!nextCursor(query?.after)) {
-      const parsed = caseFromRaw(result.case, session.roundId);
-      if (parsed) caseCache.delete(refKey(parsed.reference));
-    }
-    const saved = caseEntry(session, result.case);
-    if (saved) {
-      saved.next = nextCursor(result.next);
-      saved.error = responseError(response);
-    }
-    return;
-  }
   if (result.kind !== "context") return;
-  const query = objectValue(response.query);
   const anchor = readRef(query?.anchor, session.roundId) ?? readRef(objectValue(result.context)?.anchor, session.roundId);
   if (!anchor) return;
   const entry = contextEntry(refKey(anchor));
   const after = nextCursor(query?.after);
   if (!after) clearContext(entry);
-  const canStorePage = entry.pages < MAX_CONTEXT_PAGES;
-  if (canStorePage && Array.isArray(result.rows)) {
+  if (Array.isArray(result.rows)) {
     for (const value of result.rows) {
       const raw = objectValue(value);
       const event = eventFrom(value, session.roundId);
@@ -532,31 +545,27 @@ export function rememberRecordResponse(session: StaffSession): void {
       lruSet(entry.rows, key, event, MAX_CONTEXT_ROWS);
       lruSet(entry.fullRows, key, raw, MAX_CONTEXT_ROWS);
     }
-    trimRows(entry);
   }
-  if (canStorePage) {
-    entry.pages += 1;
-    saveProfiles(entry, result.profiles);
-  }
-  entry.next = canStorePage && entry.pages < MAX_CONTEXT_PAGES && entry.rows.size < MAX_CONTEXT_ROWS
-    ? nextCursor(objectValue(result.context)?.next)
-    : null;
+  saveProfiles(entry, result.profiles);
+  // Evict old rows, never the server's only route to the next page.
+  entry.next = nextCursor(objectValue(result.context)?.next);
   entry.error = responseError(response);
 }
 
-/** Full source rows are returned with a context result, keyed by its query anchor. */
-function contextRowsFor(session: StaffSession, anchor: StaffRef): StaffEvent[] {
+/** Looking at an unloaded subject must not evict a loaded one. */
+function savedContext(session: StaffSession, anchor: StaffRef): SavedContext | undefined {
   if (typeof session.roundId === "string") rememberRecordResponse(session);
-  return [...contextEntry(refKey(anchor)).rows.values()];
+  return lruGet(contextCache, refKey(anchor));
 }
 
 export function contextRows(session: StaffSession, anchor: StaffRef): StaffEvent[] {
-  return contextRowsFor(session, anchor);
+  const cached = savedContext(session, anchor);
+  return cached ? [...cached.rows.values()] : [];
 }
 
 export function contextPageFor(session: StaffSession, anchor: StaffRef): ContextPage {
-  contextRowsFor(session, anchor);
-  const cached = contextEntry(refKey(anchor));
+  const cached = savedContext(session, anchor);
+  if (!cached) return { rows: [], fullRows: [], profiles: [], next: null, error: null, loading: false };
   return {
     rows: [...cached.rows.values()],
     fullRows: [...cached.fullRows.values()],
@@ -582,21 +591,34 @@ export function recordResponse(session: StaffSession): ObjectValue | null {
   if (typeof session.roundId === "string") ensureCacheRound(session.roundId);
   const records = objectValue(session.records);
   const response = objectValue(records?.response);
+  const op = objectValue(response?.query)?.op;
+  if (response && (op === "case" || op === "cases" || op === "context")
+    && (typeof response.request_id !== "string" || !response.request_id
+      || !admitStaffReadResponse(session.roundId, op, response))) return null;
   return response;
 }
 
 export function responseCase(session: StaffSession, reference?: StaffRef | null): StaffCase | null {
-  const result = objectValue(recordResponse(session)?.result);
-  const value = result?.kind === "case" ? result.case : null;
-  const saved = caseEntry(session, value);
-  if (saved && (!reference || sameRef(saved.value.reference, reference))) return saved.value;
-  if (reference) return lruGet(caseCache, refKey(reference))?.value ?? null;
-  return null;
+  rememberRecordResponse(session);
+  if (reference) return cachedCase(session, reference);
+  const response = recordResponse(session);
+  const result = objectValue(response?.result);
+  const query = objectValue(response?.query);
+  const target = readRef(query?.case);
+  if (response?.error || query?.op !== "case" || result?.kind !== "case" || !target
+    || !sameRef(readRef(objectValue(result.case)?.reference) ?? undefined, target)) return null;
+  return cachedCase(session, target);
 }
 
 export function cachedCase(session: StaffSession, reference: StaffRef): StaffCase | null {
   if (typeof session.roundId === "string") ensureCacheRound(session.roundId);
   return lruGet(caseCache, refKey(reference))?.value ?? null;
+}
+
+/** Keep one page of summaries while detail and context reads replace the response slot. */
+export function caseListFor(session: StaffSession): CaseListPage {
+  rememberRecordResponse(session);
+  return caseListPage;
 }
 
 export function casePageFor(session: StaffSession, reference: StaffRef): RecordPage {
@@ -713,30 +735,17 @@ function rememberedKey(response: ObjectValue): string {
   return `${requestId}\u0000${query}\u0000${error}`.slice(0, 4096);
 }
 
-function canonical(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
-  if (value && typeof value === "object") {
-    return `{${Object.keys(value as ObjectValue).sort().map((key) => `${JSON.stringify(key)}:${canonical((value as ObjectValue)[key])}`).join(",")}}`;
-  }
-  return JSON.stringify(value) ?? "null";
-}
-
-export function pageFor(session: StaffSession, kind: "cases" | "case" | "profile" | "context"): RecordPage {
+export function pageFor(session: StaffSession, kind: "case" | "profile" | "context"): RecordPage {
   rememberRecordResponse(session);
   const response = recordResponse(session);
   const result = objectValue(response?.result);
   if (!response || !result || stringValue(result.kind) !== kind) {
     return { items: [], next: null, error: responseError(response), loading: false };
   }
-  const payload = kind === "cases"
-    ? result
-    : objectValue(result[kind]) ?? null;
-  const items = kind === "cases"
-    ? (Array.isArray(payload?.items) ? payload.items.map(objectValue).filter((item): item is ObjectValue => !!item) : [])
-    : payload ? [payload] : [];
+  const payload = objectValue(result[kind]);
   return {
-    items,
-    next: nextCursor(kind === "cases" ? result.next : payload?.next),
+    items: payload ? [payload] : [],
+    next: nextCursor(payload?.next),
     error: responseError(response),
     loading: false,
   };
@@ -752,10 +761,20 @@ export function pageEvents(session: StaffSession, kind: "case" | "context"): Sta
     .filter((item): item is StaffEvent => !!item);
 }
 
+/** Deduplicate the exact anchor union and explicit case events before sorting once. */
 export function allCaseEvents(session: StaffSession, item: StaffCase): StaffEvent[] {
-  const pageRows = pageEvents(session, "case");
-  const localRows = localCaseEvents(session, item);
-  return [...new Map([...pageRows, ...localRows].map((row) => [refKey(row.reference), row])).values()]
+  rememberRecordResponse(session);
+  const addressed = new Set(caseEventRefs(session, item).map(refKey));
+  const rows = new Map<string, StaffEvent>();
+  for (const event of eventRows(session)) {
+    const key = refKey(event.reference);
+    if (event.caseId === item.id || addressed.has(key)) rows.set(key, event);
+  }
+  for (const anchor of caseAnchorRefs(session, item)) {
+    const context = lruGet(contextCache, refKey(anchor));
+    if (context) for (const [key, event] of context.rows) rows.set(key, event);
+  }
+  return [...rows.values()]
     .sort((left, right) => left.time.localeCompare(right.time) || compareEventOrder(left, right));
 }
 

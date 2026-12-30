@@ -361,9 +361,15 @@
     },
     "lunatic/tfs/staff/cases/rail/divider": {
       "x": 9,
-      "y": 292,
+      "y": 332,
       "w": 170,
       "h": 1
+    },
+    "lunatic/tfs/staff/cases/rail/first": {
+      "x": 9,
+      "y": 248,
+      "w": 170,
+      "h": 34
     },
     "lunatic/tfs/staff/cases/rail/kicker": {
       "x": 9,
@@ -373,73 +379,73 @@
     },
     "lunatic/tfs/staff/cases/rail/records": {
       "x": 9,
-      "y": 311,
+      "y": 351,
       "w": 170,
       "h": 391
     },
     "lunatic/tfs/staff/cases/rail/records/title": {
       "x": 9,
-      "y": 311,
+      "y": 351,
       "w": 170,
       "h": 21
     },
     "lunatic/tfs/staff/cases/rail/ref/0": {
       "x": 9,
-      "y": 335,
+      "y": 375,
       "w": 170,
       "h": 34
     },
     "lunatic/tfs/staff/cases/rail/ref/1": {
       "x": 9,
-      "y": 372,
+      "y": 412,
       "w": 170,
       "h": 34
     },
     "lunatic/tfs/staff/cases/rail/ref/2": {
       "x": 9,
-      "y": 409,
+      "y": 449,
       "w": 170,
       "h": 34
     },
     "lunatic/tfs/staff/cases/rail/ref/3": {
       "x": 9,
-      "y": 446,
+      "y": 486,
       "w": 170,
       "h": 34
     },
     "lunatic/tfs/staff/cases/rail/ref/4": {
       "x": 9,
-      "y": 483,
+      "y": 523,
       "w": 170,
       "h": 34
     },
     "lunatic/tfs/staff/cases/rail/ref/5": {
       "x": 9,
-      "y": 520,
+      "y": 560,
       "w": 170,
       "h": 34
     },
     "lunatic/tfs/staff/cases/rail/ref/6": {
       "x": 9,
-      "y": 557,
+      "y": 597,
       "w": 170,
       "h": 34
     },
     "lunatic/tfs/staff/cases/rail/ref/7": {
       "x": 9,
-      "y": 594,
+      "y": 634,
       "w": 170,
       "h": 34
     },
     "lunatic/tfs/staff/cases/rail/ref/8": {
       "x": 9,
-      "y": 631,
+      "y": 671,
       "w": 170,
       "h": 34
     },
     "lunatic/tfs/staff/cases/rail/ref/9": {
       "x": 9,
-      "y": 668,
+      "y": 708,
       "w": 170,
       "h": 34
     },
@@ -451,7 +457,7 @@
     },
     "lunatic/tfs/staff/cases/select/1201": {
       "x": 9,
-      "y": 248,
+      "y": 288,
       "w": 170,
       "h": 34
     },
@@ -986,7 +992,7 @@
     "lunatic/tfs/staff/profile/permissions/grant": {
       "x": 1023,
       "y": 378.5,
-      "w": 100.234375,
+      "w": 90.0625,
       "h": 34
     },
     "lunatic/tfs/staff/profile/permissions/hint": {
@@ -996,9 +1002,9 @@
       "h": 13
     },
     "lunatic/tfs/staff/profile/permissions/revoke": {
-      "x": 1128.234375,
+      "x": 1118.0625,
       "y": 378.5,
-      "w": 109.421875,
+      "w": 99.234375,
       "h": 34
     },
     "lunatic/tfs/staff/profile/permissions/title": {

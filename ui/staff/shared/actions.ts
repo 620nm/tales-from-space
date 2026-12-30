@@ -101,6 +101,9 @@ function encodeAction(action: StaffAction): Record<string, Json> {
     case "freeze": return { Freeze: { target: String(action.target ?? "0"), on: action.on === true } };
     case "drive": return { Drive: { target: String(action.target ?? "0") } };
     case "records": return { Records: { request: String(action.request ?? "{}") } };
+    case "participant": return {
+      Participant: { case: action.case, profile: action.profile, action: action.action },
+    };
     case "round_control": return {
       RoundControl: {
         action: action.action ?? "",
