@@ -191,4 +191,11 @@ return {
     -- Outdoor weather ambient loops (`weathers/rain.luau`, `weathers/storm.luau`).
     weather_rain = { asset = "weather_rain" },
     weather_wind = { asset = "weather_wind" },
+    -- Radiation detection, alarms and decontamination showers.
+    geiger_click = { asset = "geiger_click", range = 8, volume = 0.45, through_walls = false, crossing = "sound" },
+    geiger_buzz = { asset = "geiger_buzz", range = 8, volume = 0.45, through_walls = false, crossing = "sound" },
+    radiation_alarm = { asset = "radiation_alarm", volume = 0.5 },
+    shower_start = { asset = "shower_start", range = 8, volume = 0.5, through_walls = false, crossing = "sound" },
+    shower_loop = { asset = "shower_loop", range = 8, volume = 0.45, through_walls = false, crossing = "sound" },
+    shower_end = { asset = "shower_end", range = 8, volume = 0.5, through_walls = false, crossing = "sound" },
 }

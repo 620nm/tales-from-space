@@ -1,0 +1,171 @@
+// Radiation detection, protection, shielding, decontamination, uranium
+// construction, waste barrels, radiation power and radiological hazards.
+//
+// First-party `.aseprite` originals under `assets/originals/art/` built and
+// strictly audited from `tools/art/radiation/` against `tales-from-space.gpl`.
+// One family of `tfs/assets/sprites.ron`'s roster; baked in file-name order.
+(
+    sheets: [
+        ("geiger_counter", "art/items/devices/geiger_counter.aseprite"),
+        ("dose_badge", "art/items/devices/dose_badge.aseprite"),
+        ("hidden_emitter", "art/items/devices/hidden_emitter.aseprite"),
+        ("rad_suit", "art/items/gear/rad_suit.aseprite"),
+        ("rad_hood", "art/items/gear/rad_hood.aseprite"),
+        ("lead_box", "art/items/storage/lead_box.aseprite"),
+        ("lead_sheet", "art/items/materials/lead_sheet.aseprite"),
+        ("uranium_ore", "art/items/materials/uranium_ore.aseprite"),
+        ("uranium_sheet", "art/items/materials/uranium_sheet.aseprite"),
+        ("rad_grenade", "art/items/weapons/rad_grenade.aseprite"),
+        ("radiation_alarm", "art/machines/radiation_alarm.aseprite"),
+        ("shower", "art/machines/shower.aseprite"),
+        ("radiation_collector", "art/machines/radiation_collector.aseprite"),
+        ("rtg", "art/machines/rtg.aseprite"),
+        ("lead_shutter", "art/structures/lead_shutter.aseprite"),
+        ("uranium_door", "art/structures/uranium_door.aseprite"),
+        ("uranium_window_dir", "art/structures/uranium_window_dir.aseprite"),
+        ("waste_barrel", "art/structures/waste_barrel.aseprite"),
+        ("lead_wall", "art/turf/lead_wall.aseprite"),
+        ("uranium_wall", "art/turf/uranium_wall.aseprite"),
+        ("uranium_floor", "art/turf/uranium_floor.aseprite"),
+        ("uranium_window", "art/turf/uranium_window.aseprite"),
+    ],
+    sprites: [
+        // ---- instruments ----
+        ("geiger_off", Ase("@geiger_counter", "off")),
+        ("geiger_idle", Ase("@geiger_counter", "idle")),
+        ("geiger_low", Ase("@geiger_counter", "low")),
+        ("geiger_med", Ase("@geiger_counter", "med")),
+        ("geiger_high", Ase("@geiger_counter", "high")),
+        ("geiger_extreme", AseAnim("@geiger_counter", "extreme")),
+
+        ("dose_badge", Ase("@dose_badge", "idle")),
+        ("dose_badge_warn", Ase("@dose_badge", "warn")),
+        ("dose_badge_exposed", Ase("@dose_badge", "exposed")),
+
+        // ---- protective gear (folded world items; worn/held in groups) ----
+        ("rad_suit", Ase("@rad_suit", "item")),
+        ("rad_hood", Ase("@rad_hood", "item")),
+
+        // ---- lead shielding ----
+        ("lead_box", Ase("@lead_box", "closed")),
+        ("lead_box_open", Ase("@lead_box", "open")),
+        ("lead_sheet", Ase("@lead_sheet", "idle")),
+        ("lead_wall", Ase("@lead_wall", "0")),
+        ("lead_shutter", Ase("@lead_shutter", "closed-s")),
+
+        // ---- decontamination shower (flat defaults; 4-dir in groups) ----
+        ("shower", Ase("@shower", "off-s")),
+        ("shower_on", AseAnim("@shower", "on-s")),
+
+        // ---- uranium materials & construction ----
+        ("uranium_ore", Ase("@uranium_ore", "idle")),
+        ("uranium_sheet", Ase("@uranium_sheet", "idle")),
+        ("uranium_wall", Ase("@uranium_wall", "0")),
+        ("uranium_floor", Ase("@uranium_floor", "idle")),
+        ("uranium_door", Ase("@uranium_door", "closed")),
+        ("uranium_door_open", Ase("@uranium_door", "open")),
+        ("uranium_door_opening", AseAnimOnce("@uranium_door", "opening")),
+        ("uranium_door_closing", AseAnimOnce("@uranium_door", "closing")),
+        ("uranium_window", Ase("@uranium_window", "0")),
+
+        // ---- waste barrels, radiation power & hazards ----
+        ("waste_barrel_intact", Ase("@waste_barrel", "intact")),
+        ("waste_barrel_broken", Ase("@waste_barrel", "broken")),
+        ("radiation_collector_off", Ase("@radiation_collector", "off")),
+        ("radiation_collector_active", AseAnim("@radiation_collector", "active")),
+        ("rtg_idle", Ase("@rtg", "idle")),
+        ("rtg_active", AseAnim("@rtg", "active")),
+        ("rad_grenade", Ase("@rad_grenade", "idle")),
+        ("rad_grenade_active", AseAnim("@rad_grenade", "armed")),
+        ("hidden_emitter", Ase("@hidden_emitter", "disguised")),
+        ("hidden_emitter_exposed", Ase("@hidden_emitter", "exposed")),
+    ],
+    groups: [
+        // Held Geiger counter, protective gear and material sheets.
+        (
+            sheet: "geiger_counter",
+            sprites: [
+                Directions("held_geiger_l", "held_l"),
+                Directions("held_geiger_r", "held_r"),
+            ],
+        ),
+        (
+            sheet: "rad_suit",
+            sprites: [
+                Directions("worn_rad_suit", "worn"),
+                Directions("held_rad_suit_l", "held_l"),
+                Directions("held_rad_suit_r", "held_r"),
+            ],
+        ),
+        (
+            sheet: "rad_hood",
+            sprites: [
+                Directions("worn_rad_hood", "worn"),
+                Directions("held_rad_hood_l", "held_l"),
+                Directions("held_rad_hood_r", "held_r"),
+            ],
+        ),
+        (
+            sheet: "lead_sheet",
+            sprites: [
+                Directions("held_lead_sheet_l", "held_l"),
+                Directions("held_lead_sheet_r", "held_r"),
+            ],
+        ),
+        (
+            sheet: "uranium_sheet",
+            sprites: [
+                Directions("held_uranium_sheet_l", "held_l"),
+                Directions("held_uranium_sheet_r", "held_r"),
+            ],
+        ),
+
+        // Wall-mounted radiation alarm: flat plus 4 wall-shifted faces at
+        // 27px overhang matching `air_alarm` (`assets/sprites.ron`).
+        (
+            sheet: "radiation_alarm",
+            sprites: [
+                Faces(27, Sprite("radiation_alarm_off", "off", s)),
+                Faces(27, Sprite("radiation_alarm_normal", "normal", s)),
+                Faces(27, Anim("radiation_alarm_warning", "warning", s)),
+                Faces(27, Anim("radiation_alarm_hazard", "hazard", s)),
+            ],
+        ),
+
+        // 4-dir decontamination shower (static off, 4-frame animated spray on).
+        (
+            sheet: "shower",
+            sprites: [
+                Directions("shower_off", "off"),
+                Anim("shower_on_s", "on", s),
+                Anim("shower_on_n", "on", n),
+                Anim("shower_on_e", "on", e),
+                Anim("shower_on_w", "on", w),
+            ],
+        ),
+
+        // 4-dir lead-lined radiation shutter matching `shutters_*` layout.
+        (
+            sheet: "lead_shutter",
+            sprites: [
+                Directions("lead_shutter_closed", "closed"),
+                Directions("lead_shutter_open", "open"),
+                AnimOnce("lead_shutter_opening_s", "opening", s),
+                AnimOnce("lead_shutter_opening_n", "opening", n),
+                AnimOnce("lead_shutter_opening_e", "opening", e),
+                AnimOnce("lead_shutter_opening_w", "opening", w),
+                AnimOnce("lead_shutter_closing_s", "closing", s),
+                AnimOnce("lead_shutter_closing_n", "closing", n),
+                AnimOnce("lead_shutter_closing_e", "closing", e),
+                AnimOnce("lead_shutter_closing_w", "closing", w),
+            ],
+        ),
+
+        // 47-junction smooth walls and full-tile uranium window, plus
+        // 4-dir edge uranium window panes.
+        (sheet: "lead_wall", sprites: [Junctions("lead_wall", "")]),
+        (sheet: "uranium_wall", sprites: [Junctions("uranium_wall", "")]),
+        (sheet: "uranium_window", sprites: [Junctions("uranium_window", "")]),
+        (sheet: "uranium_window_dir", sprites: [Directions("window_uranium", "uranium")]),
+    ],
+)
