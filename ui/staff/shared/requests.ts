@@ -47,8 +47,13 @@ export function staffDispatch(action?: Json): { action?: Json } {
 
 /** Share authority changes and new host refusals with the case response chain. */
 export function observeStaffResponse(session: StaffSession | null, client: ClientReport | null) {
-  const next = session?.allowed && session.operator
-    ? `${session.roundId}/${session.operator.id}/${session.active}/${session.participantControl}` : "";
+  const base = session?.allowed && session.operator
+    ? `${session.roundId}/${session.operator.id}/${session.active}` : "";
+  // An error-only view omits participant_control; keep the prior control scope
+  // until an explicit payload arrives so recovery preserves page limits and outstanding ids.
+  const keepControl = !!session?.error && session.participant_control === undefined
+    && !!base && scope.startsWith(`${base}/`);
+  const next = base ? (keepControl ? scope : `${base}/${session.participantControl}`) : "";
   const changed = next !== scope;
   const retireSession = changed && !!scope;
   const failure = hostFailure(client);
@@ -58,7 +63,8 @@ export function observeStaffResponse(session: StaffSession | null, client: Clien
   scope = next;
   if (changed || hostRefused) refusal = failure;
   const latestRequestId = outstanding;
-  if (session?.records?.response?.request_id === outstanding) outstanding = null;
+  const latestSettled = !!outstanding && session?.records?.response?.request_id === outstanding;
+  if (latestSettled) outstanding = null;
   observedWait = outstanding;
-  return { retireSession, hostRefused, latestRequestId };
+  return { retireSession, hostRefused, latestRequestId, latestSettled };
 }

@@ -115,6 +115,26 @@ test("stale case creation releases participant controls and settings without rep
   assert.deepEqual(send("staff/workspace/settings").request.action, { Settings: { offset: 0 } });
 });
 
+test("retiring a displaced read also releases the case it superseded", () => {
+  const { payload, send, update, node } = desk((payload) => {
+    payload.settings_available = true;
+    payload.records.response = null;
+  });
+  send("target", original);
+  const create = send("create").request;
+  const latest = send("staff/cases/rail/first").request;
+  const stop = `staff/navigation/stop-wait/${latest.request_id}`;
+  payload.records.response = { request_id: "inspect", query: { op: "profile" }, result: null };
+  assert.equal(update(), undefined);
+  assert.ok(node("loading"));
+  assert.equal(send(stop), undefined);
+  assert.equal(node(stop), undefined);
+  assert.ok(node("target"));
+  payload.records.response = receipt(create, { kind: "case_created", case: reference });
+  assert.equal(update(), undefined, "the old receipt cannot open a different case");
+  assert.deepEqual(send("staff/workspace/settings").request.action, { Settings: { offset: 0 } });
+});
+
 test("one published directory reply releases superseded case waits without replaying writes", () => {
   for (const mode of ["directory", "case", "context", "create"]) {
     const { payload, send, update, node } = desk((payload) => {
@@ -471,6 +491,43 @@ test("an error-only active view recovers the case once and leaves all live contr
   assert.equal(update(), undefined);
 });
 
+test("error-only recovery keeps halving oversized case replies when control returns", () => {
+  const { send, node, payload, staff, update } = desk();
+  const saved = structuredClone(payload);
+  const fullCase = structuredClone(saved.records.response.result.case);
+  send("target", original);
+  send("reason", playerText);
+  send("remove");
+  assert.ok(send("confirm").request.action.Participant);
+  staff.payload = { error: "staff.stale_session" };
+  const recovery = update().request;
+  const recoveryQuery = JSON.parse(recovery.action.Query.query);
+  assert.deepEqual(recoveryQuery, { op: "case", case: reference, limit: 64 });
+  staff.payload = saved;
+  saved.records.response = {
+    request_id: recovery.request_id,
+    query: recoveryQuery,
+    result: null,
+    error: "staff.response_too_large",
+  };
+  const halved = update();
+  assert.ok(halved, "oversized recovery reply must retry at a smaller limit");
+  const halvedQuery = JSON.parse(halved.request.action.Query.query);
+  assert.deepEqual(halvedQuery, { op: "case", case: reference, limit: 32 });
+  saved.records.response = {
+    ...receipt(halved.request, { kind: "case", case: fullCase, next: null }),
+    query: halvedQuery,
+  };
+  assert.equal(update(), undefined);
+  assert.ok(node("target"), "participant controls return once the halved recovery loads");
+  assert.equal(node("open"), undefined, "the halved case reply actually populated the cache");
+  assert.deepEqual(
+    JSON.parse(send("staff/cases/timeline/query").request.action.Query.query),
+    { op: "case", case: reference, limit: 32 },
+    "later refreshes reuse the remembered working page limit",
+  );
+});
+
 test("the history pages locally, newest first, without marking failed or pending entries applied", () => {
   const { node, send } = desk((payload) => {
     const item = payload.records.response.result.case;
@@ -487,4 +544,146 @@ test("the history pages locally, newest first, without marking failed or pending
   assert.match(node("history/0/result").text, /connection has ended/);
   assert.equal(send("newer"), undefined);
   assert.match(node("history/0/by").text, /^Tick 8 /);
+});
+
+test("oversized case opens halve page size down to a fitting page and keep controls available", () => {
+  const { payload, send, update, node } = desk((payload) => {
+    payload.settings_available = true;
+    payload.records.response = null;
+  });
+  const fullCase = fixture.view.state.staff.payload.records.response.result.case;
+  const queryOf = (command) => JSON.parse(command.request.action.Query.query);
+  const tooLarge = (command) => ({
+    request_id: command.request.request_id, query: queryOf(command), result: null, refs: [], cursor: null,
+    error: "staff.response_too_large",
+  });
+
+  let req = send("open");
+  assert.deepEqual(queryOf(req), { op: "case", case: reference, limit: 64 });
+  for (const limit of [32, 16, 8]) {
+    payload.records.response = tooLarge(req);
+    req = update();
+    assert.deepEqual(queryOf(req), { op: "case", case: reference, limit });
+    assert.ok(node("loading"));
+    assert.equal(send("staff/workspace/settings"), undefined);
+  }
+  payload.records.response = {
+    request_id: req.request.request_id, query: queryOf(req),
+    result: { kind: "case", case: fullCase, next: "cursor-8" }, refs: [], cursor: "cursor-8", error: null,
+  };
+  const context = update();
+  assert.equal(queryOf(context).op, "context");
+  payload.records.response = {
+    request_id: context.request.request_id, query: queryOf(context),
+    result: { kind: "context", context: { anchor: queryOf(context).anchor }, rows: [] },
+    refs: [], cursor: null, error: null,
+  };
+  assert.equal(update(), undefined);
+  assert.ok(node("target"));
+  send("target", original);
+  assert.ok(node("remove"));
+
+  let more = send("staff/cases/timeline/load-more");
+  assert.deepEqual(queryOf(more), { op: "case", case: reference, after: "cursor-8", limit: 8 });
+  payload.records.response = tooLarge(more);
+  more = update();
+  assert.deepEqual(queryOf(more), { op: "case", case: reference, after: "cursor-8", limit: 4 });
+  payload.records.response = {
+    request_id: more.request.request_id, query: queryOf(more),
+    result: { kind: "case", case: { ...fullCase, notes: [{ text: "Page 2 note." }] }, next: "cursor-12" },
+    refs: [], cursor: "cursor-12", error: null,
+  };
+  assert.equal(update(), undefined);
+  assert.equal(node("staff/cases/timeline/error"), undefined);
+  assert.ok(node("remove"), "participant controls remain available after a halved second page");
+  const third = send("staff/cases/timeline/load-more");
+  assert.deepEqual(queryOf(third), { op: "case", case: reference, after: "cursor-12", limit: 4 });
+});
+
+test("oversized case opens stop at limit 1 without looping and release pending controls", () => {
+  const { payload, send, update, node } = desk((payload) => {
+    payload.settings_available = true;
+    payload.records.response = null;
+  });
+  const queryOf = (command) => JSON.parse(command.request.action.Query.query);
+  const tooLarge = (command) => ({
+    request_id: command.request.request_id, query: queryOf(command), result: null, refs: [], cursor: null,
+    error: "staff.response_too_large",
+  });
+
+  let req = send("open");
+  const limits = [queryOf(req).limit];
+  while (true) {
+    payload.records.response = tooLarge(req);
+    const next = update();
+    if (!next) break;
+    req = next;
+    limits.push(queryOf(req).limit);
+  }
+  assert.deepEqual(limits, [64, 32, 16, 8, 4, 2, 1]);
+  assert.equal(update(), undefined, "limit 1 refusal never loops");
+  assert.equal(node("loading"), undefined);
+  assert.ok(node("target"));
+  assert.equal(node("staff/cases/timeline/error")?.text, "staff.response_too_large");
+  assert.deepEqual(send("staff/workspace/settings").request.action, { Settings: { offset: 0 } });
+});
+
+test("manual case and participant refresh reads halve oversized pages and stop cleanly at limit 1", () => {
+  const { payload, send, update, node } = desk((payload) => {
+    payload.settings_available = true;
+    payload.records.response = null;
+  });
+  const fullCase = fixture.view.state.staff.payload.records.response.result.case;
+  const queryOf = (command) => JSON.parse(command.request.action.Query.query);
+  const tooLarge = (command) => ({
+    request_id: command.request.request_id, query: queryOf(command), result: null, refs: [], cursor: null,
+    error: "staff.response_too_large",
+  });
+
+  const open = send("open");
+  payload.records.response = {
+    request_id: open.request.request_id, query: queryOf(open),
+    result: { kind: "case", case: fullCase, next: null }, refs: [], cursor: null, error: null,
+  };
+  const context = update();
+  payload.records.response = {
+    request_id: context.request.request_id, query: queryOf(context),
+    result: { kind: "context", context: { anchor: queryOf(context).anchor }, rows: [] },
+    refs: [], cursor: null, error: null,
+  };
+  assert.equal(update(), undefined);
+
+  send("target", original);
+  send("reason", playerText);
+  send("remove");
+  const { request } = send("confirm");
+  payload.records.response = receipt(request);
+  let refresh = update();
+  assert.deepEqual(queryOf(refresh), { op: "case", case: reference, limit: 64 });
+  for (const limit of [32, 16]) {
+    payload.records.response = tooLarge(refresh);
+    refresh = update();
+    assert.deepEqual(queryOf(refresh), { op: "case", case: reference, limit });
+  }
+  payload.records.response = {
+    request_id: refresh.request.request_id, query: queryOf(refresh),
+    result: { kind: "case", case: fullCase, next: null }, refs: [], cursor: null, error: null,
+  };
+  assert.equal(update(), undefined);
+  assert.ok(node("target"));
+
+  let manual = send("staff/cases/timeline/query");
+  const manualLimits = [queryOf(manual).limit];
+  while (true) {
+    payload.records.response = tooLarge(manual);
+    const next = update();
+    if (!next) break;
+    manual = next;
+    manualLimits.push(queryOf(manual).limit);
+  }
+  assert.deepEqual(manualLimits, [16, 8, 4, 2, 1]);
+  assert.equal(update(), undefined, "manual refresh stops cleanly at limit 1");
+  assert.equal(node("loading"), undefined);
+  assert.equal(node("staff/cases/timeline/error")?.text, "staff.response_too_large");
+  assert.deepEqual(send("staff/workspace/settings").request.action, { Settings: { offset: 0 } });
 });

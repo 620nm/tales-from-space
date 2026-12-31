@@ -13,7 +13,7 @@ import { freezeReference, localButton, staffRequest } from "../shared/actions";
 import { hostFailure, staffReadBusy } from "../shared/requests";
 import * as S from "../strings";
 import { choiceKey, targetPicker, targets, type Target } from "./participant-targets";
-import { cachedCase, casePageFor, objectValue, queryJson } from "./records";
+import { cachedCase, casePageFor, casePageLimit, objectValue, queryJson } from "./records";
 
 const root = "staff/cases/participant";
 const words = (key: string, args?: Record<string, string | number>) => tfs(`ui.staff.participant.${key}`, args);
@@ -71,7 +71,10 @@ function matchesDecision(query: unknown, { reference, target, decision }: Review
 function refresh(session: StaffSession, reference: StaffRef, message: string, success = false): Command {
   pending = null;
   feedback = { reference, message, success };
-  return staffRequest(session, { kind: "query", query: queryJson("case", { case: reference, limit: 64 }) }) as Command;
+  return staffRequest(session, {
+    kind: "query",
+    query: queryJson("case", { case: reference, limit: casePageLimit(session, reference) }),
+  }) as Command;
 }
 
 export function participantViewAction(session: StaffSession | null, client: ClientReport | null = null): Json | undefined {

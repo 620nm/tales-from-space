@@ -20,6 +20,7 @@ interface CaseListPage {
   items: StaffCase[] | null;
   next: string | null;
   error: string | null;
+  limit: number;
 }
 
 export interface ContextPage {
@@ -32,6 +33,7 @@ export interface ContextPage {
 }
 
 /** Session-local limits keep historical reads useful without growing forever. */
+export const DEFAULT_RECORD_LIMIT = 64;
 export const MAX_CONTEXT_ENTRIES = 64;
 export const MAX_CASE_ENTRIES = 64;
 export const MAX_CONTEXT_ROWS = 1000;
@@ -310,6 +312,7 @@ interface SavedContext {
   profiles: Map<string, StaffProfile>;
   next: string | null;
   error: string | null;
+  limit: number;
 }
 
 interface SavedCase {
@@ -317,12 +320,13 @@ interface SavedCase {
   raw: ObjectValue;
   next: string | null;
   error: string | null;
+  limit: number;
 }
 
 const contextCache = new Map<string, SavedContext>();
 const caseCache = new Map<string, SavedCase>();
 const responseProfiles = new Map<string, StaffProfile>();
-const EMPTY_CASE_LIST: CaseListPage = { items: null, next: null, error: null };
+const EMPTY_CASE_LIST: CaseListPage = { items: null, next: null, error: null, limit: DEFAULT_RECORD_LIMIT };
 let caseListPage = EMPTY_CASE_LIST;
 let cacheRound = "";
 let rememberedResponseKey = "";
@@ -366,14 +370,24 @@ function clearContext(entry: SavedContext): void {
   entry.profiles.clear();
   entry.next = null;
   entry.error = null;
+  entry.limit = DEFAULT_RECORD_LIMIT;
 }
 
 function contextEntry(key: string): SavedContext {
   const existing = lruGet(contextCache, key);
   if (existing) return existing;
-  const created: SavedContext = { rows: new Map(), fullRows: new Map(), profiles: new Map(), next: null, error: null };
+  const created: SavedContext = {
+    rows: new Map(), fullRows: new Map(), profiles: new Map(), next: null, error: null, limit: DEFAULT_RECORD_LIMIT,
+  };
   lruSet(contextCache, key, created, MAX_CONTEXT_ENTRIES);
   return created;
+}
+
+function queryPageLimit(query: ObjectValue): number {
+  const raw = query.limit;
+  return typeof raw === "number" && Number.isSafeInteger(raw) && raw > 0 && raw <= DEFAULT_RECORD_LIMIT
+    ? raw
+    : DEFAULT_RECORD_LIMIT;
 }
 
 function rememberCasePage(session: StaffSession, response: ObjectValue, query: ObjectValue): void {
@@ -390,11 +404,13 @@ function rememberCasePage(session: StaffSession, response: ObjectValue, query: O
     return;
   }
   const bounded = boundedRawCase(raw);
+  const limit = queryPageLimit(query);
   lruSet(caseCache, key, {
     value: previous ? mergeCases(previous.value, parsed) : parsed,
     raw: previous ? mergeRawCases(previous.raw, bounded) : bounded,
     next: nextCursor(result?.next),
     error: null,
+    limit: previous ? Math.min(previous.limit, limit) : limit,
   }, MAX_CASE_ENTRIES);
 }
 
@@ -513,7 +529,13 @@ export function rememberRecordResponse(session: StaffSession): void {
       caseListPage = { ...caseListPage, error, next: error === CURSOR_NOT_ISSUED ? null : caseListPage.next };
     } else if (result?.kind === "cases" && Array.isArray(result.items)) {
       const items = result.items.map((item) => caseFromRaw(item, session.roundId)).filter((item): item is StaffCase => !!item);
-      caseListPage = { items, next: typeof result.next === "string" ? result.next : null, error: null };
+      const limit = queryPageLimit(query);
+      caseListPage = {
+        items,
+        next: typeof result.next === "string" ? result.next : null,
+        error: null,
+        limit: nextCursor(query.after) ? Math.min(caseListPage.limit, limit) : limit,
+      };
     }
     return;
   }
@@ -525,8 +547,9 @@ export function rememberRecordResponse(session: StaffSession): void {
     const anchor = readRef(query?.anchor, session.roundId);
     if (query?.op === "context" && anchor) {
       const entry = contextEntry(refKey(anchor));
-      entry.next = null;
-      entry.error = responseError(response);
+      const error = responseError(response);
+      entry.error = error;
+      if (error === CURSOR_NOT_ISSUED || !nextCursor(query?.after)) entry.next = null;
     }
     return;
   }
@@ -550,6 +573,8 @@ export function rememberRecordResponse(session: StaffSession): void {
   // Evict old rows, never the server's only route to the next page.
   entry.next = nextCursor(objectValue(result.context)?.next);
   entry.error = responseError(response);
+  const limit = query ? queryPageLimit(query) : DEFAULT_RECORD_LIMIT;
+  entry.limit = after ? Math.min(entry.limit, limit) : limit;
 }
 
 /** Looking at an unloaded subject must not evict a loaded one. */
@@ -703,6 +728,30 @@ export function withResponseProfileBatch<T>(
 
 /** The engine's refusal of a page cursor it did not issue to this session for this query. */
 export const CURSOR_NOT_ISSUED = "staff.cursor_not_issued";
+/** The engine's refusal when one query reply exceeds the 256 KiB bridge cap. */
+export const RESPONSE_TOO_LARGE = "staff.response_too_large";
+
+/** Halve a query's page limit after an oversized reply, stopping at 1. */
+export function smallerPageQuery(query: ObjectValue): ObjectValue | null {
+  const rawLimit = query.limit;
+  const limit = typeof rawLimit === "number" && Number.isSafeInteger(rawLimit) && rawLimit > 0
+    ? rawLimit
+    : rawLimit === undefined ? DEFAULT_RECORD_LIMIT : null;
+  if (limit === null || limit <= 1) return null;
+  return { ...query, limit: Math.floor(limit / 2) };
+}
+
+export function casePageLimit(session: StaffSession, reference: StaffRef | null): number {
+  if (typeof session.roundId === "string") ensureCacheRound(session.roundId);
+  if (!reference || reference.kind !== "case") return DEFAULT_RECORD_LIMIT;
+  return caseCache.get(refKey(reference))?.limit ?? DEFAULT_RECORD_LIMIT;
+}
+
+export function contextPageLimit(session: StaffSession, anchor: StaffRef | null): number {
+  if (typeof session.roundId === "string") ensureCacheRound(session.roundId);
+  if (!anchor) return DEFAULT_RECORD_LIMIT;
+  return contextCache.get(refKey(anchor))?.limit ?? DEFAULT_RECORD_LIMIT;
+}
 
 let reopenedResponseKey = "";
 
@@ -785,7 +834,7 @@ export function queryJson(op: string, body: ObjectValue): string {
 export function casesQuery(after?: string | null): Record<string, Json> {
   return {
     kind: "query",
-    query: JSON.stringify({ op: "cases", ...(after ? { after } : {}), limit: 64 }),
+    query: JSON.stringify({ op: "cases", ...(after ? { after } : {}), limit: caseListPage.limit }),
   };
 }
 
@@ -793,14 +842,14 @@ export function caseQuery(session: StaffSession, item: StaffCase, after?: string
   const ref = caseRef(session, item);
   return {
     kind: "query",
-    query: JSON.stringify({ op: "case", case: ref, ...(after ? { after } : {}), limit: 64 }),
+    query: JSON.stringify({ op: "case", case: ref, ...(after ? { after } : {}), limit: casePageLimit(session, ref) }),
   };
 }
 
 export function contextQuery(session: StaffSession, anchor: StaffRef, after?: string | null): Record<string, Json> {
   return {
     kind: "query",
-    query: JSON.stringify({ op: "context", anchor, ...(after ? { after } : {}), limit: 64 }),
+    query: JSON.stringify({ op: "context", anchor, ...(after ? { after } : {}), limit: contextPageLimit(session, anchor) }),
   };
 }
 
