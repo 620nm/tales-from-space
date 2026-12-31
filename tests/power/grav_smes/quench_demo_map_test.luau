@@ -13,7 +13,7 @@
 type WalkDirection = "north" | "south" | "east" | "west"
 
 local FIELD_QUENCH_STATE = "lunatic/tfs:grav_quench.state"
-local RADIO_WARNING = "lunatic/tfs:lib.grav_quench.warning_radio"
+local RADIO_WARNING = "lunatic/tfs:lib.grav_quench.warning_radio_in_area"
 
 local COOLED_X = 12
 local COOLED_Y = 15
