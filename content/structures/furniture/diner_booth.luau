@@ -20,6 +20,12 @@ return {
     script = "diner_booth",
     occupancy = {},
     states = { "solo", "join_right", "join_left", "join_both" },
+    linear_join = {
+        solo = "solo",
+        right = "join_right",
+        left = "join_left",
+        both = "join_both",
+    },
     facings = { "south", "north", "east", "west" },
     facing_sprites = {
         solo = facing_set("diner_booth_solo"),

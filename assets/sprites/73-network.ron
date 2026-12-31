@@ -259,10 +259,37 @@
             ("@computer", "security_key"),
             ("@computer", "cameras"),
         ], 0)),
+        ("security_camera_console_n", DmiAnimLayers([
+            ("@computer", "computer"),
+            ("@computer", "security_key"),
+            ("@computer", "cameras"),
+        ], 1)),
+        ("security_camera_console_e", DmiAnimLayers([
+            ("@computer", "computer"),
+            ("@computer", "security_key"),
+            ("@computer", "cameras"),
+        ], 2)),
+        ("security_camera_console_w", DmiAnimLayers([
+            ("@computer", "computer"),
+            ("@computer", "security_key"),
+            ("@computer", "cameras"),
+        ], 3)),
         ("security_camera_console_off", DmiLayers([
             ("@computer", "computer"),
             ("@computer", "security_key"),
         ], 0)),
+        ("security_camera_console_off_n", DmiLayers([
+            ("@computer", "computer"),
+            ("@computer", "security_key"),
+        ], 1)),
+        ("security_camera_console_off_e", DmiLayers([
+            ("@computer", "computer"),
+            ("@computer", "security_key"),
+        ], 2)),
+        ("security_camera_console_off_w", DmiLayers([
+            ("@computer", "computer"),
+            ("@computer", "security_key"),
+        ], 3)),
 
         // ---- research core and research console ----
         // Research core: tg `icons/obj/machines/research.dmi` server chassis
@@ -283,9 +310,36 @@
             ("@computer", "teleport_key"),
             ("@computer", "mecha"),
         ], 0)),
+        ("research_console_n", DmiAnimLayers([
+            ("@computer", "computer"),
+            ("@computer", "teleport_key"),
+            ("@computer", "mecha"),
+        ], 1)),
+        ("research_console_e", DmiAnimLayers([
+            ("@computer", "computer"),
+            ("@computer", "teleport_key"),
+            ("@computer", "mecha"),
+        ], 2)),
+        ("research_console_w", DmiAnimLayers([
+            ("@computer", "computer"),
+            ("@computer", "teleport_key"),
+            ("@computer", "mecha"),
+        ], 3)),
         ("research_console_off", DmiLayers([
             ("@computer", "computer"),
             ("@computer", "teleport_key_off"),
         ], 0)),
+        ("research_console_off_n", DmiLayers([
+            ("@computer", "computer"),
+            ("@computer", "teleport_key_off"),
+        ], 1)),
+        ("research_console_off_e", DmiLayers([
+            ("@computer", "computer"),
+            ("@computer", "teleport_key_off"),
+        ], 2)),
+        ("research_console_off_w", DmiLayers([
+            ("@computer", "computer"),
+            ("@computer", "teleport_key_off"),
+        ], 3)),
     ],
 )

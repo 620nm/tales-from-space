@@ -50,5 +50,20 @@
             ("@computer", "med_key"),
             ("@computer", "crew"),
         ], 0)),
+        ("operating_computer_n", DmiLayers([
+            ("@computer", "computer"),
+            ("@computer", "med_key"),
+            ("@computer", "crew"),
+        ], 1)),
+        ("operating_computer_e", DmiLayers([
+            ("@computer", "computer"),
+            ("@computer", "med_key"),
+            ("@computer", "crew"),
+        ], 2)),
+        ("operating_computer_w", DmiLayers([
+            ("@computer", "computer"),
+            ("@computer", "med_key"),
+            ("@computer", "crew"),
+        ], 3)),
     ],
 )

@@ -67,6 +67,7 @@ local PROP_BROKEN = "lunatic/tfs:editor.prop.broken"
 local PROP_CHANNEL = "lunatic/tfs:editor.prop.channel"
 local PROP_COLOR = "lunatic/tfs:editor.prop.color"
 local PROP_DIR = "lunatic/tfs:editor.prop.dir"
+local PROP_PIPE_ORIENTATION = "lunatic/tfs:editor.prop.pipe_orientation"
 local PROP_EMERGENCY = "lunatic/tfs:editor.prop.emergency"
 local PROP_FILTER = "lunatic/tfs:editor.prop.filter"
 local PROP_GRANTS = "lunatic/tfs:editor.prop.grants"
@@ -613,7 +614,7 @@ add_proto({
 })
 add_group("structure", "build", "frames", {
     entry("berth_console", { "shuttle", "dock", "berth", "console" }, { "name", "state" }, nil),
-    entry("flight_panel", { "shuttle", "flight", "panel" }, { "name" }, nil),
+    entry("flight_panel", { "shuttle", "flight", "panel" }, { "name", "dir" }, { dir_row(DIR_WORDS, GROUP_APPEARANCE) }),
     entry("shuttle_seat", { "shuttle", "seat", "chair", "passenger" }, { "name", "dir" }, { dir_row(DIR_WORDS, GROUP_APPEARANCE) }),
     entry("shuttle_tank", { "shuttle", "tank", "jacket" }, { "name" }, nil),
     entry("shuttle_hold", { "shuttle", "oil", "hold", "manifold" }, { "name" }, nil),
@@ -812,7 +813,7 @@ add_group("structure", "piping", "inline", {
     entry("thermomachine.fullupgrade", { "thermomachine", "upgraded", "freezer", "heater", "thermal", "atmos" }, { "name", "pipe", "channel", "on" }, unary_atmos_properties("l3", false)),
     entry("helium_cryocooler", { "helium", "cryocooler", "cryo", "liquefier", "freezer", "cooling", "thermal", "atmos" }, { "name", "pipe", "channel", "on" }, unary_atmos_properties("l3", false)),
     entry("evaporator", { "evaporator", "condenser", "boil", "distill", "pipe", "atmos" }, { "name", "dir", "inverted" }, {
-        choice_row("dir", PROP_DIR, GROUP_PLUMBING, SIDES, "east"),
+        choice_row("dir", PROP_PIPE_ORIENTATION, GROUP_PLUMBING, SIDES, "east"),
         flag_row("inverted", "lunatic/tfs:editor.reflection_chamber.inverted", GROUP_BEHAVIOR, false),
     }),
 })
@@ -894,17 +895,17 @@ add_group("structure", "machines", "process", {
     entry("matter_conveyor", { "matter", "conveyor", "vault", "fabrication" }, { "name" }, nil),
     entry("crusher", { "crusher", "press", "hydraulic", "piston", "process" }, { "name" }, nil),
     entry("electrolyzer", { "electrolyzer", "electrolysis", "water", "hydrogen", "oxygen", "process", "atmos" }, { "name", "on", "inverted", "state" }, {
-        choice_row("dir", PROP_DIR, GROUP_PLUMBING, SIDES, "east"),
+        choice_row("dir", PROP_PIPE_ORIENTATION, GROUP_PLUMBING, SIDES, "east"),
         flag_row("on", PROP_ON, GROUP_BEHAVIOR, false),
         flag_row("inverted", "lunatic/tfs:editor.electrolyzer.inverted", GROUP_BEHAVIOR, false),
     }),
     entry("pyrolyzer", { "pyrolyzer", "furnace", "naphtha", "tholin", "slurry", "methane", "plastic", "fuel", "pipe", "process" }, { "name", "on", "inverted", "state" }, {
-        choice_row("dir", PROP_DIR, GROUP_PLUMBING, SIDES, "east"),
+        choice_row("dir", PROP_PIPE_ORIENTATION, GROUP_PLUMBING, SIDES, "east"),
         flag_row("on", PROP_ON, GROUP_BEHAVIOR, false),
         flag_row("inverted", "lunatic/tfs:editor.reflection_chamber.inverted", GROUP_BEHAVIOR, false),
     }),
     entry("reflection_chamber", { "reflection", "chamber", "optics", "process", "atmos" }, { "name", "engaged", "inverted", "state" }, {
-        choice_row("dir", PROP_DIR, GROUP_PLUMBING, SIDES, "east"),
+        choice_row("dir", PROP_PIPE_ORIENTATION, GROUP_PLUMBING, SIDES, "east"),
         flag_row("engaged", "lunatic/tfs:editor.reflection_chamber.engaged", GROUP_BEHAVIOR, false),
         flag_row("inverted", "lunatic/tfs:editor.reflection_chamber.inverted", GROUP_BEHAVIOR, false),
     }),
@@ -920,12 +921,12 @@ add_group("machine", "machines", nil, {
     entry("transceiver.medical", { "transceiver", "radio", "medical", "lifeline", "relay", "comms" }, { "name" }, nil),
     entry("transceiver.security", { "transceiver", "radio", "security", "watchline", "relay", "comms" }, { "name" }, nil),
     entry("transceiver.command", { "transceiver", "radio", "command", "charter", "relay", "comms" }, { "name" }, nil),
-    entry("programming_terminal", { "terminal", "computer", "programming", "disl", "editor", "script" }, { "name" }, nil),
-    entry("operating_computer", { "computer", "operating", "surgery", "medical", "console" }, { "name" }, nil),
-    entry("turbine_computer", { "computer", "turbine", "power", "generator", "console", "control" }, { "name" }, nil),
-    entry("security_camera_console", { "computer", "security", "camera", "cctv", "console", "monitor" }, { "name" }, nil),
+    entry("programming_terminal", { "terminal", "computer", "programming", "disl", "editor", "script" }, { "name", "dir" }, { dir_row(DIR_WORDS, GROUP_APPEARANCE) }),
+    entry("operating_computer", { "computer", "operating", "surgery", "medical", "console" }, { "name", "dir" }, { dir_row(DIR_WORDS, GROUP_APPEARANCE) }),
+    entry("turbine_computer", { "computer", "turbine", "power", "generator", "console", "control" }, { "name", "dir" }, { dir_row(DIR_WORDS, GROUP_APPEARANCE) }),
+    entry("security_camera_console", { "computer", "security", "camera", "cctv", "console", "monitor" }, { "name", "dir" }, { dir_row(DIR_WORDS, GROUP_APPEARANCE) }),
     entry("research_core", { "research", "core", "server", "science", "unlocks", "tech", "network" }, { "name" }, nil),
-    entry("research_console", { "research", "console", "computer", "science", "unlocks", "tech", "terminal" }, { "name" }, nil),
+    entry("research_console", { "research", "console", "computer", "science", "unlocks", "tech", "terminal" }, { "name", "dir" }, { dir_row(DIR_WORDS, GROUP_APPEARANCE) }),
     entry("recycler", { "recycler", "vault", "fabrication" }, { "name" }, nil),
     entry("department_lathe", { "department", "lathe", "vault", "fabrication" }, { "name" }, nil),
     entry("matter_lockbox", { "matter", "lockbox", "vault", "fabrication" }, { "name" }, nil),

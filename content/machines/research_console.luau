@@ -19,9 +19,19 @@ return {
     name_label = "lunatic/tfs:entity.research_console.name",
     name = "research console",
     sprite = "research_console",
+    facings = { "south", "north", "east", "west" },
+    facing_sprites = {
+        south = "research_console",
+        north = "research_console_n",
+        east = "research_console_e",
+        west = "research_console_w",
+    },
     appearance = {
         layers = {
             "research_console_off",
+            "research_console_off_n",
+            "research_console_off_e",
+            "research_console_off_w",
         },
     },
     script = "research_console",

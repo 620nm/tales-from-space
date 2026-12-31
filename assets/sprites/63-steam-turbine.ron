@@ -136,6 +136,21 @@
             ("@computer", "tech_key"),
             ("@computer", "turbinecomp"),
         ], 0)),
+        ("turbine_computer_n", DmiLayers([
+            ("@computer", "computer"),
+            ("@computer", "tech_key"),
+            ("@computer", "turbinecomp"),
+        ], 1)),
+        ("turbine_computer_e", DmiLayers([
+            ("@computer", "computer"),
+            ("@computer", "tech_key"),
+            ("@computer", "turbinecomp"),
+        ], 2)),
+        ("turbine_computer_w", DmiLayers([
+            ("@computer", "computer"),
+            ("@computer", "tech_key"),
+            ("@computer", "turbinecomp"),
+        ], 3)),
     ],
     groups: [
         (sheet: "steam_inlet", sprites: [

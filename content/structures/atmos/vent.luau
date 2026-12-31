@@ -89,10 +89,27 @@ return {
     -- The names are what the machine is DOING, because that is what the
     -- picture shows -- a vent has no switch for anybody to have thrown.
     states = { "off", "blowing", "siphoning" },
-    -- One picture per state and no facings. tg's art is directional and
-    -- ours is baked south-only (tfs/assets/sprites/10-*.ron): a grille
-    -- in the deck reads the same from every side, unlike a scrubber,
-    -- whose body has a visible front.
+    -- Directional art baked from tgstation `unary_devices.dmi` (south/north/east/west).
+    facing_sprites = {
+        off = {
+            south = "vent_off",
+            north = "vent_off_n",
+            east = "vent_off_e",
+            west = "vent_off_w",
+        },
+        blowing = {
+            south = "vent_on",
+            north = "vent_on_n",
+            east = "vent_on_e",
+            west = "vent_on_w",
+        },
+        siphoning = {
+            south = "vent_siphon",
+            north = "vent_siphon_n",
+            east = "vent_siphon_e",
+            west = "vent_siphon_w",
+        },
+    },
     state_sprites = {
         off = "vent_off",
         blowing = "vent_on",
@@ -107,44 +124,43 @@ return {
     --
     -- Four rows because there are four edges: a vent that lost power
     -- while siphoning comes back up siphoning, and it should spin up
-    -- rather than snap on. Neither art is directional, so the four
-    -- compass entries are one name each.
+    -- rather than snap on.
     moving_sprites = {
         {
             from = "off",
             to = "blowing",
             secs = 1.05,
-            north = "vent_starting",
+            north = "vent_starting_n",
             south = "vent_starting",
-            east = "vent_starting",
-            west = "vent_starting",
+            east = "vent_starting_e",
+            west = "vent_starting_w",
         },
         {
             from = "off",
             to = "siphoning",
             secs = 1.05,
-            north = "vent_starting",
+            north = "vent_starting_n",
             south = "vent_starting",
-            east = "vent_starting",
-            west = "vent_starting",
+            east = "vent_starting_e",
+            west = "vent_starting_w",
         },
         {
             from = "blowing",
             to = "off",
             secs = 1.45,
-            north = "vent_shutdown",
+            north = "vent_shutdown_n",
             south = "vent_shutdown",
-            east = "vent_shutdown",
-            west = "vent_shutdown",
+            east = "vent_shutdown_e",
+            west = "vent_shutdown_w",
         },
         {
             from = "siphoning",
             to = "off",
             secs = 1.45,
-            north = "vent_shutdown",
+            north = "vent_shutdown_n",
             south = "vent_shutdown",
-            east = "vent_shutdown",
-            west = "vent_shutdown",
+            east = "vent_shutdown_e",
+            west = "vent_shutdown_w",
         },
     },
     sense = {},

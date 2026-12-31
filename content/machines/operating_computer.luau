@@ -25,6 +25,13 @@ return {
     name_label = "lunatic/tfs:entity.operating_computer.name",
     name = "operating computer",
     sprite = "operating_computer",
+    facings = { "south", "north", "east", "west" },
+    facing_sprites = {
+        south = "operating_computer",
+        north = "operating_computer_n",
+        east = "operating_computer_e",
+        west = "operating_computer_w",
+    },
     occupancy = { "machine" },
     corded = true,
     actions = {

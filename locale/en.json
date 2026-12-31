@@ -178,6 +178,7 @@
   "lunatic/tfs:editor.prop.channel": "Conduit channel",
   "lunatic/tfs:editor.prop.color": "Color",
   "lunatic/tfs:editor.prop.dir": "Facing",
+  "lunatic/tfs:editor.prop.pipe_orientation": "Pipe Orientation",
   "lunatic/tfs:editor.prop.east_l1": "East line 1",
   "lunatic/tfs:editor.prop.east_l2": "East line 2",
   "lunatic/tfs:editor.prop.east_l3": "East line 3",

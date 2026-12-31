@@ -10,8 +10,17 @@
     ],
     sprites: [
         ("bidirectional_vent_off", Dmi("@vents", "vent_off", 0)),
+        ("bidirectional_vent_off_n", Dmi("@vents", "vent_off", 1)),
+        ("bidirectional_vent_off_e", Dmi("@vents", "vent_off", 2)),
+        ("bidirectional_vent_off_w", Dmi("@vents", "vent_off", 3)),
         ("bidirectional_vent_blowing", DmiAnim("@vents", "vent_out", 0)),
+        ("bidirectional_vent_blowing_n", DmiAnim("@vents", "vent_out", 1)),
+        ("bidirectional_vent_blowing_e", DmiAnim("@vents", "vent_out", 2)),
+        ("bidirectional_vent_blowing_w", DmiAnim("@vents", "vent_out", 3)),
         ("bidirectional_vent_siphoning", DmiAnim("@vents", "vent_in", 0)),
+        ("bidirectional_vent_siphoning_n", DmiAnim("@vents", "vent_in", 1)),
+        ("bidirectional_vent_siphoning_e", DmiAnim("@vents", "vent_in", 2)),
+        ("bidirectional_vent_siphoning_w", DmiAnim("@vents", "vent_in", 3)),
         ("bidirectional_vent_loose", Dmi("@vents", "airlock_pump", 0)),
         // tg airlock.dm:565-600 selects lights_bolts while closed.
         ("door_bolt_lights", Dmi("@station", "lights_bolts", 0)),

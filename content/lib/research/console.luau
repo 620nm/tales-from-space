@@ -66,7 +66,13 @@ console.CHANNEL = tuning.CONSOLE_CHANNEL
 console.PRESENTATION = tuning.CONSOLE_PRESENTATION
 console.ACTIONS = tuning.CONSOLE_ACTIONS
 
-local LAYER_OFF = "research_console_off"
+local LAYER_OFF_BY_FACING: { [string]: string } = {
+    south = "research_console_off",
+    north = "research_console_off_n",
+    east = "research_console_off_e",
+    west = "research_console_off_w",
+}
+table.freeze(LAYER_OFF_BY_FACING)
 local DEFAULT_CORE_NAME = "research core"
 
 local VIEW_REQUIREMENT: AccessRequirementSpec = {
@@ -141,7 +147,9 @@ local function sync_appearance(machine: Handle): ()
     if sim.is_powered(machine) then
         sim.appearance.set_layers({ subject = machine, layers = {} })
     else
-        sim.appearance.set_layers({ subject = machine, layers = { LAYER_OFF } })
+        local facing = machine.facing or "south"
+        local layer = LAYER_OFF_BY_FACING[facing] or "research_console_off"
+        sim.appearance.set_layers({ subject = machine, layers = { layer } })
     end
 end
 

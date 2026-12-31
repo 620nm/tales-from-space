@@ -77,6 +77,21 @@
             ("@computer", "rd_key"),
             ("@computer", "rdcomp"),
         ], 0)),
+        ("programming_terminal_n", DmiLayers([
+            ("@computer", "computer"),
+            ("@computer", "rd_key"),
+            ("@computer", "rdcomp"),
+        ], 1)),
+        ("programming_terminal_e", DmiLayers([
+            ("@computer", "computer"),
+            ("@computer", "rd_key"),
+            ("@computer", "rdcomp"),
+        ], 2)),
+        ("programming_terminal_w", DmiLayers([
+            ("@computer", "computer"),
+            ("@computer", "rd_key"),
+            ("@computer", "rdcomp"),
+        ], 3)),
     ],
     // tg storage/boxes/_boxes.dm:7-9 shares the syringe-kit hand art.
     groups: [

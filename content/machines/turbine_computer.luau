@@ -24,6 +24,13 @@ return {
     name_label = "lunatic/tfs:entity.turbine_computer.name",
     name = "turbine control computer",
     sprite = "turbine_computer",
+    facings = { "south", "north", "east", "west" },
+    facing_sprites = {
+        south = "turbine_computer",
+        north = "turbine_computer_n",
+        east = "turbine_computer_e",
+        west = "turbine_computer_w",
+    },
     script = "turbine_computer",
     -- tg's desc is turbine_computer.dm:3; this is the pack's own line.
     examine = {

@@ -37,6 +37,26 @@ return {
     link = { device_link_interface = true, role = "endpoint", auto_join = "nearest", class = "atmos" },
     occupancy = {},
     states = { "off", "blowing", "siphoning" },
+    facing_sprites = {
+        off = {
+            south = "bidirectional_vent_off",
+            north = "bidirectional_vent_off_n",
+            east = "bidirectional_vent_off_e",
+            west = "bidirectional_vent_off_w",
+        },
+        blowing = {
+            south = "bidirectional_vent_blowing",
+            north = "bidirectional_vent_blowing_n",
+            east = "bidirectional_vent_blowing_e",
+            west = "bidirectional_vent_blowing_w",
+        },
+        siphoning = {
+            south = "bidirectional_vent_siphoning",
+            north = "bidirectional_vent_siphoning_n",
+            east = "bidirectional_vent_siphoning_e",
+            west = "bidirectional_vent_siphoning_w",
+        },
+    },
     state_sprites = { blowing = "bidirectional_vent_blowing", siphoning = "bidirectional_vent_siphoning" },
     sense = {},
     atmos = {

@@ -41,6 +41,13 @@ return {
     -- console: the one machine there with a floppy in the front of it
     -- (its `t_disk` and `d_disk`, rdconsole.dm:28-31).
     sprite = "programming_terminal",
+    facings = { "south", "north", "east", "west" },
+    facing_sprites = {
+        south = "programming_terminal",
+        north = "programming_terminal_n",
+        east = "programming_terminal_e",
+        west = "programming_terminal_w",
+    },
     examine = {
         flavor = "A console with a slot under the screen and a hinged "
             .. "flap over it. Somebody has written a filename on the "

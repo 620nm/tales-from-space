@@ -10,7 +10,16 @@ return {
     name_label = "lunatic/tfs:entity.flight_panel.name",
     name = "flight panel",
     sprite = "turbine_computer",
+    facings = { "south", "north", "east", "west" },
     states = { "idle", "apron_a", "terminal_a", "apron_b", "terminal_b", "apron_c", "terminal_c" },
+    facing_sprites = {
+        idle = {
+            south = "turbine_computer",
+            north = "turbine_computer_n",
+            east = "turbine_computer_e",
+            west = "turbine_computer_w",
+        },
+    },
     state_sprites = {
         apron_a = "berth_arrivals",
         terminal_a = "berth_arrivals",
