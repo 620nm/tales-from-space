@@ -26,7 +26,7 @@ are cited as the engine's `docs/…`; upstream paths are tgstation at the revisi
     - South-facing front faces take mid-tones (`step 3–5`).
     - Bottom base lips and undercuts take deepest shadow (`step 1–2`).
     - Measured corpus luminance: top third avg `103.5`, bottom third `81.2`, left/right symmetric (`91.2` / `90.4`).
-  - **4-Way Directional Rule ([`docs/ART.md`](../../docs/ART.md))**: Cardinal states (`_s`, `_n`, `_e`, `_w`, corresponding to DMI dirs `0, 1, 2, 3`) must be **four distinct drawings** under fixed north lighting — never 90° clockwise rotations of one drawing, except for radially flat top-down marks/splatters/projectiles (`Rotated(...)`, e.g. `blood_splatter`, `shrapnel`).
+  - **4-Way Directional Rule ([`docs/ART.md`](../../docs/ART.md))**: Cardinal states (`_s`, `_n`, `_e`, `_w`, corresponding to DMI dirs `0, 1, 2, 3`) must be **four distinct drawings** under fixed north lighting — never 90° clockwise rotations of one drawing, except for radially flat top-down marks/splatters/projectiles (`Rotated(...)`, e.g. `decal_spill`, `shrapnel`).
 - **Animation Timing & Static Housing Invariant ([`docs/ART.md`](../../docs/ART.md))**:
   - Frame durations are multiples of `100 ms` (`1 ds` in BYOND DMI metadata); never `<100 ms`.
   - **Static housing invariant**: `0` housing pixels may shift during operating loops; motion stays inside the working bay, fluid surface, or flame/arc overlay.

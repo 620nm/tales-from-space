@@ -100,7 +100,7 @@ revision [assets/tg-revision](../../assets/tg-revision) pins; sprite rosters are
   - Used by `water` (`#AAAAAA`) and `heavy_water` (`#99AABB`).
   - `at_ml = 2`: `matter_liquid_3` -> `at_ml = 15`: `matter_liquid_2`, `matter_liquid_5` -> `at_ml = 50`: `matter_water` (`turf/floors.dmi` `"riverwater_motion"`, 8-frame loop) -> `at_ml = 150`: `matter_deep_water` (`turf/floors.dmi` `"deep_riverwater_motion"`, 8-frame loop).
 - **Decals & Tools**:
-  - `blood_splatter_{n,e,s,w}` (`11-decals.ron` <- `effects/blood.dmi` `"gibbl1"`).
+  - `decal_spill_{n,e,s,w}` (`11-decals.ron` <- `effects/blood.dmi` `"gibbl1"`).
   - `mop` (`10-turf-fixtures-and-tools.ron` <- `obj/service/janitor.dmi` `"mop"`).
   - `soap_bar`, `soap_wet`, `soap_bubbles` (`95-originals.ron` <- `originals/art/items/debug/soap.png` & `.aseprite`, unwired in `content/`).
 

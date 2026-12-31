@@ -238,7 +238,7 @@ local remains = lying("human_chest")
 assert(pushed.crowded and #remains == 1 and remains[1] ~= pushed.to[1] .. "," .. pushed.to[2], remains[1])
 local column, row = string.match(remains[1], "(%d+),(%d+)")
 local stained = t.decals_at(tonumber(column) or 0, tonumber(row) or 0)[1]
-assert(stained and stained.decal == "blood", "the blood is where the remains are")
+assert(stained and stained.decal == "spill", "the spill is where the remains are")
 assert(assert(t.body(witness)).controllable, "the witness is conscious")
 assert(table.find(t.sounds(witness), "gib"), "the death is heard")
 

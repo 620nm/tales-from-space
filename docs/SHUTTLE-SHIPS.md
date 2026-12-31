@@ -70,9 +70,6 @@ The rest tells the ships apart:
 Roof plates (`titanium_white`, `hull_plate`) shed snow (`sheds_fallout`), so the
 markings stay in sight; engines and tanks collect it.
 
-The markings are the `hull_*` decals (`content/compositions.luau`), drawn in
-[hull_marks.aseprite](../assets/originals/art/shuttles/hull_marks.aseprite).
-
 ## The flight map and its sky
 
 A ship flies on a map of its own, laid over the map of its berths.

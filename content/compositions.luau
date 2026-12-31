@@ -281,23 +281,9 @@ local decals: {any} = {
     -- because the art is a grayscale mask and the red arrives as
     -- paint — and the paint is the `blood` entry below, since a
     -- script may only place a DECLARED paint (`free.play` is false).
-    -- No crew tool offers this decal: blood on the deck means a
+    -- No crew tool offers this decal: spill on the deck means a
     -- wound, never a dial.
-    mark_decal("blood", nil, cardinal_art("blood_splatter", ""), true),
-    -- What a ship's roof is told by from above. The first four are gray masks
-    -- the map colors, and thin enough that the plate's seams show through:
-    -- two wedges, a point and its notch make a chevron of any width.
-    mark_decal("hull_panel", "hull_panel", nil, true, decal_paints.hull_opacity),
-    mark_decal("hull_wedge", nil, cardinal_art("hull_wedge", ""), true, decal_paints.hull_opacity),
-    mark_decal("hull_point", nil, cardinal_art("hull_point", ""), true, decal_paints.hull_opacity),
-    mark_decal("hull_notch", nil, cardinal_art("hull_notch", ""), true, decal_paints.hull_opacity),
-    mark_decal("hull_canopy", nil, cardinal_art("hull_canopy", "")),
-    mark_decal("hull_canopy_port", nil, cardinal_art("hull_canopy_port", "")),
-    mark_decal("hull_canopy_starboard", nil, cardinal_art("hull_canopy_starboard", "")),
-    mark_decal("hull_louver", nil, cardinal_art("hull_louver", "")),
-    mark_decal("hull_drop", nil, cardinal_art("hull_drop", "")),
-    mark_decal("hull_hatch", "hull_hatch", nil),
-    mark_decal("hull_skylight", "hull_skylight", nil),
+    mark_decal("spill", nil, cardinal_art("decal_spill", ""), true),
     -- The bare edge a parapet leaves open, and a repair (docs/turfs/roofing.md).
     roof_decal("roof_flashing", nil, cardinal_art("roof_flashing", "")),
     roof_decal("roof_patch", "roof_patch", nil),

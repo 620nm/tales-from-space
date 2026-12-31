@@ -81,7 +81,7 @@ assert(string.find(told, "crushing them", 1, true) and string.find(told, "scream
 local felt = table.concat(t.messages(held.second), " ")
 assert(string.find(felt, "closes on you", 1, true), felt)
 local stain = t.decals_at(7, 20)[1]
-assert(stain and stain.decal == "blood", "blood where the gangway shut")
+assert(stain and stain.decal == "spill", "spill where the gangway shut")
 
 -- They end up on the side they were nearer to, and the crate with the first.
 local first_x, first_y = t.pos(held.first)

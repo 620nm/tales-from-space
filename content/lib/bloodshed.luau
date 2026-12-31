@@ -108,7 +108,7 @@ end
 local function blood_decal_at(at: TileAddress): DecalInfo?
     local newest: DecalInfo? = nil
     for _, decal in sim.decals_at(at) do
-        if decal.decal == "blood" then
+        if decal.decal == "spill" then
             if newest == nil or decal.instance > newest.instance then
                 newest = decal
             end
@@ -389,7 +389,10 @@ function bloodshed.spill(target: Handle, at: TileAddress, moles: number): ()
         record_forensics(existing.instance, at, victim, dna, blood_type, nil)
         return
     end
-    sim.decal.place({ at = at, decal = "blood", color = "blood", facing = facing })
+    if existing ~= nil and facing ~= nil and existing.facing ~= facing then
+        sim.decal.remove({ at = at, instance = existing.instance })
+    end
+    sim.decal.place({ at = at, decal = "spill", color = "blood", facing = facing })
     queue_forensics(
         at,
         if existing ~= nil then existing.instance else nil,

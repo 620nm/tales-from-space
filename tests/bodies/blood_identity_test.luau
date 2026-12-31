@@ -642,7 +642,7 @@ t.run_ticks(2)
 -- distinct from vessel `blood_identity` riders, and updated on fresh decals.
 local function blood_decal_at(x: number, y: number): SpecDecal?
     for _, decal in t.decals_at(x, y) do
-        if decal.decal == "blood" then
+        if decal.decal == "spill" then
             return decal
         end
     end

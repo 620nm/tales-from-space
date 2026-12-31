@@ -131,7 +131,7 @@ assert(
 -- pellets that found them flew in beside it, still correlated.
 local mark = nil
 for _, decal in ipairs(t.decals_at(2, 1)) do
-    if decal.decal == "blood" then
+    if decal.decal == "spill" then
         mark = decal
     end
 end
@@ -151,7 +151,7 @@ local function downrange(who: number, x: number, y: number, tag: string): ()
     assert(ui_controls.number(hurt.burn) == 0, ("%s took no burn"):format(tag))
     local worn = nil
     for _, decal in ipairs(t.decals_at(x, y)) do
-        if decal.decal == "blood" then
+        if decal.decal == "spill" then
             worn = decal
         end
     end
@@ -178,7 +178,7 @@ assert(
 )
 local kept = nil
 for _, decal in ipairs(t.decals_at(2, 1)) do
-    if decal.decal == "blood" then
+    if decal.decal == "spill" then
         kept = decal
     end
 end

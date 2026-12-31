@@ -87,7 +87,7 @@ near(blood, 0.025, "spilled blood on the books")
 local mark = nil
 for x = 1, 3 do
     for _, decal in ipairs(t.decals_at(x, 1)) do
-        if decal.decal == "blood" then
+        if decal.decal == "spill" then
             mark = decal
         end
     end
@@ -147,7 +147,7 @@ near(blood_books.spilled({ attacker, victim }), 0.05, "and still spills")
 local marks = 0
 for x = 1, 3 do
     for _, decal in ipairs(t.decals_at(x, 1)) do
-        if decal.decal == "blood" then
+        if decal.decal == "spill" then
             marks += 1
         end
     end

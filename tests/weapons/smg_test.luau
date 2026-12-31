@@ -126,7 +126,7 @@ local spilled = blood_books.spilled({ shooter, victim })
 assert(math.abs(spilled - 0.075) < 1e-6, ("3 units downrange, got %.6f"):format(spilled))
 local mark = nil
 for _, decal in ipairs(t.decals_at(4, 1)) do
-    if decal.decal == "blood" then
+    if decal.decal == "spill" then
         mark = decal
     end
 end
