@@ -262,13 +262,6 @@
               },
               {
                 "category": "Tools",
-                "item": "decal_eraser",
-                "label": "Decal Eraser",
-                "sprite": "decal_eraser",
-                "stock": 2
-              },
-              {
-                "category": "Tools",
                 "item": "light_replacer",
                 "label": "Light Replacer",
                 "sprite": "light_replacer",

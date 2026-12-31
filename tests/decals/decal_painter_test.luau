@@ -1,7 +1,7 @@
 local composition = require("@helpers/composition")
 local ui_controls = require("@helpers/ui_controls")
 
--- The decal painter and the decal eraser, and the one claim the whole
+-- The decal painter (paint and erase modes), and the one claim the whole
 -- feature makes: NOBODY DRAWS A CORNER. A player paints tiles; the
 -- seam between them is derived from which neighbors now match, so the
 -- record on a tile never changes when the picture on it does.
@@ -38,7 +38,7 @@ local function walk(p, dir)
 end
 
 -- Which dial is which in the painter's pack dial window (content/lib/dial_panel.luau).
-local DECAL, PAINT, FACING = "decal", "paint", "facing"
+local MODE, DECAL, PAINT, FACING = "mode", "decal", "paint", "facing"
 
 -- Which button on a dial's row wears that word. Looked up rather than
 -- counted, because the decal roster grows every time somebody imports
@@ -103,7 +103,7 @@ t.world(
                 "########",
             ],
             structures: [(1, 1, "player_spawn")],
-            items: [(1, 1, "decal_painter"), (2, 1, "decal_eraser"), (3, 2, "crowbar")],
+            items: [(1, 1, "decal_painter"), (3, 2, "crowbar")],
         ),
         (
             rows: [
@@ -122,26 +122,17 @@ t.world(
 local p = t.join()
 t.tick()
 
--- Painter in one hand, eraser in the other. Both are deck tools and
--- neither is ever aimed at the other's work: the eraser undoes the
--- painter, one marking at a time.
+-- Painter in hand, free off-hand ready for the crowbar later.
 t.click(p, 1, 1, assert(t.target_at(p, 1, 1, "decal_painter")))
 t.run_ticks(2)
-t.swap_hands(p)
-t.click(p, 2, 1, assert(t.target_at(p, 2, 1, "decal_eraser")))
-t.run_ticks(2)
-t.swap_hands(p)
-local hands = t.hands(p)
-assert(
-    hands.held == "decal_painter" and hands[3 - hands.active] == "decal_eraser",
-    "the painter is in hand and the eraser in the other"
-)
+assert(t.hands(p).held == "decal_painter", "the painter is in hand")
 
 -- ---- the window ----
 --
 -- tg picks decal, color and direction out of a tgui window with a live
 -- preview (decal_painter.dm:100-138). Ours is the generic dial panel,
--- three rows of buttons, and the paint row carries its real swatches.
+-- four rows of buttons (mode, decal, paint, facing), carrying sprite icons
+-- and real paint swatches.
 t.use_self(p)
 t.tick()
 local ui = ui_controls.state(p)
@@ -153,6 +144,7 @@ local win = ui_controls.record(
 assert(win.title == "decal painter", "the in-hand key opens the painter's own window")
 local captions: { [string]: string } = {}
 local options: { [string]: number } = {}
+local mode_icons: { [string]: unknown } = {}
 local blue_swatch: unknown = nil
 for _, dial in ipairs(ui_controls.rows(data.dials)) do
     local key = ui_controls.text(dial.key)
@@ -160,16 +152,26 @@ for _, dial in ipairs(ui_controls.rows(data.dials)) do
     local opts = ui_controls.rows(dial.options)
     options[key] = #opts
     for _, opt in ipairs(opts) do
-        if key == PAINT and opt.label == "blue" then
+        if key == MODE then
+            mode_icons[ui_controls.text(opt.label)] = opt.icon
+        elseif key == DECAL then
+            assert(
+                type(opt.icon) == "string" and #opt.icon > 0,
+                "every decal option carries a sprite icon: " .. ui_controls.text(opt.label)
+            )
+        elseif key == PAINT and opt.label == "blue" then
             blue_swatch = opt.color
         end
     end
 end
-assert(captions[DECAL] == "Decal", "the decal dial is labeled")
+assert(captions[MODE] == "Mode" and captions[DECAL] == "Decal", "mode and decal dials are labeled")
 assert(captions[PAINT] == "Paint" and captions[FACING] == "Facing", "and so are the other two")
-assert(options[PAINT] == 12, "tg's twelve tile paints, and no thirteenth")
+assert(options[MODE] == 2, "mode offers Paint and Erase")
+assert(mode_icons["Paint"] == "decal_painter", "Paint mode carries the painter sprite icon")
+assert(mode_icons["Erase"] == "decal_eraser", "Erase mode carries the erase sprite icon")
+assert(options[PAINT] == 13, "tg's twelve tile paints plus white, and no fourteenth")
 assert(options[FACING] == 4, "four cardinal facings for the marks that take one")
--- tilecoloring.dm:45-47, carried verbatim in lib/decal_paints.luau.
+-- tilecoloring.dm:45-47, carried verbatim in lib/colors/paints.luau.
 assert(blue_swatch == "#52B4E9", "the paint buttons carry tg's real hexes")
 
 set(p, PAINT, "blue")
@@ -249,7 +251,7 @@ composition.click_deck(p, 3, 3)
 t.run_ticks(2)
 local arrow = only(3, 3)
 assert(arrow.facing == "e", "the facing dial aimed it")
-assert(arrow.paint == nil and arrow.color == nil, "tg's arrow carries its own color")
+assert(arrow.paint == "red" and arrow.color == nil, "marks carry the selected paint")
 assert(drawn(3, 3) == "decal_mark_arrow_e", "and a mark draws exactly one piece")
 
 -- ---- a decal is not a thing you can click ----
@@ -258,9 +260,9 @@ assert(drawn(3, 3) == "decal_mark_arrow_e", "and a mark draws exactly one piece"
 -- is still a bare deck click, so the painter always reaches the deck.
 assert(t.target_at(p, 3, 1, "trim") == nil, "a decal is not pickable in play")
 
--- ---- four is the budget ----
+-- ---- eight is the budget ----
 --
--- The engine caps a tile at four decals, and the painter never
+-- The engine caps a tile at eight decals, and the painter never
 -- second-guesses it: one keyed sentence, and the click is spent.
 set(p, DECAL, "Trim line")
 composition.click_deck(p, 5, 2)
@@ -274,23 +276,34 @@ t.run_ticks(2)
 set(p, DECAL, "Hazard stripes")
 composition.click_deck(p, 5, 2)
 t.run_ticks(2)
-assert(#t.decals_at(5, 2) == 4, "four markings stacked on one square")
-local before = #t.ledger_rows("decal_placed")
-local _ = t.messages(p)
-set(p, DECAL, "Bot route")
+set(p, DECAL, "Filled square")
 composition.click_deck(p, 5, 2)
 t.run_ticks(2)
-assert(#t.decals_at(5, 2) == 4, "the fifth does not land")
+set(p, DECAL, "Square outline")
+composition.click_deck(p, 5, 2)
+t.run_ticks(2)
+set(p, DECAL, "Loading area")
+composition.click_deck(p, 5, 2)
+t.run_ticks(2)
+set(p, DECAL, "Caution")
+composition.click_deck(p, 5, 2)
+t.run_ticks(2)
+assert(#t.decals_at(5, 2) == 8, "eight markings stacked on one square")
+local before = #t.ledger_rows("decal_placed")
+local _ = t.messages(p)
+set(p, DECAL, "Stand clear")
+composition.click_deck(p, 5, 2)
+t.run_ticks(2)
+assert(#t.decals_at(5, 2) == 8, "the ninth does not land")
 assert(said(p, "There is no room left for another marking here."), "and the painter says so")
 assert(#t.ledger_rows("decal_placed") == before, "a refusal writes no row")
 
--- ---- the eraser always erases ----
+-- ---- erase mode always erases ----
 --
--- tg has no such tool: there a decal comes off only with the floor
--- under it (decal_painter.dm:3). Here it is the one thing that takes a
--- marking off a deck that still exists, newest first.
-t.swap_hands(p)
-assert(t.hands(p).held == "decal_eraser", "eraser in hand")
+-- tg has no such mode: there a decal comes off only with the floor
+-- under it (decal_painter.dm:3). Here Erase mode takes a marking off a
+-- deck that still exists, newest first.
+set(p, MODE, "Erase")
 local _ = t.messages(p)
 composition.click_deck(p, 3, 1)
 t.run_ticks(2)
@@ -314,7 +327,7 @@ assert(#t.ledger_rows("decal_removed") == 1, "and writes no row")
 -- The whole lifetime rule, and tg's own (decal_painter.dm:3): a decal
 -- is bound to the component instance under it, so prying the floor tile
 -- up takes the marking with it -- and takes nothing else's.
-t.swap_hands(p)
+set(p, MODE, "Paint")
 set(p, DECAL, "Tiling")
 set(p, PAINT, "yellow")
 composition.click_deck(p, 5, 3)
@@ -322,8 +335,6 @@ t.run_ticks(2)
 assert(only(5, 3).paint == "yellow", "a yellow tiling square on the south-east corner")
 
 t.swap_hands(p)
-t.drop(p) -- the eraser, to free a hand for the crowbar
-t.run_ticks(2)
 t.click(p, 3, 2, assert(t.target_at(p, 3, 2, "crowbar")))
 t.run_ticks(2)
 assert(t.hands(p).held == "crowbar", "crowbar in hand")
@@ -333,7 +344,7 @@ composition.click_deck(p, 5, 3)
 t.run_ticks(4)
 assert(composition.matches(5, 3, { "station_base" }), "the floor tile came up")
 assert(#t.decals_at(5, 3) == 0, "and the paint on it went with it")
-assert(#t.decals_at(5, 2) == standing, "while the next square keeps every one of its four")
+assert(#t.decals_at(5, 2) == standing, "while the next square keeps every one of its eight")
 local losses = t.ledger_rows("decal_removed")
 assert(#losses == 2, "the loss is on the record too: " .. #losses)
 local lost = ui_controls.array(losses[2].pos)
@@ -368,14 +379,8 @@ assert(
 )
 assert(#t.ledger_rows("decal_placed") == before_rows, "a refusal writes no row")
 
--- The eraser answers the same deck the same way: nothing to scrub.
--- It was put down for the crowbar, so it is picked back up first.
-t.swap_hands(p)
-t.drop(p) -- the crowbar, to free the hand the eraser was put down for
-t.run_ticks(2)
-t.click(p, 4, 2, assert(t.target_at(p, 4, 2, "decal_eraser")))
-t.run_ticks(2)
-assert(t.hands(p).held == "decal_eraser", "eraser in hand")
+-- Erase mode answers the same deck the same way: nothing to scrub.
+set(p, MODE, "Erase")
 local erasures = #t.ledger_rows("decal_removed")
 local _ = t.messages(p)
 composition.click_deck(p, 6, 3)

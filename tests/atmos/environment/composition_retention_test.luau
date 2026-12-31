@@ -155,17 +155,17 @@ local function exercise(
     assert(t.component_instance(2, 1, "station_base") == base, "floor removal keeps the base identity")
     assert_retained(2, 1, built, built or inherited, false)
 
-    -- Grid is a declared composition preset. Its cover is then removed by
-    -- the same ordinary crowbar transition as floor tiles.
-    assert(t.set_composition(2, 1, "grid"), "the declared grid preset is available")
+    -- Open catwalk floor is a declared composition preset. Its frame is then
+    -- removed by the same ordinary crowbar transition as floor tiles.
+    assert(t.set_composition(2, 1, "catwalk_floor_open"), "the declared open catwalk preset is available")
     t.tick()
-    assert(composition.matches(2, 1, { "station_base", "grid_cover" }), "the grid cover is installed")
-    local grid_base = assert(t.component_instance(2, 1, "station_base"))
+    assert(composition.matches(2, 1, { "station_base", "catwalk_floor_iron_open" }), "the open catwalk floor is installed")
+    local catwalk_base = assert(t.component_instance(2, 1, "station_base"))
     assert_retained(2, 1, built, built or inherited, false)
     composition.click_deck(player, 2, 1)
     t.tick()
-    assert(composition.matches(2, 1, { "station_base" }), "grid deconstruction leaves the base")
-    assert(t.component_instance(2, 1, "station_base") == grid_base, "grid removal keeps the base identity")
+    assert(composition.matches(2, 1, { "station_base" }), "catwalk floor deconstruction leaves the base")
+    assert(t.component_instance(2, 1, "station_base") == catwalk_base, "catwalk floor removal keeps the base identity")
     assert_retained(2, 1, built, built or inherited, false)
 
     -- Removing the station base exposes the retained substrate, including an

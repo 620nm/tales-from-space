@@ -31,7 +31,7 @@ t.world(
         '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
         'p': (composition: (components: [(component: "station_base")])),
         'f': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
-        'g': (composition: (components: [(component: "station_base"), (component: "grid_cover")])),
+        'g': (composition: (components: [(component: "station_base"), (component: "catwalk_floor_iron")])),
         'r': (composition: (components: [(component: "station_base"), (component: "reinforcement")])),
         '1': (composition: (substrate: Open, components: [(component: "glass_floor")])),
         '2': (composition: (substrate: Open, components: [(component: "reinforced_glass_floor")])),

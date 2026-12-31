@@ -132,6 +132,8 @@
         )]),
         (sheet: "tools_l", sprites: [Directions("held_wrench_l", "wrench")]),
         (sheet: "tools_r", sprites: [Directions("held_wrench_r", "wrench")]),
+        (sheet: "tools_l", sprites: [Directions("held_rtd_l", "rtd")]),
+        (sheet: "tools_r", sprites: [Directions("held_rtd_r", "rtd")]),
         // Both decal tools share one pair of hands: tg declares
         // `inhand_icon_state = "decal_sprayer"` on the painter
         // (decal_painter.dm:7) and its debug subtype inherits it, so a

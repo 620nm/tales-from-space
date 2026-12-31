@@ -1,6 +1,6 @@
 local physical_profiles = require("@lib/physical_profiles")
 local action_rules = require("@lib/action_rules")
-local pipe_paints = require("@lib/pipe_paints")
+local paints = require("@lib/colors/paints")
 
 -- The pipe painter: tg's `/obj/item/pipe_painter`
 -- (code/game/objects/items/devices/pipe_painter.dm).
@@ -14,9 +14,9 @@ local pipe_paints = require("@lib/pipe_paints")
 -- whole. Paint carefully.
 --
 -- The shared roster is also the RPD's dial and the map editor's
--- variants (`lib/pipe_paints.luau`). Keeping one list means adding the
+-- variants (`lib/colors/paints.luau`). Keeping one list means adding the
 -- TfS white paint cannot leave one of those three selectors behind.
-local COLORS = pipe_paints.colors
+local COLORS = paints.pipe.colors
 
 -- tg fixes radiator pipe at #404040 (heat_exchange/he_pipes.dm:15).
 -- A deck fitting keeps the colors of its individual runs.
@@ -66,7 +66,7 @@ if sim ~= nil then
         sim.message.send({
             recipient = user,
             message = sim.msg("lunatic/tfs:items.pipe_painter.set", {
-                color = COLORS[next_index + 1].name,
+                color = COLORS[next_index + 1].id,
             }),
         })
         return true
@@ -91,11 +91,11 @@ if sim ~= nil then
             return true
         end
         local paint = COLORS[assert(sim.mode.read(self)).index + 1]
-        sim.conduit.paint({ at = ev.at, instance = target.instance, paint = paint.name })
+        sim.conduit.paint({ at = ev.at, instance = target.instance, paint = paint.id })
         sim.sound.play({ sound = "click", at = ev.at })
         sim.message.send({
             recipient = user,
-            message = sim.msg("lunatic/tfs:items.pipe_painter.painted", { color = paint.name }),
+            message = sim.msg("lunatic/tfs:items.pipe_painter.painted", { color = paint.id }),
         })
         return true
     end)

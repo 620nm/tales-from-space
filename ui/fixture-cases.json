@@ -71,6 +71,11 @@
       "gesture": "primary",
       "note": "a rapid pipe dispenser picked up on primary click"
     },
+    "rtd": {
+      "thing": "rtd",
+      "gesture": "primary",
+      "note": "a rapid tiling device picked up on primary click"
+    },
     "decal-painter": {
       "thing": "decal_painter",
       "gesture": "primary",

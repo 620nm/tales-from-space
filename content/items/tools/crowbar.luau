@@ -1,6 +1,8 @@
 local physical_profiles = require("@lib/physical_profiles")
 local action_rules = require("@lib/action_rules")
+local catwalk_floor = require("@lib/catwalk_floor")
 local door_pry = require("@lib/access/door_pry")
+local ui_label = require("@lib/ui_label")
 
 type UseResult = boolean | { replaced: boolean }
 
@@ -27,9 +29,35 @@ local content = {
     tool = "crowbar",
 }
 
+local pry_closed_catwalk = action_rules.primary("pry_catwalk_closed", catwalk_floor.closed_selector())
+pry_closed_catwalk.label = "lunatic/tfs:ui.affordance.pry_floor"
+pry_closed_catwalk.refuse = {
+    {
+        when = true,
+        label = ui_label.pack("lunatic/tfs:items.crowbar.remove_cover_first"),
+    },
+}
+
 content.actions = {
-    action_rules.primary("pry_floor", action_rules.deck("floor_tiles", "dark_floor", "grid_cover", "glass_floor",
+    action_rules.primary("pry_floor", action_rules.deck(
+        "floor_tiles", "nonslip_floor", "glass_floor",
         "reinforced_glass_floor", "lead_glass_floor", "reinforced_lead_glass_floor")),
+    action_rules.primary("pry_floor", action_rules.deck(
+        "catwalk_floor_iron_open", "catwalk_floor_smooth_iron_open",
+        "catwalk_floor_maintenance_open", "catwalk_floor_titanium_open")),
+    pry_closed_catwalk,
+    action_rules.primary("pry_floor", action_rules.deck(
+        "textured_floor", "textured_floor_large", "textured_floor_half_h",
+        "textured_floor_half_v", "textured_floor_edge_s", "textured_floor_edge_n")),
+    action_rules.primary("pry_floor", action_rules.deck(
+        "textured_floor_edge_e", "textured_floor_edge_w", "textured_floor_corner_se",
+        "textured_floor_corner_nw", "textured_floor_corner_ne", "textured_floor_corner_sw")),
+    action_rules.primary("pry_floor", action_rules.deck(
+        "floor_tiles_large", "floor_tiles_half_h", "floor_tiles_half_v",
+        "floor_tiles_edge_s", "floor_tiles_edge_n")),
+    action_rules.primary("pry_floor", action_rules.deck(
+        "floor_tiles_edge_e", "floor_tiles_edge_w", "floor_tiles_corner_se",
+        "floor_tiles_corner_nw", "floor_tiles_corner_ne", "floor_tiles_corner_sw")),
     action_rules.primary("pry_door", {
         all = {
             action_rules.kind("door"),
@@ -79,6 +107,19 @@ if sim ~= nil then
     local function pry_door(ev: InteractionUsePayload): UseResult
         local actor, tool, at = ev.actor, ev.subject, ev.at
         local claim = ev.claim
+        if claim == nil or claim.kind == "turf" or claim.kind == "component" then
+            for _, row in sim.components_at(at) do
+                if catwalk_floor.is_closed(row.component)
+                    and (claim == nil or claim.kind ~= "component" or row.instance == claim.instance)
+                then
+                    sim.message.send({
+                        recipient = actor,
+                        message = sim.msg("lunatic/tfs:items.crowbar.remove_cover_first", {}),
+                    })
+                    return true
+                end
+            end
+        end
         local door = if claim and claim.kind == "door" then claim.entity else nil
         if door == nil then
             return { replaced = false }

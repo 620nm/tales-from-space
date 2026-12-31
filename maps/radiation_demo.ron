@@ -29,7 +29,7 @@
     legend: {
         ' ': (composition: ()),
         '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
-        '=': (composition: (components: [(component: "station_base"), (component: "dark_floor")])),
+        '=': (composition: (components: [(component: "station_base"), (component: "floor_tiles", color: Some("#414246"))])),
         'c': (composition: (components: [(component: "catwalk")])),
         '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
         'L': (composition: (components: [(component: "station_base"), (component: "lead_wall")])),

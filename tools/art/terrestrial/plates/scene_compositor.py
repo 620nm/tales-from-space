@@ -374,7 +374,7 @@ def render_diorama_frame(bank: AssetBank, scene: DioramaScene, frame_idx: int = 
 
     plating_tile = bank.get_cell("plating", 255, frame_idx, None)
     for (sx, sy), deck_id in sorted(scene.station_decks.items()):
-        if deck_id in ("open_floor", "wall", "reinforced_wall", "airlock_closed", "airlock_glass_closed"):
+        if deck_id in ("catwalk_floor_iron_open", "wall", "reinforced_wall", "airlock_closed", "airlock_glass_closed"):
             canvas.alpha_composite(plating_tile, (sx * 32, sy * 32))
         canvas.alpha_composite(bank.get_cell(deck_id, 255, frame_idx, None), (sx * 32, sy * 32))
 
@@ -590,7 +590,7 @@ def build_earth_main_scene() -> DioramaScene:
     rwall_coords = [(0, 4), (1, 4), (2, 4), (2, 5), (2, 7), (0, 8), (1, 8), (2, 8)]
     decks: dict[tuple[int, int], str] = {
         (0, 5): "floor", (1, 5): "floor", (0, 6): "floor", (1, 6): "floor",
-        (0, 7): "floor", (1, 7): "open_floor", (2, 6): "plating",
+        (0, 7): "floor", (1, 7): "catwalk_floor_iron_open", (2, 6): "plating",
         (3, 5): "plating", (3, 6): "plating", (3, 7): "plating",
         (4, 6): "plating", (4, 7): "plating", (5, 6): "plating",
     }

@@ -2,17 +2,20 @@ local physical_profiles = require("@lib/physical_profiles")
 local action_rules = require("@lib/action_rules")
 local dial_panel = require("@lib/dial_panel")
 local item_actions = require("@lib/item_actions")
-local decal_paints = require("@lib/decal_paints")
+local paints = require("@lib/colors/paints")
 
 -- The decal painter: tg's `/obj/item/airlock_painter/decal`
--- (code/game/objects/items/tools/engineering/painter/decal_painter.dm:1-30).
+-- (code/game/objects/items/tools/engineering/painter/decal_painter.dm:1-30),
+-- merged with the station's peel-newest-first erase mode (a deliberate
+-- divergence from tg, where decals come off only with the floor tile under
+-- them).
 --
 -- It lays down the markings a station is READ by: the trim round a
 -- department, the hazard line across a threshold, the arrow that says
 -- which way the cargo goes. What it lays down is supposed to be there,
 -- so no mop takes it off. It comes off with the deck it was painted on
 -- (decal_painter.dm:3, "Decals break when the floor tiles are
--- removed"), and otherwise with the eraser.
+-- removed"), or in Erase mode newest first.
 --
 -- NOT PORTED: the toner cartridge. tg's painter runs on one
 -- (`initial_ink_type = /obj/item/toner/large`, decal_painter.dm:9),
@@ -23,34 +26,42 @@ local decal_paints = require("@lib/decal_paints")
 -- decision against it.
 --
 -- tg picks decal, color and direction out of a tgui window with a live
--- preview. We have no such window, so the choice is three dials, the
+-- preview. We have no such window, so the choice is four dials, the
 -- surface the RPD already wears (`piping/rpd.luau`). tg's fourth
 -- control, the free color wheel (`set_painting_tool_color`,
 -- decal_painter.dm:135-138), is deliberately absent: the pack declares
 -- `decal_colors.free.play = false`, so a raw #RRGGBB in play is refused
 -- where it compiles. Free color is a MAPPER's tool here.
-local PAINTS = decal_paints.colors
+local PAINTS = paints.decal.colors
 
-type DecalChoice = { id: string, label: string, colored: boolean, facing: boolean }
+local MODE_PAINT, MODE_ERASE = 0, 1
+
+type DecalChoice = {
+    read id: string,
+    read label: string,
+    read icon: string,
+    read group: string,
+    read colored: boolean,
+    read facing: boolean,
+}
 
 -- Every decal a player may lay down, and what the dial calls it. The
--- ids are `content/compositions.luau`'s `decals` roster. The uncolored
--- rows take no paint: the stripes and the marks carry tg's own colors
--- in their own pixels.
-local DECALS: { DecalChoice } = {
-    { id = "trim", label = "Trim line", colored = true, facing = false },
-    { id = "trim_fill", label = "Trim line, filled", colored = true, facing = false },
-    { id = "tile", label = "Tiling", colored = true, facing = false },
-    { id = "hazard_line", label = "Hazard stripes", colored = false, facing = false },
-    { id = "hazard_line_red", label = "Hazard stripes, red", colored = false, facing = false },
-    { id = "hazard_line_white", label = "Hazard stripes, white", colored = false, facing = false },
-    { id = "mark_delivery", label = "Delivery square", colored = false, facing = false },
-    { id = "mark_bot", label = "Bot route", colored = false, facing = false },
-    { id = "mark_loading", label = "Loading area", colored = false, facing = true },
-    { id = "mark_arrow", label = "Arrow", colored = false, facing = true },
-    { id = "mark_caution", label = "Caution", colored = false, facing = true },
-    { id = "mark_stand_clear", label = "Stand clear", colored = false, facing = true },
-}
+-- ids are `content/compositions.luau`'s `decals` roster.
+local DECALS: { DecalChoice } = table.freeze({
+    table.freeze({ id = "trim", label = "Trim line", icon = "decal_trim_box", group = "Trim", colored = true, facing = false }),
+    table.freeze({ id = "trim_fill", label = "Trim line, filled", icon = "decal_trim_fill_box", group = "Trim", colored = true, facing = false }),
+    table.freeze({ id = "tile", label = "Tiling", icon = "decal_tile_edge_s", group = "Tile", colored = true, facing = false }),
+    table.freeze({ id = "tile_corner", label = "Tile corner", icon = "decal_tile_corner_nw", group = "Tile", colored = true, facing = true }),
+    table.freeze({ id = "tile_alternating", label = "Tile alternating", icon = "decal_tile_alternating_nw_se", group = "Tile", colored = true, facing = true }),
+    table.freeze({ id = "hazard_line", label = "Hazard stripes", icon = "decal_hazard_box", group = "Hazard", colored = true, facing = false }),
+    table.freeze({ id = "hazard_line.warningline", label = "Warning stripes", icon = "decal_hazard_box", group = "Hazard", colored = true, facing = false }),
+    table.freeze({ id = "mark_square_fill", label = "Filled square", icon = "decal_mark_square_fill", group = "Marks", colored = true, facing = false }),
+    table.freeze({ id = "mark_square", label = "Square outline", icon = "decal_mark_square", group = "Marks", colored = true, facing = false }),
+    table.freeze({ id = "mark_loading", label = "Loading area", icon = "decal_mark_loading_s", group = "Marks", colored = true, facing = true }),
+    table.freeze({ id = "mark_arrow", label = "Arrow", icon = "decal_mark_arrow_s", group = "Marks", colored = true, facing = true }),
+    table.freeze({ id = "mark_caution", label = "Caution", icon = "decal_mark_caution_s", group = "Marks", colored = true, facing = true }),
+    table.freeze({ id = "mark_stand_clear", label = "Stand clear", icon = "decal_mark_stand_clear_s", group = "Marks", colored = true, facing = true }),
+})
 
 -- The engine takes a cardinal letter; the dial says the word.
 local FACING_WORDS = { "South", "North", "East", "West" }
@@ -71,7 +82,7 @@ table.freeze(PANEL_DISPLAY)
 -- The engine's own ceiling on one tile (`MAX_DECALS_PER_TILE`, the
 -- engine's `docs/content-schema/decals.md`), read here only to tell a
 -- full tile from a deck that never takes paint.
-local DECAL_CAP = 4
+local DECAL_CAP = 8
 
 local content = {
     interaction_labels = {
@@ -90,6 +101,13 @@ local content = {
     inhand_sprite = { "held_decal_painter_l", "held_decal_painter_r" },
     dials = {
         {
+            key = "mode",
+            label = "Mode",
+            options = { "Paint", "Erase" },
+            icons = { "decal_painter", "decal_eraser" },
+            start = MODE_PAINT,
+        },
+        {
             key = "decal",
             label = "Decal",
             options = (function()
@@ -98,6 +116,20 @@ local content = {
                     names[index] = choice.label
                 end
                 return names
+            end)(),
+            icons = (function()
+                local icons = {}
+                for index, choice in DECALS do
+                    icons[index] = choice.icon
+                end
+                return icons
+            end)(),
+            groups = (function()
+                local groups = {}
+                for index, choice in DECALS do
+                    groups[index] = choice.group
+                end
+                return groups
             end)(),
             -- tg opens on `warningline` (decal_painter.dm:15); ours is
             -- the trim line, because a station is trimmed far more
@@ -122,7 +154,7 @@ local content = {
                 return hexes
             end)(),
             -- tg ships `selected_color = "yellow"` (decal_painter.dm:13),
-            -- the fifth entry of `lib/decal_paints.luau`'s roster.
+            -- the fifth entry of `lib/colors/paints.luau`'s decal roster.
             start = 4,
         },
         {
@@ -145,6 +177,7 @@ content.actions = {
 }
 
 if sim ~= nil then
+    local bloodshed = require("@lib/bloodshed")
     local script_definition =
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
 
@@ -172,6 +205,29 @@ if sim ~= nil then
         -- a bare deck click, which is what makes repainting work.
         if clicked ~= nil and clicked.entity ~= nil then
             return { replaced = false }
+        end
+        if assert(sim.dial.read(self, "mode")).index == MODE_ERASE then
+            local newest: number? = nil
+            for _, decal in sim.decals_at(ev.at) do
+                if newest == nil or decal.instance > newest then
+                    newest = decal.instance
+                end
+            end
+            if newest == nil then
+                sim.message.send({
+                    recipient = user,
+                    message = sim.msg("lunatic/tfs:items.decal_painter.nothing_to_erase", {}),
+                })
+                return true
+            end
+            sim.decal.remove({ at = ev.at, instance = newest })
+            bloodshed.clear_forensics(newest)
+            sim.sound.play({ sound = "paint_spray", at = ev.at })
+            sim.message.send({
+                recipient = user,
+                message = sim.msg("lunatic/tfs:items.decal_painter.erased", {}),
+            })
+            return true
         end
         local decal = DECALS[assert(sim.dial.read(self, "decal")).index + 1]
         local paint = if decal.colored

@@ -31,9 +31,8 @@
         ("soap_wet", Ase("art/items/debug/soap.aseprite", "idle")),
         ("soap_bubbles", AseAnim("art/items/debug/soap.aseprite", "bubbles")),
 
-        // A transparent maintenance grid drawn over the ordinary plating
-        // foundation and the cable/pipe runs beneath it.
-        ("open_floor", Ase("art/turf/open_floor.aseprite", "open_floor")),
+        // First-party catwalk floor tile stack icon (converted from tgstation tiles.dmi).
+        ("catwalk_tile", Ase("@catwalk_tile", "idle")),
         ("carpet_deco", Ase("art/turf/carpets/carpet_deco.aseprite", "idle")),
 
         // The drifting mark the gas overlay wears when the air over a
@@ -238,6 +237,7 @@
         ("rad_hood", "art/items/gear/rad_hood.aseprite"),
         ("lead_box", "art/items/storage/lead_box.aseprite"),
         ("lead_sheet", "art/items/materials/lead_sheet.aseprite"),
+        ("catwalk_tile", "art/items/catwalk_tile.aseprite"),
         ("uranium_ore", "art/items/materials/uranium_ore.aseprite"),
         ("uranium_sheet", "art/items/materials/uranium_sheet.aseprite"),
         ("rad_grenade", "art/items/weapons/rad_grenade.aseprite"),
@@ -361,6 +361,13 @@
             sprites: [
                 Directions("held_lead_sheet_l", "held_l"),
                 Directions("held_lead_sheet_r", "held_r"),
+            ],
+        ),
+        (
+            sheet: "catwalk_tile",
+            sprites: [
+                Directions("held_catwalk_tile_l", "held_l"),
+                Directions("held_catwalk_tile_r", "held_r"),
             ],
         ),
         (

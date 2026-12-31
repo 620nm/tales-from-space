@@ -1,5 +1,6 @@
 local physical_profiles = require("@lib/physical_profiles")
 local action_rules = require("@lib/action_rules")
+local catwalk_floor = require("@lib/catwalk_floor")
 
 -- The hand-held half of tg's atmospherics emergency resin kit. tg's
 -- backpack nozzle lays resin foam on an adjacent turf, with five charges
@@ -32,8 +33,14 @@ local content = {
     uses = 5,
 }
 
+local seal_catwalk = action_rules.primary("seal_catwalk", {
+    any = { catwalk_floor.closed_selector(), catwalk_floor.open_selector() },
+})
+seal_catwalk.label = "lunatic/tfs:ui.affordance.seal_deck"
+
 content.actions = {
-    action_rules.primary("seal_deck", action_rules.deck("floor_tiles", "grid_cover", "station_base", "reinforcement")),
+    action_rules.primary("seal_deck", action_rules.deck("floor_tiles", "station_base", "reinforcement")),
+    seal_catwalk,
 }
 
 if sim ~= nil then

@@ -1,8 +1,9 @@
 local physical_profiles = require("@lib/physical_profiles")
 local action_rules = require("@lib/action_rules")
+local catwalk_floor = require("@lib/catwalk_floor")
 local dial_panel = require("@lib/dial_panel")
 local item_actions = require("@lib/item_actions")
-local pipe_paints = require("@lib/pipe_paints")
+local paints = require("@lib/colors/paints")
 local rpd_shelf = require("@lib/rpd_shelf")
 local deck_adapter = require("@lib/atmos/deck_adapter")
 
@@ -54,7 +55,7 @@ for _, recipe in RECIPES do
 end
 
 -- The painter and the map editor read the same content-owned roster.
-local COLORS = pipe_paints.colors
+local COLORS = paints.pipe.colors
 
 -- The five pipe channels as bitmasks, the same list an ordinary length of
 -- pipe carries (items/pipe.luau; PIPING_LAYER_MIN..MAX,
@@ -151,7 +152,7 @@ local function lay_run(
         if shared_vertical then
             deck_adapter.place(at, kind, deck_adapter.facing(user, at, facing_of(self)), nil)
         else
-            local paint = if recipe.paints ~= false then paint_of(self).name else nil
+            local paint = if recipe.paints ~= false then paint_of(self).id else nil
             sim.conduit.place({
                 at = at,
                 conduit = "pipe",
@@ -252,7 +253,7 @@ local content = {
             options = (function()
                 local names = {}
                 for i, c in COLORS do
-                    names[i] = c.name
+                    names[i] = c.id
                 end
                 return names
             end)(),
@@ -322,9 +323,16 @@ build_underfloor_fixture.visible = underfloor_fixture_recipe
 
 local build_over_tile = action_rules.primary(
     "build_pipe",
-    action_rules.deck("station_base", "floor_tiles", "reinforcement", "grid_cover", "catwalk"),
+    action_rules.deck("station_base", "floor_tiles", "reinforcement", "catwalk"),
     action_rules.fact("held.dial", "mode=Build")
 )
+
+local build_over_catwalk = action_rules.primary(
+    "build_on_catwalk_floor",
+    { any = { catwalk_floor.closed_selector(), catwalk_floor.open_selector() } },
+    action_rules.fact("held.dial", "mode=Build")
+)
+build_over_catwalk.label = "lunatic/tfs:ui.affordance.build_pipe"
 
 -- Clicking an exposed pipe sprite while building (e.g. placing a device or
 -- crossing pipe on another layer over an existing run) still enters Build.
@@ -364,6 +372,7 @@ content.actions = {
     build_conduit,
     build_underfloor_fixture,
     build_over_tile,
+    build_over_catwalk,
     build_on_pipe,
     build_on_inline_device,
     action_rules.self_use("view_interface"),
@@ -459,13 +468,13 @@ if sim ~= nil then
                 if channel == conduit.channel then
                     sim.dial.set({ entity = self, key = "layer", index = index - 1 })
                     for c, color in COLORS do
-                        if color.name == conduit.paint then
+                        if color.id == conduit.paint then
                             sim.dial.set({ entity = self, key = "paint", index = c - 1 })
                             sim.message.send({
                                 recipient = user,
                                 message = sim.msg("lunatic/tfs:items.rpd.copied", {
                                     layer = index,
-                                    color = color.name,
+                                    color = color.id,
                                 }),
                             })
                             return true

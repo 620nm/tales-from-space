@@ -31,7 +31,7 @@ are cited as the engine's `docs/…`; upstream paths are tgstation at the revisi
   - Frame durations are multiples of `100 ms` (`1 ds` in BYOND DMI metadata); never `<100 ms`.
   - **Static housing invariant**: `0` housing pixels may shift during operating loops; motion stays inside the working bay, fluid surface, or flame/arc overlay.
 - **Art Gate Tripwire ([`tools/test-bake-art.mjs`](../../tools/test-bake-art.mjs))**:
-  - `no_sprite_is_a_bare_color_mask`: Any sprite with `>=40` opaque pixels where `>=85%` of pixels share one exact achromatic RGB value fails `sh tools/check.sh` unless exempted in `FLAT_BY_DESIGN = ["white", "space", "ghost", "wind_streak"]` or `FLAT_FAMILIES = ["decal_"]`.
+  - `no_sprite_is_a_bare_color_mask`: Any sprite with `>=40` opaque pixels where `>=85%` of pixels share one exact achromatic RGB value fails `sh tools/check.sh` unless exempted in `FLAT_BY_DESIGN = ["white", "space", "ghost", "wind_streak", "floor"]`, `FLAT_FAMILIES = ["decal_"]`, or `isSeamOverlay` (`*_seam` translucent seam overlays).
   - **Implication for grayscale runtime-tinted assets** (puddles, powders, crystals, smoke, foam): The grayscale source sprite **must preserve multi-step internal value shading** (highlights, midtones, dark edge/core) so that after `Luminance(...)` or runtime multiply tinting it still has depth and passes the gate.
 
 ### 1.2 Canonical Palette ([`docs/art-reference/palettes/tales-from-space.gpl`](../../docs/art-reference/palettes/tales-from-space.gpl))
@@ -52,9 +52,9 @@ From bottom (drawn first) to top (drawn last):
 1. `substrate` — Planetary/environment base (`space`, `ground`, `rock_floor`).
 2. `cover` — Structural turf stack:
    - `support` (`station_base` plating, `lattice`, `catwalk`)
-   - `exposed_cover` (`floor` / `dark_floor` / `reinforced_floor` when subfloor access is open; `open_floor` stays on `grid_cover` and other covers)
+   - `exposed_cover` (`floor` / `textured_floor` / `reinforced_floor` when subfloor access is open)
    - `infrastructure` (`pipe`, `power` cable)
-   - `cover` occupants (`floor_tiles`, `dark_floor`, `grid_cover`, `reinforcement`, `wall`, `reinforced_wall`, `rock`, `grille`, `glass_floor`, `reinforced_glass_floor`, `lead_glass_floor`, `reinforced_lead_glass_floor`)
+   - `cover` occupants (`floor_tiles`, `textured_floor` and its `large`/`half`/`edge`/`corner` layouts, `nonslip_floor`, `catwalk_floor_{iron,smooth_iron,maintenance,titanium}{,_open}`, `reinforcement`, `wall`, `reinforced_wall`, `rock`, `grille`, `glass_floor`, `reinforced_glass_floor`, `lead_glass_floor`, `reinforced_lead_glass_floor`)
    - `glazing` (`window_pane`, `reinforced_window_pane`, `lead_window_pane`, `reinforced_lead_window_pane`, parent of `cover`)
 3. `decal` — Trimlines, floor tile paint overlays, hazard stripes, floor markings, blood splatters.
 4. `residue` — Settled shrapnel shards (`Kind 0`) and fallout dust (`Kind 1`) from [`content/residue_appearances.luau`](../../content/residue_appearances.luau).

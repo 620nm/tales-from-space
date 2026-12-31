@@ -76,7 +76,7 @@ local opened = assert(t.composition(2, 1))
 assert(#opened.components == 0 and opened.resolved_substrate == nil, "the opened deck is an open hole")
 assert(assert(t.composition(2, 1)).substrate == nil, "opening the deck does not invent an override")
 
-for _, cover in ipairs({ "floor_tiles", "grid_cover" }) do
+for _, cover in { "floor_tiles", "catwalk_floor_iron_open" } do
     local player = bench("ground", cover, false)
     local base = assert(t.component_instance(2, 1, "station_base"))
     take(player, 1, 2, "welder")
@@ -89,7 +89,7 @@ for _, cover in ipairs({ "floor_tiles", "grid_cover" }) do
             "naming the protected base cannot expose its removal action")
     end
     local selected = pcall(function() t.click_component(player, 2, 1, base) end)
-    if cover == "grid_cover" then assert(selected, "the base can be selected through the mesh") end
+    if cover == "catwalk_floor_iron_open" then assert(selected, "the base can be selected through the open catwalk frame") end
     t.run_seconds(4.5)
     assert(t.component_instance(2, 1, "station_base") == base, "a base token cannot bypass cover access")
     t.click_component(player, 2, 1, assert(t.component_instance(2, 1, cover)))

@@ -49,12 +49,16 @@ def png_file_to_data_uri(path: str | Path) -> str:
     return "data:image/png;base64," + base64.b64encode(data).decode("ascii")
 
 
-def extract_aseprite_tag_frame(ase_rel: str, tag: str | None = None) -> Image.Image:
+def extract_aseprite_tag_frame(ase_rel: str, tag: str | None = None, layer: str | None = None) -> Image.Image:
     src = PACK_ROOT / ase_rel
     safe_tag = (tag or "f1").replace("/", "_")
-    tmp_out = OUT_ROOT / f"_tmp_{src.stem}_{safe_tag}.png"
+    safe_layer = f"_{layer}" if layer else ""
+    tmp_out = OUT_ROOT / f"_tmp_{src.stem}{safe_layer}_{safe_tag}.png"
     tmp_out.parent.mkdir(parents=True, exist_ok=True)
-    cmd = [aseprite_binary(), "-b", str(src)]
+    cmd = [aseprite_binary(), "-b"]
+    if layer is not None:
+        cmd += ["--layer", layer]
+    cmd += [str(src)]
     if tag is not None:
         cmd += ["--frame-tag", tag]
     else:
@@ -68,7 +72,10 @@ def extract_aseprite_tag_frame(ase_rel: str, tag: str | None = None) -> Image.Im
 
 def collect_reference_assets() -> dict[str, Any]:
     ctx = load_context_tiles()
-    open_floor_im = extract_aseprite_tag_frame("assets/originals/art/turf/open_floor.aseprite", "open_floor")
+    catwalk_open_im = tint_rgba(
+        extract_aseprite_tag_frame("assets/originals/art/turf/catwalk_floor.aseprite", "open", layer="iron_base"),
+        (151, 151, 151),
+    )
 
     pipe_stub_n = extract_aseprite_tag_frame("assets/originals/art/subfloor/plumbing/pipe_underlays.aseprite", "intact_1_3-s")
     pipe_stub_e = extract_aseprite_tag_frame("assets/originals/art/subfloor/plumbing/pipe_underlays.aseprite", "intact_4_3-s")
@@ -86,7 +93,7 @@ def collect_reference_assets() -> dict[str, Any]:
     turfs = {
         "floor": {"label": "Standard Station Floor (#808080 — Covers Pipe)", "src": img_to_data_uri(ctx["floor"]), "exposes_pipe": False},
         "plating": {"label": "Subfloor Plating (#36373a — Exposes Pipe)", "src": img_to_data_uri(ctx["plating"]), "exposes_pipe": True},
-        "open_grid": {"label": "Open Maintenance Grid (Exposes Pipe)", "src": img_to_data_uri(ctx["plating"]), "exposes_pipe": True, "cover_src": img_to_data_uri(open_floor_im)},
+        "open_grid": {"label": "Open Catwalk Floor (Exposes Pipe)", "src": img_to_data_uri(ctx["plating"]), "exposes_pipe": True, "cover_src": img_to_data_uri(catwalk_open_im)},
         "reinforced_floor": {"label": "Engine Reinforced Deck (#232127)", "src": img_to_data_uri(ctx["reinforced_floor"]), "exposes_pipe": False},
         "white_floor": {"label": "Medbay Cleanroom White (#d9d9d9)", "src": img_to_data_uri(ctx["white_floor"]), "exposes_pipe": False},
         "dark_floor": {"label": "Dark Checker Deck", "src": img_to_data_uri(ctx["dark_floor"]), "exposes_pipe": False},

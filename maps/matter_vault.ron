@@ -7,7 +7,7 @@
     legend: {
         '#': (composition: (components: [(component: "station_base"), (component: "wall")])),
         '.': (composition: (components: [(component: "station_base"), (component: "floor_tiles")])),
-        '=': (composition: (components: [(component: "station_base"), (component: "dark_floor")])),
+        '=': (composition: (components: [(component: "station_base"), (component: "floor_tiles", color: Some("#414246"))])),
     },
     levels: [
         (
@@ -69,7 +69,7 @@
             decals: [
                 (x: 5, y: 4, decal: "hazard_line"), (x: 6, y: 4, decal: "hazard_line"),
                 (x: 8, y: 4, decal: "hazard_line"), (x: 9, y: 4, decal: "hazard_line"),
-                (x: 6, y: 5, decal: "mark_delivery"), (x: 8, y: 5, decal: "mark_delivery"),
+                (x: 6, y: 5, decal: "mark_square_fill"), (x: 8, y: 5, decal: "mark_square_fill"),
                 (x: 3, y: 3, decal: "trim", paint: Some("blue")),
                 (x: 3, y: 4, decal: "trim", paint: Some("blue")),
                 (x: 3, y: 5, decal: "trim", paint: Some("blue")),

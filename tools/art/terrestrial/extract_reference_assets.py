@@ -233,19 +233,25 @@ class ExtractionContext:
         return acc
 
     def export_aseprite_frames(
-        self, ase_path: Path, tmp_sheet_path: Path, *, first_frame_only: bool = False
+        self, ase_path: Path, tmp_sheet_path: Path, *, first_frame_only: bool = False, layer: str | None = None
     ) -> tuple[list[Image.Image], list[int]]:
         """Export frames and frame durations read-only from `ase_path` (only frame 1 when asked)."""
         if not ase_path.exists():
             raise FileNotFoundError(f"Missing Aseprite source: {ase_path}")
         safe_sheet = assert_out_write(tmp_sheet_path, self.out_dir)
         safe_json = assert_out_write(tmp_sheet_path.with_suffix(".json"), self.out_dir)
+        cmd = [self.ase_bin, "-b"]
+        if layer is not None:
+            cmd += ["--layer", layer]
+        if first_frame_only:
+            cmd += ["--frame-range", "0,0"]
+        cmd += [
+            str(ase_path),
+            "--sheet", str(safe_sheet), "--sheet-type", "horizontal",
+            "--format", "json-array", "--data", str(safe_json),
+        ]
         subprocess.run(
-            [
-                self.ase_bin, "-b", *(["--frame-range", "0,0"] if first_frame_only else []), str(ase_path),
-                "--sheet", str(safe_sheet), "--sheet-type", "horizontal",
-                "--format", "json-array", "--data", str(safe_json),
-            ],
+            cmd,
             check=True,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
@@ -388,10 +394,16 @@ def extract_tfs_station(ctx: ExtractionContext) -> list[dict[str, Any]]:
     add_single("floor", "Station Deck Tile", "station", floors.crop("floor"), 'icons/turf/floors.dmi:"floor" (10-turf-fixtures-and-tools.ron:66)')
     add_single("reinforced_floor", "Reinforced Engine Deck", "station", floors.crop("engine"), 'icons/turf/floors.dmi:"engine" (10-turf-fixtures-and-tools.ron:73)')
 
-    tmp_open = ctx.cache_dir / "tfs_station" / "_open_floor_raw.png"
-    open_frames, _ = ctx.export_aseprite_frames(ORIGINALS_ART / "turf/open_floor.aseprite", tmp_open)
-    tmp_open.unlink(missing_ok=True)
-    add_single("open_floor", "Maintenance Open Floor Grid", "station", open_frames[0], "assets/originals/art/turf/open_floor.aseprite (95-originals.ron:22)")
+    tmp_cw = ctx.cache_dir / "tfs_station" / "_catwalk_floor_iron_open_raw.png"
+    cw_frames, _ = ctx.export_aseprite_frames(ORIGINALS_ART / "turf/catwalk_floor.aseprite", tmp_cw, layer="iron_base")
+    tmp_cw.unlink(missing_ok=True)
+    cw_im = Image.new("RGBA", cw_frames[1].size, (0, 0, 0, 0))
+    for y in range(cw_im.height):
+        for x in range(cw_im.width):
+            r, g, b, a = cw_frames[1].getpixel((x, y))
+            if a:
+                cw_im.putpixel((x, y), ((r * 151 + 127) // 255, (g * 151 + 127) // 255, (b * 151 + 127) // 255, a))
+    add_single("catwalk_floor_iron_open", "Open Iron Catwalk Floor", "station", cw_im, "assets/originals/art/turf/catwalk_floor.aseprite (10-turf-fixtures-and-tools.ron)")
 
     add_single("rock_floor", "Asteroid Mined Rock Floor", "terrain", floors.crop("asteroid"), 'icons/turf/floors.dmi:"asteroid" (10-turf-fixtures-and-tools.ron:65; code/game/turfs/open/asteroid.dm:5-14)')
     add_single("ground", "Exterior Snow / Pale Ground", "ice", ctx.get_dmi("turf/snow.dmi").crop("snow"), 'icons/turf/snow.dmi:"snow" (10-turf-fixtures-and-tools.ron:63; code/game/turfs/open/snow.dm:4-7)')

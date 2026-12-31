@@ -524,7 +524,7 @@ t.world(
             ],
             items: [
                 (1, 1, "toolbox"),
-                (1, 2, "decal_eraser"),
+                (1, 2, "decal_painter"),
                 (1, 2, "blood_pack.o_minus"),
                 (2, 2, "syringe"),
                 (2, 2, "beaker"),
@@ -700,13 +700,17 @@ assert(t.pos(victim2) == 4, "victim2 steps clear of the blood decal")
 
 t.drop(medic2)
 t.run_ticks(2)
-local eraser = assert(t.target_at(medic2, 1, 2, "decal_eraser"), "decal eraser on deck")
-t.click(medic2, 1, 2, eraser)
+local painter = assert(t.target_at(medic2, 1, 2, "decal_painter"), "decal painter on deck")
+t.click(medic2, 1, 2, painter)
 t.run_ticks(2)
-assert(t.hands(medic2).held == "decal_eraser", "medic2 holds decal eraser")
+assert(t.hands(medic2).held == "decal_painter", "medic2 holds decal painter")
+t.use_self(medic2)
+t.tick()
+ui_controls.press(medic2, "/dial/mode/1")
+t.run_ticks(2)
 composition.click_deck(medic2, 3, 1)
 t.run_ticks(2)
-assert(blood_decal_at(3, 1) == nil, "decal eraser removes the first blood decal")
+assert(blood_decal_at(3, 1) == nil, "decal painter erase mode removes the first blood decal")
 
 t.move(victim2, "west")
 t.run_ticks(clock.deadline_ticks(0.3) + 2)

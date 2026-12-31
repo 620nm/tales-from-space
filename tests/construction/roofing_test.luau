@@ -84,10 +84,14 @@ assert(
 )
 assert(assert(t.structure_at(7, 9)).state == "displaced", "the girder stays loose")
 
--- ---- a deck tool answers on bare roofing: the eraser lifts a patch ----
+-- ---- a deck tool answers on bare roofing: erase mode lifts a patch ----
 t.drop(p)
 t.run_ticks(2)
-take(9, 10, "decal_eraser")
+take(9, 10, "decal_painter")
+t.use_self(p)
+t.tick()
+ui_controls.press(p, "/dial/mode/1")
+t.run_ticks(2)
 assert(#t.decals_at(9, 9) == 1, "a patch to scrub off")
 t.click_component(p, 9, 9, assert(t.component_instance(9, 9, "roof_membrane")))
 t.run_seconds(2)

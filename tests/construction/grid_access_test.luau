@@ -1,4 +1,5 @@
--- A grid discloses its runs through the mesh while denying tool access.
+-- A closed catwalk floor discloses its runs through the grate while denying tool access;
+-- an open catwalk floor exposes both runs for tooling.
 local conduit_channels = require("@helpers/conduit_channels")
 
 local BENCH = [==[(
@@ -42,25 +43,33 @@ local function take(player: number, conduit: string)
     assert(t.hands(player).held == item)
 end
 
-for _, state in ipairs({ "closed", "open" }) do
-    for _, conduit in ipairs({ "power", "pipe" }) do
-        local channel = if conduit == "power" then "l1" else "l3"
-        local player = bench(string.format(
-            ', (component: "grid_cover", controls: {"power": "%s", "pipe": "%s"})', state, state
-        ))
-        take(player, conduit)
-        local instance = assert(t.conduit_instance(2, 1, conduit, channel))
-        assert(t.examine_conduit(player, 2, 1, instance), "the run remains examinable through the mesh")
-        assert(not t.conduit_exposed(2, 1, conduit), "every installed grid state denies tools")
-        local action = if conduit == "power" then "cut_cable" else "unfasten_pipe"
-        for _, hint in ipairs(t.action_hints(player, conduit_channels.target(2, 1, conduit, channel, instance))) do
-            assert(hint.id ~= action, "a named disclosed run offers no forbidden tool action")
-        end
-        t.click_conduit(player, 2, 1, instance)
-        t.run_seconds(1.5)
-        assert(t.conduit_instance(2, 1, conduit, channel) == instance, "a click through the grid preserves the run")
-        assert(#t.ledger_rows("ConduitRemoved") == 0, "the refused click records no removal")
+for _, conduit in { "power", "pipe" } do
+    local channel = if conduit == "power" then "l1" else "l3"
+    local player = bench(', (component: "catwalk_floor_iron")')
+    take(player, conduit)
+    local instance = assert(t.conduit_instance(2, 1, conduit, channel))
+    assert(t.examine_conduit(player, 2, 1, instance), "the run remains examinable through the grate")
+    assert(not t.conduit_exposed(2, 1, conduit), "a closed catwalk floor denies tools")
+    local action = if conduit == "power" then "cut_cable" else "unfasten_pipe"
+    for _, hint in t.action_hints(player, conduit_channels.target(2, 1, conduit, channel, instance)) do
+        assert(hint.id ~= action, "a named disclosed run offers no forbidden tool action")
     end
+    t.click_conduit(player, 2, 1, instance)
+    t.run_seconds(1.5)
+    assert(t.conduit_instance(2, 1, conduit, channel) == instance, "a click through the closed catwalk preserves the run")
+    assert(#t.ledger_rows("ConduitRemoved") == 0, "the refused click records no removal")
+end
+
+for _, conduit in { "power", "pipe" } do
+    local channel = if conduit == "power" then "l1" else "l3"
+    local player = bench(', (component: "catwalk_floor_iron_open")')
+    take(player, conduit)
+    local instance = assert(t.conduit_instance(2, 1, conduit, channel))
+    assert(t.examine_conduit(player, 2, 1, instance), "the run remains examinable through the open frame")
+    assert(t.conduit_exposed(2, 1, conduit), "an open catwalk floor exposes conduits to tools")
+    t.click_conduit(player, 2, 1, instance)
+    t.run_seconds(1.5)
+    assert(t.conduit_instance(2, 1, conduit, channel) == nil, "tooling works through an open catwalk floor")
 end
 
 -- A tool already in progress revalidates the newly installed cover.
@@ -90,9 +99,9 @@ for _, conduit in ipairs({ "power", "pipe" }) do
     t.click_conduit(player, 2, 1, instance)
     t.run_ticks(2)
     assert(#t.ledger_rows("DoAfterStarted") == starts_before + 1, "the correct tool starts before the cover is installed")
-    assert(t.set_composition(2, 1, "grid"), "the grid is the changed precondition")
+    assert(t.set_composition(2, 1, "catwalk_floor"), "the closed catwalk floor is the changed precondition")
     t.run_seconds(1.5)
-    assert(t.conduit_instance(2, 1, conduit, channel) == instance, "completion rechecks the grid's access policy")
+    assert(t.conduit_instance(2, 1, conduit, channel) == instance, "completion rechecks the catwalk floor's access policy")
     assert(#t.ledger_rows("ConduitRemoved") == 0, "the interrupted tool records no removal")
 end
 

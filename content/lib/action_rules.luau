@@ -31,7 +31,7 @@ function rules.kind(kind: string): Selector
 end
 
 local supports = { "station_base", "lattice", "catwalk" }
-local plated_ids = { "floor_tiles", "reinforcement", "grid_cover", table.unpack(supports) }
+local plated_ids = { "floor_tiles", "reinforcement", table.unpack(supports) }
 local deck_ids = { "roof_membrane", table.unpack(plated_ids) }
 
 local function deck_matches(fact: string, ids: { string }): Selector
@@ -105,10 +105,10 @@ function rules.plated_deck(): Selector
     return deck(plated_ids)
 end
 
--- Plating or roofing, bare or under a tile or a grid. A cover hides the base
+-- Plating or roofing, bare or under a tile. A cover hides the base
 -- under it from these facts, so each is named.
 function rules.sealed_deck(): Selector
-    local ids = { "station_base", "roof_membrane", "floor_tiles", "grid_cover" }
+    local ids = { "station_base", "roof_membrane", "floor_tiles" }
     local clicked: { Selector } = { rules.kind("turf") }
     for _, id in ids do
         clicked[#clicked + 1] = rules.fact("target.component", id)

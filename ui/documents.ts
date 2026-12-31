@@ -39,6 +39,7 @@ import type {
   IntakeState,
   StripState,
   SurgeryChoicesState,
+  TilingState,
   TurbineState,
   VesselPanelState,
 } from "./document-model";
@@ -86,6 +87,7 @@ import { copierBody } from "./documents-copier";
 import { turbineParts } from "./documents-turbine";
 import { scrubberBody } from "./documents-scrubber";
 import { dialsBody } from "./documents/dials";
+import { tilingBody } from "./documents/tiling";
 import { statusDisplayBody } from "./documents/status-display";
 import { intakeBody } from "./documents/intake";
 import { helmBody } from "./documents/helm";
@@ -96,9 +98,9 @@ import { stripBody } from "./documents/strip";
 import { pipePanelBody } from "./documents/pipe-panel";
 import { vesselBody } from "./documents/vessel";
 import { dockBody } from "./documents/dock";
+import { showerBody } from "./documents/shower";
 import { pyrolyzerBody } from "./documents/pyrolyzer";
 import { analyzerBody } from "./documents/analyzer";
-import { showerBody } from "./documents/shower";
 import { electrolyzerBody } from "./documents/electrolyzer";
 import { retainServerRackState, serverRackBody, sweepRemoteServerRackState } from "./documents/server-rack";
 import {
@@ -130,6 +132,7 @@ const WIDTH: Record<string, number> = {
   camera_monitor: 980,
   scrubber: 460,
   dials: 520,
+  tiling: 460,
   status_display: 420,
   helm: 480,
   intake: 560,
@@ -140,10 +143,10 @@ const WIDTH: Record<string, number> = {
   pipe: 460,
   vessel: 440,
   dock: 460,
+  shower: 440,
   pyrolyzer: 460,
   analyzer: 440,
   electrolyzer: 460,
-  shower: 440,
   server_rack: 500,
   research_console: 960,
   protolathe: 580,
@@ -160,16 +163,17 @@ type ScriptPanel =
   | { kind: "power"; value: PowerState }
   | { kind: "vessel"; value: VesselPanelState }
   | { kind: "dock"; value: DockPanelState }
+  | { kind: "shower"; value: ShowerPanelState }
   | { kind: "pyrolyzer"; value: PyrolyzerState }
   | { kind: "analyzer"; value: AnalyzerState }
   | { kind: "electrolyzer"; value: ElectrolyzerState }
-  | { kind: "shower"; value: ShowerPanelState }
   | { kind: "server_rack"; value: ServerRackState }
   | { kind: "research_console"; value: ResearchConsoleState }
   | { kind: "protolathe"; value: ProtolatheState }
   | { kind: "matter_vault"; value: MatterVaultView }
   | { kind: "air_alarm"; value: AirAlarmState }
   | { kind: "dials"; value: DialsState }
+  | { kind: "tiling"; value: TilingState }
   | { kind: "status_display"; value: StatusDisplayState }
   | { kind: "intake"; value: IntakeState }
   | { kind: "helm"; value: HelmState }
@@ -200,16 +204,17 @@ function scriptPanel(data: Json | undefined): ScriptPanel {
     case "meter":
       return { kind: "vessel", value: data as unknown as VesselPanelState };
     case "dock": return { kind, value: data as unknown as DockPanelState };
+    case "shower": return { kind, value: data as unknown as ShowerPanelState };
     case "pyrolyzer": return { kind, value: data as unknown as PyrolyzerState };
     case "analyzer": return { kind, value: data as unknown as AnalyzerState };
     case "electrolyzer": return { kind, value: data as unknown as ElectrolyzerState };
     case "server_rack": return { kind, value: data as unknown as ServerRackState };
-    case "shower": return { kind, value: data as unknown as ShowerPanelState };
     case "research_console": return { kind, value: data as unknown as ResearchConsoleState };
     case "protolathe": return { kind, value: data as unknown as ProtolatheState };
     case "matter_vault": return { kind, value: data as unknown as MatterVaultView };
     case "air_alarm": return { kind, value: record as unknown as AirAlarmState };
     case "dials": return { kind, value: data as unknown as DialsState };
+    case "tiling": return { kind, value: data as unknown as TilingState };
     case "status_display": return { kind, value: data as unknown as StatusDisplayState };
     case "intake": return { kind, value: data as unknown as IntakeState };
     case "helm": return { kind, value: data as unknown as HelmState };
@@ -412,14 +417,14 @@ export function documents(
       } else if (selected.kind === "dock") {
         width = WIDTH.dock;
         body = dockBody(id, doc, selected.value, (state as Partial<ScriptState>).live, active);
+      } else if (selected.kind === "shower") {
+        width = WIDTH.shower;
+        body = showerBody(id, doc, selected.value, (state as Partial<ScriptState>).live, active);
       } else if (selected.kind === "pyrolyzer") {
         width = WIDTH.pyrolyzer;
         body = pyrolyzerBody(id, doc, selected.value, (state as Partial<ScriptState>).live, active);
       } else if (selected.kind === "analyzer") {
         width = WIDTH.analyzer;
-      } else if (selected.kind === "shower") {
-        width = WIDTH.shower;
-        body = showerBody(id, doc, selected.value, (state as Partial<ScriptState>).live, active);
         body = analyzerBody(id, doc, selected.value, (state as Partial<ScriptState>).live);
       } else if (selected.kind === "electrolyzer") {
         width = WIDTH.electrolyzer;
@@ -465,6 +470,9 @@ export function documents(
       } else if (selected.kind === "dials") {
         width = WIDTH.dials;
         body = dialsBody(id, doc, selected.value, (state as Partial<ScriptState>).live, active);
+      } else if (selected.kind === "tiling") {
+        width = WIDTH.tiling;
+        body = tilingBody(id, doc, selected.value, (state as Partial<ScriptState>).live, active);
       } else if (selected.kind === "status_display") {
         width = WIDTH.status_display;
         body = statusDisplayBody(id, doc, selected.value, active);

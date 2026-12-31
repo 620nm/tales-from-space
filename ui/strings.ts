@@ -64,6 +64,7 @@ export const STOCK = tfs("ui.shelf.stock");
 export const VEND = tfs("ui.shelf.vend");
 export const ARM = tfs("ui.shelf.arm");
 export const ARMED = tfs("ui.shelf.armed");
+export const CRAFT = tfs("ui.shelf.craft");
 export const SEAL = tfs("ui.matter.seal");
 export const SEALED = tfs("ui.matter.sealed");
 export const OPEN_SHELL = tfs("ui.matter.open");

@@ -45,7 +45,19 @@ function composition.describe(x: number, y: number): string
 end
 
 function composition.deck_instance(x: number, y: number): number?
-    for _, component in ipairs({ "floor_tiles", "grid_cover", "reinforcement", "station_base" }) do
+    for _, component in {
+        "floor_tiles",
+        "catwalk_floor_iron",
+        "catwalk_floor_iron_open",
+        "catwalk_floor_smooth_iron",
+        "catwalk_floor_smooth_iron_open",
+        "catwalk_floor_maintenance",
+        "catwalk_floor_maintenance_open",
+        "catwalk_floor_titanium",
+        "catwalk_floor_titanium_open",
+        "reinforcement",
+        "station_base",
+    } do
         local instance = t.component_instance(x, y, component)
         if instance then return instance end
     end

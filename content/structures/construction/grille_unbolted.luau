@@ -60,7 +60,6 @@ return {
                                 action_rules.fact("target.has_component", "station_base"),
                                 action_rules.fact("target.has_component", "floor_tiles"),
                                 action_rules.fact("target.has_component", "reinforcement"),
-                                action_rules.fact("target.has_component", "grid_cover"),
                             },
                         },
                     },

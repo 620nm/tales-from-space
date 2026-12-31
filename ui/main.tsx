@@ -28,6 +28,7 @@ import { bodyTarget } from "./doll";
 import { HUD_CONTROLS_ANCHOR, closeStorage, presentInventory, storageRegion } from "./inventory-storage";
 import { pollContinuation } from "./files";
 import { documents, sweepRemoteDocumentState } from "./documents";
+import { tilingShortcut } from "./documents/tiling";
 import { finishPaperPreviews } from "./writing-text";
 import { claimedCameraKeys } from "./documents/camera-monitor";
 import { openRemoteDesktopCamera } from "./documents-desktop";
@@ -265,14 +266,24 @@ const ui: GuestUi = {
     return Pane("gameplay", children, { cls: ["hud", "centered"] });
   },
   onEvent(e, rawView) {
-    const binding = shortcut(e.id);
-    if (!binding) return event(e, rawView);
     const view = rawView as unknown as GameplayView;
     const panelDocuments = Object.values(view.documents ?? {});
     const stationAi = stationAiDocumentFor(view, panelDocuments);
     const activeRemote = liveRemoteContext(view, stationAi, panelDocuments);
-    const command = typeof binding === "function" ? binding(activeRemote?.remoteView ?? view) : binding;
     const stationAiPiloting = Boolean(stationAi?.data?.pilot);
+    const activeDocs = activeRemote
+      ? Object.values(activeRemote.remoteView.documents ?? {})
+      : panelDocuments;
+    const tiling = tilingShortcut(e.id, activeRemote?.remoteView ?? view, activeDocs);
+    if (tiling.handled) {
+      if (tiling.action && stationAiPiloting && !activeRemote) return { action: undefined };
+      if (tiling.action && renderedRemote !== activeRemote?.scope.scopeKey) return { action: undefined };
+      if (tiling.action) return { action: activeRemote ? activeRemote.scope.wrap(tiling.action) : tiling.action };
+      return { action: undefined };
+    }
+    const binding = shortcut(e.id);
+    if (!binding) return event(e, rawView);
+    const command = typeof binding === "function" ? binding(activeRemote?.remoteView ?? view) : binding;
     if (command && stationAiPiloting && !activeRemote) return { action: undefined };
     if (command && renderedRemote !== activeRemote?.scope.scopeKey) return { action: undefined };
     if (command) return { action: activeRemote ? activeRemote.scope.wrap(command) : command };

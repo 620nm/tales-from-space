@@ -1,6 +1,7 @@
-local decal_paints = require("@lib/decal_paints")
+local catwalk_floor = require("@lib/catwalk_floor")
+local floor_tiling = require("@lib/floor_tiling")
+local paints = require("@lib/colors/paints")
 local load_classes = require("@lib/load_classes")
-local pipe_paints = require("@lib/pipe_paints")
 local pipe_thermal = require("@lib/thermal")
 
 local function policy(visible: boolean, accessible: boolean)
@@ -28,6 +29,34 @@ local function barrier_controls()
         control.states = { control.states[1] }
     end
     return result
+end
+
+-- Closed catwalk floor (tg catwalk_plating.dm:18): subfloor support, power,
+-- and pipe stay visible and examinable with no tool or install access.
+local function catwalk_closed_controls()
+    local result = {}
+    for _, descendant in { "support", "power", "pipe" } do
+        result[#result + 1] = {
+            id = descendant,
+            descendant = descendant,
+            default = "closed",
+            states = { { id = "closed", policy = policy(true, false) } },
+        }
+    end
+    return result
+end
+
+-- Open catwalk floor (tg catwalk_plating.dm:39-44): plating stays protected
+-- while power cables and pipes allow tooling and installation.
+local function catwalk_open_controls()
+    return {
+        { id = "support", descendant = "support", default = "closed",
+            states = { { id = "closed", policy = policy(true, false) } } },
+        { id = "power", descendant = "power", default = "closed",
+            states = { { id = "closed", policy = policy(true, true) } } },
+        { id = "pipe", descendant = "pipe", default = "closed",
+            states = { { id = "closed", policy = policy(true, true) } } },
+    }
 end
 
 -- Glass floors keep subfloor conduits visible and accessible for cabling and
@@ -211,15 +240,49 @@ end
 
 -- Decks a decal may be painted on. tg attaches its decal element to any
 -- /turf/open/floor, plating included, and plating is what most of this
--- station is. Lattice, catwalk and the open grid cover are gratings you
+-- station is. Lattice, catwalk and catwalk floors are gratings you
 -- see the subfloor through -- paint has nothing to sit on -- and a wall
 -- is not a deck.
+local floor_layout_ids: { string } = table.freeze({
+    "floor_tiles_large",
+    "floor_tiles_half_h",
+    "floor_tiles_half_v",
+    "floor_tiles_edge_s",
+    "floor_tiles_edge_n",
+    "floor_tiles_edge_e",
+    "floor_tiles_edge_w",
+    "floor_tiles_corner_se",
+    "floor_tiles_corner_nw",
+    "floor_tiles_corner_ne",
+    "floor_tiles_corner_sw",
+})
+
+local textured_layout_ids: { string } = table.freeze({
+    "textured_floor_large",
+    "textured_floor_half_h",
+    "textured_floor_half_v",
+    "textured_floor_edge_s",
+    "textured_floor_edge_n",
+    "textured_floor_edge_e",
+    "textured_floor_edge_w",
+    "textured_floor_corner_se",
+    "textured_floor_corner_nw",
+    "textured_floor_corner_ne",
+    "textured_floor_corner_sw",
+})
+
 local decal_decks = {
-    "station_base", "floor_tiles", "dark_floor", "wood_floor",
+    "station_base", "floor_tiles", "textured_floor", "nonslip_floor", "wood_floor",
     "carpet_red", "carpet_green", "carpet_blue", "carpet_purple",
     "carpet_orange", "carpet_black", "carpet_pink", "carpet_cyan", "carpet_deco",
     "titanium_white", "hull_plate", "reinforcement",
 }
+for _, id in floor_layout_ids do
+    decal_decks[#decal_decks + 1] = id
+end
+for _, id in textured_layout_ids do
+    decal_decks[#decal_decks + 1] = id
+end
 -- What a roof is finished and mended with goes on roofing alone.
 local roofing = { "roof_membrane" }
 
@@ -240,17 +303,22 @@ local function diagonal_art(prefix: string, suffix: string): DiagonalArt
         sw = prefix .. suffix .. "_sw", nw = prefix .. suffix .. "_nw" }
 end
 
-local function trim_decal(id: string, prefix: string, colored: boolean, opacity: number)
+local function trim_decal(id: string, prefix: string, colored: boolean, opacity: number, overlay_prefix: string?, variant_of: string?)
+    local overlay = if overlay_prefix ~= nil then {
+        edge = cardinal_art(overlay_prefix, "_edge"), bend = diagonal_art(overlay_prefix, "_bend"),
+        cap = cardinal_art(overlay_prefix, "_cap"), box = overlay_prefix .. "_box",
+        corner = diagonal_art(overlay_prefix, "_corner"),
+    } else nil
     return { id = id, layer = "decal", form = "trim", colored = colored,
-        opacity = opacity, on = decal_decks,
+        opacity = opacity, variant_of = variant_of, on = decal_decks,
         edge = cardinal_art(prefix, "_edge"), bend = diagonal_art(prefix, "_bend"),
         cap = cardinal_art(prefix, "_cap"), box = prefix .. "_box",
-        corner = diagonal_art(prefix, "_corner") }
+        corner = diagonal_art(prefix, "_corner"), overlay = overlay }
 end
 
 local function mark_decal(id: string, sprite: string?, facing: CardinalArt?, colored: boolean?, opacity: number?)
     return { id = id, layer = "decal", form = "mark", colored = colored or false,
-        opacity = opacity or decal_paints.mark_opacity, on = decal_decks,
+        opacity = opacity or paints.decal.mark_opacity, on = decal_decks,
         sprite = sprite, facing = facing }
 end
 
@@ -261,19 +329,31 @@ local function roof_decal(id: string, sprite: string?, facing: CardinalArt?)
 end
 
 local decals: {any} = {
-    trim_decal("trim", "decal_trim", true, decal_paints.trim_opacity),
-    trim_decal("trim_fill", "decal_trim_fill", true, decal_paints.trim_opacity),
-    -- The stripes carry tg's own yellow-on-black hatching and its flat
-    -- red and white, so they take no paint and no tint.
-    trim_decal("hazard_line", "decal_hazard", false, decal_paints.mark_opacity),
-    trim_decal("hazard_line_red", "decal_hazard_red", false, decal_paints.mark_opacity),
-    trim_decal("hazard_line_white", "decal_hazard_white", false, decal_paints.mark_opacity),
-    mark_decal("mark_delivery", "decal_mark_delivery", nil),
-    mark_decal("mark_bot", "decal_mark_bot", nil),
-    mark_decal("mark_loading", nil, cardinal_art("decal_mark_loading", "")),
-    mark_decal("mark_arrow", nil, cardinal_art("decal_mark_arrow", "")),
-    mark_decal("mark_caution", nil, cardinal_art("decal_mark_caution", "")),
-    mark_decal("mark_stand_clear", nil, cardinal_art("decal_mark_stand_clear", "")),
+    trim_decal("trim", "decal_trim", true, paints.decal.trim_opacity),
+    trim_decal("trim_fill", "decal_trim_fill", true, paints.decal.trim_opacity),
+    -- Tiled-floor pattern marks: stackable per facing at trim opacity.
+    mark_decal("tile_corner", nil, {
+        n = "decal_tile_corner_nw",
+        e = "decal_tile_corner_ne",
+        s = "decal_tile_corner_se",
+        w = "decal_tile_corner_sw",
+    }, true, paints.decal.trim_opacity),
+    mark_decal("tile_alternating", nil, {
+        n = "decal_tile_alternating_nw_se",
+        e = "decal_tile_alternating_ne_sw",
+        s = "decal_tile_alternating_nw_se",
+        w = "decal_tile_alternating_ne_sw",
+    }, true, paints.decal.trim_opacity),
+    -- First-party two-layer hazard stripes (default yellow #D2D53D) with untinted
+    -- charcoal overlay, plus `hazard_line.warningline` (stripe-blank-stripe variant).
+    trim_decal("hazard_line", "decal_hazard", true, paints.decal.mark_opacity, "decal_hazard_dark", nil),
+    trim_decal("hazard_line.warningline", "decal_hazard", true, paints.decal.mark_opacity, nil, "hazard_line"),
+    mark_decal("mark_square_fill", "decal_mark_square_fill", nil, true),
+    mark_decal("mark_square", "decal_mark_square", nil, true),
+    mark_decal("mark_loading", nil, cardinal_art("decal_mark_loading", ""), true),
+    mark_decal("mark_arrow", nil, cardinal_art("decal_mark_arrow", ""), true),
+    mark_decal("mark_caution", nil, cardinal_art("decal_mark_caution", ""), true),
+    mark_decal("mark_stand_clear", nil, cardinal_art("decal_mark_stand_clear", ""), true),
     -- What a wound leaves: tg's splatter art (blood.dmi `gibbl1`, the
     -- first of /obj/effect/decal/cleanable/blood/splatter's five,
     -- blood.dm:271-272) in tg's deck-pool red, drawn four ways round
@@ -291,43 +371,38 @@ local decals: {any} = {
 
 -- The quadrant family paints halves rather than lines, so three sides of
 -- it IS the whole tile: one sprite serves every cap and the box.
-local tiling = trim_decal("tile", "decal_tile", true, decal_paints.trim_opacity)
+local tiling = trim_decal("tile", "decal_tile", true, paints.decal.trim_opacity)
 tiling.box = "decal_tile_full"
 tiling.cap = { n = "decal_tile_full", e = "decal_tile_full",
     s = "decal_tile_full", w = "decal_tile_full" }
 table.insert(decals, 3, tiling)
 
 local decal_palette = {}
-for _, paint in ipairs(decal_paints.colors) do
-    table.insert(decal_palette, { id = paint.id, color = paint.hex })
+for _, paint in paints.decal.colors do
+    decal_palette[#decal_palette + 1] = { id = paint.id, color = paint.hex }
 end
--- tg's deck-pool red, BLOOD_COLOR_RED (code/__DEFINES/colors.dm:225,
--- worn by /obj/effect/decal/cleanable/blood, blood.dm:9). Declared
--- HERE rather than in `lib/decal_paints.luau`: that roster is tg's
--- twelve tile paints verbatim and the painter's dial enumerates every
--- one of them (tests/decals/decal_painter_test.luau pins twelve), so a
--- thirteenth would hand the crew a blood-red paint. This one is the
--- wound handler's alone.
-table.insert(decal_palette, { id = "blood", color = "#AA1010" })
+-- Wound-handler-only deck-pool red lives outside `paints.decal.colors` so the
+-- painter dial enumerates only the thirteen tile paints.
+decal_palette[#decal_palette + 1] = { id = "blood", color = paints.decal.blood_hex }
 
-local paints = {}
+local pipe_palette = {}
 local pipe_paint_labels: { [string]: string } = {}
-for _, paint in pipe_paints.colors do
-    local links = { paint.name, "omni" }
-    if paint.name == "omni" then
+for _, paint in paints.pipe.colors do
+    local links = { paint.id, "omni" }
+    if paint.id == "omni" then
         links = {}
-        for _, other in pipe_paints.colors do
-            links[#links + 1] = other.name
+        for _, other in paints.pipe.colors do
+            links[#links + 1] = other.id
         end
     end
-    paints[#paints + 1] = { id = paint.name, color = paint.hex,
+    pipe_palette[#pipe_palette + 1] = { id = paint.id, color = paint.hex,
         connects_to = links, connects_unpainted = true }
-    pipe_paint_labels[paint.name] = paint.name
+    pipe_paint_labels[paint.id] = paint.id
 end
 
 local channel_paints: {[string]: string} = {}
-for index, channel in ipairs(pipe_channels) do
-    channel_paints[channel] = assert(pipe_paints.defaults[index])
+for index, channel in pipe_channels do
+    channel_paints[channel] = assert(paints.pipe.defaults[index])
 end
 local supported = {
     substrate_support = true,
@@ -342,14 +417,23 @@ local supported = {
     },
 }
 
-local construction_components = { "station_base", "floor_tiles", "dark_floor", "wood_floor",
+local construction_components = { "station_base", "floor_tiles", "textured_floor", "nonslip_floor", "wood_floor",
     "carpet_red", "carpet_green", "carpet_blue", "carpet_purple",
     "carpet_orange", "carpet_black", "carpet_pink", "carpet_cyan", "carpet_deco",
-    "titanium_blue", "titanium_white", "hull_plate", "grid_cover",
+    "titanium_blue", "titanium_white", "hull_plate",
     "reinforcement",
     "lattice", "catwalk", "wall", "titanium_wall", "reinforced_wall", "lead_wall", "rock",
     "grille", "window_pane", "reinforced_window_pane", "lead_window_pane", "reinforced_lead_window_pane",
     "glass_floor", "reinforced_glass_floor", "lead_glass_floor", "reinforced_lead_glass_floor" }
+for _, id in floor_layout_ids do
+    construction_components[#construction_components + 1] = id
+end
+for _, id in textured_layout_ids do
+    construction_components[#construction_components + 1] = id
+end
+for _, id in catwalk_floor.ALL_COMPONENTS do
+    construction_components[#construction_components + 1] = id
+end
 
 -- A deck or a wall is laid over roofing and leaves it in place, so taking it
 -- up opens no hole. These replace the roofing too: a hole, natural ground, a
@@ -388,6 +472,14 @@ local function remove_response(capacity: number, absorb: number?, drops: { DropR
             },
         },
     }
+end
+
+local function tiled_component(id: string, label: string, sprite: string, seam: string)
+    return { id = id, label = label, layer = "cover", sprite = sprite, overlay_sprite = seam, colored = true,
+        cover = controls(false, nil, "exposed_cover"),
+        structural_response = remove_response(30, nil, { { prototype = "floor_tile", quantity = 1 } }),
+        floor_shielding = { { material = "steel", kg_per_m2 = 39 } },
+        physical = { thermal = thermal(20000, 0.02, 0.5) } }
 end
 
 local function wall_response(capacity: number, absorb: number, girder: string, sheet: string, sheet_count: number)
@@ -655,64 +747,94 @@ local composition_declaration: { [string]: any } = {
             physical = { ambient = 0.10, support = true, receives_gravity = true, substrate_seal = true,
                 sheds_fallout = true, thermal = thermal(62500, 0.025, 0.5) } },
         -- 5 mm steel deck tiles (7870 kg/m3 * 0.005 m = 39 kg/m2).
-        { id = "floor_tiles", label = "floor", layer = "cover", sprite = "floor", cover = controls(false, nil, "exposed_cover"),
+        { id = "floor_tiles", label = "floor", layer = "cover", sprite = "floor", overlay_sprite = "floor_seam", colored = true,
+            cover = controls(false, nil, "exposed_cover"),
             structural_response = remove_response(30, nil, { { prototype = "floor_tile", quantity = 1 } }),
             floor_shielding = { { material = "steel", kg_per_m2 = 39 } },
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
-        -- tg /turf/open/floor/iron/dark (iron_floor.dm:119-122).
-        { id = "dark_floor", label = "dark floor", layer = "cover", sprite = "dark_floor", cover = controls(false, nil, "exposed_cover"),
+        tiled_component("floor_tiles_large", "large floor tile", "floor_tiles_large", "floor_large_seam"),
+        tiled_component("floor_tiles_half_h", "horizontal half floor tile", "floor_tiles_half_h", "floor_half_h_seam"),
+        tiled_component("floor_tiles_half_v", "vertical half floor tile", "floor_tiles_half_v", "floor_half_v_seam"),
+        tiled_component("floor_tiles_edge_s", "south edge floor tile", "floor_tiles_edge_s", "floor_edge_s_seam"),
+        tiled_component("floor_tiles_edge_n", "north edge floor tile", "floor_tiles_edge_n", "floor_edge_n_seam"),
+        tiled_component("floor_tiles_edge_e", "east edge floor tile", "floor_tiles_edge_e", "floor_edge_e_seam"),
+        tiled_component("floor_tiles_edge_w", "west edge floor tile", "floor_tiles_edge_w", "floor_edge_w_seam"),
+        tiled_component("floor_tiles_corner_se", "southeast corner floor tile", "floor_tiles_corner_se", "floor_corner_se_seam"),
+        tiled_component("floor_tiles_corner_nw", "northwest corner floor tile", "floor_tiles_corner_nw", "floor_corner_nw_seam"),
+        tiled_component("floor_tiles_corner_ne", "northeast corner floor tile", "floor_tiles_corner_ne", "floor_corner_ne_seam"),
+        tiled_component("floor_tiles_corner_sw", "southwest corner floor tile", "floor_tiles_corner_sw", "floor_corner_sw_seam"),
+        -- First-party two-layer dimpled deck tiles (5 mm steel, 39 kg/m2) sharing `floor_*_seam`.
+        { id = "textured_floor", label = "textured floor", layer = "cover", sprite = "textured_floor", overlay_sprite = "floor_seam", colored = true,
+            cover = controls(false, nil, "exposed_cover"),
+            structural_response = remove_response(30, nil, { { prototype = "floor_tile", quantity = 1 } }),
+            floor_shielding = { { material = "steel", kg_per_m2 = 39 } },
+            physical = { thermal = thermal(20000, 0.02, 0.5) } },
+        tiled_component("textured_floor_large", "large textured floor", "textured_floor_large", "floor_large_seam"),
+        tiled_component("textured_floor_half_h", "horizontal half textured floor", "textured_floor_half_h", "floor_half_h_seam"),
+        tiled_component("textured_floor_half_v", "vertical half textured floor", "textured_floor_half_v", "floor_half_v_seam"),
+        tiled_component("textured_floor_edge_s", "south edge textured floor", "textured_floor_edge_s", "floor_edge_s_seam"),
+        tiled_component("textured_floor_edge_n", "north edge textured floor", "textured_floor_edge_n", "floor_edge_n_seam"),
+        tiled_component("textured_floor_edge_e", "east edge textured floor", "textured_floor_edge_e", "floor_edge_e_seam"),
+        tiled_component("textured_floor_edge_w", "west edge textured floor", "textured_floor_edge_w", "floor_edge_w_seam"),
+        tiled_component("textured_floor_corner_se", "southeast corner textured floor", "textured_floor_corner_se", "floor_corner_se_seam"),
+        tiled_component("textured_floor_corner_nw", "northwest corner textured floor", "textured_floor_corner_nw", "floor_corner_nw_seam"),
+        tiled_component("textured_floor_corner_ne", "northeast corner textured floor", "textured_floor_corner_ne", "floor_corner_ne_seam"),
+        tiled_component("textured_floor_corner_sw", "southwest corner textured floor", "textured_floor_corner_sw", "floor_corner_sw_seam"),
+        -- First-party two-layer nonslip floor (banana-yellow default tint #FFC40C under untinted #4E4E4E seams).
+        { id = "nonslip_floor", label = "nonslip floor", layer = "cover", sprite = "nonslip_floor", overlay_sprite = "nonslip_floor_seam", colored = true,
+            cover = controls(false, nil, "exposed_cover"),
             floor_shielding = { { material = "steel", kg_per_m2 = 39 } },
             structural_response = remove_response(30, nil, { { prototype = "floor_tile", quantity = 1 } }),
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
         -- 20 mm structural hardwood planking (650 kg/m3 * 0.020 m = 13 kg/m2).
-        { id = "wood_floor", label = "wooden floor", layer = "cover", sprite = "wood_floor-0", cover = controls(false, "open_floor", "exposed_cover"),
+        { id = "wood_floor", label = "wooden floor", layer = "cover", sprite = "wood_floor-0", cover = controls(false, nil, "exposed_cover"),
             structural_response = remove_response(30, nil, nil),
             floor_shielding = { { material = "wood", kg_per_m2 = 13 } },
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
         -- Heavy commercial broadloom carpet pile (~3 kg/m2).
-        { id = "carpet_red", label = "red carpet", layer = "cover", sprite = "carpet_red-0", cover = controls(false, "open_floor", "exposed_cover"),
+        { id = "carpet_red", label = "red carpet", layer = "cover", sprite = "carpet_red-0", cover = controls(false, nil, "exposed_cover"),
             structural_response = remove_response(30, nil, nil),
             floor_shielding = { { material = "cloth", kg_per_m2 = 3 } },
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
-        { id = "carpet_green", label = "green carpet", layer = "cover", sprite = "carpet_green-0", cover = controls(false, "open_floor", "exposed_cover"),
+        { id = "carpet_green", label = "green carpet", layer = "cover", sprite = "carpet_green-0", cover = controls(false, nil, "exposed_cover"),
             floor_shielding = { { material = "cloth", kg_per_m2 = 3 } },
             structural_response = remove_response(30, nil, nil),
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
-        { id = "carpet_blue", label = "blue carpet", layer = "cover", sprite = "carpet_blue-0", cover = controls(false, "open_floor", "exposed_cover"),
+        { id = "carpet_blue", label = "blue carpet", layer = "cover", sprite = "carpet_blue-0", cover = controls(false, nil, "exposed_cover"),
             floor_shielding = { { material = "cloth", kg_per_m2 = 3 } },
             structural_response = remove_response(30, nil, nil),
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
-        { id = "carpet_purple", label = "purple carpet", layer = "cover", sprite = "carpet_purple-0", cover = controls(false, "open_floor", "exposed_cover"),
+        { id = "carpet_purple", label = "purple carpet", layer = "cover", sprite = "carpet_purple-0", cover = controls(false, nil, "exposed_cover"),
             floor_shielding = { { material = "cloth", kg_per_m2 = 3 } },
             structural_response = remove_response(30, nil, nil),
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
-        { id = "carpet_orange", label = "orange carpet", layer = "cover", sprite = "carpet_orange-0", cover = controls(false, "open_floor", "exposed_cover"),
+        { id = "carpet_orange", label = "orange carpet", layer = "cover", sprite = "carpet_orange-0", cover = controls(false, nil, "exposed_cover"),
             floor_shielding = { { material = "cloth", kg_per_m2 = 3 } },
             structural_response = remove_response(30, nil, nil),
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
-        { id = "carpet_black", label = "black carpet", layer = "cover", sprite = "carpet_black-0", cover = controls(false, "open_floor", "exposed_cover"),
+        { id = "carpet_black", label = "black carpet", layer = "cover", sprite = "carpet_black-0", cover = controls(false, nil, "exposed_cover"),
             floor_shielding = { { material = "cloth", kg_per_m2 = 3 } },
             structural_response = remove_response(30, nil, nil),
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
-        { id = "carpet_pink", label = "pink carpet", layer = "cover", sprite = "carpet_pink-0", cover = controls(false, "open_floor", "exposed_cover"),
+        { id = "carpet_pink", label = "pink carpet", layer = "cover", sprite = "carpet_pink-0", cover = controls(false, nil, "exposed_cover"),
             floor_shielding = { { material = "cloth", kg_per_m2 = 3 } },
             structural_response = remove_response(30, nil, nil),
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
-        { id = "carpet_cyan", label = "cyan carpet", layer = "cover", sprite = "carpet_cyan-0", cover = controls(false, "open_floor", "exposed_cover"),
+        { id = "carpet_cyan", label = "cyan carpet", layer = "cover", sprite = "carpet_cyan-0", cover = controls(false, nil, "exposed_cover"),
             floor_shielding = { { material = "cloth", kg_per_m2 = 3 } },
             structural_response = remove_response(30, nil, nil),
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
-        { id = "carpet_deco", label = "deco carpet", layer = "cover", sprite = "carpet_deco", cover = controls(false, "open_floor", "exposed_cover"),
+        { id = "carpet_deco", label = "deco carpet", layer = "cover", sprite = "carpet_deco", cover = controls(false, nil, "exposed_cover"),
             floor_shielding = { { material = "cloth", kg_per_m2 = 3 } },
             structural_response = remove_response(30, nil, nil),
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
         -- 6 mm titanium deck tiles (4506 kg/m3 * 0.006 m = 27 kg/m2).
-        { id = "titanium_blue", label = "titanium blue floor", layer = "cover", sprite = "titanium_blue", cover = controls(false, "open_floor", "exposed_cover"),
+        { id = "titanium_blue", label = "titanium blue floor", layer = "cover", sprite = "titanium_blue", cover = controls(false, nil, "exposed_cover"),
             structural_response = remove_response(40, nil, nil),
             floor_shielding = { { material = "titanium", kg_per_m2 = 27 } },
             physical = { thermal = thermal(20000, 0.02, 0.5) } },
         -- The two plates of a ship's roof shed snow, which would hide its markings.
-        { id = "titanium_white", label = "titanium white floor", layer = "cover", sprite = "titanium_white", cover = controls(false, "open_floor", "exposed_cover"),
+        { id = "titanium_white", label = "titanium white floor", layer = "cover", sprite = "titanium_white", cover = controls(false, nil, "exposed_cover"),
             floor_shielding = { { material = "titanium", kg_per_m2 = 27 } },
             structural_response = remove_response(40, nil, nil),
             physical = { sheds_fallout = true, thermal = thermal(20000, 0.02, 0.5) } },
@@ -721,11 +843,6 @@ local composition_declaration: { [string]: any } = {
             structural_response = remove_response(60, nil, { { prototype = "rod", quantity = 2 } }),
             floor_shielding = { { material = "steel", kg_per_m2 = 79 }, { material = "plasteel", kg_per_m2 = 90 } },
             physical = { sheds_fallout = true, thermal = thermal(62500, 0.01, 0.03) } },
-        -- Open steel bar grating (~1.5 mm smeared steel).
-        { id = "grid_cover", label = "open grid floor", layer = "cover", sprite = "open_floor", cover = controls(true),
-            structural_response = remove_response(30, nil, nil),
-            floor_shielding = { { material = "steel", kg_per_m2 = 12 } },
-            physical = { thermal = thermal(20000, 0.02, 0.5) } },
         -- No open occupant art: the rods stay in place when exposed, so the
         -- cover keeps its own sprite with the runs disclosed over it.
         { id = "reinforcement", label = "reinforced floor", layer = "cover", sprite = "reinforced_floor", cover = controls(false, nil, "exposed_cover"),
@@ -838,7 +955,7 @@ local composition_declaration: { [string]: any } = {
             channel_labels = { l1 = "layer 1", l2 = "layer 2", l3 = "layer 3", l4 = "layer 4", l5 = "layer 5" },
             paint_labels = pipe_paint_labels,
             layer = "pipe", channels = pipe_channels, channel_preferences = { "l3", "l2", "l4", "l1", "l5" },
-            solver = "matter", paints = paints, port_shapes = port_shapes(pipe_channels),
+            solver = "matter", paints = pipe_palette, port_shapes = port_shapes(pipe_channels),
             channel_paints = channel_paints,
             kinds = { { id = "standard", paintable = true, allowed_channels = pipe_channels, connects_to_kinds = { "standard", "spine", "hatch" }, connectivity = 15, shapes = {}, shapes_by_channel = shapes("pipe", pipe_channels, false) },
                 deck_fitting("spine", pipe_channels, "pipe"),
@@ -869,7 +986,6 @@ local composition_declaration: { [string]: any } = {
         { id = "open", label = "Open (hole)", category = "substrates", substrate = "open", replace_components = stripped_components, components = {} },
         { id = "plating", label = "Station Base", category = "floors", replace_components = construction_components, components = { { component = "station_base" } } },
         { id = "roof_membrane", label = "Roofing", category = "floors", replace_components = stripped_components, components = { { component = "roof_membrane" } } },
-        { id = "floor", label = "Tiled Floor", category = "floors", replace_components = construction_components, components = { { component = "station_base" }, { component = "floor_tiles" } } },
         { id = "wood_floor", label = "Wood Floor", category = "floors", replace_components = construction_components, components = { { component = "station_base" }, { component = "wood_floor" } } },
         { id = "carpet_red", label = "Red Carpet", category = "floors", replace_components = construction_components, components = { { component = "station_base" }, { component = "carpet_red" } } },
         { id = "carpet_green", label = "Green Carpet", category = "floors", variant_of = "carpet_red", replace_components = construction_components, components = { { component = "station_base" }, { component = "carpet_green" } } },
@@ -882,11 +998,11 @@ local composition_declaration: { [string]: any } = {
         { id = "carpet_deco", label = "Deco Carpet", category = "floors", variant_of = "carpet_red", replace_components = construction_components, components = { { component = "station_base" }, { component = "carpet_deco" } } },
         { id = "titanium_blue", label = "Titanium Blue Floor", category = "floors", replace_components = construction_components, components = { { component = "station_base" }, { component = "titanium_blue" } } },
         { id = "titanium_white", label = "Titanium White Floor", category = "floors", variant_of = "titanium_blue", replace_components = construction_components, components = { { component = "station_base" }, { component = "titanium_white" } } },
-        { id = "dark_floor", label = "Dark Tiled Floor", category = "floors", variant_of = "floor", replace_components = construction_components, components = { { component = "station_base" }, { component = "dark_floor" } } },
-        { id = "floor_exposed", label = "Tiled Floor, Exposed", category = "floors", variant_of = "floor", replace_components = construction_components, components = { { component = "station_base" },
-            { component = "floor_tiles", controls = { power = "open", pipe = "open" } } } },
+        { id = "nonslip_floor", label = "Nonslip Floor", category = "floors", replace_components = construction_components, components = { { component = "station_base" }, { component = "nonslip_floor" } } },
+        { id = "white_nonslip_floor", label = "White Nonslip Floor", category = "floors", variant_of = "nonslip_floor", replace_components = construction_components, components = { { component = "station_base" }, { component = "nonslip_floor", color = paints.floor.white } } },
+        { id = "gray_nonslip_floor", label = "Gray Nonslip Floor", category = "floors", variant_of = "nonslip_floor", replace_components = construction_components, components = { { component = "station_base" }, { component = "nonslip_floor", color = paints.floor.gray } } },
+        { id = "dark_nonslip_floor", label = "Dark Nonslip Floor", category = "floors", variant_of = "nonslip_floor", replace_components = construction_components, components = { { component = "station_base" }, { component = "nonslip_floor", color = paints.floor.dark } } },
         { id = "hull_plate", label = "Reinforced Hull Plate", category = "floors", variant_of = "reinforced_floor", replace_components = construction_components, components = { { component = "station_base" }, { component = "hull_plate" } } },
-        { id = "grid", label = "Grid Floor", category = "floors", replace_components = construction_components, components = { { component = "station_base" }, { component = "grid_cover" } } },
         { id = "reinforced_floor", label = "Reinforced Floor", category = "floors", replace_components = construction_components, components = { { component = "station_base" }, { component = "reinforcement" } } },
         { id = "reinforced_floor_exposed", label = "Reinforced Floor, Exposed", category = "floors", variant_of = "reinforced_floor", replace_components = construction_components, components = { { component = "station_base" },
             { component = "reinforcement", controls = { power = "open", pipe = "open" } } } },
@@ -921,5 +1037,49 @@ local composition_declaration: { [string]: any } = {
         { id = "remove_catwalk", remove_components = { "catwalk" }, remove_unsupported_conduits = { "power", "pipe" } },
     },
 }
+
+for _, spec in catwalk_floor.KINDS do
+    local closed_row: { [string]: any } = {
+        id = spec.closed,
+        label = spec.label:lower() .. " catwalk floor",
+        layer = "cover",
+        sprite = spec.closed_sprite,
+        colored = true,
+        cover = catwalk_closed_controls(),
+        structural_response = remove_response(30, nil, { { prototype = "catwalk_tile", quantity = 1 } }),
+        floor_shielding = { { material = spec.shielding_material, kg_per_m2 = spec.shielding_kg } },
+        physical = { thermal = thermal(20000, 0.02, 0.5) },
+    }
+    if spec.closed_overlay ~= nil then
+        closed_row.overlay_sprite = spec.closed_overlay
+    end
+    composition_declaration.components[#composition_declaration.components + 1] = closed_row
+
+    local open_row: { [string]: any } = {
+        id = spec.open,
+        label = "open " .. spec.label:lower() .. " catwalk floor",
+        layer = "cover",
+        sprite = spec.open_sprite,
+        colored = true,
+        cover = catwalk_open_controls(),
+        structural_response = remove_response(30, nil, { { prototype = "catwalk_tile", quantity = 1 } }),
+        floor_shielding = { { material = spec.shielding_material, kg_per_m2 = spec.shielding_kg } },
+        physical = { thermal = thermal(20000, 0.02, 0.5) },
+    }
+    if spec.open_overlay ~= nil then
+        open_row.overlay_sprite = spec.open_overlay
+    end
+    composition_declaration.components[#composition_declaration.components + 1] = open_row
+end
+
+local tiled_presets = floor_tiling.presets(construction_components)
+for offset, preset in tiled_presets do
+    table.insert(composition_declaration.presets, 4 + offset, preset)
+end
+
+local catwalk_presets = catwalk_floor.presets(construction_components)
+for offset, preset in catwalk_presets do
+    table.insert(composition_declaration.presets, 4 + #tiled_presets + offset, preset)
+end
 
 return composition_declaration

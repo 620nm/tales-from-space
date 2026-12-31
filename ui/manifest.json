@@ -163,6 +163,21 @@
       "id": "target.9",
       "label": "lunatic/tfs:ui.binding.target_9",
       "key": "Numpad9"
+    },
+    {
+      "id": "tiling.center",
+      "label": "lunatic/tfs:ui.binding.tiling_center",
+      "key": "Numpad0"
+    },
+    {
+      "id": "tiling.rotate_ccw",
+      "label": "lunatic/tfs:ui.binding.tiling_rotate_ccw",
+      "key": "ShiftKeyR"
+    },
+    {
+      "id": "tiling.cycle_paint",
+      "label": "lunatic/tfs:ui.binding.tiling_cycle_paint",
+      "key": "ShiftKeyC"
     }
   ]
 }

@@ -9,15 +9,21 @@ removing deck components preserves that choice and the independently authored
 outdoor flag.
 
 Tiled flooring consists of station base and opaque removable floor tiles.
-Grid flooring uses the same base with a transparent protective cover. Each
-cover independently controls power and pipe disclosure and tool access. A
-closed grid permits seeing and examining the runs beneath it, but prevents
-tooling or installing them. Removing either cover leaves the base and opens
-access. Reinforcement has the same physical properties in its closed and open
-cover states. The four glass floors (`glass_floor_controls`) keep power cables
-and pipes both visible and accessible for installation and tooling without
-prying the pane, while grilles and glazing panes (`grille`, `window_pane`
-variants) live as `cover` and `glazing` components (`glazing_controls` keeps
+Catwalk flooring (`content/lib/catwalk_floor.luau`, tg `catwalk_plating.dm`)
+uses the same base with a layered tintable cover (`iron`, `smooth_iron`,
+`maintenance`, `titanium` across `gray`, `white`, `dark`, `titanium_white`, and
+`titanium_blue` paints). Paired closed/open components preserve runtime paint
+tints and untinted overlays (the closed woven grate and `maintenance` hazard
+stripes): closed catwalk floors disclose power and pipe runs for examination
+while denying tool/install access and refusing crowbar prying; a screwdriver
+toggles closed/open, exposing conduits for tooling and allowing a crowbar to
+pry the open frame up into a `catwalk_tile` stack (crafted from rods, 1 rod to
+4 tiles). Removing any floor cover leaves the base and opens access.
+Reinforcement has the same physical properties in its closed and open cover
+states. The four glass floors (`glass_floor_controls`) keep power cables and
+pipes both visible and accessible for installation and tooling without prying
+the pane, while grilles and glazing panes (`grille`, `window_pane` variants)
+live as `cover` and `glazing` components (`glazing_controls` keeps
 subfloor/grille visible while blocking direct access through the pane). Bare
 space, ground, rock floor, ice sheet, and station base have no cover controls.
 
@@ -26,14 +32,24 @@ standard opaque cover controls. `hull_plate` is `reinforcement` for a roof. The 
 is cut like one and joins neighboring titanium walls. Regular `wall` and `reinforced_wall` smooth with each other and join `titanium_wall` one-way. All three sit on station base. See the
 [BoxStation shuttle](../README.md#boxstation-cargo-shuttle) for placement.
 
-The tiled and reinforced floor presets each ship an `, Exposed` variant that
-is the same preset with the power and pipe controls opened; the palette folds
-each under its base, and `dark_floor` (dark tiled floor) folds under `floor`
-alongside ordinary tiled flooring. Exposed tiled floor, dark tiled floor, and
-exposed reinforcement all keep their own sprites with the runs over them.
+`content/lib/floor_tiling.luau` drives the two neighboring multi-axis floor
+preset families right after `roof_membrane`: `floor` ("Tiled Floor") and
+`textured_floor` ("Textured Floor"). Each base preset declares 5 kinds (`grid`,
+`large`, `half`, `edge`, `corner`), 9-cardinal compass directions (`Numpad 0..9`
+in `MapFocus`), 3 paints (`gray` default `#979797`, `white` `#FFFFFF`, `dark`
+`#414246`), and 2 layer modes (`hide_subfloor`, `show_subfloor` opening both
+`power` and `pipe` controls). `floor_tiles` and `textured_floor` are tintable
+two-layer sprites (`base` tinted at runtime, untinted `floor_*_seam` overlay)
+across all 12 layouts (`""`, `_large`, `_half_{h,v}`, `_edge_{s,n,e,w}`,
+`_corner_{se,nw,ne,sw}`). `reinforced_floor` keeps its `, Exposed` variant.
+`nonslip_floor` is a separate two-layer tintable floor component
+(`nonslip_floor_seam` untinted `#4E4E4E` overlay, default banana-yellow
+`#FFC40C`) folding `white_nonslip_floor` (`#FFFFFF`), `gray_nonslip_floor`
+(`#979797`), and `dark_nonslip_floor` (`#414246`). Exposed tiled, textured, and
+reinforced floors all keep their own sprites with the runs over them.
 Either open conduit control moves the whole cover artwork below infrastructure;
-each conduit retains its independent disclosure and access policy. Grid covers
-keep their original draw layer in every control state.
+each conduit retains its independent disclosure and access policy. Catwalk
+floor covers keep their original draw layer in both closed and open variants.
 
 Removing bare base with a welder exposes the retained substrate. The action
 uses the existing four-second, two-fuel welding step and returns no material.
@@ -101,30 +117,38 @@ independent composition properties.
 
 ## Decals
 
-`content/compositions.luau` declares twelve crew floor decals (plus the
-script-only `blood` wound splatter and the map-only `hull_*` roof livery) on a `decal` visual layer between the deck
-and everything lying on it. A trim decal names no shape: it names one sprite
-per seam piece, and the seam is derived from which neighboring tiles hold the
-same decal in the same color. A mark decal names one sprite per facing, or one
-sprite and no facing at all. Decals paint onto station base, floor tiles,
-dark floor (`dark_floor`), white titanium and reinforcement; gratings and
-walls are not decks.
+`content/compositions.luau` declares thirteen crew floor decals (plus the
+script-only `spill` wound splatter and the `roof_*` roof decals) on a `decal`
+visual layer between the deck and everything lying on it. A trim decal names no
+shape: it names one sprite per seam piece, and the seam is derived from which
+neighboring tiles hold the same decal in the same color. A mark decal names one
+sprite per facing, or one sprite and no facing at all. Up to eight decals stack
+per tile, including distinct facings of the same mark (such as `tile_corner`).
+Decals paint onto station base, floor tiles (`white_floor`, `dark_floor`),
+textured floor (`white_textured_floor`, `dark_textured_floor`), nonslip floor
+(`nonslip_floor`), white titanium and reinforcement; gratings and walls are not
+decks.
 
-`content/lib/decal_paints.luau` owns the twelve paints and their order. Trim and
-tiling are grayscale art tinted at runtime and drawn at opacity 110; hazard
-stripes and painted marks carry their own colors and take no paint. The map and
-the editor may name a raw `#RRGGBB`; an in-game tool may not.
+`content/lib/colors/paints.luau` owns the thirteen decal paints (adding `white`) and
+their order. Trim, tiling, and tile-pattern marks (`tile_corner`,
+`tile_alternating`) are drawn at opacity 110; `hazard_line` (first-party
+two-layer `hazard_line.aseprite` with an untinted charcoal overlay), its
+stripe-blank-stripe variant `hazard_line.warningline` (folding under
+`hazard_line`), and the six marks (`mark_square_fill`, `mark_square`,
+`mark_loading`, `mark_arrow`, `mark_caution`, `mark_stand_clear`) are drawn
+opaque and accept departmental tints. The map and the editor may name a raw
+`#RRGGBB`; an in-game tool may not.
 
 A decal belongs to the deck component under it and goes with it: prying the
 floor takes the paint. Decals are cosmetic and never cleanable — space cleaner
 and the mop are for spills, and paint that is supposed to be there is not a
 spill.
 
-`content/items/tools/decal_painter.luau` is how a crewman lays one down: three
-dials (decal, paint, facing), free and unlimited, palette only. Its counterpart
-`decal_eraser.luau` takes one back off, newest first, and is the only thing that
-removes a decal from a deck that still exists. Both are stocked by the tool
-vendor (`tests/vendor/tool_vendor_test.luau`); `tests/decals/` covers their use.
+`content/items/tools/decal_painter.luau` is how a crewman lays decals down and
+removes them: four dials (mode [Paint/Erase], decal, paint, facing), free and
+unlimited, palette only. Erase mode peels the newest decal off a deck that still
+exists and is the only thing that removes one. It is stocked by the tool vendor
+(`tests/vendor/tool_vendor_test.luau`); `tests/decals/` covers its use.
 
 ## Residue
 

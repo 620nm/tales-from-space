@@ -187,6 +187,7 @@ export interface BuildRecipe {
   have: number;
   cost: number;
   secs: number;
+  craft_yield?: number;
 }
 export interface BuildState {
   kind: "build";
@@ -365,7 +366,6 @@ export interface DockShelfEntry {
   name: string;
   rest_phase: string;
 }
-/** Dock machine view: plain slot, thermostat, flow dock, or substance mint. */
 /** Wall-mounted shower configuration view (`content/lib/radiation/shower_control.luau`). */
 export interface ShowerPanelState {
   kind: "shower";
@@ -381,6 +381,7 @@ export interface ShowerPanelState {
   temp_min: number;
   temp_max: number;
 }
+/** Dock machine view: plain slot, thermostat, flow dock, or substance mint. */
 export interface DockPanelState {
   kind: "dock";
   mode: "slot" | "thermostat" | "flow_dock" | "mint";
@@ -715,6 +716,55 @@ export interface DialSpecView {
 export interface DialsState {
   kind: "dials";
   dials: DialSpecView[];
+}
+export interface TilingSetView {
+  value: string;
+  id: string;
+  label: string;
+}
+export interface TilingKindView {
+  value: string;
+  id: string;
+  label: string;
+  previews?: Record<string, string>;
+}
+export interface TilingPaintView {
+  value: string;
+  id: string;
+  label: string;
+  swatch: string;
+}
+export interface TilingSlotView {
+  value: string;
+  slot: CompassSlot;
+  label: string;
+  short_label: string;
+}
+export interface TilingLayerView {
+  value: string;
+  id: string;
+  label: string;
+}
+export interface TilingRtdInfo {
+  matter: number;
+  max_matter: number;
+  copied_decals: number;
+}
+/** Shared tiling menu view (`content/lib/tiling_menu.luau`) for RTD, floor_tile, and catwalk_tile. */
+export interface TilingState {
+  kind: "tiling";
+  mode: "rtd" | "tile" | "catwalk";
+  sets: TilingSetView[];
+  kinds: TilingKindView[];
+  paints: TilingPaintView[];
+  slots: TilingSlotView[];
+  valid_dirs: Record<string, CompassSlot[]>;
+  layers: TilingLayerView[];
+  rtd?: TilingRtdInfo;
+  material?: string;
+  armed?: string;
+  recipes?: BuildRecipe[];
+  count?: number;
 }
 /** The status display panel's view (content/fixtures/status_display.luau). */
 export interface StatusDisplayState {

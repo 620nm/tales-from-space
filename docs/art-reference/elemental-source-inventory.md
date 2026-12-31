@@ -27,9 +27,10 @@ revision [assets/tg-revision](../../assets/tg-revision) pins; sprite rosters are
 | `plating` | [`10-turf-fixtures-and-tools.ron`](../../assets/sprites/10-turf-fixtures-and-tools.ron) | `turf/floors.dmi` `"plating"` | `station_base` (`support`) |
 | `lattice-0`..`255` (47 states) | [`90-smooth-structures.ron`](../../assets/sprites/90-smooth-structures.ron) | `obj/smooth_structures/lattice.dmi` `Junctions("lattice", "lattice")` | `lattice` (`support`, `smooth_group = "lattice"`) |
 | `catwalk-0`..`255` (47 states) | [`90-smooth-structures.ron`](../../assets/sprites/90-smooth-structures.ron) | `obj/smooth_structures/catwalk.dmi` `Junctions("catwalk", "catwalk")` | `catwalk` (`support`, `smooth_group = "catwalk"`) |
-| `floor` | [`10-turf-fixtures-and-tools.ron`](../../assets/sprites/10-turf-fixtures-and-tools.ron) | `turf/floors.dmi` `"floor"` | `floor_tiles` (`cover`) |
-| `dark_floor` | [`10-turf-fixtures-and-tools.ron`](../../assets/sprites/10-turf-fixtures-and-tools.ron) | `turf/floors.dmi` `"darkfull"` | `dark_floor` (`cover`) |
-| `open_floor` | [`95-originals.ron`](../../assets/sprites/95-originals.ron) | `originals/art/turf/open_floor.aseprite` `"open_floor"` | `grid_cover` (`cover`) & non-tiled covers when `controls = "open"` (`exposed_cover`) |
+| `floor` + `floor_seam` | [`10-turf-fixtures-and-tools.ron`](../../assets/sprites/10-turf-fixtures-and-tools.ron) | first-party `originals/art/turf/floor_tile.aseprite` (`base` tinted `#979797` + untinted `seam`) | `floor_tiles` (`cover`; `white_floor` `#FFFFFF`, `dark_floor` `#414246`) |
+| `textured_floor*` + `*_seam` | [`10-turf-fixtures-and-tools.ron`](../../assets/sprites/10-turf-fixtures-and-tools.ron) | first-party 12-frame `originals/art/turf/textured_floor.aseprite` (`grid`, `large`, `half_{h,v}`, `edge_{s,n,e,w}`, `corner_{se,nw,ne,sw}`, base tinted `#979797` + untinted seam) | `textured_floor*` (`cover`; white `#FFFFFF`, dark `#414246`) |
+| `nonslip_floor` | [`10-turf-fixtures-and-tools.ron`](../../assets/sprites/10-turf-fixtures-and-tools.ron) | `turf/floors.dmi` `"noslip"` | `nonslip_floor` (`cover`) |
+| `catwalk_floor_*` | [`10-turf-fixtures-and-tools.ron`](../../assets/sprites/10-turf-fixtures-and-tools.ron) | first-party 2-frame `originals/art/turf/catwalk_floor.aseprite` (converted from `turf/floors/catwalk_plating.dmi`: tintable `iron_base`, `titanium_base`, `smooth_iron_base`, `maint_base` + untinted `woven_grate`, `maint_stripes`); item icon/held `catwalk_tile` in [`95-originals.ron`](../../assets/sprites/95-originals.ron) (`originals/art/items/catwalk_tile.aseprite`) | `catwalk_floor_{iron,smooth_iron,maintenance,titanium}{,_open}` (`cover`), `catwalk_tile` |
 | `reinforced_floor` | [`10-turf-fixtures-and-tools.ron`](../../assets/sprites/10-turf-fixtures-and-tools.ron) | `turf/floors.dmi` `"engine"` | `reinforcement` (`cover`) |
 | `wall-0`..`255` (47 states) | [`90-smooth-structures.ron`](../../assets/sprites/90-smooth-structures.ron) | `turf/walls/wall.dmi` `Junctions("wall", "wall")` | `wall` (`cover`) |
 | `reinforced_wall-0`..`255` (47 states) | [`90-smooth-structures.ron`](../../assets/sprites/90-smooth-structures.ron) | `turf/walls/reinforced_wall.dmi` `Junctions("reinforced_wall", "reinforced_wall")` | `reinforced_wall` (`cover`) |
@@ -38,11 +39,11 @@ revision [assets/tg-revision](../../assets/tg-revision) pins; sprite rosters are
 | `glass_floor-0..255`, `reinforced_glass_floor-0..255` | [`90-smooth-structures.ron`](../../assets/sprites/90-smooth-structures.ron) | `turf/floors/{glass,reinf_glass}.dmi` | Transparent floor windows in `cover` |
 | `lead_glass_floor-0..255`, `reinforced_lead_glass_floor-0..255` | [`90-smooth-structures.ron`](../../assets/sprites/90-smooth-structures.ron) | `assets/originals/art/turf/{lead_glass_floor,reinforced_lead_glass_floor}.aseprite` | Radiation-shielded lead glass floor windows in `cover` |
 
-#### C. Decals ([`assets/sprites/11-decals.ron`](../../assets/sprites/11-decals.ron), [`content/lib/decal_paints.luau`](../../content/lib/decal_paints.luau))
+#### C. Decals ([`assets/sprites/11-decals.ron`](../../assets/sprites/11-decals.ron), [`content/lib/colors/paints.luau`](../../content/lib/colors/paints.luau))
 - **Trimlines & Fills**: `decal_trim_line_*`, `decal_trim_end_*`, `decal_trim_box`, `decal_trim_corner_*`, and `decal_trim_fill_*` from `turf/decals.dmi`.
-- **Floor Tile Paint Overlays**: `decal_tile_half_*`, `decal_tile_three_quarter_*`, `decal_tile_four_corners`, `decal_tile_corner_*` from `turf/decals.dmi`, tinted by 12 swatches (`neutral`, `dark`, `white`, `blue`, `red`, `yellow`, `green`, `purple`, `Mime`, `bar`, `freezer`, `hydro`).
-- **Hazard Stripes & Markings**: `decal_hazard_*` (yellow, red, white), `decal_mark_{delivery,bot,loading_*,arrows_*,caution_*,stand_clear_*}`.
-- **Blood Splatter Decal**: `blood_splatter_{n,e,s,w}` (`effects/blood.dmi` `"gibbl1"` rotated 0..3, painted `#AA1010`).
+- **Floor Tile Paint Overlays**: `decal_tile_half_*`, `decal_tile_three_quarter_*`, `decal_tile_four_corners`, `decal_tile_corner_*`, and `decal_tile_alternating_*` from `turf/decals.dmi`, tinted by 13 swatches (`neutral`, `white`, `dark`, `blue`, `red`, `yellow`, `green`, `purple`, `dark_blue`, `dark_green`, `dark_red`, `bar`, `brown`).
+- **Hazard Stripes & Markings**: first-party two-layer `decal_hazard_*` + untinted `decal_hazard_dark_*` (`originals/art/decals/hazard_line.aseprite`, default `#D2D53D`, reused without dark overlay by `hazard_line.warningline`), and peak-normalized `decal_mark_{square_fill,square,loading_*,arrow_*,caution_*,stand_clear_*}` (default yellow tint, paintable with the 13 swatches).
+- **Spill Decal**: `decal_spill_{n,e,s,w}` (`effects/blood.dmi` `"gibbl1"` rotated 0..3, painted `#AA1010`).
 
 #### D. Dirt, Blast Residue & Solid Condensed Matter
 - **Residue ([`assets/sprites/13-dirt.ron`](../../assets/sprites/13-dirt.ron), [`content/residue_appearances.luau`](../../content/residue_appearances.luau))**:

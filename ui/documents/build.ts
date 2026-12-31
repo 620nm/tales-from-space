@@ -18,10 +18,18 @@ export function buildBody(
   const rows = (state.recipes ?? []).map((recipe, index) => {
     const key = `${id}/recipe/${index}`;
     const selected = armed !== "" && armed === recipe.recipe;
+    const craftYield = recipe.craft_yield;
+    const isCraft = craftYield != null;
+    const name = craftYield != null
+      ? S.tfs("ui.shelf.craft_name", {
+        name: S.tfs(`entity.${recipe.recipe}.name`),
+        count: craftYield,
+      })
+      : S.tfs(`entity.${recipe.recipe}.name`);
     return [
       icon(`${key}/icon`, recipe.sprite) ?? text(`${key}/icon`, ""),
       column(`${key}/description`, some(
-        text(`${key}/name`, S.tfs(`entity.${recipe.recipe}.name`), ["pname"]),
+        text(`${key}/name`, name, ["pname"]),
         (recipe.have ?? 0) < (recipe.cost ?? 0)
           ? text(`${key}/unavailable`, S.tfs("ui.document.materials"), ["hint"])
           : null,
@@ -33,10 +41,10 @@ export function buildBody(
       ),
       press(
         `${key}/arm`,
-        selected ? S.ARMED : S.ARM,
+        isCraft ? S.CRAFT : selected ? S.ARMED : S.ARM,
         scriptAction(doc, "select", recipe.recipe),
         {
-          variant: selected ? "selected" : "primary",
+          variant: !isCraft && selected ? "selected" : "primary",
           disabled: !active || (recipe.have ?? 0) < (recipe.cost ?? 0),
         },
       ),

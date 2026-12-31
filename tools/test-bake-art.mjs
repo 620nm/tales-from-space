@@ -359,13 +359,13 @@ test("no_sprite_is_a_bare_color_mask", { skip }, () => {
   // Deliberately flat: a synthetic fill quad, the void, the ghost
   // silhouette, the wind streak -- white with its whole shape in the
   // ALPHA, because the gas overlay multiplies it by the gas color -- and
-  // the plain plate of a ship's roof, which its seams and marks break up.
-  const FLAT_BY_DESIGN = ["white", "space", "ghost", "wind_streak", "hull_panel"];
+  // `floor`, the tintable base layer under `floor_seam`.
+  const FLAT_BY_DESIGN = ["white", "space", "ghost", "wind_streak", "floor"];
   // Name prefixes whose whole family is flat: decal paint the renderer
-  // multiplies by its record's color, the white side lights with
-  // their per-facing placed copies, and a roof plate cut or stepped at the hull's edge.
+  // multiplies by its record's color, and the white side lights with
+  // their per-facing placed copies.
   const FLAT_FAMILIES = [
-    "decal_", "windoor_unrestricted_", "hull_wedge_", "hull_point_", "hull_notch_", "hull_drop_",
+    "decal_", "floor_tiles_", "windoor_unrestricted_",
   ];
   // Interior junctions of smoothed steel walls (all 4 cardinals + >=1 corner)
   // and SS14 reinforced tables (>=2 filled diagonal corners) are 86-100% flat
@@ -385,9 +385,12 @@ test("no_sprite_is_a_bare_color_mask", { skip }, () => {
     }
     return false;
   };
+  // Translucent 2-shade seam overlays (e.g. floor_large_seam) are
+  // 86-92% one seam line color by design; their base layers remain checked.
+  const isSeamOverlay = (name) => name.endsWith("_seam");
   const { atlas } = bake();
   for (const name of atlas.index.keys()) {
-    if (FLAT_BY_DESIGN.includes(name) || FLAT_FAMILIES.some((p) => name.startsWith(p)) || isInteriorSmoothFill(name)) continue;
+    if (FLAT_BY_DESIGN.includes(name) || FLAT_FAMILIES.some((p) => name.startsWith(p)) || isInteriorSmoothFill(name) || isSeamOverlay(name)) continue;
     // Every frame: an animated strip can fall flat on any one of them.
     for (let frame = 0; frame < atlas.frameCount(name); frame++) {
       // Only the two all-white phases of the verified two-lamp overlay.

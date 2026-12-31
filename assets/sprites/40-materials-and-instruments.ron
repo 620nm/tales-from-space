@@ -91,6 +91,20 @@
         // The rapid pipe dispenser, off tg's tool sheet
         // (`icon_state = "rpd"`, RPD.dm:26).
         ("rpd", Dmi("@tools", "rpd", 0)),
+        // The rapid tiling device and its 10-section charge bar
+        // (`icon_state = "rtd"`, RTD.dm:17,26; tools.dmi).
+        ("rtd", Dmi("@tools", "rtd", 0)),
+        ("rtd_empty", Dmi("@tools", "rtd_empty", 0)),
+        ("rtd_charge1", Dmi("@tools", "rtd_charge1", 0)),
+        ("rtd_charge2", Dmi("@tools", "rtd_charge2", 0)),
+        ("rtd_charge3", Dmi("@tools", "rtd_charge3", 0)),
+        ("rtd_charge4", Dmi("@tools", "rtd_charge4", 0)),
+        ("rtd_charge5", Dmi("@tools", "rtd_charge5", 0)),
+        ("rtd_charge6", Dmi("@tools", "rtd_charge6", 0)),
+        ("rtd_charge7", Dmi("@tools", "rtd_charge7", 0)),
+        ("rtd_charge8", Dmi("@tools", "rtd_charge8", 0)),
+        ("rtd_charge9", Dmi("@tools", "rtd_charge9", 0)),
+        ("rtd_charge10", Dmi("@tools", "rtd_charge10", 0)),
         // ...and the stationary one it is the handheld answer to: tg's
         // `/obj/machinery/pipedispenser` wears the lathe sheet's
         // `pipe_d` (pipe_dispenser.dm:7-8).

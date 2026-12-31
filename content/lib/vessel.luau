@@ -31,6 +31,7 @@
 -- file declared this" still answers with a name off the shelf.
 local action_rules = require("@lib/action_rules")
 local blood_identity = require("@lib/blood_identity")
+local catwalk_floor = require("@lib/catwalk_floor")
 local radiation_decon = require("@lib/radiation/decon")
 local tile_geometry = require("@lib/tile_geometry")
 
@@ -657,6 +658,13 @@ function vessel.actions(spec: Spec): { action_rules.Action }
                     },
                 }
         )
+        if spec.spill ~= nil then
+            local spill_catwalk = action_rules.primary("spill_catwalk", {
+                any = { catwalk_floor.closed_selector(), catwalk_floor.open_selector() },
+            })
+            spill_catwalk.label = "lunatic/tfs:ui.affordance.spill"
+            actions[#actions + 1] = spill_catwalk
+        end
     end
     return actions
 end

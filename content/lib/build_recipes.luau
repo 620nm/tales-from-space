@@ -12,6 +12,9 @@ export type BuildRecipe = {
     cost: number,
     secs: number,
     faces_builder: BuilderAim?,
+    craft_item: string?,
+    craft_yield: number?,
+    craft_message: string?,
 }
 
 local build_recipes = {}
@@ -72,6 +75,16 @@ local BY_MATERIAL: { [string]: { BuildRecipe } } = {
         },
         { recipe = "lattice", sprite = "lattice-0", cost = 1, secs = 0.0 },
         { recipe = "plating", sprite = "plating", cost = 2, secs = 3.0 },
+        -- tg rods.dm:12: 1 rod crafts 4 catwalk floor tiles.
+        {
+            recipe = "catwalk_tile",
+            sprite = "catwalk_tile",
+            cost = 1,
+            secs = 0.0,
+            craft_item = "catwalk_tile",
+            craft_yield = 4,
+            craft_message = "lunatic/tfs:lib.material_build.crafted_catwalk_tile",
+        },
     },
     floor_tile = {
         { recipe = "space", sprite = "plating", cost = 1, secs = 1.5 },

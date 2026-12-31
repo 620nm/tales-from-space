@@ -727,7 +727,7 @@ function controls.build(
     local panel = controls.record(assert(t.ui(p), "build window opens"))
     assert(panel.document == "script", "pack build document")
     local data = controls.record(panel.data)
-    assert(data.kind == "build", "pack build view")
+    assert(data.kind == "build" or data.kind == "tiling", "pack build view")
     for index, row in ipairs(controls.rows(data.recipes or {})) do
         if row.recipe == recipe then
             local arm = "/recipe/" .. (index - 1) .. "/arm"

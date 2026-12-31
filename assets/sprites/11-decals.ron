@@ -12,10 +12,13 @@
 //
 // The trim and tile families are pure grayscale (#FFFFFF over #CBCBCB),
 // so they take a runtime multiply and declare the identity white as
-// their baked default. The warning stripes and the painted marks carry
-// tg's own colors -- yellow-on-black hatching, and a flat #DCDC4B that
-// already has alpha 215 in the pixels -- so they are declared
-// uncolored content-side and must never be tinted.
+// their baked default. The warning stripes are a first-party two-layer
+// original (`art/decals/hazard_line.aseprite`): a tintable `color` layer
+// baked with tg's yellow default (#D2D53D) paired with an untinted `dark`
+// charcoal stripe overlay. The remaining painted marks are
+// peak-normalized to grayscale (`normalize_luma: true`) and carry tg's
+// original yellow as their baked default tint so untinted placements
+// match tg while departmental paints recolor cleanly.
 //
 // Diagonals are raw DMI dir indices 4..7 because the grouped form's
 // `Direction` only names s/n/e/w; those rows use the legacy tuple.
@@ -29,6 +32,7 @@
     sheets: [
         ("decals", "turf/decals.dmi"),
         ("blood", "effects/blood.dmi"),
+        ("hazard_line", "art/decals/hazard_line.aseprite"),
     ],
     sprites: [
         // What a wound leaves: the first of tg's five splatter states
@@ -51,19 +55,43 @@
         ("decal_trim_fill_bend_sw", Tinted(Dmi("@decals", "trimline_fill", 5), (255, 255, 255))),
         ("decal_trim_fill_bend_ne", Tinted(Dmi("@decals", "trimline_fill", 6), (255, 255, 255))),
         ("decal_trim_fill_bend_nw", Tinted(Dmi("@decals", "trimline_fill", 7), (255, 255, 255))),
-        // The stripes keep tg's colors: no tint, no white default.
-        ("decal_hazard_bend_se", Dmi("@decals", "warningline", 4)),
-        ("decal_hazard_bend_sw", Dmi("@decals", "warningline", 5)),
-        ("decal_hazard_bend_ne", Dmi("@decals", "warningline", 6)),
-        ("decal_hazard_bend_nw", Dmi("@decals", "warningline", 7)),
-        ("decal_hazard_red_bend_se", Dmi("@decals", "warningline_red", 4)),
-        ("decal_hazard_red_bend_sw", Dmi("@decals", "warningline_red", 5)),
-        ("decal_hazard_red_bend_ne", Dmi("@decals", "warningline_red", 6)),
-        ("decal_hazard_red_bend_nw", Dmi("@decals", "warningline_red", 7)),
-        ("decal_hazard_white_bend_se", Dmi("@decals", "warningline_white", 4)),
-        ("decal_hazard_white_bend_sw", Dmi("@decals", "warningline_white", 5)),
-        ("decal_hazard_white_bend_ne", Dmi("@decals", "warningline_white", 6)),
-        ("decal_hazard_white_bend_nw", Dmi("@decals", "warningline_white", 7)),
+        // First-party two-layer warning stripes (art/decals/hazard_line.aseprite):
+        // tintable `color` layer (#FFFFFF / #E2E2E2, default yellow #D2D53D)
+        // plus untinted `dark` charcoal overlay.
+        ("decal_hazard_edge_s", Tinted(AseLayer("@hazard_line", "color", 1), (210, 213, 61))),
+        ("decal_hazard_edge_n", Tinted(AseLayer("@hazard_line", "color", 2), (210, 213, 61))),
+        ("decal_hazard_edge_e", Tinted(AseLayer("@hazard_line", "color", 3), (210, 213, 61))),
+        ("decal_hazard_edge_w", Tinted(AseLayer("@hazard_line", "color", 4), (210, 213, 61))),
+        ("decal_hazard_bend_se", Tinted(AseLayer("@hazard_line", "color", 5), (210, 213, 61))),
+        ("decal_hazard_bend_sw", Tinted(AseLayer("@hazard_line", "color", 6), (210, 213, 61))),
+        ("decal_hazard_bend_ne", Tinted(AseLayer("@hazard_line", "color", 7), (210, 213, 61))),
+        ("decal_hazard_bend_nw", Tinted(AseLayer("@hazard_line", "color", 8), (210, 213, 61))),
+        ("decal_hazard_cap_s", Tinted(AseLayer("@hazard_line", "color", 9), (210, 213, 61))),
+        ("decal_hazard_cap_n", Tinted(AseLayer("@hazard_line", "color", 10), (210, 213, 61))),
+        ("decal_hazard_cap_e", Tinted(AseLayer("@hazard_line", "color", 11), (210, 213, 61))),
+        ("decal_hazard_cap_w", Tinted(AseLayer("@hazard_line", "color", 12), (210, 213, 61))),
+        ("decal_hazard_box", Tinted(AseLayer("@hazard_line", "color", 13), (210, 213, 61))),
+        ("decal_hazard_corner_se", Tinted(AseLayer("@hazard_line", "color", 14), (210, 213, 61))),
+        ("decal_hazard_corner_nw", Tinted(AseLayer("@hazard_line", "color", 15), (210, 213, 61))),
+        ("decal_hazard_corner_ne", Tinted(AseLayer("@hazard_line", "color", 16), (210, 213, 61))),
+        ("decal_hazard_corner_sw", Tinted(AseLayer("@hazard_line", "color", 17), (210, 213, 61))),
+        ("decal_hazard_dark_edge_s", AseLayer("@hazard_line", "dark", 1)),
+        ("decal_hazard_dark_edge_n", AseLayer("@hazard_line", "dark", 2)),
+        ("decal_hazard_dark_edge_e", AseLayer("@hazard_line", "dark", 3)),
+        ("decal_hazard_dark_edge_w", AseLayer("@hazard_line", "dark", 4)),
+        ("decal_hazard_dark_bend_se", AseLayer("@hazard_line", "dark", 5)),
+        ("decal_hazard_dark_bend_sw", AseLayer("@hazard_line", "dark", 6)),
+        ("decal_hazard_dark_bend_ne", AseLayer("@hazard_line", "dark", 7)),
+        ("decal_hazard_dark_bend_nw", AseLayer("@hazard_line", "dark", 8)),
+        ("decal_hazard_dark_cap_s", AseLayer("@hazard_line", "dark", 9)),
+        ("decal_hazard_dark_cap_n", AseLayer("@hazard_line", "dark", 10)),
+        ("decal_hazard_dark_cap_e", AseLayer("@hazard_line", "dark", 11)),
+        ("decal_hazard_dark_cap_w", AseLayer("@hazard_line", "dark", 12)),
+        ("decal_hazard_dark_box", AseLayer("@hazard_line", "dark", 13)),
+        ("decal_hazard_dark_corner_se", AseLayer("@hazard_line", "dark", 14)),
+        ("decal_hazard_dark_corner_nw", AseLayer("@hazard_line", "dark", 15)),
+        ("decal_hazard_dark_corner_ne", AseLayer("@hazard_line", "dark", 16)),
+        ("decal_hazard_dark_corner_sw", AseLayer("@hazard_line", "dark", 17)),
     ],
     groups: [
         // TRIM -- tg's /obj/effect/turf_decal/trimline, alpha 110
@@ -107,45 +135,16 @@
             Sprite("decal_tile_corner_nw", "tile_corner", n),
             Sprite("decal_tile_corner_ne", "tile_corner", e),
             Sprite("decal_tile_corner_sw", "tile_corner", w),
+            Sprite("decal_tile_alternating_nw_se", "tile_opposing_corners", s),
+            Sprite("decal_tile_alternating_ne_sw", "tile_opposing_corners", n),
         ]),
 
-        // HAZARD STRIPES -- /obj/effect/turf_decal/stripes
-        // (markings.dm:1-59). The base is yellow-on-black hatching and
-        // the red and white sets are flat solids; none is grayscale, so
-        // no group tint and no content color. tg leaves them at the
-        // base alpha 255 (decal.dm:54-59).
-        (sheet: "decals", sprites: [
-            Directions("decal_hazard_edge", "warningline"),
-            Directions("decal_hazard_cap", "warn_end"),
-            Sprite("decal_hazard_box", "warn_box", s),
-            Sprite("decal_hazard_corner_se", "warninglinecorner", s),
-            Sprite("decal_hazard_corner_nw", "warninglinecorner", n),
-            Sprite("decal_hazard_corner_ne", "warninglinecorner", e),
-            Sprite("decal_hazard_corner_sw", "warninglinecorner", w),
-
-            Directions("decal_hazard_red_edge", "warningline_red"),
-            Directions("decal_hazard_red_cap", "warn_end_red"),
-            Sprite("decal_hazard_red_box", "warn_box_red", s),
-            Sprite("decal_hazard_red_corner_se", "warninglinecorner_red", s),
-            Sprite("decal_hazard_red_corner_nw", "warninglinecorner_red", n),
-            Sprite("decal_hazard_red_corner_ne", "warninglinecorner_red", e),
-            Sprite("decal_hazard_red_corner_sw", "warninglinecorner_red", w),
-
-            Directions("decal_hazard_white_edge", "warningline_white"),
-            Directions("decal_hazard_white_cap", "warn_end_white"),
-            Sprite("decal_hazard_white_box", "warn_box_white", s),
-            Sprite("decal_hazard_white_corner_se", "warninglinecorner_white", s),
-            Sprite("decal_hazard_white_corner_nw", "warninglinecorner_white", n),
-            Sprite("decal_hazard_white_corner_ne", "warninglinecorner_white", e),
-            Sprite("decal_hazard_white_corner_sw", "warninglinecorner_white", w),
-
-            // PAINTED MARKS -- markings.dm:61-103. One flat #DCDC4B
-            // whose alpha 215 is already IN the pixels, which is why
-            // every mark decal declares opacity 255: the art is the
-            // fade. Their dirs stay tg's: an arrow's dir is where it
-            // points, a legend's dir is the side it reads from.
-            Sprite("decal_mark_delivery", "delivery", s),
-            Sprite("decal_mark_bot", "bot", s),
+        // PAINTED MARKS -- markings.dm:61-103. Flat #DCDC4B at alpha 215,
+        // peak-normalized to #FFFFFFD7 with default tint #DCDC4B so untinted
+        // marks match tg and departmental paints recolor cleanly.
+        (sheet: "decals", normalize_luma: true, tint: Some((220, 220, 75)), sprites: [
+            Sprite("decal_mark_square_fill", "delivery", s),
+            Sprite("decal_mark_square", "bot", s),
             Directions("decal_mark_loading", "loadingarea"),
             Directions("decal_mark_arrow", "arrows"),
             Directions("decal_mark_caution", "caution"),

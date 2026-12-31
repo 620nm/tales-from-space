@@ -392,7 +392,7 @@
           g[wy][wx].deck = "plating";
           g[wy][wx].prop = { id: "reinforced_wall" };
         }
-        fillRect(g, 0, 5, 1, 8, (c, x, y) => { c.deck = (x === 1 && y === 7) ? "open_floor" : "floor"; });
+        fillRect(g, 0, 5, 1, 8, (c, x, y) => { c.deck = (x === 1 && y === 7) ? "catwalk_floor_iron_open" : "floor"; });
         g[6][2].deck = "plating";
         for (const [px, py] of [[3,5],[3,6],[3,7],[4,6],[4,7],[5,6]]) g[py][px].deck = "plating";
         for (const hx of [3, 4, 5]) g[3][hx].hedge = true;
@@ -507,7 +507,7 @@
   // Brush Catalog & Tile Painting
   // =========================================================================
   const STRUCTURAL_HULL_IDS = new Set(["wall", "reinforced_wall", "airlock_closed", "airlock_glass_closed"]);
-  const PLATING_UNDERLAY_DECKS = new Set(["open_floor", "wall", "reinforced_wall", "airlock_closed", "airlock_glass_closed"]);
+  const PLATING_UNDERLAY_DECKS = new Set(["catwalk_floor_iron_open", "wall", "reinforced_wall", "airlock_closed", "airlock_glass_closed"]);
 
   const BRUSH_CATEGORIES = [
     { id: "terrain", label: "Terrain & Cliff" },
@@ -531,7 +531,7 @@
 
     { id: "deck_plating", cat: "station", label: "Station Plating", thumb: "plating", apply: (c) => { c.deck = "plating"; } },
     { id: "deck_floor", cat: "station", label: "Tiled Floor", thumb: "floor", apply: (c) => { c.deck = "floor"; } },
-    { id: "deck_open", cat: "station", label: "Open Grid Floor", thumb: "open_floor", apply: (c) => { c.deck = "open_floor"; } },
+    { id: "deck_open", cat: "station", label: "Open Catwalk Floor", thumb: "catwalk_floor_iron_open", apply: (c) => { c.deck = "catwalk_floor_iron_open"; } },
     { id: "deck_catwalk", cat: "station", label: "Catwalk Pier", thumb: "catwalk", apply: (c) => { c.deck = "catwalk"; } },
     { id: "deck_glass", cat: "station", label: "Glass Floor Window", thumb: "glass_floor", apply: (c) => { c.deck = "glass_floor"; } },
     { id: "pr_wall", cat: "station", label: "Station Wall", thumb: "wall", apply: (c) => { if (!c.deck) c.deck = "plating"; c.prop = { id: "wall" }; } },

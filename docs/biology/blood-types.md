@@ -84,8 +84,8 @@ Deck blood forensics is separate from vessel `blood_identity` `dna`:
 `content/lib/bloodshed.luau` records victim name, donor `dna`, and blood type
 in a pack table keyed by each blood decal's runtime `instance` (emitting
 `lunatic/tfs:deck_blood_forensics` in `content/ledger.luau`), retiring stale
-entries on repaint and clearing them when `content/items/tools/decal_eraser.luau`
-removes a decal.
+entries on repaint and clearing them when `content/items/tools/decal_painter.luau`
+removes a decal in erase mode.
 
 ## Health analyzer
 

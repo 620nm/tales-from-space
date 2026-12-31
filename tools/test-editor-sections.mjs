@@ -340,26 +340,134 @@ test("zero served prototypes fall back to category misc", { skip }, () => {
   assert.deepEqual(android.summary, ["id"], "android_shell serves its id summary key");
 });
 
-test("tiled floor and dark floor variants keep their own sprites when exposed", { skip }, () => {
+test("tiled floor variants keep their own sprites when exposed", { skip }, () => {
   const { presets, components } = served.roster.compositions;
-  assert.deepEqual(
-    presets.filter((p) => p.variant_of === "floor").map((p) => p.id),
-    ["dark_floor", "floor_exposed"],
-    "floor folds dark_floor and floor_exposed as variants",
+  const floorIdx = presets.findIndex((p) => p.id === "floor");
+  const texturedIdx = presets.findIndex((p) => p.id === "textured_floor");
+  assert(floorIdx >= 0 && texturedIdx >= 0, "floor and textured_floor base presets exist");
+  assert.equal(texturedIdx, floorIdx + 12, "floor and textured_floor are neighboring sets");
+  for (const baseId of ["floor", "textured_floor"]) {
+    const base = presets.find((p) => p.id === baseId);
+    assert.equal(base.variant_of ?? null, null, `${baseId} is a base preset`);
+    assert.deepEqual(
+      base.paints.map((p) => p.id),
+      ["gray", "white", "dark"],
+      `${baseId} declares 3 paints`,
+    );
+    assert.deepEqual(
+      base.layer_modes.map((m) => m.id),
+      ["hide_subfloor", "show_subfloor"],
+      `${baseId} declares 2 layer modes`,
+    );
+    const family = presets.filter((p) => p.id === baseId || p.variant_of === baseId);
+    assert.equal(family.length, 12, `${baseId} folds 11 layout variants`);
+    const kindIds = [...new Set(family.map((p) => p.kind_id))];
+    assert.deepEqual(kindIds, ["grid", "large", "half", "edge", "corner"]);
+  }
+  const comp = components.find((c) => c.id === "floor_tiles");
+  assert(comp, "served compositions includes floor_tiles");
+  assert.equal(comp.sprite, "floor", "floor_tiles serves sprite floor");
+  assert.equal(comp.overlay_sprite, "floor_seam", "floor_tiles serves untinted overlay floor_seam");
+  assert.equal(comp.colored, true, "floor_tiles accepts custom tints");
+  const openStates = (comp.cover ?? []).flatMap((control) =>
+    (control.states ?? []).filter((state) => state.id === "open"),
   );
-  for (const [id, sprite] of [
-    ["floor_tiles", "floor"],
-    ["dark_floor", "dark_floor"],
-  ]) {
+  assert(openStates.length > 0, "floor_tiles declares open cover states");
+  for (const state of openStates) {
+    assert(state.occupant_sprite == null, "floor_tiles keeps its own sprite on open cover state");
+  }
+  const nonslip = components.find((c) => c.id === "nonslip_floor");
+  assert(nonslip, "served compositions includes nonslip_floor");
+  assert.equal(nonslip.sprite, "nonslip_floor", "nonslip_floor serves sprite nonslip_floor");
+  assert.equal(nonslip.overlay_sprite, "nonslip_floor_seam", "nonslip_floor serves untinted overlay nonslip_floor_seam");
+  assert.equal(nonslip.colored, true, "nonslip_floor accepts custom tints");
+  assert.deepEqual(
+    presets.filter((p) => p.variant_of === "nonslip_floor").map((p) => p.id),
+    ["white_nonslip_floor", "gray_nonslip_floor", "dark_nonslip_floor"],
+    "nonslip_floor folds white, gray and dark variants",
+  );
+  const smoothLayouts = [
+    ["floor_tiles_large", "floor_large_seam"],
+    ["floor_tiles_half_h", "floor_half_h_seam"],
+    ["floor_tiles_half_v", "floor_half_v_seam"],
+    ["floor_tiles_edge_s", "floor_edge_s_seam"],
+    ["floor_tiles_edge_n", "floor_edge_n_seam"],
+    ["floor_tiles_edge_e", "floor_edge_e_seam"],
+    ["floor_tiles_edge_w", "floor_edge_w_seam"],
+    ["floor_tiles_corner_se", "floor_corner_se_seam"],
+    ["floor_tiles_corner_nw", "floor_corner_nw_seam"],
+    ["floor_tiles_corner_ne", "floor_corner_ne_seam"],
+    ["floor_tiles_corner_sw", "floor_corner_sw_seam"],
+  ];
+  for (const [id, seam] of smoothLayouts) {
+    const smooth = components.find((c) => c.id === id);
+    assert(smooth, `served compositions includes ${id}`);
+    assert.equal(smooth.sprite, id, `${id} serves sprite ${id}`);
+    assert.equal(smooth.overlay_sprite, seam, `${id} serves untinted overlay ${seam}`);
+    assert.equal(smooth.colored, true, `${id} accepts custom tints`);
+  }
+  const textured = components.find((c) => c.id === "textured_floor");
+  assert(textured, "served compositions includes textured_floor");
+  assert.equal(textured.sprite, "textured_floor", "textured_floor serves sprite textured_floor");
+  assert.equal(textured.overlay_sprite, "floor_seam", "textured_floor reuses untinted overlay floor_seam");
+  assert.equal(textured.colored, true, "textured_floor accepts custom tints");
+  const layoutIds = [
+    ["textured_floor_large", "floor_large_seam"],
+    ["textured_floor_half_h", "floor_half_h_seam"],
+    ["textured_floor_half_v", "floor_half_v_seam"],
+    ["textured_floor_edge_s", "floor_edge_s_seam"],
+    ["textured_floor_edge_n", "floor_edge_n_seam"],
+    ["textured_floor_edge_e", "floor_edge_e_seam"],
+    ["textured_floor_edge_w", "floor_edge_w_seam"],
+    ["textured_floor_corner_se", "floor_corner_se_seam"],
+    ["textured_floor_corner_nw", "floor_corner_nw_seam"],
+    ["textured_floor_corner_ne", "floor_corner_ne_seam"],
+    ["textured_floor_corner_sw", "floor_corner_sw_seam"],
+  ];
+  for (const [id, seam] of layoutIds) {
     const comp = components.find((c) => c.id === id);
     assert(comp, `served compositions includes ${id}`);
-    assert.equal(comp.sprite, sprite, `${id} serves sprite ${sprite}`);
-    const openStates = (comp.cover ?? []).flatMap((control) =>
-      (control.states ?? []).filter((state) => state.id === "open"),
-    );
-    assert(openStates.length > 0, `${id} declares open cover states`);
-    for (const state of openStates) {
-      assert(state.occupant_sprite == null, `${id} keeps its own sprite on open cover state`);
-    }
+    assert.equal(comp.sprite, id, `${id} serves sprite ${id}`);
+    assert.equal(comp.overlay_sprite, seam, `${id} serves untinted overlay ${seam}`);
+    assert.equal(comp.colored, true, `${id} accepts custom tints`);
   }
+  const decals = served.roster.compositions.decals ?? [];
+  const hazard = decals.find((d) => d.id === "hazard_line");
+  const warning = decals.find((d) => d.id === "hazard_line.warningline");
+  assert(hazard?.overlay, "hazard_line declares its untinted dark overlay");
+  assert.equal(warning?.variant_of, "hazard_line", "hazard_line.warningline folds under hazard_line");
+  assert.equal(warning?.overlay ?? null, null, "hazard_line.warningline carries no dark overlay");
+
+  // Grid floor removed; catwalk_floor folds 4 closed + 4 open kinds with 5 paints.
+  assert.equal(presets.find((p) => p.id === "grid"), undefined, "legacy grid preset removed");
+  assert.equal(components.find((c) => c.id === "grid_cover"), undefined, "legacy grid_cover removed");
+  const cwBase = presets.find((p) => p.id === "catwalk_floor");
+  assert(cwBase, "catwalk_floor base preset exists");
+  assert.equal(cwBase.variant_of ?? null, null, "catwalk_floor is a base preset");
+  assert.deepEqual(
+    cwBase.paints.map((p) => p.id),
+    ["gray", "white", "dark", "titanium_white", "titanium_blue"],
+    "catwalk_floor declares 5 paints",
+  );
+  const cwVariants = presets.filter((p) => p.variant_of === "catwalk_floor");
+  assert.equal(cwVariants.length, 7, "catwalk_floor folds 7 kind/open variants");
+  const cwIron = components.find((c) => c.id === "catwalk_floor_iron");
+  assert.equal(cwIron?.colored, true);
+  assert.equal(cwIron?.overlay_sprite, "catwalk_floor_grate");
+  const cwIronOpen = components.find((c) => c.id === "catwalk_floor_iron_open");
+  assert.equal(cwIronOpen?.colored, true);
+  assert.equal(cwIronOpen?.overlay_sprite ?? null, null);
+  const cwMaint = components.find((c) => c.id === "catwalk_floor_maintenance");
+  assert.equal(cwMaint?.overlay_sprite, "catwalk_floor_maint_overlay");
+  const cwMaintOpen = components.find((c) => c.id === "catwalk_floor_maintenance_open");
+  assert.equal(cwMaintOpen?.overlay_sprite, "catwalk_floor_maint_open_overlay");
+  const cwTi = components.find((c) => c.id === "catwalk_floor_titanium");
+  assert.equal(cwTi?.colored, true);
+  assert.equal(cwTi?.overlay_sprite, "catwalk_floor_grate");
+  const spaceCatwalk = presets.find((p) => p.id === "catwalk");
+  assert.deepEqual(
+    spaceCatwalk?.components.map((c) => c.component),
+    ["catwalk"],
+    "space catwalk stays independent without station_base",
+  );
 });

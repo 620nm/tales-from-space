@@ -178,7 +178,7 @@ derived exposure inherits.
 
 The Decal brush (under `decor`) paints one of the roster's decals onto a tile;
 seam pieces derive from neighbors, so rooms trim without choosing corners. The
-palette drawer offers the twelve paints of `content/lib/decal_paints.luau` in
+palette drawer offers the thirteen paints of `content/lib/colors/paints.luau` in
 `defaults` order, then the rest, plus a free color widget (`decal_colors.free.map`
 is true). An in-game painter has no free widget (`free.play` is false) and raw
 colors from scripts are refused. Right-click or erase removes the decal; decals

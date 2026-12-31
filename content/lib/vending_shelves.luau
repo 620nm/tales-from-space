@@ -449,9 +449,9 @@ local SHELVES: { [string]: ShelfConfig } = {
                 amount = 2,
             },
             {
-                item = "decal_eraser",
-                name = "Decal Eraser",
-                sprite = "decal_eraser",
+                item = "rtd",
+                name = "Rapid Tiling Device",
+                sprite = "rtd",
                 category = "Tools",
                 amount = 2,
             },

@@ -11,7 +11,7 @@
         '_': (composition: (substrate: Open, components: [(component: "station_base")])),
         '+': (composition: (substrate: Open, components: [(component: "station_base"), (component: "reinforcement")])),
         'R': (composition: (substrate: Open, components: [(component: "station_base"), (component: "hull_plate")])),
-        '=': (composition: (substrate: Open, components: [(component: "station_base"), (component: "grid_cover")])),
+        '=': (composition: (substrate: Open, components: [(component: "station_base"), (component: "catwalk_floor_maintenance")])),
     },
     blends: {
         // content/blends/breathable_air.luau:25-39

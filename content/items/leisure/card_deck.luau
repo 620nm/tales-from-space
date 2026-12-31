@@ -132,7 +132,6 @@ local deal_kinds: { action_rules.Selector } =
     { action_rules.kind("turf"), action_rules.kind("component"), action_rules.kind("machine") }
 local deal_turfs: { action_rules.Selector } = {
     action_rules.fact("target.has_component", "floor_tiles"),
-    action_rules.fact("target.has_component", "grid_cover"),
     action_rules.fact("target.has_component", "station_base"),
 }
 local deal_conditions: { action_rules.Selector } = { { any = deal_kinds }, { any = deal_turfs },

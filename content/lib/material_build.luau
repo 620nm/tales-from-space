@@ -84,6 +84,7 @@ local function build_view(
             have = count,
             cost = row.cost,
             secs = row.secs,
+            craft_yield = row.craft_yield,
         }
     end
     return {
@@ -351,6 +352,64 @@ function material_build.attach(material_id: string, opts: AttachOpts?): ()
         local material = ev.subject
         local current = armed_of(material)
         local wanted = if type(ev.value) == "string" then ev.value else ""
+        local chosen_recipe: build_recipes.BuildRecipe? = nil
+        if wanted ~= "" then
+            for _, row in recipes do
+                if row.recipe == wanted then
+                    chosen_recipe = row
+                    break
+                end
+            end
+        end
+        if chosen_recipe ~= nil and chosen_recipe.craft_item ~= nil then
+            local have = material.count or 1
+            local site = ev.actor.tile
+            if not material.alive or have < chosen_recipe.cost then
+                sim.message.send({
+                    recipient = ev.actor,
+                    message = sim.msg("lunatic/tfs:lib.material_build.craft_insufficient", {}),
+                })
+                return true
+            end
+            if site == nil then
+                sim.message.send({
+                    recipient = ev.actor,
+                    message = sim.msg("lunatic/tfs:lib.material_build.craft_blocked", {}),
+                })
+                return true
+            end
+            local yield_count = chosen_recipe.craft_yield or 1
+            local refusal = sim.entity.spawn({
+                definition = chosen_recipe.craft_item,
+                at = site,
+                initial = { units = yield_count },
+            })
+            if refusal ~= nil then
+                sim.message.send({
+                    recipient = ev.actor,
+                    message = sim.msg("lunatic/tfs:lib.material_build.craft_blocked", {}),
+                })
+                return true
+            end
+            for _ = 1, chosen_recipe.cost do
+                material:consume(nil, "destroy")
+            end
+            sim.sound.play({ sound = "smash", at = site })
+            local msg_key = chosen_recipe.craft_message or "lunatic/tfs:lib.material_build.crafted"
+            sim.message.send({
+                recipient = ev.actor,
+                message = sim.msg(msg_key, { count = yield_count }),
+            })
+            local remaining = have - chosen_recipe.cost
+            if remaining > 0 then
+                local prior = watched[tostring(material)]
+                local seat = if prior ~= nil then prior.armed_seat else nil
+                sync_view(material, material_id, recipes, current, seat, remaining, tostring(material))
+            else
+                set_watched(tostring(material), nil)
+            end
+            return true
+        end
         local next_armed = ""
         if wanted ~= "" and wanted ~= current then
             if not build_recipes.has_recipe(material_id, wanted) then
