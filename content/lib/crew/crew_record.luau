@@ -1,6 +1,7 @@
 -- Round-local crew record: tracks each minded crewman's name, assigned
 -- role, blood type and donor DNA, and renders the crew records window
 -- opened from any crew ID card (`items/gear/id_*.luau`).
+local areas = require("@lib/areas")
 local blood_identity = require("@lib/blood_identity")
 local roles = require("@lib/crew/roles")
 local ui_label = require("@lib/ui_label")
@@ -22,6 +23,12 @@ export type CrewRecordSnapshot = {
     blood_type: number?,
     blood_type_name: string?,
     dna: number?,
+    area: string?,
+}
+
+type MindBodyPair = {
+    mind: Mind,
+    body: Handle,
 }
 
 crew_record.CHANNEL = "crew_record"
@@ -31,7 +38,9 @@ local MAX_DISPLAY_ROWS = 32
 local TITLE_KEY = "lunatic/tfs:ui.crew_record.title"
 local EMPTY_KEY = "lunatic/tfs:ui.crew_record.empty"
 local ENTRY_KEY = "lunatic/tfs:ui.crew_record.entry"
+local ENTRY_IN_AREA_KEY = "lunatic/tfs:ui.crew_record.entry_in_area"
 local ENTRY_UNTYPED_KEY = "lunatic/tfs:ui.crew_record.entry_untyped"
+local ENTRY_UNTYPED_IN_AREA_KEY = "lunatic/tfs:ui.crew_record.entry_untyped_in_area"
 local UNASSIGNED_ROLE_KEY = "lunatic/tfs:ui.crew_record.role_unassigned"
 
 local records: { CrewRecordEntry } = {}
@@ -106,6 +115,38 @@ local function role_label_arg(role_id: string?): { [string]: any }
     return { ref = { pack = key } }
 end
 
+local function current_mind_bodies(): { MindBodyPair }
+    local out: { MindBodyPair } = {}
+    if sim == nil or round_ended then
+        return out
+    end
+    for _, mind in sim.query.minds({ current = true }) do
+        local player = mind.player
+        local body = if player ~= nil then player.body else nil
+        if body == nil or not body.alive then
+            local prior = mind.prior
+            if prior ~= nil and prior.alive then
+                body = prior
+            else
+                body = nil
+            end
+        end
+        if body ~= nil then
+            out[#out + 1] = { mind = mind, body = body }
+        end
+    end
+    return out
+end
+
+local function body_for_mind(pairs: { MindBodyPair }, mind: Mind): Handle?
+    for _, pair in pairs do
+        if pair.mind == mind then
+            return pair.body
+        end
+    end
+    return nil
+end
+
 local function build_view(): { [string]: any }
     local view: { [string]: any } = {
         title = ui_label.pack(TITLE_KEY),
@@ -115,12 +156,27 @@ local function build_view(): { [string]: any }
         view.empty = ui_label.pack(EMPTY_KEY)
         return view
     end
+    local bodies = current_mind_bodies()
     local limit = if #ordered > MAX_DISPLAY_ROWS then MAX_DISPLAY_ROWS else #ordered
     for index = 1, limit do
         local entry = ordered[index]
         local key = string.format("row_%03d", index)
         local blood_name = blood_identity.name_of(entry.blood_type)
-        if blood_name ~= nil then
+        local body = body_for_mind(bodies, entry.mind)
+        local room = if body ~= nil then areas.name(body) else nil
+        if blood_name ~= nil and room ~= nil then
+            view[key] = {
+                keyed = {
+                    reference = { pack = ENTRY_IN_AREA_KEY },
+                    args = {
+                        { name = "name", value = { plain = entry.name } },
+                        { name = "role", value = role_label_arg(entry.role) },
+                        { name = "blood_type", value = { plain = blood_name } },
+                        { name = "area", value = { plain = room } },
+                    },
+                },
+            }
+        elseif blood_name ~= nil then
             view[key] = {
                 keyed = {
                     reference = { pack = ENTRY_KEY },
@@ -128,6 +184,17 @@ local function build_view(): { [string]: any }
                         { name = "name", value = { plain = entry.name } },
                         { name = "role", value = role_label_arg(entry.role) },
                         { name = "blood_type", value = { plain = blood_name } },
+                    },
+                },
+            }
+        elseif room ~= nil then
+            view[key] = {
+                keyed = {
+                    reference = { pack = ENTRY_UNTYPED_IN_AREA_KEY },
+                    args = {
+                        { name = "name", value = { plain = entry.name } },
+                        { name = "role", value = role_label_arg(entry.role) },
+                        { name = "area", value = { plain = room } },
                     },
                 },
             }
@@ -191,14 +258,18 @@ end
 
 function crew_record.entries(): { CrewRecordSnapshot }
     local ordered = sorted_records()
+    local bodies = current_mind_bodies()
     local out = table.create(#ordered) :: { CrewRecordSnapshot }
     for index, entry in ordered do
+        local body = body_for_mind(bodies, entry.mind)
+        local room = if body ~= nil then areas.name(body) else nil
         out[index] = {
             name = entry.name,
             role = entry.role,
             blood_type = entry.blood_type,
             blood_type_name = blood_identity.name_of(entry.blood_type),
             dna = entry.dna,
+            area = room,
         }
     end
     return out

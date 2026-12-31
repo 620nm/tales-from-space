@@ -37,6 +37,9 @@
                 "                  #.......#",
                 "                  #########",
             ],
+            tagged_areas: [
+                (key: "chute_receiving", name: (key: "lunatic/tfs:area.chute_receiving.name"), priority: 10, spans: [(y: 10, x0: 19, x1: 25), (y: 11, x0: 19, x1: 25), (y: 12, x0: 19, x1: 25), (y: 13, x0: 19, x1: 25), (y: 14, x0: 19, x1: 25)], tags: ["room"], kind: "room", fields: {"department": "supply"}),
+            ],
             structures: [
                 (25, 14, "generator"),
                 (24, 14, "apn"),
@@ -69,6 +72,10 @@
                 "#....................o....#",
                 "#.........................#",
                 "###########################",
+            ],
+            tagged_areas: [
+                (key: "main_belt_hall", name: (key: "lunatic/tfs:area.main_belt_hall.name"), priority: 10, spans: [(y: 1, x0: 1, x1: 17), (y: 2, x0: 1, x1: 17), (y: 3, x0: 1, x1: 17), (y: 4, x0: 1, x1: 17), (y: 5, x0: 1, x1: 17), (y: 6, x0: 1, x1: 17), (y: 7, x0: 1, x1: 17), (y: 8, x0: 1, x1: 17), (y: 9, x0: 1, x1: 17), (y: 10, x0: 1, x1: 25), (y: 11, x0: 1, x1: 25), (y: 12, x0: 1, x1: 25), (y: 13, x0: 1, x1: 25), (y: 14, x0: 1, x1: 25)], tags: ["room"], kind: "room", fields: {"department": "supply"}),
+                (key: "storeroom", name: (key: "lunatic/tfs:area.storeroom.name"), priority: 10, spans: [(y: 1, x0: 19, x1: 25), (y: 2, x0: 19, x1: 25), (y: 3, x0: 19, x1: 25), (y: 4, x0: 19, x1: 25), (y: 5, x0: 19, x1: 25), (y: 6, x0: 19, x1: 25), (y: 7, x0: 19, x1: 25), (y: 8, x0: 19, x1: 25)], tags: ["room"], kind: "room", fields: {"department": "supply"}),
             ],
             structures: [
                 // The loop, clockwise, off the one outlet by its far corner.

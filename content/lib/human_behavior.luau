@@ -35,8 +35,6 @@ local function on_move_cross(ev: MoveCrossPayload)
 end
 
 local function on_move_cross_done(ev: MoveCrossDonePayload): ()
-    -- The seam transfer first: a wading fault must not strand a body.
-    map_boot.on_cross_done(ev)
     wading.on_cross_done(ev)
     -- A walk refused at a ledge becomes the climb onto it.
     climbing.on_cross_done(ev)

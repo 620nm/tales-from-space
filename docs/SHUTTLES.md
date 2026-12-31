@@ -44,7 +44,9 @@ an ID.
    were nearer to. The ship leaves on time, however often a door is opened again.
 3. A takeoff or landing knocks down everybody who is not on a jump seat's tile. Ctrl+click a free seat to buckle in whoever you pull, drag yourself onto one to sit, click it to get out (`content/lib/seats.luau`).
 4. The flight takes 15 seconds. The view turns with the cabin if the other
-   berth faces another way.
+   berth faces another way; each ship's named rooms (`tagged_areas`: helm,
+   cabins, engineering) travel automatically across takeoff, flight, rotation
+   and landing.
 5. The doors unlock after the landing. While the gate has no power they stay
    locked until it returns, but the panel can still send the ship on.
 
@@ -175,21 +177,18 @@ its bow, where a transfer arm meets it at each berth.
 2. The full tanker leaves by itself, unloads at the refinery, and comes back
    empty. Then it waits for the next order.
 
-Examine a console for what is aboard and how much has been delivered. If the
-supply runs dry or the refinery is full, the transfer stops and the oil stays
-aboard. Click again once there is oil or room.
+Examine a console for what is aboard and delivered; if supply runs dry or the
+refinery fills, transfer stops and resumes on the next click.
 
 The tanker leaves the ground only with a full, sealed and pure load, and the
-refinery only when it is empty. A load that leaks or spoils in flight still
-lands, and is not pumped. Set down in the open, the tanker neither loads nor
-unloads, and leaves whatever it holds.
+refinery only when empty. A leaked or spoiled load still lands without pumping;
+set down in the open, the tanker neither loads nor unloads.
 
 ## Saving a round
 
-A map saved while a ship is in flight lacks that ship, and says so in its first
-lines. Loading the file gives the service a new ship at the berth where it
-starts. The count of delivered oil starts again at zero, and a tanker that lies
-loaded at the refinery unloads there.
+A map saved in flight omits that ship (noted in its header); loading gives the
+service a fresh ship at its starting berth, resets delivered oil to zero, and
+unloads a loaded tanker resting at the refinery.
 
 ## Design references
 

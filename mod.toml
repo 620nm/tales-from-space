@@ -116,6 +116,7 @@ native_edges = [
     "radiation.dose",
     "film.transfer",
     "radiation.decay_onset",
+    "area.crossing",
 ]
 
 [paths]

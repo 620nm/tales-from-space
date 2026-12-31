@@ -1,5 +1,6 @@
 -- A rendered row carries a device address, never a simulation handle.
 local ai_tree = require("@lib/research/ai_tree")
+local areas = require("@lib/areas")
 local instruments = require("@lib/station_ai/instruments")
 local network = require("@lib/station_ai/network")
 local services = require("@lib/station_ai/services")
@@ -50,6 +51,7 @@ export type Screen = {
 type Row = {
     mac: string,
     name: string,
+    area: string?,
     x: number?,
     y: number?,
     z: number?,
@@ -89,9 +91,11 @@ end
 
 local function row(node: network.Node, positions: network.TileObservations?): Row
     local at = network.tile(node, positions)
+    local area = if at then areas.name(at) else nil
     return {
         mac = node.link.mac,
         name = node.name,
+        area = area,
         x = if at then at.x else nil,
         y = if at then at.y else nil,
         z = if at then at.z else nil,

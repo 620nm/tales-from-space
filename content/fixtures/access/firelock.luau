@@ -26,6 +26,7 @@ local function completed(ev: DoorOperationDonePayload): ()
 end
 
 if sim ~= nil then
+    sim.define("message", alarm.ALARM_IN_AREA, { placeholders = { "area" } })
     sim.define("entity_field", pry.HOLD, {
         schema = { kind = "record", fields = { actor = "entity?", until_tick = "int?" } },
         replicate = "server",

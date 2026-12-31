@@ -36,7 +36,10 @@
                 " _____ ",
             ],
             tagged_areas: [
-                (key: "helm", name: (key: "lunatic/tfs:area.tanker_helm.name"), spans: [(y: 3, x0: 2, x1: 2)], tags: ["ship_tanker"]),
+                (key: "control_room", name: (key: "lunatic/tfs:area.tanker_control_room.name"), priority: 10, spans: [(y: 2, x0: 2, x1: 4), (y: 3, x0: 2, x1: 4)], tags: ["room", "ship"], kind: "ship", fields: {"hull": "tanker"}),
+                (key: "engines", name: (key: "lunatic/tfs:area.tanker_engines.name"), priority: 10, spans: [(y: 9, x0: 2, x1: 4), (y: 10, x0: 1, x1: 5)], tags: ["room", "ship"], kind: "ship", fields: {"hull": "tanker"}),
+                (key: "helm", name: (key: "lunatic/tfs:area.tanker_helm.name"), priority: 20, spans: [(y: 3, x0: 2, x1: 2)], tags: ["ship", "ship_tanker"], kind: "ship", fields: {"hull": "tanker"}),
+                (key: "service_passage", name: (key: "lunatic/tfs:area.tanker_service_passage.name"), priority: 10, spans: [(y: 4, x0: 3, x1: 3), (y: 5, x0: 3, x1: 3), (y: 6, x0: 3, x1: 3), (y: 7, x0: 3, x1: 3)], tags: ["room", "ship"], kind: "ship", fields: {"hull": "tanker"}),
             ],
             painted: [
                 (2, 2, "breathable_air"), (3, 2, "breathable_air"), (4, 2, "breathable_air"),

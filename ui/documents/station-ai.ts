@@ -20,6 +20,7 @@ export interface StationAiDevice {
   x?: number;
   y?: number;
   z?: number;
+  area?: string | null;
   status: UiLabel;
   alert: boolean;
 }
@@ -46,6 +47,7 @@ export interface StationAiRepair {
   x: number;
   y: number;
   z: number;
+  area?: string | null;
   distance: number;
   hand_action?: "apply" | "lift_bin";
 }
@@ -56,6 +58,7 @@ export interface StationAiShell {
   x: number;
   y: number;
   z: number;
+  area?: string | null;
   repair?: StationAiRepair;
 }
 
@@ -154,6 +157,7 @@ function stationAiDevice(value: unknown): StationAiDevice | null {
   if (device.x !== undefined && !finite(device.x)) return null;
   if (device.y !== undefined && !finite(device.y)) return null;
   if (device.z !== undefined && !finite(device.z)) return null;
+  if (device.area !== undefined && device.area !== null && typeof device.area !== "string") return null;
   return device as unknown as StationAiDevice;
 }
 
@@ -162,9 +166,11 @@ function stationAiRepair(value: unknown): StationAiRepair | undefined {
   if (!repair || typeof repair.name !== "string" || !uiLabel(repair.status)
     || !uiLabel(repair.instruction) || !finite(repair.x) || !finite(repair.y)
     || !finite(repair.z) || !finite(repair.distance)) return undefined;
+  if (repair.area !== undefined && repair.area !== null && typeof repair.area !== "string") return undefined;
   const handAction = repair.hand_action === "apply" || repair.hand_action === "lift_bin"
     ? repair.hand_action
     : undefined;
+  const area = typeof repair.area === "string" ? repair.area : undefined;
   return {
     name: repair.name,
     status: repair.status,
@@ -172,6 +178,7 @@ function stationAiRepair(value: unknown): StationAiRepair | undefined {
     x: repair.x,
     y: repair.y,
     z: repair.z,
+    ...(area !== undefined ? { area } : {}),
     distance: repair.distance,
     ...(handAction ? { hand_action: handAction } : {}),
   };
@@ -226,17 +233,20 @@ function stationAiData(value: Json | undefined): StationAiProjection | null {
     const shell = record(candidate);
     if (!shell || typeof shell.id !== "string" || typeof shell.name !== "string"
       || !finite(shell.x) || !finite(shell.y) || !finite(shell.z)) return null;
+    if (shell.area !== undefined && shell.area !== null && typeof shell.area !== "string") return null;
     let repair: StationAiRepair | undefined;
     if (shell.repair !== undefined) {
       repair = stationAiRepair(shell.repair);
       if (!repair) return null;
     }
+    const area = typeof shell.area === "string" ? shell.area : undefined;
     shells.push({
       id: shell.id,
       name: shell.name,
       x: shell.x,
       y: shell.y,
       z: shell.z,
+      ...(area !== undefined ? { area } : {}),
       ...(repair ? { repair } : {}),
     });
   }
@@ -316,10 +326,20 @@ export function stationAiDocumentFor(
   return null;
 }
 
+function locationText(
+  area: string | null | undefined,
+  x: number | undefined,
+  y: number | undefined,
+  z: number | undefined,
+): string | null {
+  if (typeof area === "string" && area.length > 0) return area;
+  return finite(x) && finite(y) && finite(z)
+    ? tfs("ui.ai.coordinates", { x, y, z })
+    : null;
+}
+
 function stationAiClearedLine(cleared: StationAiCleared): string {
-  const location = finite(cleared.x) && finite(cleared.y) && finite(cleared.z)
-    ? tfs("ui.ai.coordinates", { x: cleared.x, y: cleared.y, z: cleared.z })
-    : cleared.mac;
+  const location = locationText(cleared.area, cleared.x, cleared.y, cleared.z) ?? cleared.mac;
   return tfs("ui.ai.cleared", {
     name: cleared.name,
     location,
@@ -416,8 +436,9 @@ function filterChoice(operation: StationAiOperation): boolean {
 }
 
 function deviceLocation(id: string, device: StationAiDevice): UiNode | null {
-  return finite(device.x) && finite(device.y) && finite(device.z)
-    ? text(`${id}/location`, tfs("ui.ai.coordinates", { x: device.x, y: device.y, z: device.z }), undefined, stationAiStyle.location)
+  const location = locationText(device.area, device.x, device.y, device.z);
+  return location !== null
+    ? text(`${id}/location`, location, undefined, stationAiStyle.location)
     : null;
 }
 
@@ -497,7 +518,9 @@ function shellRows(context: StationAiPanelContext): UiNode[] {
       text(`ai/shell/${index}/name`, hasDifferentDistances && shell.repair?.distance === shortestDistance
         ? tfs("ui.ai.shell_closest_repair", { name: shell.name })
         : shell.name, undefined, stationAiStyle.shellName),
-      text(`ai/shell/${index}/location`, tfs("ui.ai.coordinates", { x: shell.x, y: shell.y, z: shell.z }), undefined, stationAiStyle.location),
+      text(`ai/shell/${index}/location`,
+        locationText(shell.area, shell.x, shell.y, shell.z) ?? tfs("ui.ai.coordinates", { x: shell.x, y: shell.y, z: shell.z }),
+        undefined, stationAiStyle.location),
       ...(shell.repair ? [
         text(`ai/shell/${index}/repair`, tfs(shell.repair.distance === 1
           ? "ui.ai.shell_repair_singular"
@@ -506,11 +529,12 @@ function shellRows(context: StationAiPanelContext): UiNode[] {
           distance: shell.repair.distance,
           status: renderLabel(shell.repair.status),
         }), undefined, stationAiStyle.shellRepair),
-        text(`ai/shell/${index}/repair/location`, tfs("ui.ai.coordinates", {
-          x: shell.repair.x,
-          y: shell.repair.y,
-          z: shell.repair.z,
-        }), undefined, stationAiStyle.location),
+        text(`ai/shell/${index}/repair/location`,
+          locationText(shell.repair.area, shell.repair.x, shell.repair.y, shell.repair.z) ?? tfs("ui.ai.coordinates", {
+            x: shell.repair.x,
+            y: shell.repair.y,
+            z: shell.repair.z,
+          }), undefined, stationAiStyle.location),
       ] : [text(`ai/shell/${index}/idle`, tfs("ui.ai.shell_no_repair"), undefined, stationAiStyle.shellRepair)]),
     ], { style: stationAiStyle.shellSummary }),
     actionPress(
@@ -589,7 +613,12 @@ function panelBody(context: StationAiPanelContext, view: GameplayView): UiNode[]
           ? "ui.ai.pilot_repair"
           : "ui.ai.pilot_repair_plural", {
           name: data.pilot.repair.name,
-          location: tfs("ui.ai.coordinates", {
+          location: locationText(
+            data.pilot.repair.area,
+            data.pilot.repair.x,
+            data.pilot.repair.y,
+            data.pilot.repair.z,
+          ) ?? tfs("ui.ai.coordinates", {
             x: data.pilot.repair.x,
             y: data.pilot.repair.y,
             z: data.pilot.repair.z,

@@ -3,6 +3,7 @@
 -- the caller decides whether to move the body clear.
 -- Not ported: xenos take half as much again (:669), and a mech is hit too
 -- (:677-679). A wound's bleeding is lib/bloodshed.luau's.
+local areas = require("@lib/areas")
 local bloodshed = require("@lib/bloodshed")
 local knockdown = require("@lib/knockdown")
 
@@ -52,7 +53,14 @@ function door_crush.close_on(body: Handle, door: Handle, closer: Closer): boolea
     sim.message.send({ recipient = body, message = sim.msg(door_crush.FELT, { door = names.door }) })
     sim.ledger.record({
         kind = door_crush.LEDGER_KIND,
-        fields = { body = body, mind = mind, door = names.door, shut_by = closer.mind, shut_by_name = closer.name },
+        fields = {
+            body = body,
+            mind = mind,
+            door = names.door,
+            shut_by = closer.mind,
+            shut_by_name = closer.name,
+            area = areas.name(at),
+        },
     })
     if read.fluid then
         bloodshed.splatter(body, at, BRUTE)

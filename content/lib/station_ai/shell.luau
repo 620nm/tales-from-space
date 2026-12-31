@@ -1,5 +1,6 @@
 -- Pairs each network box with its commissioned android and owns AI pilots.
 local android_shell = require("@lib/remote/android_shell")
+local areas = require("@lib/areas")
 local hosts = require("@lib/station_ai/hosts")
 local network = require("@lib/station_ai/network")
 local services = require("@lib/station_ai/services")
@@ -13,6 +14,7 @@ type Repair = {
     instruction: ui_label.PackLabel,
     hand_action: services.HandAction?,
     status: ui_label.PackLabel,
+    area: string?,
     x: number,
     y: number,
     z: number,
@@ -23,6 +25,7 @@ export type Row = {
     repair: Repair?,
     id: string,
     name: string,
+    area: string?,
     x: number,
     y: number,
     z: number,
@@ -317,6 +320,7 @@ local function repair_view(tile: TileAddress, node: network.Node, distance: numb
         instruction = instruction,
         hand_action = nil,
         status = node.status,
+        area = areas.name(tile),
         x = tile.x,
         y = tile.y,
         z = tile.z,
@@ -403,6 +407,7 @@ function shell.list(directory: network.Directory, positions: network.TileObserva
             out[#out + 1] = {
                 id = id,
                 name = target.name or id,
+                area = areas.name(tile),
                 x = tile.x,
                 y = tile.y,
                 z = tile.z,

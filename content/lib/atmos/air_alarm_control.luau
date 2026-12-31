@@ -4,6 +4,7 @@
 -- only power. What the network hears is its program's to say
 -- (lib/atmos/air_alarm_network.luau).
 local area_box = require("@lib/power/area_box")
+local areas = require("@lib/areas")
 local device_link = require("@lib/device_link")
 local firelocks = require("@lib/access/firelock_alarm")
 local limits = require("@lib/atmos/air_alarm_limits")
@@ -361,6 +362,7 @@ local function facts_of(
         manual_alarm = status.manual_alarm == true,
         emagged = status.emagged == true,
         program_faulted = network.faulted(alarm),
+        area = areas.name(alarm),
         overrides = overrides,
         detail = if now.read ~= nil then readings.detail(set, overrides, now.read) else nil,
         samples = now.samples,
@@ -575,7 +577,7 @@ local function set_mode(
     share_mode(peers, mode)
     sim.ledger.record({
         kind = "lunatic/tfs:air_alarm_mode",
-        fields = { alarm = alarm, mode = mode, members = driven },
+        fields = { alarm = alarm, mode = mode, members = driven, area = areas.name(alarm) },
     })
     return reach
 end
@@ -650,6 +652,7 @@ local function edit_limits(
         kind = "lunatic/tfs:air_alarm_threshold",
         fields = {
             alarm = alarm,
+            area = areas.name(alarm),
             metric = edit.metric,
             bound = edit.bound,
             value = if edit.kind == "set" then edit.value else nil,
@@ -703,7 +706,7 @@ function air_alarm_control.act(ev: InteractionActPayload): any
         write_overrides(alarm, overrides)
         sim.ledger.record({
             kind = "lunatic/tfs:air_alarm_threshold",
-            fields = { alarm = alarm, preset = preset },
+            fields = { alarm = alarm, area = areas.name(alarm), preset = preset },
         })
     else
         local raw = ev.value or ""
@@ -783,7 +786,11 @@ function air_alarm_control.on_warn_timer(ev: TimerFirePayload): ()
     end
     local tile = alarm.tile
     if tile ~= nil then
-        sim.message.broadcast({ at = tile, radius = VOICE_RADIUS, message = sim.msg(key, {}) })
+        local room = areas.name(tile)
+        local message = if room ~= nil
+            then sim.msg(key .. "_in_area", { area = room })
+            else sim.msg(key, {})
+        sim.message.broadcast({ at = tile, radius = VOICE_RADIUS, message = message })
     end
 end
 
@@ -824,6 +831,15 @@ function air_alarm_control.message_keys(): { string }
     end
     for _, key in readings.WARNING_KEYS do
         keys[#keys + 1] = key
+    end
+    table.sort(keys)
+    return keys
+end
+
+function air_alarm_control.area_message_keys(): { string }
+    local keys: { string } = {}
+    for _, key in readings.WARNING_KEYS do
+        keys[#keys + 1] = key .. "_in_area"
     end
     table.sort(keys)
     return keys

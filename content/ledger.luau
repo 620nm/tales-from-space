@@ -62,6 +62,7 @@ return {
                 site = "text",
                 sent_by = "mind?",
                 sender_name = "text?",
+                area = "text?",
             },
         },
         -- Whoever or whatever left a ship in the air: which ship and service, the
@@ -79,6 +80,7 @@ return {
                 y = "int",
                 z = "int",
                 levels = "real",
+                area = "text?",
             },
         },
         -- Somebody a door closed on: who, which door, and who had it shut. A
@@ -90,6 +92,7 @@ return {
                 door = "text",
                 shut_by = "mind?",
                 shut_by_name = "text?",
+                area = "text?",
             },
         },
         -- A crewman admitted to a job: body, mind, and job id
@@ -107,7 +110,7 @@ return {
         -- `kind` is `"fires_lit"` or `"fires_out"` and `count` is the round
         -- total (content/main.luau).
         ["lunatic/tfs:fire_count"] = {
-            fields = { kind = "text", count = "int" },
+            fields = { kind = "text", count = "int", area = "text?" },
         },
         -- A crewman poking another body (bodies/human.luau).
         ["lunatic/tfs:poked"] = {
@@ -140,7 +143,7 @@ return {
         },
         -- Operator switching an air alarm's operating mode (lib/atmos/air_alarm_control.luau).
         ["lunatic/tfs:air_alarm_mode"] = {
-            fields = { alarm = "entity", mode = "text", members = "int" },
+            fields = { alarm = "entity", mode = "text", members = "int", area = "text?" },
         },
         -- Operator changing an air alarm's TLV preset or bounds (lib/atmos/air_alarm_control.luau).
         ["lunatic/tfs:air_alarm_threshold"] = {
@@ -151,6 +154,7 @@ return {
                 bound = "text?",
                 value = "real?",
                 reset = "bool?",
+                area = "text?",
             },
         },
         -- Somebody setting a ceiling light from a laptop (lib/light_page.luau).

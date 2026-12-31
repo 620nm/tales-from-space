@@ -11,6 +11,7 @@
 -- tgstation/code/game/turfs/open/space/transit.dm:36-81).
 -- NOT PORTED: hanging on beside something solid (shuttle_cling.dm:119-138). The
 -- tile beside our hulls is already the way out.
+local areas = require("@lib/areas")
 local berths = require("@lib/shuttles/berths")
 local fall = require("@lib/fall")
 local ship_maps = require("@lib/shuttles/ship_maps")
@@ -188,6 +189,7 @@ local function record(thing: Handle, drop: Drop, outcome: Outcome, at: TileAddre
             y = at.y,
             z = at.z,
             levels = levels,
+            area = areas.name(at),
         },
     })
 end

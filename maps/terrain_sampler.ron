@@ -236,6 +236,12 @@
                 "________________________________________________________________",
                 "________________________________________________________________",
             ],
+            tagged_areas: [
+                (key: "cliff_house_lower", name: (key: "lunatic/tfs:area.cliff_house_lower.name"), priority: 10, spans: [(y: 23, x0: 20, x1: 24), (y: 24, x0: 20, x1: 24), (y: 25, x0: 20, x1: 24), (y: 26, x0: 20, x1: 24), (y: 27, x0: 20, x1: 24), (y: 28, x0: 22, x1: 23)], tags: ["room"], kind: "room"),
+                (key: "meadow", name: (key: "lunatic/tfs:area.meadow.name"), priority: -5, spans: [(y: 22, x0: 4, x1: 15), (y: 23, x0: 4, x1: 15), (y: 24, x0: 4, x1: 16), (y: 25, x0: 4, x1: 17), (y: 26, x0: 4, x1: 18), (y: 27, x0: 4, x1: 18), (y: 28, x0: 4, x1: 18), (y: 29, x0: 4, x1: 24), (y: 30, x0: 4, x1: 24), (y: 31, x0: 4, x1: 24), (y: 32, x0: 4, x1: 24), (y: 33, x0: 4, x1: 24), (y: 34, x0: 4, x1: 24), (y: 35, x0: 4, x1: 24), (y: 36, x0: 4, x1: 24)], tags: ["exterior"]),
+                (key: "pier", name: (key: "lunatic/tfs:area.pier.name"), spans: [(y: 31, x0: 36, x1: 58), (y: 32, x0: 36, x1: 58)], tags: ["exterior"]),
+                (key: "wading_pool", name: (key: "lunatic/tfs:area.wading_pool.name"), spans: [(y: 35, x0: 27, x1: 31), (y: 36, x0: 27, x1: 31)], tags: ["exterior"]),
+            ],
             structures: [
                 (20, 24, "rack"),
                 (22, 24, "stairs", {"dir":"north"}),
@@ -389,6 +395,9 @@
                 "________________________________________________________________",
                 "________________________________________________________________",
                 "________________________________________________________________",
+            ],
+            tagged_areas: [
+                (key: "cliff_house_upper", name: (key: "lunatic/tfs:area.cliff_house_upper.name"), priority: 10, spans: [(y: 23, x0: 20, x1: 24), (y: 24, x0: 20, x1: 24), (y: 25, x0: 20, x1: 24), (y: 26, x0: 20, x1: 24), (y: 27, x0: 20, x1: 24)], tags: ["room"], kind: "room"),
             ],
             structures: [
                 (22, 22, "airlock.glass", {"open":true}),

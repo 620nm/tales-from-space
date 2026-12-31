@@ -1,6 +1,7 @@
 -- Shared radiological instrument runtime: handheld Geiger counter audio ticker
 -- and scanning, wearable shift dose badge readouts/resets, and wall-mounted
 -- radiation alarm threshold handling and shutter interlocking.
+local areas = require("@lib/areas")
 
 local instruments = {}
 
@@ -84,6 +85,7 @@ local MSG_BADGE_RESET = MSG_PREFIX .. "badge_reset"
 local MSG_ALARM_ARMED = MSG_PREFIX .. "alarm_armed"
 local MSG_ALARM_SILENCED = MSG_PREFIX .. "alarm_silenced"
 local MSG_ALARM_HAZARD_BROADCAST = MSG_PREFIX .. "alarm_hazard_broadcast"
+local MSG_ALARM_HAZARD_BROADCAST_IN_AREA = MSG_PREFIX .. "alarm_hazard_broadcast_in_area"
 local MSG_ALARM_EXAMINE_OFF = MSG_PREFIX .. "alarm_examine_off"
 local MSG_ALARM_EXAMINE_NORMAL = MSG_PREFIX .. "alarm_examine_normal"
 local MSG_ALARM_EXAMINE_WARNING = MSG_PREFIX .. "alarm_examine_warning"
@@ -521,12 +523,19 @@ local function trigger_alarm_hazard(alarm: Handle, at: TileAddress, rate_sv_s: n
         sim.appearance.set_state({ entity = alarm, state = "hazard" })
     end
     sim.sound.play({ sound = "radiation_alarm", at = at })
+    local room = areas.name(at)
+    local broadcast_msg = if room ~= nil
+        then sim.msg(MSG_ALARM_HAZARD_BROADCAST_IN_AREA, {
+            area = room,
+            rate = format_dose_rate(rate_sv_s),
+        })
+        else sim.msg(MSG_ALARM_HAZARD_BROADCAST, {
+            rate = format_dose_rate(rate_sv_s),
+        })
     sim.message.broadcast({
         at = at,
         radius = ALARM_BROADCAST_RADIUS,
-        message = sim.msg(MSG_ALARM_HAZARD_BROADCAST, {
-            rate = format_dose_rate(rate_sv_s),
-        }),
+        message = broadcast_msg,
     })
     local link = sim.link_state(alarm)
     emit_alarm_network(alarm, link, "hazard", rate_sv_s)
@@ -835,6 +844,11 @@ function instruments.register_shared(): ()
     sim.define("message", MSG_BADGE_READ_WARN, { placeholders = { "total_sv", "total_gy" } })
     sim.define("message", MSG_BADGE_READ_EXPOSED, { placeholders = { "total_sv", "total_gy" } })
     sim.define("message", MSG_ALARM_HAZARD_BROADCAST, { placeholders = { "rate" } })
+    sim.define(
+        "message",
+        MSG_ALARM_HAZARD_BROADCAST_IN_AREA,
+        { placeholders = { "area", "rate" } }
+    )
     sim.define("message", MSG_ALARM_EXAMINE_NORMAL, { placeholders = { "rate" } })
     sim.define("message", MSG_ALARM_EXAMINE_WARNING, { placeholders = { "rate" } })
     sim.define("message", MSG_ALARM_EXAMINE_HAZARD, { placeholders = { "rate" } })

@@ -89,9 +89,6 @@
     },
     levels: [
         (
-            tagged_areas: [
-                (key: "storm_shelter", name: (key: "lunatic/tfs:area.radiation_shelter.name"), spans: [(y: 14, x0: 10, x1: 16), (y: 15, x0: 10, x1: 16), (y: 16, x0: 10, x1: 16)], tags: ["radiation_shelter"]),
-            ],
             rows: [
                 "                          ",
                 " ########LLLLLLLLL        ",
@@ -112,6 +109,14 @@
                 "         L=======L        ",
                 "         LLLLLLLLL        ",
                 "                          ",
+            ],
+            tagged_areas: [
+                (key: "central_hallway", name: (key: "lunatic/tfs:area.central_hallway.name"), priority: 10, spans: [(y: 8, x0: 10, x1: 16), (y: 9, x0: 10, x1: 16), (y: 10, x0: 10, x1: 16), (y: 11, x0: 10, x1: 16), (y: 12, x0: 10, x1: 16)], tags: ["room"], kind: "room", fields: {"department": "general"}),
+                (key: "decon_bay", name: (key: "lunatic/tfs:area.decon_bay.name"), priority: 10, spans: [(y: 8, x0: 2, x1: 8), (y: 9, x0: 2, x1: 8), (y: 10, x0: 2, x1: 8), (y: 11, x0: 2, x1: 8), (y: 12, x0: 2, x1: 8)], tags: ["room"], kind: "room", fields: {"department": "safety"}),
+                (key: "exterior_catwalk", name: (key: "lunatic/tfs:area.exterior_catwalk.name"), spans: [(y: 9, x0: 18, x1: 22), (y: 10, x0: 18, x1: 22), (y: 11, x0: 18, x1: 22)], tags: ["exterior"]),
+                (key: "hot_room", name: (key: "lunatic/tfs:area.hot_room.name"), priority: 10, spans: [(y: 2, x0: 2, x1: 8), (y: 3, x0: 2, x1: 8), (y: 4, x0: 2, x1: 8), (y: 5, x0: 2, x1: 8), (y: 6, x0: 2, x1: 8)], tags: ["room"], kind: "room", fields: {"department": "science"}),
+                (key: "shielded_store", name: (key: "lunatic/tfs:area.shielded_store.name"), priority: 10, spans: [(y: 2, x0: 10, x1: 16), (y: 3, x0: 10, x1: 16), (y: 4, x0: 10, x1: 16), (y: 5, x0: 10, x1: 16), (y: 6, x0: 10, x1: 16)], tags: ["room"], kind: "room", fields: {"department": "safety"}),
+                (key: "storm_shelter", name: (key: "lunatic/tfs:area.radiation_shelter.name"), priority: 10, spans: [(y: 14, x0: 10, x1: 16), (y: 15, x0: 10, x1: 16), (y: 16, x0: 10, x1: 16)], tags: ["radiation_shelter", "room"], kind: "room", fields: {"department": "safety"}),
             ],
             painted: [
                 (4, 5, "radium_spill"),

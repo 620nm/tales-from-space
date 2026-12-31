@@ -1,3 +1,4 @@
+local areas = require("@lib/areas")
 local cell_gear = require("@lib/cell_gear")
 local blast = require("@lib/blast")
 local blood_identity = require("@lib/blood_identity")
@@ -22,6 +23,7 @@ local iv_flow = require("@lib/medical/iv_flow")
 local iv_line = require("@lib/medical/iv_line")
 local latch_orders = require("@lib/closets/latch_orders")
 local liquid_splash = require("@lib/liquid_splash")
+local map_boot = require("@lib/map_boot")
 local matter_examine = require("@lib/matter_examine")
 local mind_resume = require("@lib/crew/mind_resume")
 local preserved_organ = require("@lib/medical/preserved_organ")
@@ -215,13 +217,13 @@ sim.handle("round.end", { kind = "react" }, function()
     crew_record.on_round_end()
 end)
 
-local function tally(key: string)
-    return function(_ev)
+local function tally(key: string): (ev: MatterIgnitionDonePayload | MatterExtinguishedDonePayload) -> ()
+    return function(ev: MatterIgnitionDonePayload | MatterExtinguishedDonePayload)
         local count = (fire_counts[key] or 0) + 1
         fire_counts[key] = count
         sim.ledger.record({
             kind = "lunatic/tfs:fire_count",
-            fields = { kind = key, count = count },
+            fields = { kind = key, count = count, area = areas.name(ev.at) },
         })
     end
 end
@@ -324,6 +326,7 @@ shift_end_timer:handle("timer.fire", { kind = "react" }, shift.on_timer_fire)
 
 -- Breathing, internals, and inhalation (`content/lib/breathing.luau`).
 breathing.register()
+map_boot.register_seams()
 surgery.register()
 radiation_decon.register()
 radiation_fire_emit.register()

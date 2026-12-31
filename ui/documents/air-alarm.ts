@@ -207,6 +207,9 @@ export function airAlarmBody(id: string, doc: DocumentIdentity, state: AirAlarmS
       : null,
     Section(`${id}/alarm/air`, S.tfs("ui.air_alarm.section.atmosphere"), some(
       LabeledList(`${id}/alarm/readings`, [
+        ...(typeof state.area === "string" && state.area.length > 0
+          ? [{ label: S.tfs("ui.air_alarm.label.area"), value: state.area }]
+          : []),
         ...(state.readouts ?? []).map(readoutRow),
         ...(state.preset_label ? [{ label: S.tfs("ui.air_alarm.label.preset"), value: said(state.preset_label) }] : []),
         ...(state.gases ?? []).map(gasRow),

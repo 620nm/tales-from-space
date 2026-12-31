@@ -2,6 +2,7 @@
 -- console each point at it. So a route holds wherever the ship is. What is
 -- aboard is found by its cell in the ship's own design, and what stands at a
 -- berth from that berth's gate and the way the ship lies there.
+local areas = require("@lib/areas")
 local ship_maps = require("@lib/shuttles/ship_maps")
 
 local berths = {}
@@ -740,13 +741,16 @@ local function meets(console: Handle?, deck: Frame): boolean
     return console ~= nil and beside ~= nil and console.tile == beside
 end
 
--- Which ship has its panel here, by the tag its design carries on that tile
+-- Which ship has its panel here, by the area its design carries on that tile
 -- (content/regions/). What people build onto a ship cannot change it.
 local function ship_at(panel: TileAddress, letter: string): Hull?
-    local tags = sim.area_tags(panel)
+    local covering = areas.at(panel)
     for _, hull in if letter == "c" then OIL else PASSENGER do
-        if table.find(tags, "ship_" .. hull.ship) then
-            return hull
+        local wanted_tag = "ship_" .. hull.ship
+        for _, area in covering do
+            if area.fields.hull == hull.ship or table.find(area.tags, wanted_tag) ~= nil then
+                return hull
+            end
         end
     end
     return nil
