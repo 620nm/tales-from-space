@@ -366,6 +366,21 @@ export interface DockShelfEntry {
   rest_phase: string;
 }
 /** Dock machine view: plain slot, thermostat, flow dock, or substance mint. */
+/** Wall-mounted shower configuration view (`content/lib/radiation/shower_control.luau`). */
+export interface ShowerPanelState {
+  kind: "shower";
+  on: boolean;
+  wet: boolean;
+  supply_c?: number | null;
+  powered: boolean;
+  flow_lpm: number;
+  flow_min: number;
+  flow_max: number;
+  heater_on: boolean;
+  temp_c: number;
+  temp_min: number;
+  temp_max: number;
+}
 export interface DockPanelState {
   kind: "dock";
   mode: "slot" | "thermostat" | "flow_dock" | "mint";

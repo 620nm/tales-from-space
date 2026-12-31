@@ -6,12 +6,15 @@
 -- require this library while `sim == nil`; `decon.register()` binds messages,
 -- timer, and `shower` behavior from `content/main.luau`.
 
+local shower_control = require("@lib/radiation/shower_control")
+
 local decon = {}
 
 type MessageArgs = { [string]: string | number | boolean | Quantity }
 
 type FeedSurvey = {
     liquid_moles: number,
+    liquid_l: number,
     condensed_moles: number,
     has_radio: boolean,
     condensed_radio: { [string]: number },
@@ -23,10 +26,11 @@ decon.SHOWER_PROTOTYPE = "shower"
 decon.SHOWER_CYCLE_TIMER = "lunatic/tfs:shower_cycle"
 decon.SHOWER_CYCLE_SECONDS = 1.0
 
--- Metered spray rate: 10.0 mol/s (~0.18 L/s water), comfortably below a
--- `floor_drain`'s 0.5 L/s (~27.75 mol/s) capacity so the stall never floods.
-decon.SHOWER_SPRAY_MOL = 10.0
+-- Metered spray floor-drain flush capacity (0.5 L/s ~= 27.75 mol/s water)
+-- and absolute-zero offset for Celsius heater setpoints.
 decon.SHOWER_DRAIN_FLUSH_MOL = 15.0
+local ABSOLUTE_ZERO_C = 273.15
+local SECONDS_PER_MINUTE = 60.0
 
 -- Fraction of sprayed radioisotopes deposited onto bathers when feed water is
 -- contaminated; conserved out of the sprayed tile cell.
@@ -60,6 +64,7 @@ local ZERO_PLACEHOLDER_MESSAGES: { string } = table.freeze({
     MSG_SHOWER_EXAMINE_ON,
     MSG_SHOWER_EXAMINE_ON_DRY,
     MSG_MOP_FULL,
+    shower_control.MANUAL_ONLY_KEY,
 })
 
 local radioactive_table: { [string]: boolean } = {
@@ -97,6 +102,7 @@ end
 
 local function survey_feed(reading: MatterRead?): FeedSurvey
     local liquid_moles = 0.0
+    local liquid_ml = 0.0
     local condensed_moles = 0.0
     local has_radio = false
     local condensed_radio: { [string]: number } = {}
@@ -104,6 +110,7 @@ local function survey_feed(reading: MatterRead?): FeedSurvey
     if reading == nil then
         return {
             liquid_moles = 0.0,
+            liquid_l = 0.0,
             condensed_moles = 0.0,
             has_radio = false,
             condensed_radio = condensed_radio,
@@ -116,6 +123,7 @@ local function survey_feed(reading: MatterRead?): FeedSurvey
         local gas = entry.gas or 0.0
         local cond = liq + sol
         liquid_moles += liq
+        liquid_ml += entry.liquid_ml or 0.0
         condensed_moles += cond
         if RADIOACTIVE_SUBSTANCES[substance] == true then
             if cond > FILM_EPSILON_MOL then
@@ -129,6 +137,7 @@ local function survey_feed(reading: MatterRead?): FeedSurvey
     end
     return {
         liquid_moles = liquid_moles,
+        liquid_l = liquid_ml / 1000.0,
         condensed_moles = condensed_moles,
         has_radio = has_radio,
         condensed_radio = condensed_radio,
@@ -390,32 +399,52 @@ function decon.try_mop_wash(
     return true
 end
 
-function decon.on_shower_use(ev: InteractionUsePayload): boolean | { replaced: boolean }
-    if ev.gesture ~= "primary" or ev.implement ~= nil then
+function decon.on_shower_use(ev: InteractionUsePayload): boolean | { replaced: boolean } | { refused: string }
+    local held = ev.implement
+    local wrench_use = held ~= nil and held.prototype == "wrench"
+    if ev.gesture ~= "primary" or (held ~= nil and not wrench_use) then
         return { replaced = false }
     end
     local shower = ev.subject
     local user = ev.actor
+    if not shower_control.can_manually_operate(user, shower) then
+        return { refused = shower_control.MANUAL_ONLY_KEY }
+    end
+    local _, reading = read_shower_port(shower)
+    if wrench_use then
+        shower_control.open_panel(user, shower, reading)
+        return true
+    end
     if shower.state == "on" then
         sim.timer.cancel({ scope = shower, id = decon.SHOWER_CYCLE_TIMER })
         sim.appearance.set_state({ entity = shower, state = "off" })
+        shower_control.set_water_overlay(shower, false)
+        shower_control.set_draw_w(shower, 0.0)
         sim.sound.play({ sound = "shower_end", at = ev.at })
         send_msg(user, MSG_SHOWER_OFF, {})
+        shower_control.refresh_ui(shower, reading)
         return true
     end
 
     sim.appearance.set_state({ entity = shower, state = "on" })
     sim.sound.play({ sound = "shower_start", at = ev.at })
-    local _, reading = read_shower_port(shower)
     local feed = survey_feed(reading)
-    send_msg(user, if feed.liquid_moles > LIQUID_EPSILON_MOL then MSG_SHOWER_ON else MSG_SHOWER_DRY, {})
+    local config = shower_control.read_config(shower)
+    local wet = feed.liquid_moles > LIQUID_EPSILON_MOL
+    shower_control.set_water_overlay(shower, wet and config.flow_lpm > 0)
+    send_msg(user, if wet then MSG_SHOWER_ON else MSG_SHOWER_DRY, {})
     schedule_shower_cycle(shower)
+    shower_control.refresh_ui(shower, reading)
     return true
 end
 
 function decon.on_shower_initialize(ev: EntityInitializeDonePayload): ()
     local shower = ev.entity
     if shower.alive and shower.state == "on" then
+        local _, reading = read_shower_port(shower)
+        local feed = survey_feed(reading)
+        local config = shower_control.read_config(shower)
+        shower_control.set_water_overlay(shower, feed.liquid_moles > LIQUID_EPSILON_MOL and config.flow_lpm > 0)
         schedule_shower_cycle(shower)
     end
 end
@@ -431,21 +460,45 @@ function decon.on_shower_cycle(ev: TimerFirePayload): ()
     if at == nil then
         return
     end
+    local config = shower_control.read_config(shower)
     local port, reading = read_shower_port(shower)
     if port == nil or reading == nil then
+        shower_control.set_water_overlay(shower, false)
+        shower_control.set_draw_w(shower, 0.0)
+        shower_control.refresh_ui(shower, nil)
         return
     end
     local feed = survey_feed(reading)
-    if feed.liquid_moles <= LIQUID_EPSILON_MOL then
+    if config.flow_lpm <= 0 or feed.liquid_l <= 1e-9 or feed.liquid_moles <= LIQUID_EPSILON_MOL then
+        shower_control.set_water_overlay(shower, false)
+        shower_control.set_draw_w(shower, 0.0)
+        shower_control.refresh_ui(shower, reading)
         return
     end
 
-    local spray_amount = if feed.condensed_moles < decon.SHOWER_SPRAY_MOL
-        then feed.condensed_moles
-        else decon.SHOWER_SPRAY_MOL
+    local target_l = (config.flow_lpm / SECONDS_PER_MINUTE) * decon.SHOWER_CYCLE_SECONDS
+    local share = if target_l >= feed.liquid_l then 1.0 else (target_l / feed.liquid_l)
+    local spray_amount = share * feed.condensed_moles
     if spray_amount <= LIQUID_EPSILON_MOL then
+        shower_control.set_water_overlay(shower, false)
+        shower_control.set_draw_w(shower, 0.0)
+        shower_control.refresh_ui(shower, reading)
         return
     end
+
+    local powered = sim.is_powered(shower)
+    local setpoint_k = config.temp_c + ABSOLUTE_ZERO_C
+    local cond_c = reading.heat_capacity_j_per_k - reading.gas_heat_capacity_j_per_k
+    if cond_c < 0.0 then
+        cond_c = 0.0
+    end
+    local parcel_c = cond_c * share
+    local delta_k = setpoint_k - reading.temp_k
+    local heat_j = if config.heater_on and powered and delta_k > 0.0 and parcel_c > 0.0
+        then parcel_c * delta_k
+        else 0.0
+    local needed_w = heat_j / decon.SHOWER_CYCLE_SECONDS
+
     local refused = sim.matter.transfer({
         from = port,
         to = at.matter,
@@ -454,16 +507,28 @@ function decon.on_shower_cycle(ev: TimerFirePayload): ()
         reason = "shower",
     })
     if refused ~= nil then
+        shower_control.set_water_overlay(shower, false)
+        shower_control.set_draw_w(shower, 0.0)
+        shower_control.refresh_ui(shower, reading)
         return
     end
 
+    shower_control.set_water_overlay(shower, true)
     sim.sound.play({ sound = "shower_loop", at = at })
+    if heat_j > 0.0 then
+        sim.matter.add_energy({ owner = at.matter, joules = heat_j })
+        shower_control.set_draw_w(shower, needed_w)
+    else
+        shower_control.set_draw_w(shower, 0.0)
+    end
     if feed.has_radio then
         spray_contaminated(port, at, feed, spray_amount)
     else
         wash_clean_targets(shower, at)
         flush_runoff_to_drain(at)
     end
+    local _, after = read_shower_port(shower)
+    shower_control.refresh_ui(shower, after)
 end
 
 function decon.on_shower_examine(ev: ExamineLinesPayload): { lines: { ExamineLineRow } }
@@ -529,6 +594,7 @@ function decon.register(): ()
         sim.define("message", key, { placeholders = {} })
     end
     sim.define("message", MSG_MOP_WASHED, { placeholders = { "subject" } })
+    shower_control.register_fields()
 
     local cycle_timer = sim.define("timer", decon.SHOWER_CYCLE_TIMER, { scope = "entity" })
     cycle_timer:handle("timer.fire", { kind = "react" }, decon.on_shower_cycle)
@@ -537,6 +603,8 @@ function decon.register(): ()
         prototype = decon.SHOWER_PROTOTYPE,
     })
     behavior:handle("interaction.use", { kind = "replace", route = "interact" }, decon.on_shower_use)
+    behavior:handle("interaction.act", { kind = "replace", route = "act" }, shower_control.on_act)
+    behavior:handle("flow.source.done", { kind = "react" }, shower_control.on_flow_source)
     behavior:handle("entity.initialize.done", { kind = "react" }, decon.on_shower_initialize)
     behavior:handle("examine.lines", { kind = "transform" }, decon.on_shower_examine)
     sim.handle("film.transfer", { kind = "veto" }, veto_non_radioactive_pickup)

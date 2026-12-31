@@ -152,7 +152,7 @@
                 // button, l3 shower + clean water dewar, and adjacent floor_drain +
                 // isolated l3 radiological waste dewar.
                 (4, 8, "airlock_button", { "mount": "north" }),
-                (6, 8, "shower", { "mount": "north", "pipe": "east" }),
+                (6, 8, "shower", { "mount": "north", "pipe": "east", "channel": "l3" }),
                 (8, 8, "connector_port", { "pipe": "west" }),
                 (8, 8, "dewar", { "name": "Clean water dewar", "blend": "clean_water" }),
                 (6, 9, "floor_drain", { "pipe": "south" }),

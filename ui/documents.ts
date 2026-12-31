@@ -33,6 +33,7 @@ import type {
   ResearchConsoleState,
   ScrubberState,
   ServerRackState,
+  ShowerPanelState,
   StatusDisplayState,
   HelmState,
   IntakeState,
@@ -97,6 +98,7 @@ import { vesselBody } from "./documents/vessel";
 import { dockBody } from "./documents/dock";
 import { pyrolyzerBody } from "./documents/pyrolyzer";
 import { analyzerBody } from "./documents/analyzer";
+import { showerBody } from "./documents/shower";
 import { electrolyzerBody } from "./documents/electrolyzer";
 import { retainServerRackState, serverRackBody, sweepRemoteServerRackState } from "./documents/server-rack";
 import {
@@ -141,6 +143,7 @@ const WIDTH: Record<string, number> = {
   pyrolyzer: 460,
   analyzer: 440,
   electrolyzer: 460,
+  shower: 440,
   server_rack: 500,
   research_console: 960,
   protolathe: 580,
@@ -160,6 +163,7 @@ type ScriptPanel =
   | { kind: "pyrolyzer"; value: PyrolyzerState }
   | { kind: "analyzer"; value: AnalyzerState }
   | { kind: "electrolyzer"; value: ElectrolyzerState }
+  | { kind: "shower"; value: ShowerPanelState }
   | { kind: "server_rack"; value: ServerRackState }
   | { kind: "research_console"; value: ResearchConsoleState }
   | { kind: "protolathe"; value: ProtolatheState }
@@ -200,6 +204,7 @@ function scriptPanel(data: Json | undefined): ScriptPanel {
     case "analyzer": return { kind, value: data as unknown as AnalyzerState };
     case "electrolyzer": return { kind, value: data as unknown as ElectrolyzerState };
     case "server_rack": return { kind, value: data as unknown as ServerRackState };
+    case "shower": return { kind, value: data as unknown as ShowerPanelState };
     case "research_console": return { kind, value: data as unknown as ResearchConsoleState };
     case "protolathe": return { kind, value: data as unknown as ProtolatheState };
     case "matter_vault": return { kind, value: data as unknown as MatterVaultView };
@@ -412,6 +417,9 @@ export function documents(
         body = pyrolyzerBody(id, doc, selected.value, (state as Partial<ScriptState>).live, active);
       } else if (selected.kind === "analyzer") {
         width = WIDTH.analyzer;
+      } else if (selected.kind === "shower") {
+        width = WIDTH.shower;
+        body = showerBody(id, doc, selected.value, (state as Partial<ScriptState>).live, active);
         body = analyzerBody(id, doc, selected.value, (state as Partial<ScriptState>).live);
       } else if (selected.kind === "electrolyzer") {
         width = WIDTH.electrolyzer;

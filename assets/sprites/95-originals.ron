@@ -200,9 +200,6 @@
         ("lead_wall", Ase("@lead_wall", "0")),
         ("lead_shutter", Ase("@lead_shutter", "closed-s")),
 
-        // ---- decontamination shower (flat defaults; 4-dir in groups) ----
-        ("shower", Ase("@shower", "off-s")),
-        ("shower_on", AseAnim("@shower", "on-s")),
 
         // ---- uranium materials & construction ----
         ("uranium_ore", Ase("@uranium_ore", "idle")),
@@ -245,7 +242,6 @@
         ("uranium_sheet", "art/items/materials/uranium_sheet.aseprite"),
         ("rad_grenade", "art/items/weapons/rad_grenade.aseprite"),
         ("radiation_alarm", "art/machines/radiation_alarm.aseprite"),
-        ("shower", "art/machines/shower.aseprite"),
         ("radiation_collector", "art/machines/radiation_collector.aseprite"),
         ("rtg", "art/machines/rtg.aseprite"),
         ("lead_shutter", "art/structures/lead_shutter.aseprite"),
@@ -384,18 +380,6 @@
                 Faces(27, Sprite("radiation_alarm_normal", "normal", s)),
                 Faces(27, Anim("radiation_alarm_warning", "warning", s)),
                 Faces(27, Anim("radiation_alarm_hazard", "hazard", s)),
-            ],
-        ),
-
-        // 4-dir decontamination shower (static off, 4-frame animated spray on).
-        (
-            sheet: "shower",
-            sprites: [
-                Directions("shower", "off"),
-                Anim("shower_on_s", "on", s),
-                Anim("shower_on_n", "on", n),
-                Anim("shower_on_e", "on", e),
-                Anim("shower_on_w", "on", w),
             ],
         ),
 

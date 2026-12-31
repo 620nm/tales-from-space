@@ -147,7 +147,7 @@ t.world(
             structures: [
                 (1, 1, "player_spawn"),
                 (1, 2, "player_spawn"),
-                (6, 1, "shower", { "mount": "north", "pipe": "east" }),
+                (6, 1, "shower", { "mount": "north", "pipe": "east", "channel": "l3" }),
                 (9, 1, "connector_port", { "pipe": "west" }),
                 (9, 1, "dewar", { "blend": "clean_water" }),
                 (6, 2, "floor_drain", { "pipe": "south" }),
@@ -353,7 +353,7 @@ t.world(
             structures: [
                 (2, 1, "player_spawn"),
                 (2, 2, "player_spawn"),
-                (2, 1, "shower", { "mount": "north", "pipe": "east" }),
+                (2, 1, "shower", { "mount": "north", "pipe": "east", "channel": "l3" }),
                 (5, 1, "connector_port", { "pipe": "west" }),
                 (5, 1, "dewar", { "blend": "tritiated_supply" }),
                 // Dry unplumbed shower on tile (1, 1) with no connected pipe.
@@ -479,7 +479,7 @@ t.world(
             ],
             structures: [
                 (2, 1, "player_spawn"),
-                (2, 1, "shower", { "mount": "north", "pipe": "east" }),
+                (2, 1, "shower", { "mount": "north", "pipe": "east", "channel": "l3" }),
                 (5, 1, "connector_port", { "pipe": "west" }),
                 (5, 1, "dewar", { "blend": "clean_water" }),
             ],

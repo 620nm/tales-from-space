@@ -1,33 +1,45 @@
--- Wall-mounted decontamination shower: sprays piped liquid from an l3 supply
--- line onto its tile to wash conserved surface-film contamination off standing
--- bodies, their worn or held gear, and the fixture itself. Does NOT pause,
--- reduce, or heal ionizing radiation dose (intentionally diverging from
--- tgstation's shower; docs/RADIATION.md).
+-- Wall-mounted shower head: empties piped liquid from its connected line
+-- (default layer 1) onto its tile to wash conserved surface-film contamination
+-- off standing bodies, their worn or held gear, and the fixture itself. Does
+-- NOT pause, reduce, or heal ionizing radiation dose (intentionally diverging
+-- from tgstation's shower; docs/RADIATION.md).
 --
--- tg: /obj/machinery/shower (code/game/objects/structures/shower.dm:1).
--- Valve toggle, 1.0 s spray cycle, contaminated-feed spraying, and floor-drain
--- runoff live in `content/lib/radiation/decon.luau` (bound from
--- `content/main.luau`).
+-- tg: /obj/machinery/shower (code/game/objects/structures/shower.dm:1,
+-- icons/obj/watercloset.dmi). Bare-hand toggle, Wrench+LMB config menu
+-- (0..50 L/min flow, default 10; optional electric heater default OFF / 40 C,
+-- range 1..99 C), physical-only manipulation guard, and floor-drain runoff
+-- live in `content/lib/radiation/decon.luau` and `shower_control.luau`.
 local ui_label = require("@lib/ui_label")
 
 local EMPTY_HAND = { fact = "held.present", value = "false" }
+local HELD_WRENCH = { fact = "held.proto", value = "wrench" }
 local HAND_FULL = ui_label.pack("lunatic/tfs:entity.shower.hand_full")
+local MANUAL_ONLY = ui_label.pack("lunatic/tfs:entity.shower.manual_only")
+local NO_MANIPULATION = { ["not"] = { fact = "actor.capability", value = "manipulation" } }
 
 return {
     id = "shower",
     occupancy = {},
     entity_class = "installed",
     visual_layer = "above_mob",
+    energy_network = "power",
+    load_class = "environment",
+    corded = true,
+    tap = true,
+    draw_w = 0,
     name_label = "lunatic/tfs:entity.shower.name",
     name = "decontamination shower",
     sprite = "shower",
     mount = true,
     script = "shower",
+    properties = {
+        draw_w = { read = { "panel", "script" }, write = { "script" } },
+    },
     states = { "off", "on" },
     scripted_states = { "off", "on" },
     state_sprites = {
         off = "shower",
-        on = "shower_on",
+        on = "shower",
     },
     facing_sprites = {
         off = {
@@ -37,10 +49,18 @@ return {
             west = "shower_w",
         },
         on = {
-            north = "shower_on_n",
-            south = "shower_on_s",
-            east = "shower_on_e",
-            west = "shower_on_w",
+            north = "shower_n",
+            south = "shower_s",
+            east = "shower_e",
+            west = "shower_w",
+        },
+    },
+    appearance = {
+        layers = {
+            "shower_water_n",
+            "shower_water_s",
+            "shower_water_e",
+            "shower_water_w",
         },
     },
     actions = {
@@ -52,6 +72,7 @@ return {
             visible = { fact = "target.state", value = "off" },
             held = EMPTY_HAND,
             needs = HAND_FULL,
+            refuse = { { when = NO_MANIPULATION, label = MANUAL_ONLY } },
         },
         {
             id = "toggle_shower",
@@ -61,18 +82,27 @@ return {
             visible = { fact = "target.state", value = "on" },
             held = EMPTY_HAND,
             needs = HAND_FULL,
+            refuse = { { when = NO_MANIPULATION, label = MANUAL_ONLY } },
+        },
+        {
+            id = "configure_shower",
+            gesture = "primary",
+            route = "receiver",
+            label = "lunatic/tfs:ui.affordance.configure_shower",
+            held = HELD_WRENCH,
+            refuse = { { when = NO_MANIPULATION, label = MANUAL_ONLY } },
         },
     },
     examine = {
-        flavor = "A wall-mounted decontamination shower plumbed into a layer-3 "
-            .. "water line. Sprays piped water over anyone standing beneath it "
-            .. "to wash surface contamination into the floor drain.",
+        flavor = "A wall-mounted shower plumbed into a layer-1 water line. "
+            .. "Click it with an empty hand to turn it on or off, or use a "
+            .. "wrench to adjust its flow rate and inline heater.",
     },
-    -- Unary l3 pipe mouth; native equalization stays dormant (`on = false`, no
-    -- `positions`) so `content/lib/radiation/decon.luau` owns metered spraying
-    -- and valve state transitions.
+    -- Unary l1 pipe mouth; native equalization stays dormant (`on = false`, no
+    -- `positions`) so `content/lib/radiation/decon.luau` owns metered spraying,
+    -- electric heating demand, and valve state transitions.
     atmos = {
-        channel = "l3",
+        channel = "l1",
         conduit = "pipe",
         ports = "unary",
         port_volume_l = 200,
@@ -106,7 +136,7 @@ return {
         {
             sound = "smash",
             at = "off",
-            tool = "wrench",
+            tool = "crowbar",
             secs = 2.0,
             gone = true,
             yields = { metal = 2 },

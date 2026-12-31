@@ -47,7 +47,6 @@ DEST_MAP: dict[str, str] = {
     "uranium_sheet": "items/materials/uranium_sheet.aseprite",
     "rad_grenade": "items/weapons/rad_grenade.aseprite",
     "radiation_alarm": "machines/radiation_alarm.aseprite",
-    "shower": "machines/shower.aseprite",
     "radiation_collector": "machines/radiation_collector.aseprite",
     "rtg": "machines/rtg.aseprite",
     "lead_shutter": "structures/lead_shutter.aseprite",
@@ -140,11 +139,6 @@ def render_master_boards() -> list[Path]:
         ("rad_gren_arm2", get_tag_frame("rad_grenade", "armed", 1), bg_floor),
         ("emitter_disg", get_tag_frame("hidden_emitter", "disguised"), bg_floor),
         ("emitter_exp", get_tag_frame("hidden_emitter", "exposed"), bg_floor),
-        ("shower_s_off", get_tag_frame("shower", "off-s"), bg_floor),
-        ("shower_s_on1", get_tag_frame("shower", "on-s", 0), bg_floor),
-        ("shower_s_on3", get_tag_frame("shower", "on-s", 2), bg_floor),
-        ("shower_e_on1", get_tag_frame("shower", "on-e", 0), bg_floor),
-        ("shower_n_on1", get_tag_frame("shower", "on-n", 0), bg_floor),
     ]
 
     cols = 7
