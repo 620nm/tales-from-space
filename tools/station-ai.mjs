@@ -121,11 +121,11 @@ function engineRoot() {
     ? [path.resolve(configured)]
     : [path.resolve(PACK, "../lunatic"), path.resolve(PACK, "../../../lunatic")];
   for (const candidate of candidates) {
-    if (["artifacts.mjs", "config.mjs", "processes.mjs", "launch.mjs"].every(
-      (name) => hasFile(path.join(candidate, "tools", "dev", name)),
-    )) return fs.realpathSync(candidate);
+    if (hasFile(path.join(candidate, "tools", "ui-lab", "dev-harness.mjs"))) {
+      return fs.realpathSync(candidate);
+    }
   }
-  if (configured) throw Error(`LUNATIC_ENGINE has no standard tools/dev helpers: ${configured}`);
+  if (configured) throw Error(`LUNATIC_ENGINE has no standard tools/ui-lab/dev-harness.mjs: ${configured}`);
   throw Error("Could not find the sibling lunatic engine; set LUNATIC_ENGINE to its checkout");
 }
 
@@ -250,12 +250,11 @@ async function run(options) {
   const web = process.env.LUNATIC_PACK_WEB
     ? path.resolve(process.env.LUNATIC_PACK_WEB)
     : path.join(PACK, "target", "web");
-  const [artifacts, config, processTools, launch] = await Promise.all([
-    import(pathToFileURL(path.join(engine, "tools/dev/artifacts.mjs"))),
-    import(pathToFileURL(path.join(engine, "tools/dev/config.mjs"))),
-    import(pathToFileURL(path.join(engine, "tools/dev/processes.mjs"))),
-    import(pathToFileURL(path.join(engine, "tools/dev/launch.mjs"))),
-  ]);
+  const harness = await import(pathToFileURL(path.join(engine, "tools/ui-lab/dev-harness.mjs")));
+  const artifacts = harness;
+  const config = harness;
+  const processTools = harness;
+  const launch = harness;
   const binaries = artifacts.nativeBinaries(runtime);
   const xtask = artifacts.xtaskBinary(runtime);
   const llm = path.join(runtime, "target", "debug", `lunatic-llm${process.platform === "win32" ? ".exe" : ""}`);

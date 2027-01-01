@@ -76,7 +76,7 @@ cd "$(dirname "$0")/.."
 PACK=$PWD
 
 # The pack is the subject here, so it is named absolutely and exported:
-# `tools/dev.mjs` demands an absolute one, and the engine's three shared
+# `cargo dev` demands an absolute one, and the engine's three shared
 # lints read the pack out of the environment.
 if [ ! -f "$PACK/mod.toml" ]; then
   echo "$PACK holds no mod.toml: this is not the content pack" >&2

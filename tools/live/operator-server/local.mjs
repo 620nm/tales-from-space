@@ -58,9 +58,10 @@ async function configure(deps, dir, snapshot, port, owner, welcome) {
 
 export async function withOperatorServer(deps, exercise) {
   const load = (file) => import(pathToFileURL(join(deps.ENGINE, "tools", file)));
-  const { stageSnapshot, stagePackUiDirect, xtaskBinary } = await load("dev/artifacts.mjs");
-  const { waitGatewayOrigin, waitServerOrigin } = await load("dev/launch.mjs");
-  const { registration } = await load("dev/config.mjs");
+  const {
+    registration, stagePackUiDirect, stageSnapshot,
+    waitGatewayOrigin, waitServerOrigin, xtaskBinary,
+  } = await load("ui-lab/dev-harness.mjs");
   const { waitForCanvasReady, waitForRows } = await load("gui-web-join.mjs");
   await access(xtaskBinary(deps.ENGINE));
   await access(join(deps.PACK, "ui/bundle.json"));

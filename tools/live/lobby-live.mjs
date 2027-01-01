@@ -6,10 +6,8 @@
 // the edit (Leave before Activate), (4) the ready countdown spends seconds,
 // (3) focus.chat + bound gameplay letters delivers chat with zero world actions.
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import { createHash, randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -30,6 +28,8 @@ for (const file of ["gui_bg.wasm", "protocol-stamp.json", "index.html"]) {
 }
 
 const { Cdp, launchChrome } = await import(pathToFileURL(join(ENGINE, "tools/ui-lab/cdp.mjs")).href);
+const { LAUNCHER_READY_MS, writeDevApiKeys } = await import(pathToFileURL(join(ENGINE, "tools/ui-lab/dev-harness.mjs")).href);
+const { spawnDevLauncher } = await import(pathToFileURL(join(ENGINE, "tools/ui-lab/live-services.mjs")).href);
 const {
   API_LINE,
   OPEN_LINE,
@@ -80,26 +80,23 @@ async function typeKeyDown(cdp, text) {
 }
 
 async function startDev(runDir, tag, mode, mapRel) {
-  const apiSecret = randomBytes(32).toString("hex");
   const apiKeys = join(runDir, `keys-${tag}.txt`);
-  await writeFile(apiKeys, `k ${createHash("sha256").update(apiSecret).digest("hex")} read,ledger\n`, { mode: 0o600 });
+  const apiSecret = writeDevApiKeys(apiKeys, "k", ["read", "ledger"]);
   const auditDir = join(runDir, `audit-${tag}`);
   await mkdir(auditDir, { recursive: true });
   const env = { ...process.env, LUNATIC_PACK: PACK };
   delete env.CARGO_TARGET_DIR;
-  const child = spawn(
-    process.execPath,
+  const child = spawnDevLauncher(
     [
-      join(ENGINE, "tools/dev.mjs"),
       "--development-http", "--bind", "127.0.0.1:0", "--no-open", "--no-build",
       "--mode", mode, "--map", join(PACK, mapRel),
       "--web", PACK_WEB, "--audit-dir", auditDir, "--api-keys", apiKeys,
     ],
-    { cwd: ENGINE, env, stdio: ["ignore", "pipe", "pipe"] },
+    { cwd: ENGINE, env },
   );
   let buf = "";
   const origins = await new Promise((res, rej) => {
-    const t = setTimeout(() => rej(Error(`dev.mjs (${tag}) timeout:\n${buf}`)), 90_000);
+    const t = setTimeout(() => rej(Error(`xtask dev (${tag}) timeout:\n${buf}`)), LAUNCHER_READY_MS);
     const on = (chunk) => {
       buf += chunk.toString();
       const mo = buf.match(OPEN_LINE);
@@ -108,7 +105,7 @@ async function startDev(runDir, tag, mode, mapRel) {
     };
     child.stdout.on("data", on);
     child.stderr.on("data", on);
-    child.once("exit", (code) => { clearTimeout(t); rej(Error(`dev.mjs (${tag}) exited ${code}:\n${buf}`)); });
+    child.once("exit", (code) => { clearTimeout(t); rej(Error(`xtask dev (${tag}) exited ${code}:\n${buf}`)); });
   });
   return { child, apiSecret, ...origins };
 }

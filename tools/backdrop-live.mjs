@@ -81,7 +81,7 @@ async function main() {
     fromEngine("levels-see-down-check.mjs"),
     fromEngine("ui-lab/png.mjs"),
     fromEngine("ui-lab/cdp.mjs"),
-    fromEngine("dev/artifacts.mjs"),
+    fromEngine("ui-lab/dev-harness.mjs"),
     fromEngine("gui-web-join.mjs"),
   ]);
   const { server, gateway } = dev.nativeBinaries(root);

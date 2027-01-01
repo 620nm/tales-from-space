@@ -1,11 +1,10 @@
 // Shared helpers for Tales from Space live browser checks on the real root
-// GPUI wasm client (`tools/dev.mjs` + `tools/ui-lab/cdp.mjs` + `gui-web-join.mjs`).
+// GPUI wasm client (`xtask dev` + `tools/ui-lab/cdp.mjs` + `gui-web-join.mjs`).
 // Scratch directories live under this pack's gitignored `target/`, never OS temp.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { createHash, randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, rmSync } from "node:fs";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -30,6 +29,8 @@ export async function loadLiveDeps(argv = process.argv.slice(2)) {
   }
 
   const { Cdp, launchChrome } = await import(pathToFileURL(join(engine, "tools/ui-lab/cdp.mjs")).href);
+  const devHarness = await import(pathToFileURL(join(engine, "tools/ui-lab/dev-harness.mjs")).href);
+  const liveServices = await import(pathToFileURL(join(engine, "tools/ui-lab/live-services.mjs")).href);
   const joinMod = await import(pathToFileURL(join(engine, "tools/gui-web-join.mjs")).href);
   return {
     PACK,
@@ -37,6 +38,10 @@ export async function loadLiveDeps(argv = process.argv.slice(2)) {
     PACK_WEB: packWeb,
     Cdp,
     launchChrome,
+    LAUNCHER_READY_MS: devHarness.LAUNCHER_READY_MS,
+    writeDevApiKeys: devHarness.writeDevApiKeys,
+    requestStop: liveServices.requestStop,
+    spawnDevLauncher: liveServices.spawnDevLauncher,
     API_LINE: joinMod.API_LINE,
     OPEN_LINE: joinMod.OPEN_LINE,
     TAB_KEY: joinMod.TAB_KEY,
@@ -113,29 +118,26 @@ export async function withWatchdog(label, timeoutMs, work) {
 }
 
 export async function startDev(deps, runDir, tag, { mode, mapRel, playtest = false, scratch = null }) {
-  const apiSecret = randomBytes(32).toString("hex");
   const apiKeys = join(runDir, `keys-${tag}.txt`);
-  await writeFile(apiKeys, `k ${createHash("sha256").update(apiSecret).digest("hex")} read,ledger\n`, { mode: 0o600 });
+  const apiSecret = deps.writeDevApiKeys(apiKeys, "k", ["read", "ledger"]);
   const auditDir = join(runDir, `audit-${tag}`);
   await mkdir(auditDir, { recursive: true });
   const env = { ...process.env, LUNATIC_PACK: deps.PACK };
   delete env.CARGO_TARGET_DIR;
-  const child = spawn(
-    process.execPath,
+  const child = deps.spawnDevLauncher(
     [
-      join(deps.ENGINE, "tools/dev.mjs"),
       playtest ? "--playtest" : "--development-http",
       "--bind", "127.0.0.1:0", "--no-open", "--no-build",
       "--mode", mode, "--map", join(deps.PACK, mapRel),
       "--web", deps.PACK_WEB, "--audit-dir", auditDir, "--api-keys", apiKeys,
     ],
-    { cwd: deps.ENGINE, env, stdio: ["ignore", "pipe", "pipe"] },
+    { cwd: deps.ENGINE, env },
   );
-  const untrack = scratch?.track(() => { try { child.kill("SIGTERM"); } catch {} }) ?? (() => {});
+  const untrack = scratch?.track(() => deps.requestStop(child)) ?? (() => {});
   let buf = "";
   try {
     const origins = await new Promise((res, rej) => {
-      const timer = setTimeout(() => rej(Error(`dev.mjs (${tag}) timeout:\n${buf}`)), 90_000);
+      const timer = setTimeout(() => rej(Error(`xtask dev (${tag}) timeout:\n${buf}`)), deps.LAUNCHER_READY_MS);
       const onData = (chunk) => {
         buf += chunk.toString();
         const mo = buf.match(deps.OPEN_LINE);
@@ -144,7 +146,7 @@ export async function startDev(deps, runDir, tag, { mode, mapRel, playtest = fal
       };
       child.stdout.on("data", onData);
       child.stderr.on("data", onData);
-      child.once("exit", (code) => { clearTimeout(timer); rej(Error(`dev.mjs (${tag}) exited ${code}:\n${buf}`)); });
+      child.once("exit", (code) => { clearTimeout(timer); rej(Error(`xtask dev (${tag}) exited ${code}:\n${buf}`)); });
     });
     return { child, untrack, apiSecret, ...origins };
   } catch (err) {

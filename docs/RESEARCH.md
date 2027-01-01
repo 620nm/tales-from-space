@@ -168,5 +168,5 @@ programming terminal, protolathe, AI hub alcove, and three racks (room-cooled,
 E/W thermomachine pipe-cooled, and sealed vacuum chamber):
 
 ```sh
-node "$LUNATIC_ENGINE/tools/dev.mjs" --map tests/maps/research_demo.ron --mode space_station
+cargo dev --pack "$LUNATIC_PACK" --map "$LUNATIC_PACK/tests/maps/research_demo.ron" --mode space_station
 ```
