@@ -203,7 +203,15 @@ local function aim_of(
         return { refused = rule.taken }
     end
     -- One tile's things; a rival is a short pack-named list.
-    for _, thing in sim.query.range(at, 0, {}) do
+    local occupants = sim.query.things({
+        center = at,
+        shape = { circle = { radius = 0 } },
+        filter = { placement = "placed", kind = "structure" },
+    })
+    if occupants.cut_short then
+        return { refused = rule.unaimed }
+    end
+    for _, thing in occupants.rows do
         local proto = thing.prototype
         if proto ~= nil and table.find(rule.rivals, proto) ~= nil and thing.facing == facing then
             return { refused = rule.taken }

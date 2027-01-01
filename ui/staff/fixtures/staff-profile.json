@@ -833,6 +833,42 @@
     },
     {
       "type": "click",
+      "id": "staff/profile/permissions/grant",
+      "expect": {
+        "actions": [
+          {
+            "kind": "staff",
+            "request": {
+              "action": {
+                "Records": {
+                  "request": "{\"op\":\"grant\",\"profile\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"grant\":\"control\"}"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "click",
+      "id": "staff/profile/permissions/revoke",
+      "expect": {
+        "actions": [
+          {
+            "kind": "staff",
+            "request": {
+              "action": {
+                "Records": {
+                  "request": "{\"op\":\"revoke\",\"profile\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"grant\":\"control\"}"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "click",
       "id": "staff/profile/identity",
       "expect": {
         "visible": [

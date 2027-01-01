@@ -13,10 +13,25 @@ type Capacity = { slots: { [string]: number }, harnesses: number? }
 local MAX_RANKED_CHOICES = 64
 local MAX_CHOICE_ID_BYTES = 64
 
-local function capacity(count: number, fallback_demand: number): Capacity
+-- A full ship still owns the cohort. Only known absence permits ground spawns.
+function preparation.placement(harnesses: number?, surveyed: boolean): ("ground" | "shuttle")?
+    if not surveyed then
+        return nil
+    end
+    return if harnesses == nil then "ground" else "shuttle"
+end
+
+local function capacity(count: number, fallback_demand: number): Capacity?
     local join = sim.join_instance()
-    local harnesses = arrivals.cohort_capacity(join)
-    local available = map_markers.available_roles(join, "crew", if harnesses == nil then "ground" else "shuttle")
+    local harnesses, surveyed = arrivals.cohort_capacity(join)
+    local placement = preparation.placement(harnesses, surveyed)
+    if not placement then
+        return nil
+    end
+    local available = map_markers.available_roles(join, "crew", placement)
+    if not available then
+        return nil
+    end
     local slots: { [string]: number } = {}
     for _, spec in roles.list do
         if available[spec.id] then
@@ -24,8 +39,12 @@ local function capacity(count: number, fallback_demand: number): Capacity
         end
     end
     local fallback = roles.fallback
-    if join and harnesses == nil and fallback_demand > 0 and slots[fallback] then
-        slots[fallback] = map_markers.reserve_fallback(join, math.min(fallback_demand, slots[fallback]))
+    if join and placement == "ground" and fallback_demand > 0 and slots[fallback] then
+        local reserved = map_markers.reserve_fallback(join, math.min(fallback_demand, slots[fallback]))
+        if reserved == nil then
+            return nil
+        end
+        slots[fallback] = reserved
     end
     return { slots = slots, harnesses = harnesses }
 end
@@ -115,6 +134,10 @@ function preparation.allocate(ev: RoundAllocatePayload): { assignments: { Alloca
     -- Bound the next pass by the first and last unassigned candidates
     -- with another choice. Fallback sees the original shuffled order.
     local remaining = capacity(#candidates, demand)
+    if not remaining then
+        -- The engine seeds one empty assignment per candidate.
+        return { assignments = ev.assignments }
+    end
     local order = shuffled_order(#candidates)
     local first = 1
     local last = #order

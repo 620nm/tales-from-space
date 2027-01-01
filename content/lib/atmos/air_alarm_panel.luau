@@ -23,6 +23,7 @@ export type PanelFacts = {
     manual_alarm: boolean,
     emagged: boolean,
     program_faulted: boolean,
+    area: string?,
     overrides: limits.LimitOverrides,
     -- The alarm's own tile; nil without power.
     detail: readings.TileDetail?,
@@ -270,6 +271,7 @@ function air_alarm_panel.build(facts: PanelFacts): (PanelRow, { [string]: number
         preset_label = word("preset." .. facts.preset),
         manual_alarm = facts.manual_alarm,
         program_faulted = facts.program_faulted,
+        area = facts.area,
         readouts = readouts(facts),
         sources = sources(facts.samples),
     }

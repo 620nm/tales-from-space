@@ -10,6 +10,7 @@
 -- Both modes bind the two handlers below with `map_boot.install`. A map that
 -- installs is stocked (`lib/cadaver_stock.luau`) before its round begins.
 
+local areas = require("@lib/areas")
 local cadaver_stock = require("@lib/cadaver_stock")
 
 local map_boot = {}
@@ -19,109 +20,90 @@ local FAILED = "lunatic/tfs:map_boot_failed"
 local PREFIX = "lunatic/tfs:"
 
 type SeamRoute = {
-    target_map: string,
-    landing_tag: string,
+    read target_map: string,
+    read landing_tag: string,
 }
 
-local SEAM_ROUTES: { [string]: SeamRoute } = {
-    seam_east = {
+local SEAM_ROUTES: { read [string]: SeamRoute } = table.freeze({
+    seam_east = table.freeze({
         target_map = "seam_east",
         landing_tag = "seam_landing_west",
-    },
-    seam_west = {
+    }),
+    seam_west = table.freeze({
         target_map = "seam_west",
         landing_tag = "seam_landing_east",
-    },
-}
-
-local function landing_has_tag(at: TileAddress, wanted_tag: string): boolean
-    for _, tag in sim.area_tags(at) do
-        if tag == wanted_tag then
-            return true
-        end
-    end
-    return false
-end
-
-type LandingCoordinate = { x: number, y: number, z: number }
-
--- The first landing per (map selector, tag), kept as coordinates. A remembered
--- tile is re-minted on use and kept only while it still carries the tag, so a
--- map that changed underneath falls back to a fresh scan.
-local landing_memo: { [string]: { [string]: LandingCoordinate } } = {}
-
-local function remembered_landing(map_selector: string, wanted_tag: string): TileAddress?
-    local per_tag = landing_memo[map_selector]
-    local coordinate = per_tag and per_tag[wanted_tag]
-    if coordinate == nil then
-        return nil
-    end
-    local at = sim.map_tile(map_selector, coordinate.x, coordinate.y, coordinate.z)
-    if at ~= nil and landing_has_tag(at, wanted_tag) then
-        return at
-    end
-    return nil
-end
+    }),
+} :: { read [string]: SeamRoute })
 
 local function find_seam_landing(map_selector: string, wanted_tag: string): TileAddress?
-    local known = remembered_landing(map_selector, wanted_tag)
-    if known ~= nil then
-        return known
-    end
     local extent = sim.map_extent(map_selector)
-    if extent == nil then
+    if extent == nil or extent.width <= 0 or extent.height <= 0 or extent.depth <= 0 then
         return nil
     end
-    for z = extent.lowest, extent.lowest + extent.depth - 1 do
-        for y = 0, extent.height - 1 do
-            for x = 0, extent.width - 1 do
-                local at = sim.map_tile(map_selector, x, y, z)
-                if at ~= nil and landing_has_tag(at, wanted_tag) then
-                    local per_tag = landing_memo[map_selector]
-                    if per_tag == nil then
-                        per_tag = {}
-                        landing_memo[map_selector] = per_tag
-                    end
-                    per_tag[wanted_tag] = { x = x, y = y, z = z }
-                    return at
-                end
-            end
+    local probe = sim.map_tile(map_selector, 0, 0, extent.lowest)
+    if probe == nil then
+        return nil
+    end
+    return areas.first_tile(probe.instance, wanted_tag)
+end
+
+local function route_for_area(area: AreaRead): (string?, string?)
+    local fields = area.fields
+    local target = fields.target
+    local landing = fields.landing
+    if type(target) == "string" and target ~= "" and type(landing) == "string" and landing ~= "" then
+        return target, landing
+    end
+    for _, tag in area.tags do
+        local route = SEAM_ROUTES[tag]
+        if route ~= nil then
+            return route.target_map, route.landing_tag
         end
     end
-    return nil
+    return nil, nil
+end
+
+local function transfer_via_area(entity: Handle, area: AreaRead): boolean
+    local target_map, landing_tag = route_for_area(area)
+    if target_map == nil or landing_tag == nil then
+        return false
+    end
+    local landing = find_seam_landing(PREFIX .. target_map, landing_tag)
+        or find_seam_landing(target_map, landing_tag)
+    if landing ~= nil then
+        sim.entity.transfer({ entity = entity, to = landing })
+    end
+    return true
+end
+
+-- `area.enter.done` on `seam_east`/`seam_west` for bodies. Falls skip here
+-- because mid-air transfers refuse `in_motion`; `motion.land.done` handles
+-- touchdown.
+local function on_seam_enter(ev: AreaEnterDonePayload): ()
+    if ev.cause == "fall" then
+        return
+    end
+    transfer_via_area(ev.entity, ev.area)
 end
 
 -- A body that came to stand on a seam's tagged area crosses to the other
 -- instance's landing.
 local function cross_seam(mover: Handle, at: TileAddress): ()
-    local tags = sim.area_tags(at)
-    if #tags == 0 then
-        return
-    end
-    for _, tag in tags do
-        local route = SEAM_ROUTES[tag]
-        if route ~= nil then
-            local landing = find_seam_landing(PREFIX .. route.target_map, route.landing_tag)
-                or find_seam_landing(route.target_map, route.landing_tag)
-            if landing ~= nil then
-                sim.entity.transfer({ entity = mover, to = landing })
-            end
+    for _, area in areas.at(at) do
+        if transfer_via_area(mover, area) then
             return
         end
     end
 end
 
--- `move.cross.done` on a body plan: a step onto a seam.
-function map_boot.on_cross_done(ev: MoveCrossDonePayload): ()
-    if ev.result ~= "done" then
-        return
-    end
-    cross_seam(ev.mover, ev.to)
+-- Registers global `area.enter.done` seam crossing handlers at pack load.
+function map_boot.register_seams(): ()
+    sim.handle("area.enter.done", { kind = "react", area_tag = "seam_east", entity_kind = "body" }, on_seam_enter)
+    sim.handle("area.enter.done", { kind = "react", area_tag = "seam_west", entity_kind = "body" }, on_seam_enter)
 end
 
--- `motion.land.done` on a body plan: a fall onto a seam. A fall runs no
--- `move.cross`, and mid-air the transfer refuses `in_motion`, so the seam
--- waits for the touchdown.
+-- `motion.land.done` on a body plan: a fall onto a seam. Mid-air transfers
+-- refuse `in_motion`, so the seam waits for the touchdown.
 function map_boot.on_land_done(ev: MotionLandDonePayload): ()
     if ev.result ~= "done" or ev.actor.kind ~= "body" then
         return

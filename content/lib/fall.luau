@@ -157,14 +157,12 @@ end
 -- The flight of `structures/stairs/stairs.luau` standing at `at` itself,
 -- never one whose top cell is there.
 local function flight_at(at: TileAddress): Handle?
-    local at_x, at_y, at_z = at.x, at.y, at.z
-    for _, candidate in sim.query.range(at, 0, { prototype = "stairs" }) do
-        local tile = candidate.tile
-        if candidate.alive and tile ~= nil and tile.x == at_x and tile.y == at_y and tile.z == at_z then
-            return candidate
-        end
-    end
-    return nil
+    return sim.query.things({
+        center = at,
+        shape = { circle = { radius = 0 } },
+        filter = { placement = "placed", prototype = "stairs" },
+        mode = "nearest",
+    }).nearest
 end
 
 -- Whether a body caught by a flight tumbles (`can_fall_down_stairs`,

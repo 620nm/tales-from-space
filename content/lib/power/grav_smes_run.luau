@@ -2,6 +2,7 @@
 -- the gravity field, spin down, south-panel status glyph, slow helium heating
 -- and self-discharge, dynamic store capacity, relief venting, damage leaks,
 -- temperature watches, engineering radio alarms, and quench seams.
+local areas = require("@lib/areas")
 local power_panel = require("@lib/power/power_panel")
 local radio = require("@lib/radio")
 local tuning = require("@lib/power/grav_battery_tuning")
@@ -97,7 +98,10 @@ local FIELDS = grav_smes_run.FIELDS
 
 local EMPTY_PLACEHOLDERS: { string } = table.freeze({} :: { string })
 local ALARM_PLACEHOLDERS: { string } = table.freeze({ "temp", "limit", "margin" })
+local ALARM_IN_AREA_PLACEHOLDERS: { string } =
+    table.freeze({ "temp", "limit", "margin", "area" })
 local LEAK_PLACEHOLDERS: { string } = table.freeze({ "rate" })
+local LEAK_IN_AREA_PLACEHOLDERS: { string } = table.freeze({ "rate", "area" })
 
 local MESSAGE_SPECS: { MessageSpec } = table.freeze({
     table.freeze({ key = MESSAGE .. "not_standby", placeholders = EMPTY_PLACEHOLDERS }),
@@ -107,9 +111,25 @@ local MESSAGE_SPECS: { MessageSpec } = table.freeze({
     table.freeze({ key = MESSAGE .. "stopping", placeholders = EMPTY_PLACEHOLDERS }),
     table.freeze({ key = MESSAGE .. "vessel_leak", placeholders = EMPTY_PLACEHOLDERS }),
     table.freeze({ key = MESSAGE .. "alarm_caution", placeholders = ALARM_PLACEHOLDERS }),
+    table.freeze({
+        key = MESSAGE .. "alarm_caution_in_area",
+        placeholders = ALARM_IN_AREA_PLACEHOLDERS,
+    }),
     table.freeze({ key = MESSAGE .. "alarm_warning", placeholders = ALARM_PLACEHOLDERS }),
+    table.freeze({
+        key = MESSAGE .. "alarm_warning_in_area",
+        placeholders = ALARM_IN_AREA_PLACEHOLDERS,
+    }),
     table.freeze({ key = MESSAGE .. "alarm_critical", placeholders = ALARM_PLACEHOLDERS }),
+    table.freeze({
+        key = MESSAGE .. "alarm_critical_in_area",
+        placeholders = ALARM_IN_AREA_PLACEHOLDERS,
+    }),
     table.freeze({ key = MESSAGE .. "alarm_leak", placeholders = LEAK_PLACEHOLDERS }),
+    table.freeze({
+        key = MESSAGE .. "alarm_leak_in_area",
+        placeholders = LEAK_IN_AREA_PLACEHOLDERS,
+    }),
 })
 
 -- Every message key and placeholder list spoken by this module, for roster registration.
@@ -626,14 +646,27 @@ local function maybe_broadcast_alarm(
             key = FIELDS.ALARM_NEXT_TICK,
             value = now + sim.ticks(alarm.cooldown_s),
         })
+        local temp = sim.qty(he.temp_k, "k", { decimals = 2 })
+        local limit = sim.qty(cap_j / 1_000_000.0, "custom", { symbol = "MJ", decimals = 1 })
+        local margin_qty =
+            sim.qty((margin * 100.0 + 0.5) // 1, "percent", { precision = "integer" })
+        local room = areas.name(body)
+        local text = if room ~= nil
+            then sim.msg(alarm.key .. "_in_area", {
+                temp = temp,
+                limit = limit,
+                margin = margin_qty,
+                area = room,
+            })
+            else sim.msg(alarm.key, {
+                temp = temp,
+                limit = limit,
+                margin = margin_qty,
+            })
         sim.radio.say({
             speaker = body,
             channel = radio.channels.engineering,
-            text = sim.msg(alarm.key, {
-                temp = sim.qty(he.temp_k, "k", { decimals = 2 }),
-                limit = sim.qty(cap_j / 1_000_000.0, "custom", { symbol = "MJ", decimals = 1 }),
-                margin = sim.qty((margin * 100.0 + 0.5) // 1, "percent", { precision = "integer" }),
-            }),
+            text = text,
         })
         local at = body.tile
         if at ~= nil then
@@ -862,12 +895,20 @@ function grav_smes_run.set_leak_rate(body: Handle, rate_l_s: number, actor: Hand
         if vent ~= nil then
             sim.sound.play({ sound = tuning.LEAK_SOUND, at = vent })
         end
+        local rate_qty = sim.qty(clamped, "custom", { symbol = "L/s", decimals = 1 })
+        local room = areas.name(body)
+        local text = if room ~= nil
+            then sim.msg(MESSAGE .. "alarm_leak_in_area", {
+                rate = rate_qty,
+                area = room,
+            })
+            else sim.msg(MESSAGE .. "alarm_leak", {
+                rate = rate_qty,
+            })
         sim.radio.say({
             speaker = body,
             channel = radio.channels.engineering,
-            text = sim.msg(MESSAGE .. "alarm_leak", {
-                rate = sim.qty(clamped, "custom", { symbol = "L/s", decimals = 1 }),
-            }),
+            text = text,
         })
     end
     sync_thermal_state(body, false)

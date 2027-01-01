@@ -168,8 +168,13 @@ end
 -- hear (`closets.dm:1103-1105,1113-1114`). `sim.message.broadcast` has no
 -- exclusion: send per onlooker. `heard` goes to those in earshot without sight.
 local function tell_onlookers(body: Handle, at: TileAddress, seen: Message, heard: Message?): ()
-	for _, onlooker in sim.query.range(at, BREAKOUT_ONLOOKER_RADIUS, {}) do
-		if onlooker ~= body and sim.body.read(onlooker) ~= nil then
+	local nearby = sim.query.things({
+		center = at,
+		shape = { circle = { radius = BREAKOUT_ONLOOKER_RADIUS } },
+		filter = { placement = "placed", kind = "body" },
+	})
+	for _, onlooker in nearby.rows do
+		if onlooker ~= body then
 			if sim.query.crossing(onlooker, at, "sight") then
 				sim.message.send({ recipient = onlooker, message = seen })
 			elseif heard ~= nil then

@@ -39,6 +39,10 @@ row:
 
 ## Running
 
+To host a server, follow the [operator guide](docs/OPERATORS.md) for
+launch settings, join rules, status and announcements. [Staff tools](docs/STAFF.md)
+covers live changes, case history and profile refusals.
+
 This repository is content only; the engine is
 [lunatic](https://github.com/620nm/lunatic), checked out locally at any path.
 Every command below runs from the engine checkout. Set absolute paths to this
@@ -386,11 +390,10 @@ gateway; running a game server alone does not host its executable bootstrap.
 - `docs/GAMEMODES.md` defines the Space Station/Free Build split this pack
   ships; the engine's `docs/GAMEMODES.md` owns the
   `content/gamemodes/*.luau` policy schema those files satisfy.
-- A shift runs one hour of sim time under either mode. The engine knows
-  no round length: it publishes `clock.second` and ends the round only
-  when content calls `sim.round.finish`. Each mode declares the numbers
-  in `rules.shift` and `content/lib/shift.luau` is what reads them, so
-  retuning the shift is one edit per mode and no new answer.
+- Both modes use [the shift clock](docs/gamemodes/shift.md).
+  `content/settings.luau` declares the operator's shift length.
+  `content/lib/shift.luau` combines it with `rules.shift` for warnings,
+  passenger flights and the `sim.round.finish` request.
 - `content/lib/*.luau` is the pack's shared code. Import returned tables
   explicitly: `local vessel = require("@lib/vessel")`. Libraries import
   their own dependencies too, so types and navigation follow the source.

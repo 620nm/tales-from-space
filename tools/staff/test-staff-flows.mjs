@@ -11,11 +11,11 @@ const { build } = await import(pathToFileURL(resolve(engine, "pack-ui/node_modul
 const output = await build({
   stdin: {
     contents: [
-      "export { createCaseRequest, resetStaffFlows, staffViewAction } from './staff/flows';",
+      "export { caseFlowPending, createCaseRequest, openCaseRequest, resetStaffFlows, staffViewAction } from './staff/flows';",
       "export { readStaff } from './staff/model';",
       "export { casesWorkspace } from './staff/cases';",
       "export { resetStaffLocal, staffLocal } from './staff/actions';",
-      "export { cachedCase, contextFullRows, contextPageFor, MAX_CASE_ENTRIES, MAX_CASE_NESTED_ROWS, MAX_CONTEXT_ENTRIES, MAX_CONTEXT_PAGES, MAX_CONTEXT_PROFILES, MAX_CONTEXT_ROWS, rememberRecordResponse, resetRecordCaches, responseProfileFor } from './staff/cases/records';",
+      "export { cachedCase, contextFullRows, contextPageFor, MAX_CASE_ENTRIES, MAX_CASE_NESTED_ROWS, MAX_CONTEXT_ENTRIES, MAX_CONTEXT_PROFILES, MAX_CONTEXT_ROWS, rememberRecordResponse, resetRecordCaches, responseProfileFor } from './staff/cases/records';",
     ].join("\n"),
     resolveDir: fileURLToPath(new URL("../../ui", import.meta.url)),
     loader: "ts",
@@ -29,7 +29,7 @@ const output = await build({
 const staffModules = await import(
   `data:text/javascript;base64,${Buffer.from(output.outputFiles[0].text).toString("base64")}`,
 );
-const { cachedCase, casesWorkspace, createCaseRequest, readStaff, resetStaffFlows, resetStaffLocal, staffLocal, staffViewAction, contextFullRows, contextPageFor, MAX_CASE_ENTRIES, MAX_CASE_NESTED_ROWS, MAX_CONTEXT_ENTRIES, MAX_CONTEXT_PAGES, MAX_CONTEXT_PROFILES, MAX_CONTEXT_ROWS, rememberRecordResponse, resetRecordCaches } = staffModules;
+const { cachedCase, caseFlowPending, casesWorkspace, createCaseRequest, openCaseRequest, readStaff, resetStaffFlows, resetStaffLocal, staffLocal, staffViewAction, contextFullRows, contextPageFor, MAX_CASE_ENTRIES, MAX_CASE_NESTED_ROWS, MAX_CONTEXT_ENTRIES, MAX_CONTEXT_PROFILES, MAX_CONTEXT_ROWS, rememberRecordResponse, resetRecordCaches } = staffModules;
 const fixture = JSON.parse(await readFile(new URL("../../ui/staff/fixtures/staff-live.json", import.meta.url))).view;
 const caseContextFixture = JSON.parse(await readFile(new URL("../../ui/staff/fixtures/staff-case-context-chain.json", import.meta.url)));
 const anchor = { round: "84", kind: "body", id: "4294967297" };
@@ -170,6 +170,10 @@ test("record caches use LRU and per-context bounds", { concurrency: false }, () 
   contextFullRows(session, extra);
   assert.equal(contextFullRows(session, anchors[0]).length, 1, "recently read context stays hot");
   assert.equal(contextFullRows(session, anchors[1]).length, 0, "oldest untouched context is evicted");
+  for (let index = 0; index < MAX_CONTEXT_ENTRIES; index++) {
+    contextPageFor(session, { ...extra, id: String(9000 + index) });
+  }
+  assert.equal(contextFullRows(session, extra).length, 1, "rendering unloaded subjects never evicts a loaded page");
 
   const crowded = { round: "84", kind: "body", id: "7000" };
   const profiles = Array.from({ length: 300 }, (_, i) => ({ id: i.toString(16).padStart(64, "0"), username: `P${i}`, avatar: "portrait-01", role: "player" }));
@@ -179,16 +183,16 @@ test("record caches use LRU and per-context bounds", { concurrency: false }, () 
   assert.equal(crowdedPage.rows.length, MAX_CONTEXT_ROWS);
   assert.equal(crowdedPage.fullRows.length, MAX_CONTEXT_ROWS);
   assert.equal(crowdedPage.profiles.length, MAX_CONTEXT_PROFILES);
-  assert.equal(crowdedPage.next, null);
+  assert.equal(crowdedPage.next, "more", "a full cache still exposes the next server page");
 
   const paged = { round: "84", kind: "body", id: "7100" };
-  for (let page = 0; page < MAX_CONTEXT_PAGES; page += 1) {
+  for (let page = 0; page < 17; page += 1) {
     const query = { op: "context", anchor: paged, limit: 64, ...(page ? { after: `cursor-${page}` } : {}) };
     response(payload, `context-page-${page}`, query, { kind: "context", context: { anchor: paged, next: `cursor-${page + 1}` }, rows: [row(String(32000 + page), paged)], profiles: [] });
     contextPageFor(session, paged);
   }
-  assert.equal(contextPageFor(session, paged).rows.length, MAX_CONTEXT_PAGES);
-  assert.equal(contextPageFor(session, paged).next, null, "page cap ends the manual pager");
+  assert.equal(contextPageFor(session, paged).rows.length, 17);
+  assert.equal(contextPageFor(session, paged).next, "cursor-17", "sparse pages do not exhaust a page counter");
 
   const cases = Array.from({ length: MAX_CASE_ENTRIES + 1 }, (_, i) => ({ ...caseRecord, reference: { round: "84", kind: "case", id: String(8000 + i) }, notes: Array.from({ length: MAX_CASE_NESTED_ROWS + 100 }, (_, n) => ({ text: `${i}:${n}` })) }));
   for (const [i, item] of cases.entries()) {
@@ -199,6 +203,78 @@ test("record caches use LRU and per-context bounds", { concurrency: false }, () 
   assert.ok(cachedCase(session, cases[0].reference), "recently read case stays hot");
   assert.equal(cachedCase(session, cases[1].reference), null, "oldest untouched case is evicted");
   assert.equal(cachedCase(session, cases[MAX_CASE_ENTRIES].reference)?.notes.length, MAX_CASE_NESTED_ROWS);
+});
+
+test("oversized case and context opening chains halve through all 6 steps to limit 1", { concurrency: false }, () => {
+  resetStaffFlows();
+  resetRecordCaches();
+  const view = cloneView();
+  const payload = view.state.staff.payload;
+  payload.workspace = "cases";
+  payload.records.cases = [caseRecord];
+  const session = readStaff(view);
+
+  let action = openCaseRequest(session, session.cases[0]);
+  const caseLimits = [queryOf(action).limit];
+  for (const expected of [32, 16, 8, 4, 2, 1]) {
+    response(payload, action.request.request_id, queryOf(action), null, "staff.response_too_large");
+    action = staffViewAction(readStaff(view));
+    assert.ok(action, `case read should halve to limit ${expected}`);
+    caseLimits.push(queryOf(action).limit);
+  }
+  assert.deepEqual(caseLimits, [64, 32, 16, 8, 4, 2, 1]);
+  response(payload, action.request.request_id, queryOf(action), { kind: "case", case: caseRecord, next: null });
+  action = staffViewAction(readStaff(view));
+  assert.equal(queryOf(action).op, "context");
+
+  const contextLimits = [queryOf(action).limit];
+  while (true) {
+    response(payload, action.request.request_id, queryOf(action), null, "staff.response_too_large");
+    const next = staffViewAction(readStaff(view));
+    if (!next) break;
+    action = next;
+    contextLimits.push(queryOf(action).limit);
+  }
+  assert.deepEqual(contextLimits, [64, 32, 16, 8, 4, 2, 1]);
+  assert.equal(caseFlowPending(readStaff(view)), false);
+  assert.equal(staffViewAction(readStaff(view)), undefined, "context read stops at limit 1 without looping");
+});
+
+test("paginated context errors keep the cursor for size refusals and clear it when unusable", { concurrency: false }, () => {
+  resetRecordCaches();
+  const view = cloneView();
+  const payload = view.state.staff.payload;
+  const anchor = { round: "84", kind: "body", id: "501" };
+  response(payload, "ctx-ok", { op: "context", anchor, limit: 64 }, {
+    kind: "context",
+    context: { anchor, next: "page-2" },
+    rows: [row("25001", anchor)],
+    profiles: [],
+  });
+  rememberRecordResponse(readStaff(view));
+  assert.equal(contextPageFor(readStaff(view), anchor).next, "page-2");
+
+  response(payload, "ctx-big", { op: "context", anchor, after: "page-2", limit: 64 }, null, "staff.response_too_large");
+  rememberRecordResponse(readStaff(view));
+  assert.equal(contextPageFor(readStaff(view), anchor).next, "page-2");
+
+  response(payload, "ctx-dead", { op: "context", anchor, after: "page-2", limit: 32 }, null, "staff.cursor_not_issued");
+  rememberRecordResponse(readStaff(view));
+  assert.equal(contextPageFor(readStaff(view), anchor).next, null);
+
+  // Re-seed a non-null cursor so clearing on a failed first page is non-vacuous.
+  response(payload, "ctx-reseed", { op: "context", anchor, limit: 32 }, {
+    kind: "context",
+    context: { anchor, next: "page-3" },
+    rows: [row("25001", anchor)],
+    profiles: [],
+  });
+  rememberRecordResponse(readStaff(view));
+  assert.equal(contextPageFor(readStaff(view), anchor).next, "page-3");
+
+  response(payload, "ctx-first-fail", { op: "context", anchor, limit: 32 }, null, "staff.response_too_large");
+  rememberRecordResponse(readStaff(view));
+  assert.equal(contextPageFor(readStaff(view), anchor).next, null);
 });
 
 console.log("staff flows: create, historical and queued-read response chains");

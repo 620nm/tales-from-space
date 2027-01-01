@@ -16,6 +16,9 @@ if sim ~= nil then
     for _, key in air_alarm_control.message_keys() do
         sim.define("message", key, { placeholders = {} })
     end
+    for _, key in air_alarm_control.area_message_keys() do
+        sim.define("message", key, { placeholders = { "area" } })
+    end
 
     local mode_words: { string } = {}
     for index, mode in modes.MODES do

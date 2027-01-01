@@ -23,6 +23,9 @@
                 "#=============#",
                 "###############",
             ],
+            tagged_areas: [
+                (key: "matter_vault_workshop", name: (key: "lunatic/tfs:area.matter_vault_workshop.name"), priority: 10, spans: [(y: 1, x0: 1, x1: 13), (y: 2, x0: 1, x1: 13), (y: 3, x0: 1, x1: 13), (y: 4, x0: 1, x1: 13), (y: 5, x0: 1, x1: 13), (y: 6, x0: 1, x1: 13), (y: 7, x0: 1, x1: 13), (y: 8, x0: 1, x1: 13)], tags: ["room"], kind: "room", fields: {"department": "science"}),
+            ],
             structures: [
                 (7, 5, "player_spawn", { "fallback": true }),
                 (7, 3, "matter_conveyor"),

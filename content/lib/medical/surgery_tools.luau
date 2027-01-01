@@ -329,7 +329,12 @@ function tools.location_mod(patient: Handle): number
         return BARE_SURFACE_MOD
     end
     local best = BARE_SURFACE_MOD
-    for _, entity in sim.query.range(tile, 0, {}) do
+    local surfaces = sim.query.things({
+        center = tile,
+        shape = { circle = { radius = 0 } },
+        filter = { placement = "placed", kind = "structure" },
+    })
+    for _, entity in surfaces.rows do
         local proto = entity.prototype
         local mod = if proto ~= nil then SURFACE_MODS[proto] else nil
         if mod ~= nil and mod < best then

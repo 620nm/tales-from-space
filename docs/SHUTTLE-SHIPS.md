@@ -42,8 +42,11 @@ each, with the bow north. The scripts find things by their place in that drawing
 A new ship also needs:
 
 - a row in `HULLS` in `berths.luau`, and a place in `PASSENGER` or `OIL`;
-- an area tag `ship_<name>` on its panel's tile (`tagged_areas`, declared in
-  `content/area_tags.luau`), or the scripts do not recognize it;
+- named ship room areas (`tagged_areas` for helm, cabins and engineering using
+  `lunatic/tfs:area.*.name` keys, `kind: "ship"` and `fields: {"hull": "<name>"}`)
+  plus the `ship_<name>` tag on its panel's tile (`content/area_tags.luau`), or
+  the scripts do not recognize it; all ship areas travel automatically across
+  takeoff, flight, rotation and landing;
 - its name in the candidates of the manifest;
 - if it is larger than 9 × 13, a larger `HULL` in `tools/maps/ship-flight.mjs`, then
   run it;

@@ -676,6 +676,7 @@ export interface AirAlarmState {
   preset_label?: AirAlarmWord;
   manual_alarm: boolean;
   program_faulted: boolean;
+  area?: string | null;
   readouts?: AirAlarmReadout[];
   gases?: AirAlarmGas[];
   /** Gases left out of `gases`. */

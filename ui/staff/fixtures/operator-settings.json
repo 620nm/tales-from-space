@@ -1,0 +1,156 @@
+{
+  "audience": "staff",
+  "note": "An active operator saves a longer shift and checks both the current and next-round values on a narrow screen.",
+  "viewport": { "width": 1024, "height": 768, "dpr": 1 },
+  "locale": "en",
+  "view": {
+    "version": 14, "revision": 1, "body": false, "documents": {}, "log": [],
+    "state": { "staff": {
+      "allowed": true, "active": true, "round_id": "84", "revision": "7", "frozen": false, "control_held": false,
+      "operator": { "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "username": "Sol", "avatar": "portrait-01", "role": "owner" },
+      "payload": {
+        "settings_available": true, "participant_control": true, "world": { "entities": [] },
+        "records": { "cases": [], "response": null }
+      }
+    } }
+  },
+  "expect": {
+    "actions": [], "omitted": ["settings/content"],
+    "nodes": { "staff/workspace-nav/settings": { "role": "button", "text": "Server settings", "disabled": false } }
+  },
+  "steps": [
+    {
+      "type": "click", "id": "staff/workspace-nav/settings",
+      "expect": {
+        "actions": [{ "kind": "staff", "request": {
+          "request_id": "settings-1", "round_id": "84", "revision": "7", "action": { "Settings": { "offset": 0 } }
+        } }],
+        "visible": ["settings/cancel-read", "staff/header/exit"],
+        "omitted": ["staff/live/layout", "staff/header/operator/open", "settings/value"],
+        "nodes": { "staff/workspace-nav/cases": { "disabled": true } }
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 14, "revision": 2, "body": false, "documents": {}, "log": [],
+        "state": { "staff": {
+          "allowed": true, "active": true, "round_id": "84", "revision": "7", "frozen": false, "control_held": false,
+          "operator": { "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "username": "Sol", "avatar": "portrait-01", "role": "owner" },
+          "payload": {
+            "settings_available": true, "participant_control": true,
+            "records": { "cases": [], "response": {
+              "request_id": "settings-1", "query": { "Settings": { "offset": 0 } }, "refs": [], "error": null,
+              "result": { "round": "84", "next": null, "settings": [
+                {
+                  "key": "lunatic/tfs:shift_minutes", "type": "integer", "min": 1, "max": 1440, "apply": "next_round",
+                  "description": "Length of a shift in minutes, from 1 to 1440.",
+                  "secret": false, "is_set": true, "source": "default", "default": 60, "value": 60,
+                  "can_set": true, "can_reset": true, "can_persist": true
+                }
+              ] }
+            } }
+          }
+        } }
+      },
+      "expect": {
+        "actions": [],
+        "nodes": {
+          "settings/select": { "role": "combobox", "label": "Setting" },
+          "settings/key": { "text": "lunatic/tfs:shift_minutes" },
+          "settings/type": { "text": "integer · Applies next round" },
+          "settings/value": { "role": "textbox", "label": "New value", "value": "60" },
+          "settings/persist": { "role": "checkbox" },
+          "staff/workspace-nav/cases": { "disabled": false }
+        }
+      }
+    },
+    {
+      "type": "fill", "id": "settings/value", "value": "90",
+      "expect": { "value": "90", "actions": [], "focused": "settings/value" }
+    },
+    { "type": "key", "id": "settings/persist", "key": "Space", "expect": { "actions": [] } },
+    {
+      "type": "key", "id": "settings/apply", "key": "Enter",
+      "expect": {
+        "actions": [], "omitted": ["settings/value"],
+        "nodes": {
+          "settings/proposed": { "text": "90" },
+          "settings/effect": { "text": "Replace the saved override and clear the temporary one." }
+        }
+      }
+    },
+    {
+      "type": "click", "id": "settings/confirm",
+      "expect": {
+        "actions": [{ "kind": "staff", "request": {
+          "request_id": "settings-2", "round_id": "84", "revision": "7",
+          "action": { "Setting": { "key": "lunatic/tfs:shift_minutes", "value": "90", "persist": true } }
+        } }],
+        "omitted": ["settings/confirm", "settings/cancel-read"],
+        "nodes": { "staff/workspace-nav/live": { "disabled": true } }
+      }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 14, "revision": 3, "body": false, "documents": {}, "log": [],
+        "state": { "staff": {
+          "allowed": true, "active": true, "round_id": "84", "revision": "8", "frozen": false, "control_held": false,
+          "operator": { "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "username": "Sol", "avatar": "portrait-01", "role": "owner" },
+          "payload": {
+            "settings_available": true, "participant_control": true,
+            "records": { "cases": [], "response": {
+              "request_id": "settings-2", "refs": [], "error": null,
+              "query": { "Setting": { "key": "lunatic/tfs:shift_minutes", "reset": false, "persist": true } },
+              "result": { "seq": 123 }
+            } }
+          }
+        } }
+      },
+      "expect": {
+        "actions": [],
+        "nodes": { "settings/status": { "text": "Change recorded for next round. Refresh to check the pending value." } }
+      }
+    },
+    {
+      "type": "click", "id": "settings/refresh",
+      "expect": { "actions": [{ "kind": "staff", "request": {
+        "request_id": "settings-3", "round_id": "84", "revision": "8", "action": { "Settings": { "offset": 0 } }
+      } }] }
+    },
+    {
+      "type": "view",
+      "view": {
+        "version": 14, "revision": 4, "body": false, "documents": {}, "log": [],
+        "state": { "staff": {
+          "allowed": true, "active": true, "round_id": "84", "revision": "8", "frozen": false, "control_held": false,
+          "operator": { "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "username": "Sol", "avatar": "portrait-01", "role": "owner" },
+          "payload": {
+            "settings_available": true, "participant_control": true,
+            "records": { "cases": [], "response": {
+              "request_id": "settings-3", "query": { "Settings": { "offset": 0 } }, "refs": [], "error": null,
+              "result": { "round": "84", "next": null, "settings": [
+                {
+                  "key": "lunatic/tfs:shift_minutes", "type": "integer", "min": 1, "max": 1440, "apply": "next_round",
+                  "description": "Length of a shift in minutes, from 1 to 1440.",
+                  "secret": false, "is_set": true, "source": "default", "default": 60, "value": 60,
+                  "pending_is_set": true, "pending": 90, "author": "profile:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "can_set": true, "can_reset": true, "can_persist": true
+                }
+              ] }
+            } }
+          }
+        } }
+      },
+      "expect": {
+        "actions": [], "actionCount": 3,
+        "nodes": {
+          "settings/current": { "text": "Current · 60" },
+          "settings/pending": { "text": "Pending · 90" },
+          "settings/value": { "value": "90" }
+        }
+      }
+    }
+  ]
+}

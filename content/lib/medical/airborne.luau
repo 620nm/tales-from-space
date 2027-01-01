@@ -188,6 +188,9 @@ function airborne.on_life(
         return
     end
 
+    -- All breaths share this occurrence's gas paths. Skip the search entirely
+    -- when no infection emits.
+    local nearby: ThingPage? = nil
     for _ = 1, breaths_due do
         for _, infection in infections do
             local definition = illnesses.get(infection.index)
@@ -204,7 +207,16 @@ function airborne.on_life(
                     local bio_purpose = "medical.airborne.target.bio." .. def_id
                     local exposure_indices = { infection.index }
 
-                    for _, candidate in sim.query.range(source_tile, RANGE_QUERY_RADIUS, {}) do
+                    local page = nearby or sim.query.things({
+                        center = source_tile,
+                        shape = { circle = { radius = RANGE_QUERY_RADIUS } },
+                        filter = { placement = "placed", kind = "body", reachable = "gas" },
+                    })
+                    if page.cut_short or page.next_cursor ~= nil then
+                        return
+                    end
+                    nearby = page
+                    for _, candidate in page.rows do
                         if candidate ~= source and candidate.alive then
                             local target_facts = sim.body.read(candidate)
                             if target_facts ~= nil
@@ -212,9 +224,7 @@ function airborne.on_life(
                                 and has_breathing_capacity(candidate)
                             then
                                 local target_tile = candidate.tile
-                                if within_spread_range(source_tile, target_tile)
-                                    and sim.query.crossing(source, candidate, "gas")
-                                then
+                                if within_spread_range(source_tile, target_tile) then
                                     local bio, supplied = breathing.read_protection(candidate, bio_protection_in)
                                     local protection_passes = protection_allows_catch(
                                         bio,

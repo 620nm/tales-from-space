@@ -748,14 +748,14 @@
   },
   "expect": {
     "visible": [
-      "staff/cases/event/901/profile/open"
+      "staff/cases/event/84-901/profile/open"
     ],
     "actions": []
   },
   "steps": [
     {
       "type": "click",
-      "id": "staff/cases/event/901/profile/open",
+      "id": "staff/cases/event/84-901/profile/open",
       "expect": {
         "visible": [
           "staff/profile",

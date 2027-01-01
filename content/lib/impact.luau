@@ -102,6 +102,14 @@ local function wear_random_organ(target: Handle, amount: number, key: string): (
     })
 end
 
+local function visible_at_impact(at: TileAddress, viewer: Handle): { Handle }
+    return sim.query.things({
+        center = at,
+        shape = { circle = { radius = 0 } },
+        filter = { placement = "placed", visible_to = viewer },
+    }).rows
+end
+
 local function visible_throw_name(implement: Handle?, visible: { Handle }): string
     if implement ~= nil and table.find(visible, implement) ~= nil then
         return implement.name or "something"
@@ -122,7 +130,7 @@ local function handle_throw(ev: AttackHitPayload): ()
         })
     end
     local implement = ev.implement
-    local visible_to_target = sim.query.range(ev.at, 0, { visible_to = target })
+    local visible_to_target = visible_at_impact(ev.at, target)
     -- tg reports a thrown hit even when force is zero (`living_defense.dm:278-280`).
     sim.message.send({
         recipient = target,
@@ -134,7 +142,7 @@ local function handle_throw(ev: AttackHitPayload): ()
     if thrower == nil or thrower.alive ~= true or thrower == target then
         return
     end
-    local visible_to_thrower = sim.query.range(ev.at, 0, { visible_to = thrower })
+    local visible_to_thrower = visible_at_impact(ev.at, thrower)
     if table.find(visible_to_thrower, target) == nil then
         return
     end

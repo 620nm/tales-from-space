@@ -11,6 +11,7 @@
 -- tgstation/code/game/turfs/open/space/transit.dm:36-81).
 -- NOT PORTED: hanging on beside something solid (shuttle_cling.dm:119-138). The
 -- tile beside our hulls is already the way out.
+local areas = require("@lib/areas")
 local berths = require("@lib/shuttles/berths")
 local fall = require("@lib/fall")
 local ship_maps = require("@lib/shuttles/ship_maps")
@@ -32,6 +33,7 @@ overboard.SCHEMA = {
     fields = {
         service = "str",
         map = "str?",
+        at_pad = "bool",
         x = "int",
         y = "int",
         top = "float",
@@ -68,6 +70,8 @@ table.freeze(GHOSTS)
 type Drop = {
     service: string,
     map: string?,
+    -- While the ship has no chart pose, the source level is relative to its pad.
+    at_pad: boolean,
     x: number,
     y: number,
     top: number,
@@ -83,43 +87,37 @@ type Drop = {
 
 -- How it ends: down below, off into space, at the terminal, or not at all.
 type Fate = "fell" | "adrift" | "terminal" | "gone"
+type Outcome = { fate: Fate, ship: string? }
 
 local function service_of(at: TileAddress): string?
     local logical, prefix = at.instance.logical, ship_maps.PREFIX
     return if logical and string.sub(logical, 1, #prefix) == prefix then string.sub(logical, #prefix + 1) else nil
 end
 
-local function home(service: string): TileAddress?
-    local instance = berths.home("apron_" .. service)
-    return if instance then instance:tile(0, 0) else nil
-end
-
 -- Only what is on a ship's map can go overboard, and only if there is a map to
--- come down on. The engine moves nothing.
+-- come down on. The join map is the fallback for any service without a console.
 function overboard.answer(ev: MapEdgePayload): { leave: boolean }
-    local body = sim.body.read(ev.entity)
     local service = service_of(ev.at)
-    local below = if service then home(service) else nil
+    if not service then
+        return { leave = false }
+    end
+    local body = sim.body.read(ev.entity)
+    local below = sim.join_instance() or berths.home("apron_" .. service)
     return { leave = below ~= nil and not (body and GHOSTS[body.plan]) }
 end
 
--- Where a way out of the ship lies over the map of its berths, and how many
--- quarter turns the ship makes there. A ship nobody has laid over it, the
--- moment it has landed, stands at its pad.
-local function over_home(at: TileAddress, corner: TileAddress, service: string): (number, number, number, number)
-    local pose = sim.chart.pose({ guest = at.instance })
-    if pose then
-        local turns = (pose.heading // 90) % 4
-        local x, y = at.x + 0.5, at.y + 0.5
-        for _ = 1, turns do
-            x, y = -y, x
-        end
-        return (pose.x + x) // 1, (pose.y + y) // 1, pose.height + at.z, turns
+-- Capture the way out before the ship flies on. Without a pose, keep the
+-- source until the timer or sweep can find the pad.
+local function over_home(at: TileAddress, pose: ChartPoseRead?): (number, number, number, number)
+    if not pose then
+        return at.x, at.y, at.z, 0
     end
-    local route, flight = berths.landed(corner, "apron_" .. service)
-    local pad = if route and flight then berths.pad(route, flight, "apron") else nil
-    local gate = if pad then pad.gate else corner
-    return gate.x, gate.y, gate.z + at.z, 0
+    local turns = (pose.heading // 90) % 4
+    local x, y = at.x + 0.5, at.y + 0.5
+    for _ = 1, turns do
+        x, y = -y, x
+    end
+    return (pose.x + x) // 1, (pose.y + y) // 1, pose.height + at.z, turns
 end
 
 local function send(thing: Handle, drop: Drop): ()
@@ -135,18 +133,17 @@ end
 
 function overboard.gone(ev: MapEdgeDonePayload): ()
     local service = if ev.left then service_of(ev.at) else nil
-    local corner = if service then home(service) else nil
-    local extent = if corner then sim.map_extent(corner) else nil
-    local here = sim.tile_state(ev.at)
-    if not service or not corner or not extent then
+    if not service then
         return
     end
-    local x, y, top, turns = over_home(ev.at, corner, service)
+    local pose = sim.chart.pose({ guest = ev.at.instance })
+    local x, y, top, turns = over_home(ev.at, pose)
+    local here = sim.tile_state(ev.at)
     local drop: Drop = {
         service = service,
-        -- Beyond the edge of the map below, the nearest of its ground.
-        x = math.clamp(x, 0, extent.width - 1),
-        y = math.clamp(y, 0, extent.height - 1),
+        at_pad = pose == nil,
+        x = x,
+        y = y,
         top = top,
         away = ASTERN[turns],
         lost = here ~= nil and here.gravity <= 0,
@@ -155,9 +152,19 @@ function overboard.gone(ev: MapEdgeDonePayload): ()
         asked = 0,
     }
     local under = ev.under
-    if under and ev.drop and under.instance.logical and under.instance ~= corner.instance then
+    local instance = if under then under.instance else nil
+    local map = if instance and pose and instance ~= pose.base then instance.logical else nil
+    if map and under and ev.drop then
         -- Another ship, or a lower deck of this one.
-        drop.map, drop.x, drop.y, drop.top = under.instance.logical, under.x, under.y, under.z + ev.drop
+        drop.map, drop.x, drop.y, drop.top = map, under.x, under.y, under.z + ev.drop
+    elseif pose then
+        -- Beyond the edge of the map below, the nearest of its ground.
+        local corner = pose.base:tile(0, 0)
+        local extent = if corner then sim.map_extent(corner) else nil
+        if extent then
+            drop.x = math.clamp(x, 0, extent.width - 1)
+            drop.y = math.clamp(y, 0, extent.height - 1)
+        end
     end
     send(ev.entity, drop)
     -- What someone tows goes with them.
@@ -169,25 +176,20 @@ function overboard.gone(ev: MapEdgeDonePayload): ()
     end
 end
 
-local function record(thing: Handle, drop: Drop, fate: Fate, at: TileAddress, levels: number): ()
-    local corner = home(drop.service)
-    local flight: berths.Flight? = nil
-    if corner then
-        local _, current = berths.landed(corner, "apron_" .. drop.service)
-        flight = current
-    end
+local function record(thing: Handle, drop: Drop, outcome: Outcome, at: TileAddress, levels: number): ()
     sim.ledger.record({
         kind = overboard.LEDGER_KIND,
         fields = {
             who = thing,
             mind = thing.mind,
-            ship = if flight then berths.hull(flight).ship else nil,
+            ship = outcome.ship,
             placement = berths.placement("apron_" .. drop.service) or drop.service,
-            fate = fate,
+            fate = outcome.fate,
             x = at.x,
             y = at.y,
             z = at.z,
             levels = levels,
+            area = areas.name(at),
         },
     })
 end
@@ -198,29 +200,39 @@ local function first_look(tries: number): number
     return if round % 2 == 0 then 0 else LOOK_TILES * (1 + (round // 2) % LOOKS_FAR)
 end
 
+-- One survey for the attempt and its ledger row. An unfinished search says
+-- nothing about the ground, the terminal or the ship that left us here.
+local function survey(service: string): (TileAddress?, berths.Route?, berths.Flight?, boolean)
+    local site = "apron_" .. service
+    local instance, surveyed = berths.home(site)
+    if not surveyed or not instance then
+        return nil, nil, nil, surveyed
+    end
+    local corner = instance:tile(0, 0)
+    if not corner then
+        return nil, nil, nil, true
+    end
+    local route, flight, _, complete = berths.landed(corner, site)
+    return corner, route, flight, complete
+end
+
 -- A free tile by the terminal's console, or the other one if that is lost.
-local function at_terminal(drop: Drop): TileAddress?
-    local corner = home(drop.service)
-    local route = if corner then berths.landed(corner, "apron_" .. drop.service) else nil
+local function at_terminal(drop: Drop, corner: TileAddress, route: berths.Route?): TileAddress?
     local console = if route then berths.dock(route, "terminal") or route.ground else nil
     local at = (if console then console.tile else nil) or corner
-    if not at then
-        return nil
-    end
     local from = first_look(drop.tries)
     return spots.nearest(at, { x = at.x, y = at.y, top = at.z, bottom = at.z }, from, LOOK_TILES)
 end
 
-local function below(drop: Drop): TileAddress?
-    local map = if drop.map then sim.map_tile(drop.map, 0, 0, 0) else home(drop.service)
+local function below(drop: Drop, corner: TileAddress?): TileAddress?
+    local map = if drop.map then sim.map_tile(drop.map, 0, 0, 0) else corner
     local from = first_look(drop.tries)
     return if map then spots.nearest(map, drop, from, LOOK_TILES) else nil
 end
 
-local function outside(drop: Drop): TileAddress?
-    local map = home(drop.service)
-    local extent = if map then sim.map_extent(map) else nil
-    if not map or not extent then
+local function outside(drop: Drop, map: TileAddress): TileAddress?
+    local extent = sim.map_extent(map)
+    if not extent then
         return nil
     end
     local from = first_look(drop.tries)
@@ -229,20 +241,20 @@ local function outside(drop: Drop): TileAddress?
 end
 
 -- What holds a loose thing that has nowhere to go falls by itself.
-local function lose(thing: Handle, at: TileAddress, drop: Drop): ()
+local function lose(thing: Handle, at: TileAddress, drop: Drop, ship: string?): ()
     for _, held in thing.contents or {} do
         local own = table.clone(drop)
         own.tries, own.towed = 0, false
         send(held, own)
     end
-    record(thing, drop, "gone", at, 0)
+    record(thing, drop, { fate = "gone", ship = ship }, at, 0)
     done(thing)
     sim.entity.despawn({ entity = thing, contents = "release" })
 end
 
 -- One try, for the place below and for the terminal in turn. A person is tried
 -- again for as long as it takes, a loose thing once at each.
-local function try(thing: Handle): ()
+local function try(thing: Handle): boolean
     local drop: Drop? = sim.field.get(thing, overboard.FIELD)
     local at = thing.tile
     local here = if at then sim.tile_state(at) else nil
@@ -250,27 +262,47 @@ local function try(thing: Handle): ()
     if not drop or not at or not here or (here.walkable and not dragged) or not service_of(at) then
         -- Picked up, back on the deck or already below.
         done(thing)
-        return
+        return true
     end
     local tick = sim.tick()
     if tick - drop.asked < ANSWER_TICKS then
-        return
+        return true
+    end
+    local corner, route, flight, surveyed = survey(drop.service)
+    if not surveyed then
+        -- Keep the tag and the same try for the next sweep.
+        return false
+    end
+    local fields: { [string]: number | boolean } = { tries = drop.tries + 1, asked = tick }
+    if drop.at_pad and corner then
+        local pad = if route and flight then berths.pad(route, flight, "apron") else nil
+        local gate = if pad then pad.gate else corner
+        drop = table.clone(drop)
+        drop.x, drop.y, drop.top = gate.x, gate.y, gate.z + drop.top
+        drop.at_pad = false
+        fields.x, fields.y, fields.top, fields.at_pad = drop.x, drop.y, drop.top, false
     end
     local ending = drop.tries % 2 == 1
     local fate: Fate = if ending then "terminal" elseif drop.lost then "adrift" else "fell"
-    local to = if ending then at_terminal(drop) elseif drop.lost then outside(drop) else below(drop)
+    local to: TileAddress? = nil
+    if ending then
+        to = if corner then at_terminal(drop, corner, route) else nil
+    elseif drop.lost then
+        to = if corner then outside(drop, corner) else nil
+    else
+        to = below(drop, corner)
+    end
+    local ship = if flight then berths.hull(flight).ship else nil
     if ending and not to and not sim.body.read(thing) then
-        lose(thing, at, drop)
-        return
+        lose(thing, at, drop, ship)
+        return true
     end
-    sim.field.patch({
-        entity = thing,
-        key = overboard.FIELD,
-        fields = { tries = drop.tries + 1, asked = tick },
-    })
+    sim.field.patch({ entity = thing, key = overboard.FIELD, fields = fields })
     if to then
-        sim.entity.transfer({ entity = thing, to = to, reason = "overboard", token = fate })
+        local outcome: Outcome = { fate = fate, ship = ship }
+        sim.entity.transfer({ entity = thing, to = to, reason = "overboard", token = outcome })
     end
+    return true
 end
 
 function overboard.fire(ev: TimerFirePayload): ()
@@ -281,7 +313,9 @@ end
 
 function overboard.page(ev: SweepPagePayload): ()
     for _, thing in ev.entities do
-        try(thing)
+        if not try(thing) then
+            return
+        end
     end
 end
 
@@ -296,9 +330,10 @@ function overboard.arrived(ev: EntityTransferDonePayload): ()
         return
     end
     done(thing)
-    local fate: Fate = ev.token
+    local outcome: Outcome = ev.token
+    local fate = outcome.fate
     local levels = if fate == "fell" then math.max(drop.top - to.z, 0) else 0
-    record(thing, drop, fate, to, levels)
+    record(thing, drop, outcome, to, levels)
     if fate == "fell" then
         fall.strike(thing, to, levels)
     elseif fate == "adrift" then

@@ -43,7 +43,12 @@ function tray.slide_out(ev: ContainerOpenDonePayload): ()
 	if direction == nil then
 		return
 	end
-	for _, candidate in sim.query.range(assert(container.tile), 0, {}) do
+	local contents = sim.query.things({
+		center = assert(container.tile),
+		shape = { circle = { radius = 0 } },
+		filter = { placement = "placed" },
+	})
+	for _, candidate in contents.rows do
 		if candidate ~= container
 			and data.family_of(candidate.prototype) == nil
 			and (candidate.kind == "item" or sim.body.read(candidate) ~= nil)

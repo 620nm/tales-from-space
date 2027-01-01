@@ -48,7 +48,12 @@ end
 
 local function has_box(at: TileAddress, dx: number): boolean
     local beside = tile_steps.beside(at, dx, 0)
-    return beside ~= nil and sim.query.range(beside, 0, { prototype = "matter_lockbox" })[1] ~= nil
+    return beside ~= nil and sim.query.things({
+        center = beside,
+        shape = { circle = { radius = 0 } },
+        filter = { prototype = "matter_lockbox", placement = "placed" },
+        mode = "any",
+    }).any == true
 end
 
 -- A join is physical even if the box is full or its panel is open.

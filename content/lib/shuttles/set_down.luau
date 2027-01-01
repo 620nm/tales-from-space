@@ -1,8 +1,8 @@
 -- A pilot sets a ship down where it hovers. The spot becomes one more stop of
 -- the trip, with a berth's warning, crush and blast (warning, crush, blast).
 -- The ship slides over a whole tile, then a beacon is laid there to speak for the
--- place, and only then do the ten seconds run. From there on nothing on the
--- ground holds the ship up: it comes down on its tick with the beacon or without.
+-- place. The ten seconds run from the completed warning. Then it comes down
+-- on its tick with the beacon or without.
 local berths = require("@lib/shuttles/berths")
 local dispatch = require("@lib/shuttles/dispatch")
 local helm = require("@lib/shuttles/helm")
@@ -175,20 +175,22 @@ end
 local function beacon_trip(ev: EntitySpawnDonePayload): (berths.Route?, berths.Flight?)
     local at = ev.at
     if at and type(ev.token) == "string" then
-        return berths.serving(at.instance, ev.token)
+        local route, flight = berths.serving(at.instance, ev.token)
+        return route, flight
     end
     return nil, nil
 end
 
--- A beacon lies. The first one starts the ten seconds; a later one takes over
+-- A beacon lies. The first one starts the survey; a later one takes over
 -- where the lost one stopped.
 function set_down.laid(ev: EntitySpawnDonePayload): ()
     local beacon = ev.entity
-    local route, current = beacon_trip(ev)
-    local pad = if route and current then berths.pad(route, current, "spot") else nil
     if not beacon or (type(ev.token) == "string" and keeper.laid(beacon, ev.token)) then
         return
-    elseif not route or not current or not pad or current.target ~= "spot" or berths.voice(route, current, "spot") then
+    end
+    local route, current = beacon_trip(ev)
+    local pad = if route and current then berths.pad(route, current, "spot") else nil
+    if not route or not current or not pad or current.target ~= "spot" or berths.voice(route, current, "spot") then
         sim.entity.despawn({ entity = beacon })
         return
     end
@@ -198,15 +200,19 @@ function set_down.laid(ev: EntitySpawnDonePayload): ()
     if flight.descent == "lay" then
         local clock = timings.CUE_SECONDS + timings.LANDING_SECONDS
         local panel = sim.resolve(flight.panel)
-        if not panel or helm.set_down(panel, goal(pad), clock) then
+        if not panel or helm.set_down(panel, goal(pad)) then
             dispatch.break_off(route, flight, nil)
             return
         end
+        -- Hand the beacon retry's slot to the trip before any auxiliary wake.
+        sim.timer.cancel({ scope = route.ground, id = dispatch.TIMER, key = set_down.TEND })
         dispatch.come_down(route, flight, clock)
         tend_after(route, flight, LAY_SECONDS)
     else
         dispatch.save(route, flight)
-        dispatch.wake(beacon, flight.serial, timings.CUE_SECONDS, if flight.warned then warning.PULSE else warning.START)
+        if flight.warned then
+            dispatch.wake(beacon, flight.serial, timings.CUE_SECONDS, warning.PULSE)
+        end
     end
 end
 

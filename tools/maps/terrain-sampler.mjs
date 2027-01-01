@@ -147,11 +147,102 @@ const upperStructures = [
 ];
 
 const q = (s) => JSON.stringify(s);
+const byBytes = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 const byReading = (a, b) => a[1] - b[1] || a[0] - b[0];
+const rectSpans = (x0, y0, x1, y1) =>
+  Array.from({ length: y1 - y0 + 1 }, (_, i) => ({ y: y0 + i, x0, x1 }));
+const maskSpans = (x0, y0, x1, y1, pred) => {
+  const spans = [];
+  for (let y = y0; y <= y1; y++) {
+    let start = -1;
+    for (let x = x0; x <= x1; x++) {
+      if (pred(x, y)) {
+        if (start < 0) start = x;
+      } else if (start >= 0) {
+        spans.push({ y, x0: start, x1: x - 1 });
+        start = -1;
+      }
+    }
+    if (start >= 0) spans.push({ y, x0: start, x1 });
+  }
+  return spans;
+};
+const normalizeSpans = (spans) => {
+  const sorted = spans
+    .map(({ y, x0, x1 }) => ({ y, x0, x1 }))
+    .sort((a, b) => a.y - b.y || a.x0 - b.x0 || a.x1 - b.x1);
+  const out = [];
+  for (const span of sorted) {
+    const prev = out[out.length - 1];
+    if (prev && prev.y === span.y && span.x0 <= prev.x1 + 1) {
+      prev.x1 = Math.max(prev.x1, span.x1);
+    } else {
+      out.push(span);
+    }
+  }
+  return out;
+};
+const formatTaggedArea = ({ key, nameKey, priority = 0, spans = [], tags = [], kind, fields = {} }) => {
+  const parts = [`key: ${q(key)}`, `name: (key: ${q(nameKey)})`];
+  if (priority !== 0) parts.push(`priority: ${priority}`);
+  const normSpans = normalizeSpans(spans);
+  if (normSpans.length > 0) {
+    parts.push(`spans: [${normSpans.map(({ y, x0, x1 }) => `(y: ${y}, x0: ${x0}, x1: ${x1})`).join(", ")}]`);
+  }
+  const normTags = [...new Set(tags)].sort(byBytes);
+  if (normTags.length > 0) parts.push(`tags: [${normTags.map(q).join(", ")}]`);
+  if (kind !== undefined) parts.push(`kind: ${q(kind)}`);
+  const fieldEntries = Object.entries(fields).sort(([a], [b]) => byBytes(a, b));
+  if (fieldEntries.length > 0) {
+    parts.push(`fields: {${fieldEntries.map(([k, v]) => `${q(k)}: ${q(v)}`).join(", ")}}`);
+  }
+  return `(${parts.join(", ")})`;
+};
+const groundAreas = [
+  {
+    key: "cliff_house_lower",
+    nameKey: "lunatic/tfs:area.cliff_house_lower.name",
+    priority: 10,
+    spans: maskSpans(HOUSE.x0, HOUSE.y0, HOUSE.x1, HOUSE.y1, isGarageFloor),
+    tags: ["room"],
+    kind: "room",
+  },
+  {
+    key: "meadow",
+    nameKey: "lunatic/tfs:area.meadow.name",
+    priority: -5,
+    spans: maskSpans(MEADOW.x0, MEADOW.y0, MEADOW.x1, MEADOW.y1, (x, y) => groundHint(x, y) === GRASS),
+    tags: ["exterior"],
+  },
+  {
+    key: "pier",
+    nameKey: "lunatic/tfs:area.pier.name",
+    spans: rectSpans(PIER.x0, PIER.y0, PIER.x1, PIER.y1),
+    tags: ["exterior"],
+  },
+  {
+    key: "wading_pool",
+    nameKey: "lunatic/tfs:area.wading_pool.name",
+    spans: rectSpans(POOL.x0, POOL.y0, POOL.x1, POOL.y1),
+    tags: ["exterior"],
+  },
+];
+const upperAreas = [
+  {
+    key: "cliff_house_upper",
+    nameKey: "lunatic/tfs:area.cliff_house_upper.name",
+    priority: 10,
+    spans: rectSpans(HOUSE.x0 + 1, HOUSE.y0 + 1, HOUSE.x1 - 1, HOUSE.y1 - 1),
+    tags: ["room"],
+    kind: "room",
+  },
+];
 const block = (name, entries) =>
   entries.length
     ? [`            ${name}: [`, ...entries.map((entry) => `                ${entry},`), "            ],"]
     : [];
+const taggedAreasBlock = (areas) =>
+  block("tagged_areas", [...areas].sort((a, b) => byBytes(a.key, b.key)).map(formatTaggedArea));
 const placements = (entries) =>
   [...entries].sort(byReading).map(([x, y, id, props]) =>
     `(${x}, ${y}, ${q(id)}${props ? `, ${q(props)}` : ""})`,
@@ -193,11 +284,13 @@ const out = [
   "        ),",
   "        (",
   ...rows(groundRows),
+  ...taggedAreasBlock(groundAreas),
   ...block("structures", placements(groundStructures)),
   ...block("solid", solid.map(([x, y, fill]) => `(${x}, ${y}, ${fill})`)),
   "        ),",
   "        (",
   ...rows(upperRows),
+  ...taggedAreasBlock(upperAreas),
   ...block("structures", placements(upperStructures)),
   "        ),",
   "    ],",

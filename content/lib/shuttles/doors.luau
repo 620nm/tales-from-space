@@ -109,7 +109,15 @@ function doors.after_exit(route: berths.Route, flight: berths.Flight): number?
     if not leaf then
         return nil
     end
-    for _, body in sim.query.range(leaf.cells[1], 0, { kind = "body" }) do
+    local bodies = sim.query.things({
+        center = leaf.cells[1],
+        shape = { circle = { radius = 0 } },
+        filter = { placement = "placed", kind = "body" },
+    })
+    if bodies.cut_short or bodies.next_cursor then
+        return timings.BOLT_SECONDS
+    end
+    for _, body in bodies.rows do
         if not sim.tag.has({ entity = body, tag = observe.BODY_TAG }) then
             return timings.BOLT_SECONDS
         end
@@ -119,17 +127,17 @@ end
 
 -- Whom the doors have crushed since the last departure, and who ordered it.
 type Closing = { crushed: { EntityRef }, read sender: string?, read sender_name: string? }
+type Obstruction = { thing: Handle, body: boolean, leaf: Leaf, beside: TileAddress }
 
 -- What a closing door has to clear, asked by kind: a heap of loose items on the
 -- tile must not crowd a person out of the answer.
 local CLEARED: { EntityKind } = { "body", "structure", "machine" }
 table.freeze(CLEARED)
 
--- Clears every open doorway for a door that is about to be ordered shut. The door
--- crushes each person once a departure, and they end up beside it. Loose things
--- are only moved. Answers whether it crushed anybody, for the caller to save.
-function doors.sweep(leaves: { Leaf }, flight: Closing): boolean
-    local crushed = false
+-- Survey every leaf before ordering the first transfer. On an interrupted
+-- survey leave all the doors and their occupants alone until the next look.
+local function obstructions(leaves: { Leaf }): { Obstruction }?
+    local found: { Obstruction } = {}
     for _, leaf in leaves do
         local beside = leaf.beside
         if not beside or not leaf.door.open or leaf.door.moving then
@@ -137,23 +145,48 @@ function doors.sweep(leaves: { Leaf }, flight: Closing): boolean
         end
         for _, cell in leaf.cells do
             for _, kind in CLEARED do
-                for _, thing in sim.query.range(cell, 0, { kind = kind }) do
-                    local body = kind == "body"
+                local occupants = sim.query.things({
+                    center = cell,
+                    shape = { circle = { radius = 0 } },
+                    filter = { placement = "placed", kind = kind },
+                })
+                if occupants.cut_short or occupants.next_cursor then
+                    return nil
+                end
+                local body = kind == "body"
+                for _, thing in occupants.rows do
                     if thing.tile ~= cell or thing == leaf.door.subject or (not body and thing.anchored) then
                         continue
                     end
-                    local ref = thing:ref()
-                    if body and #flight.crushed < doors.MAX_CRUSHED and not table.find(flight.crushed, ref) then
-                        local closer = { mind = crush.sender(flight), name = flight.sender_name }
-                        if door_crush.close_on(thing, leaf.door.subject, closer) then
-                            flight.crushed[#flight.crushed + 1] = ref
-                            crushed = true
-                        end
-                    end
-                    sim.entity.transfer({ entity = thing, to = beside, fallback_to = leaf.behind, reason = PUSHED })
+                    found[#found + 1] = { thing = thing, body = body, leaf = leaf, beside = beside }
                 end
             end
         end
+    end
+    return found
+end
+
+-- Nil asks for another look before shutting anything. Otherwise report whether
+-- a new crush must be saved. A person is crushed at most once per departure.
+function doors.sweep(leaves: { Leaf }, flight: Closing): boolean?
+    local pending = obstructions(leaves)
+    if not pending then
+        return nil
+    end
+    local crushed = false
+    for _, entry in pending do
+        local thing, leaf = entry.thing, entry.leaf
+        if entry.body and #flight.crushed < doors.MAX_CRUSHED then
+            local ref = thing:ref()
+            if not table.find(flight.crushed, ref) then
+                local closer = { mind = crush.sender(flight), name = flight.sender_name }
+                if door_crush.close_on(thing, leaf.door.subject, closer) then
+                    flight.crushed[#flight.crushed + 1] = ref
+                    crushed = true
+                end
+            end
+        end
+        sim.entity.transfer({ entity = thing, to = entry.beside, fallback_to = leaf.behind, reason = PUSHED })
     end
     return crushed
 end

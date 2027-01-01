@@ -1,19 +1,26 @@
 import type { Json } from "@lunatic/ui";
 import type { StaffCase, StaffRef, StaffSession } from "./model";
 import type { StaffLocalState } from "./actions";
+import { restartCasePages } from "./cases/pages";
 import {
-  cachedCase,
+  DEFAULT_RECORD_LIMIT,
+  RESPONSE_TOO_LARGE,
   caseAnchorRefs,
+  casePageLimit,
   caseRef,
+  contextPageLimit,
   queryJson,
   recordResponse,
   rememberRecordResponse,
   readRef as readRecordRef,
   responseCase,
   sameRef,
+  smallerPageQuery,
   uniqueRefs,
 } from "./cases/records";
 import { freezeReference, recordsRequest, staffRequest } from "./shared/actions";
+import { type observeStaffResponse, releaseStaffWait } from "./shared/requests";
+import { admitStaffReadResponse, canonical } from "./profile/read-intents";
 
 type ObjectValue = Record<string, unknown>;
 type ReadKind = "case" | "context";
@@ -35,7 +42,7 @@ interface FlowState {
   anchors: StaffRef[];
   anchorIndex: number;
   pending: PendingRead | null;
-  createRequestId: string | null;
+  create: { requestId: string; navigate: boolean } | null;
   acknowledged: Set<string>;
 }
 
@@ -51,7 +58,7 @@ function fresh(roundId: string): FlowState {
     anchors: [],
     anchorIndex: 0,
     pending: null,
-    createRequestId: null,
+    create: null,
     acknowledged: new Set(),
   };
 }
@@ -75,17 +82,33 @@ export function createCaseRequest(session: StaffSession, anchor: StaffRef): Json
     ...(anchor.label ? { label: anchor.label } : {}),
   }));
   const requestId = requestIdOf(action);
-  current.createRequestId = requestId;
+  current.create = requestId ? { requestId, navigate: true } : null;
   return action;
+}
+
+/** A later local selection wins even if the create receipt arrives first. */
+export function keepStaffSelection(session: StaffSession): void {
+  const current = flow(session);
+  current.navigate = false;
+  if (current.create) current.create.navigate = false;
+}
+
+/** Stop a navigation chain without repeating the action or assuming its result. */
+export function stopStaffWait(session: StaffSession, requestId: string): void {
+  if (!releaseStaffWait(requestId)) return;
+  const current = flow(session);
+  current.pending = null;
+  current.create = null;
 }
 
 /** A case selection has one bounded case query before context pages begin. */
 export function openCaseRequest(session: StaffSession, item: StaffCase): Json {
+  keepStaffSelection(session);
   const reference = caseRef(session, item);
-  if (!reference) return staffRequest(session, { kind: "query", query: queryJson("case", { case: item.reference, limit: 64 }) });
+  if (!reference) return staffRequest(session, { kind: "query", query: queryJson("case", { case: item.reference, limit: DEFAULT_RECORD_LIMIT }) });
   const current = flow(session);
   beginOpening(current, reference);
-  return issueRead(session, "case", { case: freezeReference(reference), limit: 64 });
+  return issueRead(session, "case", { case: freezeReference(reference), limit: casePageLimit(session, reference) });
 }
 
 /** The workspace applies this after `onView` has seen a created/opened case. */
@@ -96,6 +119,7 @@ export function applyFlowLocal(session: StaffSession, local: StaffLocalState): v
   local.selectedCaseId = current.openedCase.id;
   local.selectedRef = freezeReference(current.openedCase);
   local.recordFilter = null;
+  restartCasePages(local);
   current.navigate = false;
 }
 
@@ -106,16 +130,16 @@ export function openedCaseRef(session: StaffSession): StaffRef | null {
 export function openedCase(session: StaffSession): StaffCase | null {
   const reference = openedCaseRef(session);
   if (!reference) return null;
-  return session.cases.find((item) => sameRef(caseRef(session, item) ?? undefined, reference))
-    ?? responseCase(session, reference)
-    ?? cachedCase(session, reference)
+  // The ambient list repeats the opening anchor, never the full case history.
+  return responseCase(session, reference)
+    ?? session.cases.find((item) => sameRef(caseRef(session, item) ?? undefined, reference))
     ?? emptyCase(reference);
 }
 
 /** Profile reads wait while a case create/open chain owns the response slot. */
 export function caseFlowPending(session: StaffSession): boolean {
   const current = flow(session);
-  return current.createRequestId !== null || current.pending !== null;
+  return current.create !== null || current.pending !== null;
 }
 
 export const isCaseFlowPending = caseFlowPending;
@@ -126,31 +150,65 @@ export const isCaseFlowPending = caseFlowPending;
  * anchors. A pending read waits for its exact response envelope. Only a
  * server-denied bound or stale-revision response gets a bounded retry.
  */
-export function staffViewAction(session: StaffSession | null): Json | undefined {
+export function staffViewAction(session: StaffSession | null, observed?: ReturnType<typeof observeStaffResponse>): Json | undefined {
   if (!session) return undefined;
   const current = flow(session);
+  // A new dispatch can replace either the case or its context before the
+  // host publishes the earlier reply. Leave manual reads available for both.
+  const latest = observed?.latestRequestId;
+  if (latest && current.pending?.requestId !== latest) current.pending = null;
+  // A manual refresh of this case supersedes the opening request. Its old
+  // reply can no longer advance this chain or keep other tools waiting.
+  const opening = current.pending;
+  if (opening && !admitStaffReadResponse(session.roundId, opening.kind, {
+    request_id: opening.requestId, query: opening.body,
+  })) current.pending = null;
   rememberRecordResponse(session);
   const response = recordResponse(session);
+  // A newer dispatch supersedes navigation immediately. The write still
+  // waits for its own receipt or evidence the newer reply took the slot.
+  if (latest && current.create && current.create.requestId !== latest) {
+    current.create.navigate = false;
+    if (observed?.latestSettled || response?.request_id === latest) current.create = null;
+  }
   const result = objectValue(response?.result);
   const responseKey = response && responseIdentity(response);
 
+  // A pre-intent refusal or an unsent command can lack a reply envelope.
+  // Release both waits without recreating a case or treating silence as success.
+  if (session.error || observed?.hostRefused) {
+    current.create = null;
+    current.pending = null;
+    return undefined;
+  }
+
   if (response && responseKey && !current.acknowledged.has(responseKey)) {
     const requestId = stringValue(response.request_id);
-    if (result?.kind === "case_created" && requestId && current.createRequestId === requestId) {
-      const reference = readCaseReference(result.case, session.roundId);
+    if (requestId && current.create?.requestId === requestId) {
+      acknowledge(current, responseKey);
+      const { navigate } = current.create;
+      current.create = null;
+      const reference = navigate && !response.error && result?.kind === "case_created"
+        ? readCaseReference(result.case, session.roundId) : null;
       if (reference) {
-        acknowledge(current, responseKey);
-        current.createRequestId = null;
         beginOpening(current, reference);
-        return issueRead(session, "case", { case: freezeReference(reference), limit: 64 });
+        return issueRead(session, "case", { case: freezeReference(reference), limit: casePageLimit(session, reference) });
       }
     }
     const pending = current.pending;
     const matchesPending = !!pending
       && responseQueryKey(response) === pending.bodyKey
-      && stringValue(response.request_id) === pending.requestId;
+      && requestId === pending.requestId;
     if (matchesPending && pending) {
       acknowledge(current, responseKey);
+      if (isResponseTooLarge(response)) {
+        const smaller = smallerPageQuery(pending.body);
+        if (!smaller) {
+          current.pending = null;
+          return undefined;
+        }
+        return issueRead(session, pending.kind, smaller, pending.anchor, pending.retries);
+      }
       if (retryableReadError(response)) {
         if (pending.retries >= MAX_READ_RETRIES) {
           current.pending = null;
@@ -165,14 +223,30 @@ export function staffViewAction(session: StaffSession | null): Json | undefined 
         return undefined;
       }
       current.pending = null;
-      if (pending.kind === "case") return continueCase(session, current, response);
+      if (pending.kind === "case") return continueCase(session, current);
       current.anchorIndex += 1;
       return nextContext(session, current);
     }
+    // Manual case/directory/context reads and participant refreshes also halve
+    // down to 1 on a 256 KiB bridge refusal, preserving any issued cursor.
+    if (!current.pending && !current.create && isResponseTooLarge(response)
+        && (!observed || observed.latestRequestId === requestId)) {
+      const query = objectValue(response.query);
+      const op = query?.op;
+      if (query && (op === "case" || op === "cases" || op === "context")) {
+        acknowledge(current, responseKey);
+        const smaller = smallerPageQuery(query);
+        if (smaller) return staffRequest(session, { kind: "query", query: JSON.stringify(smaller) });
+      }
+    }
   }
 
-  // Update frames do not invalidate a submitted read. The trusted host retains
-  // staff Query updates until their exact response is available.
+  // If the server already replied for the active wait id without matching the
+  // expected envelope above, retire it so it cannot outlive its stop control.
+  if (observed?.latestSettled && latest) {
+    if (current.pending?.requestId === latest) current.pending = null;
+    if (current.create?.requestId === latest) current.create = null;
+  }
   return undefined;
 }
 
@@ -195,10 +269,10 @@ function acknowledge(current: FlowState, responseKey: string): void {
   }
 }
 
-function continueCase(session: StaffSession, current: FlowState, response: ObjectValue): Json | undefined {
+function continueCase(session: StaffSession, current: FlowState): Json | undefined {
   const reference = current.openedCase;
-  if (!reference) return undefined;
-  const item = responseCase(session, reference) ?? emptyCase(reference);
+  const item = responseCase(session);
+  if (!reference || !item || !sameRef(item.reference, reference)) return undefined;
   // Read the canonical direct-anchor array only. Derived participants in a
   // Context result are evidence, never inputs for another Context request.
   current.anchors = uniqueRefs(caseAnchorRefs(session, item)).map(freezeReference);
@@ -209,11 +283,11 @@ function continueCase(session: StaffSession, current: FlowState, response: Objec
 function nextContext(session: StaffSession, current: FlowState): Json | undefined {
   const anchor = current.anchors[current.anchorIndex];
   if (!anchor) return undefined;
-  return issueRead(session, "context", contextBody(anchor), anchor);
+  return issueRead(session, "context", contextBody(session, anchor), anchor);
 }
 
-function contextBody(anchor: StaffRef): ObjectValue {
-  return { anchor: freezeReference(anchor), limit: 64, op: "context" };
+function contextBody(session: StaffSession, anchor: StaffRef): ObjectValue {
+  return { anchor: freezeReference(anchor), limit: contextPageLimit(session, anchor), op: "context" };
 }
 
 const MAX_READ_RETRIES = 3;
@@ -243,7 +317,7 @@ function readCaseReference(value: unknown, round: string): StaffRef | null {
   const raw = objectValue(value);
   if (!raw) return null;
   const parsed = readRecordRef(raw, round);
-  return parsed?.kind === "case" ? parsed : null;
+  return parsed?.kind === "case" && parsed.id !== "0" ? parsed : null;
 }
 
 function readResponseKind(result: ObjectValue | null): ReadKind | null {
@@ -253,6 +327,10 @@ function readResponseKind(result: ObjectValue | null): ReadKind | null {
 function responseQueryKey(response: ObjectValue): string {
   const query = objectValue(response.query);
   return query ? canonical(query) : "";
+}
+
+function isResponseTooLarge(response: ObjectValue): boolean {
+  return stringValue(response.error) === RESPONSE_TOO_LARGE;
 }
 
 function retryableReadError(response: ObjectValue): boolean {
@@ -302,13 +380,6 @@ function emptyCase(reference: StaffRef): StaffCase {
     notes: [],
     statuses: [],
     outcomes: [],
+    participantActions: [],
   };
-}
-
-function canonical(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
-  if (value && typeof value === "object") {
-    return `{${Object.keys(value as ObjectValue).sort().map((key) => `${JSON.stringify(key)}:${canonical((value as ObjectValue)[key])}`).join(",")}}`;
-  }
-  return JSON.stringify(value) ?? "null";
 }

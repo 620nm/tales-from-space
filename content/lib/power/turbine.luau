@@ -218,12 +218,12 @@ local function section_at(tile: TileAddress?, prototype: string): Handle?
     if tile == nil then
         return nil
     end
-    for _, candidate in sim.query.range(tile, 0, { prototype = prototype }) do
-        if candidate.alive and prototype_of(candidate) == prototype then
-            return candidate
-        end
-    end
-    return nil
+    return sim.query.things({
+        center = tile,
+        shape = { circle = { radius = 0 } },
+        filter = { prototype = prototype, placement = "placed" },
+        mode = "nearest",
+    }).nearest
 end
 
 -- Every section declares `facings`, so its handle always reads one.

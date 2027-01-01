@@ -1,6 +1,7 @@
 -- Gravity battery quench and dry Tesla arc discharge: cancelable 8 s overtemp
 -- warning, pre-blast field collapse, flash-boil rupture, decompression-only
 -- 18/37/39 radial blast, atomic 3x3 wreck, and pulsed Tesla arcing when dry.
+local areas = require("@lib/areas")
 local blast = require("@lib/blast")
 local grav_smes_run = require("@lib/power/grav_smes_run")
 local radio = require("@lib/radio")
@@ -126,17 +127,34 @@ local EVENT_SCHEMA: { [string]: string } = table.freeze(({
 } :: any) :: { [string]: string })
 
 local EMPTY_PLACEHOLDERS: { string } = table.freeze({} :: { string })
+local AREA_PLACEHOLDERS: { string } = table.freeze({ "area" })
 local SECONDS_PLACEHOLDERS: { string } = table.freeze({ "seconds" })
+local SECONDS_IN_AREA_PLACEHOLDERS: { string } = table.freeze({ "seconds", "area" })
 
 local MESSAGE_SPECS: { grav_smes_run.MessageSpec } = table.freeze({
     table.freeze({ key = MESSAGE .. "warning_radio", placeholders = SECONDS_PLACEHOLDERS }),
+    table.freeze({
+        key = MESSAGE .. "warning_radio_in_area",
+        placeholders = SECONDS_IN_AREA_PLACEHOLDERS,
+    }),
     table.freeze({ key = MESSAGE .. "warning_local", placeholders = EMPTY_PLACEHOLDERS }),
     table.freeze({ key = MESSAGE .. "canceled_radio", placeholders = EMPTY_PLACEHOLDERS }),
+    table.freeze({ key = MESSAGE .. "canceled_radio_in_area", placeholders = AREA_PLACEHOLDERS }),
     table.freeze({ key = MESSAGE .. "begin_radio", placeholders = EMPTY_PLACEHOLDERS }),
+    table.freeze({ key = MESSAGE .. "begin_radio_in_area", placeholders = AREA_PLACEHOLDERS }),
     table.freeze({ key = MESSAGE .. "arcing_radio", placeholders = EMPTY_PLACEHOLDERS }),
+    table.freeze({ key = MESSAGE .. "arcing_radio_in_area", placeholders = AREA_PLACEHOLDERS }),
     table.freeze({ key = MESSAGE .. "arcing_local", placeholders = EMPTY_PLACEHOLDERS }),
     table.freeze({ key = MESSAGE .. "arcing_stopped_radio", placeholders = EMPTY_PLACEHOLDERS }),
+    table.freeze({
+        key = MESSAGE .. "arcing_stopped_radio_in_area",
+        placeholders = AREA_PLACEHOLDERS,
+    }),
     table.freeze({ key = MESSAGE .. "arcing_to_quench_radio", placeholders = EMPTY_PLACEHOLDERS }),
+    table.freeze({
+        key = MESSAGE .. "arcing_to_quench_radio_in_area",
+        placeholders = AREA_PLACEHOLDERS,
+    }),
 })
 
 -- Pending main-blast entries and event origins awaiting completion (reset each round).
@@ -321,27 +339,16 @@ local function take_pending_origin(stage: string, x: number, y: number, z: numbe
 end
 
 local function find_structure_at(proto: string, origin: TileAddress): Handle?
-    local origin_instance = origin.instance
-    local ox, oy, oz = origin.x, origin.y, origin.z
-    for _, entity in sim.query.all(proto) do
-        if entity.alive then
-            local tile = entity.tile
-            if
-                tile ~= nil
-                and tile.instance == origin_instance
-                and tile.x == ox
-                and tile.y == oy
-                and tile.z == oz
-            then
-                return entity
-            end
-        end
-    end
-    return nil
+    return sim.query.things({
+        center = origin,
+        shape = { circle = { radius = 0 } },
+        filter = { prototype = proto, placement = "placed" },
+        mode = "nearest",
+    }).nearest
 end
 
 local function find_structure_coords(proto: string, x: number, y: number, z: number): Handle?
-    for _, entity in sim.query.all(proto) do
+    for _, entity in sim.query.things({ filter = { prototype = proto, placement = "placed" } }).rows do
         if entity.alive then
             local tile = entity.tile
             if tile ~= nil and tile.x == x and tile.y == y and tile.z == z then
@@ -389,6 +396,18 @@ local function record_event_audit(stage: string, stage_num: number, ev: QuenchEv
     })
 end
 
+local function say_radio(body: Handle, name: string): ()
+    local room = areas.name(body)
+    local text = if room ~= nil
+        then sim.msg(MESSAGE .. name .. "_in_area", { area = room })
+        else sim.msg(MESSAGE .. name, {})
+    sim.radio.say({
+        speaker = body,
+        channel = radio.channels.engineering,
+        text = text,
+    })
+end
+
 local function begin_warning(body: Handle, at: TileAddress, charge_j: number): ()
     sim.field.set({ entity = body, key = FIELDS.STATE, value = "warning" })
     grav_smes_run.set_fault_dress(body, true)
@@ -399,12 +418,20 @@ local function begin_warning(body: Handle, at: TileAddress, charge_j: number): (
         radius = LOCAL_WARNING_RADIUS,
         message = sim.msg(MESSAGE .. "warning_local", {}),
     })
+    local seconds = sim.qty(tuning.QUENCH_WARNING_SECONDS, "s", { precision = "integer" })
+    local room = areas.name(body)
+    local warning_text = if room ~= nil
+        then sim.msg(MESSAGE .. "warning_radio_in_area", {
+            seconds = seconds,
+            area = room,
+        })
+        else sim.msg(MESSAGE .. "warning_radio", {
+            seconds = seconds,
+        })
     sim.radio.say({
         speaker = body,
         channel = radio.channels.engineering,
-        text = sim.msg(MESSAGE .. "warning_radio", {
-            seconds = sim.qty(tuning.QUENCH_WARNING_SECONDS, "s", { precision = "integer" }),
-        }),
+        text = warning_text,
     })
     local he = grav_smes_run.read_helium(body)
     local boiled_l = tuning.boilable_liters(charge_j, he.liquid_l)
@@ -427,11 +454,7 @@ local function cancel_warning(body: Handle): ()
     sim.timer.cancel({ scope = body, id = TIMERS.WARNING })
     sim.field.set({ entity = body, key = FIELDS.STATE, value = "idle" })
     grav_smes_run.set_fault_dress(body, false)
-    sim.radio.say({
-        speaker = body,
-        channel = radio.channels.engineering,
-        text = sim.msg(MESSAGE .. "canceled_radio", {}),
-    })
+    say_radio(body, "canceled_radio")
 end
 
 local function begin_arcing(body: Handle, at: TileAddress): ()
@@ -451,11 +474,7 @@ local function begin_arcing(body: Handle, at: TileAddress): ()
             radius = LOCAL_WARNING_RADIUS,
             message = sim.msg(MESSAGE .. "arcing_local", {}),
         })
-        sim.radio.say({
-            speaker = body,
-            channel = radio.channels.engineering,
-            text = sim.msg(MESSAGE .. "arcing_radio", {}),
-        })
+        say_radio(body, "arcing_radio")
     end
     sim.timer.schedule({
         id = TIMERS.ARC,
@@ -470,11 +489,7 @@ local function stop_arcing(body: Handle): ()
     grav_smes_run.set_fault_dress(body, false)
     if sim.field.get(body, FIELDS.ARC_RADIO_ACTIVE) == true then
         sim.field.set({ entity = body, key = FIELDS.ARC_RADIO_ACTIVE, value = false })
-        sim.radio.say({
-            speaker = body,
-            channel = radio.channels.engineering,
-            text = sim.msg(MESSAGE .. "arcing_stopped_radio", {}),
-        })
+        say_radio(body, "arcing_stopped_radio")
     end
 end
 
@@ -532,11 +547,7 @@ function grav_quench.on_arc_timer(ev: TimerFirePayload): ()
     if boiled_l >= tuning.MIN_QUENCH_BOIL_L then
         sim.timer.cancel({ scope = body, id = TIMERS.ARC })
         sim.field.set({ entity = body, key = FIELDS.ARC_RADIO_ACTIVE, value = false })
-        sim.radio.say({
-            speaker = body,
-            channel = radio.channels.engineering,
-            text = sim.msg(MESSAGE .. "arcing_to_quench_radio", {}),
-        })
+        say_radio(body, "arcing_to_quench_radio")
         begin_warning(body, at, snap.charge_j)
         return
     end
@@ -612,11 +623,7 @@ function grav_quench.on_warning_timer(ev: TimerFirePayload): ()
     grav_smes_run.force_field_stop(body)
     sim.sound.play({ sound = WARNING_SOUND, at = at })
     sim.visual.emit({ effect = WARNING_EFFECT, at = at })
-    sim.radio.say({
-        speaker = body,
-        channel = radio.channels.engineering,
-        text = sim.msg(MESSAGE .. "begin_radio", {}),
-    })
+    say_radio(body, "begin_radio")
     local radii = tuning.quench_radii(energy_j, boiled_l)
     local actor = grav_smes_run.last_touched_by(body) or ""
     emit_quench_event(EVENTS.BEGIN, "begin", build_payload(energy_j, boiled_l, radii, at, actor), at)

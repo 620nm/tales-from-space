@@ -16,16 +16,32 @@ export type Bank = {
 export type Array = { left: Bank, right: Bank }
 export type Leg = { box: Handle, amount: number }
 export type Plan = { side: string, legs: { Leg } }
-type Neighbor = "none" | "box" | "lift"
+type Neighbor = "none" | "box" | "lift" | "unknown"
 
 local MAX_BOXES = 16 -- Reach in tiles on each side of a conveyor.
 
 local function neighbor(at: TileAddress?): (Neighbor, Handle?)
     if at ~= nil then
-        local box = sim.query.range(at, 0, { prototype = "matter_lockbox" })[1]
-        if box ~= nil then
-            return "box", box
-        elseif sim.query.range(at, 0, { prototype = "matter_conveyor" })[1] ~= nil then
+        local box = sim.query.things({
+            center = at,
+            shape = { circle = { radius = 0 } },
+            filter = { prototype = "matter_lockbox", placement = "placed" },
+            mode = "nearest",
+        })
+        if box.cut_short then
+            return "unknown", nil
+        elseif box.nearest ~= nil then
+            return "box", box.nearest
+        end
+        local lift = sim.query.things({
+            center = at,
+            shape = { circle = { radius = 0 } },
+            filter = { prototype = "matter_conveyor", placement = "placed" },
+            mode = "any",
+        }).any
+        if lift == nil then
+            return "unknown", nil
+        elseif lift then
             return "lift", nil
         end
     end
@@ -63,7 +79,9 @@ local function scan_side(at: TileAddress?, dx: number): Bank
     for distance = 1, 2 * MAX_BOXES do
         local kind, box = neighbor(sim.map_tile(at, x + dx * distance, y, z))
         if box == nil then
-            if kind == "lift" then
+            if kind == "unknown" then
+                return bank -- Another conveyor could own the boxes on this side.
+            elseif kind == "lift" then
                 reach = if dx > 0 then distance // 2 else (distance - 1) // 2
             end
             break

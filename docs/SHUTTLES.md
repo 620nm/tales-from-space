@@ -3,8 +3,8 @@
 Three services fly between the ground and an upper terminal. See
 [shuttle routes](SHUTTLE-ROUTES.md) to add berths to a map.
 
-In Space Station, A and B follow the [shift timetable](gamemodes/shift.md).
-In Free Build the controls work as follows.
+In Space Station, A follows the first spawn and B follows [the shift deadline](gamemodes/shift.md#passenger-flights-in-space-station).
+Free Build uses the controls below.
 
 | Service | Console | What it does by itself |
 | --- | --- | --- |
@@ -44,7 +44,9 @@ an ID.
    were nearer to. The ship leaves on time, however often a door is opened again.
 3. A takeoff or landing knocks down everybody who is not on a jump seat's tile. Ctrl+click a free seat to buckle in whoever you pull, drag yourself onto one to sit, click it to get out (`content/lib/seats.luau`).
 4. The flight takes 15 seconds. The view turns with the cabin if the other
-   berth faces another way.
+   berth faces another way; each ship's named rooms (`tagged_areas`: helm,
+   cabins, engineering) travel automatically across takeoff, flight, rotation
+   and landing.
 5. The doors unlock after the landing. While the gate has no power they stay
    locked until it returns, but the panel can still send the ship on.
 
@@ -66,23 +68,23 @@ every few seconds. The console says why. See [map markers](MAP-MARKERS.md) for l
 
 ## Under a landing ship
 
-**Whoever is under the hull when it comes down is dead**, also under a hole in
-its deck and also shut in a locker. Ten seconds before:
+**Anyone under the hull at touchdown dies**, even under a hole in the deck
+or inside a locker. The ship checks the pad and cabin before starting the
+ten-second countdown. If either search stops early, the ship checks both
+again and delays touchdown to give everyone the full warning.
 
-- the berth's console announces the ship to everyone near it;
-- everybody under the outline is told to move, also one level up, where the roof
-  comes down;
-- a striped outline of the hull and the word DANGER appear at the pad,
-  and stay until the ship is down. The outline pulses, so nobody takes it for
-  paint. The seconds below the word count down to the landing.
+- The berth's console announces the ship to everyone near it.
+- Everyone under the outline gets a warning to move, including those one
+  level up where the roof comes down.
+- A striped outline pulses on the pad until touchdown. The word DANGER
+  appears with the seconds remaining below it.
 
 In the open you see the ship's shadow first and the hull once it is low.
 A landing stops for nothing on the pad. Lockers, machines, floors, walls and
 cables there are destroyed. Remains, gear and up to 250 loose items end up beside
 the hull; the rest of a larger heap is destroyed.
-The ledger keeps a `landing_warned` row for each warning and a `crushed` row for
-each death, with the ship, the place and whoever ordered the flight
-(`content/lib/shuttles/crush.luau`).
+The ledger records each completed warning as `landing_warned` and each death as
+[`crushed`](../content/lib/shuttles/crush.luau), with the ship, place and sender.
 
 The engines blow loose snow away on every open side, from six seconds before a
 landing and at a takeoff. A takeoff also pushes away whoever stands within two
@@ -175,21 +177,18 @@ its bow, where a transfer arm meets it at each berth.
 2. The full tanker leaves by itself, unloads at the refinery, and comes back
    empty. Then it waits for the next order.
 
-Examine a console for what is aboard and how much has been delivered. If the
-supply runs dry or the refinery is full, the transfer stops and the oil stays
-aboard. Click again once there is oil or room.
+Examine a console for what is aboard and delivered; if supply runs dry or the
+refinery fills, transfer stops and resumes on the next click.
 
 The tanker leaves the ground only with a full, sealed and pure load, and the
-refinery only when it is empty. A load that leaks or spoils in flight still
-lands, and is not pumped. Set down in the open, the tanker neither loads nor
-unloads, and leaves whatever it holds.
+refinery only when empty. A leaked or spoiled load still lands without pumping;
+set down in the open, the tanker neither loads nor unloads.
 
 ## Saving a round
 
-A map saved while a ship is in flight lacks that ship, and says so in its first
-lines. Loading the file gives the service a new ship at the berth where it
-starts. The count of delivered oil starts again at zero, and a tanker that lies
-loaded at the refinery unloads there.
+A map saved in flight omits that ship (noted in its header); loading gives the
+service a fresh ship at its starting berth, resets delivered oil to zero, and
+unloads a loaded tanker resting at the refinery.
 
 ## Design references
 

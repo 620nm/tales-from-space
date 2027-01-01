@@ -50,7 +50,7 @@ end
 
 -- The perspective map has one spawn and two lights, one per work area.
 local function far_light(): Handle
-    for _, light in sim.query.all("light") do
+    for _, light in sim.query.things({ filter = { prototype = "light" } }).rows do
         local tile = light.tile
         if tile and tile.x > 32 then
             return light
@@ -60,7 +60,11 @@ local function far_light(): Handle
 end
 
 local function clear_shell(near: TileAddress): ()
-    for _, entity in sim.query.range(near, 1) do
+    for _, entity in sim.query.things({
+        center = near,
+        shape = { circle = { radius = 1 } },
+        filter = { kind = "body", placement = "placed" },
+    }).rows do
         if android_shell.is_android(entity) then
             assert(not sim.entity.despawn({ entity = entity }))
             return
@@ -79,7 +83,7 @@ local function advance(ev: UiActionPayload): ()
     end
     local player = ev.participant
     assert(not player.body)
-    local spawn = sim.query.all("player_spawn")[1]
+    local spawn = sim.query.things({ filter = { prototype = "player_spawn" }, limit = 1 }).rows[1]
     local light = far_light()
     local near = assert(spawn.tile)
     local far = assert(light.tile)

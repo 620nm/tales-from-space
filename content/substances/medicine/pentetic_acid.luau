@@ -60,6 +60,8 @@ if sim ~= nil then
     local MOLES_EPSILON = 1e-12
     local MIN_HEADSPACE_L = 1e-6
     local MSG_CHANCE = 0.2
+    -- Leave fuel for all isotope transfers before committing to a destination.
+    local TRANSFER_RESERVE = 0.1
 
     sim.define("message", MSG_CHELATING, { placeholders = {} })
 
@@ -67,9 +69,6 @@ if sim ~= nil then
         sim.define("behavior", "lunatic/tfs:" .. content.id, { prototype = content.id })
 
     local function is_open_waste_vessel(item: Handle): boolean
-        if not item.alive or item.kind ~= "item" then
-            return false
-        end
         local read = sim.matter_read(item)
         if read == nil then
             return false
@@ -78,22 +77,33 @@ if sim ~= nil then
     end
 
     -- Prefer an open vessel held in either hand, then the nearest in-reach
-    -- open vessel on the body's tile or an adjacent tile.
-    local function find_waste_vessel(mob: Handle, tile: TileAddress): Handle?
-        local carried = sim.inventory(mob, { nested = false })
-        for i = 1, #carried do
-            local row = carried[i]
-            if row.location.kind == "hand" and is_open_waste_vessel(row.item) then
-                return row.item
+    -- open vessel on the deck. An incomplete search must not trigger a spill.
+    local function find_waste_vessel(mob: Handle, tile: TileAddress): (Handle?, boolean)
+        local held = sim.inventory(mob, { nested = false })
+        for index = 1, #held do
+            local row = held[index]
+            if row.location.kind == "hand" and row.item.kind == "item" and is_open_waste_vessel(row.item) then
+                return row.item, true
             end
         end
-        local nearby = sim.query.range(tile, 1, { kind = "item", order = "distance" })
-        for _, candidate in nearby do
+        local nearby = sim.query.things({
+            center = tile,
+            shape = { circle = { radius = 1 } },
+            filter = { kind = "item", placement = "placed" },
+            order = "distance",
+        })
+        if nearby.cut_short or nearby.next_cursor ~= nil then
+            return nil, false
+        end
+        for _, candidate in nearby.rows do
+            if sim.headroom() < TRANSFER_RESERVE then
+                return nil, false
+            end
             if is_open_waste_vessel(candidate) and sim.entity.in_reach(mob, candidate, nil) then
-                return candidate
+                return candidate, true
             end
         end
-        return nil
+        return nil, true
     end
 
     local function transfer_isotope(
@@ -166,8 +176,10 @@ if sim ~= nil then
                     + (phases.suspended or 0)
                 if have > MOLES_EPSILON then
                     if not checked_vessel then
-                        waste_vessel = find_waste_vessel(mob, tile)
-                        checked_vessel = true
+                        waste_vessel, checked_vessel = find_waste_vessel(mob, tile)
+                        if not checked_vessel or sim.headroom() < TRANSFER_RESERVE then
+                            return
+                        end
                     end
                     local transfer_amount: number | "all" = if have <= budget
                         then "all"

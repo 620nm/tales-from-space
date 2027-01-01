@@ -1,5 +1,6 @@
 -- A physical firelock surveys each network interface independently, then
 -- coalesces the resulting actuation after an alarm pass.
+local areas = require("@lib/areas")
 local firelock_program = require("@lib/access/firelock_program")
 local firelock_networks = require("@lib/access/firelock_alarm_networks")
 local pry = require("@lib/access/firelock_pry")
@@ -14,7 +15,9 @@ firelock_alarm.SIDES = firelock_networks.SIDES
 firelock_alarm.REOPEN = "lunatic/tfs:firelock_auto_closed"
 firelock_alarm.RECHECK = "lunatic/tfs:firelock_recheck"
 firelock_alarm.SIREN = "lunatic/tfs:firelock_siren"
+firelock_alarm.ALARM_IN_AREA = "lunatic/tfs:lib.firelock.alarm_in_area"
 local REQUEST = "lunatic/tfs:firelock/alarm"
+local ALARM_BROADCAST_RADIUS = 7
 -- tg code/datums/looping_sounds/machinery_sounds.dm:167-176.
 local CLIP_SECONDS = 2.4
 
@@ -97,6 +100,17 @@ function firelock_alarm.recheck(ev: TimerFirePayload): ()
                 delay_seconds = sim.seconds(1),
                 payload = nil,
             })
+            local at = source.tile
+            if at ~= nil then
+                local room = areas.name(at)
+                if room ~= nil then
+                    sim.message.broadcast({
+                        at = at,
+                        radius = ALARM_BROADCAST_RADIUS,
+                        message = sim.msg(firelock_alarm.ALARM_IN_AREA, { area = room }),
+                    })
+                end
+            end
         end
     end
 end

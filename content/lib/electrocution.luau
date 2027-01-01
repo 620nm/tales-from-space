@@ -99,7 +99,12 @@ local function is_finite(value: number): boolean
 end
 
 local function tell_bystanders(at: TileAddress, victim: Handle, message: Message): ()
-    for _, viewer in sim.query.range(at, BROADCAST_RADIUS, { kind = "body" }) do
+    local witnesses = sim.query.things({
+        center = at,
+        shape = { circle = { radius = BROADCAST_RADIUS } },
+        filter = { placement = "placed", kind = "body" },
+    })
+    for _, viewer in witnesses.rows do
         if viewer ~= victim then
             sim.message.send({ recipient = viewer, message = message, seen_at = at })
         end

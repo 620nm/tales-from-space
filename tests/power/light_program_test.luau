@@ -272,19 +272,20 @@ assert(#t.ledger_rows("lunatic/tfs:light_set") == 2 + ACTS, "every setting is on
 assert(#t.script_errors() == 0, "the page's handlers run cleanly")
 
 -- ---------------------------------------------------------------
--- 6. TWENTY-FIVE LIGHTS, NO TWO ALIKE, on one box. Their runs cost more than a
---    handler has, so the box must not pay for them: the mains go, every light
---    dims by its own measure within three ticks of the first, and the box goes
---    on to shed them when its cell runs down.
+-- 6. SIXTY-FIVE LIGHTS, NO TWO ALIKE. Both the five-second beat and the
+--    box's dimming order span two query pages and several timer firings.
+--    Every light changes color, dims by its own measure, then loses the grid
+--    when the box sheds its lights.
 -- ---------------------------------------------------------------
-local FIRST, COUNT = 3, 25
+local FIRST, COUNT = 3, 65
 local BOX_X = 2
 local files: { string } = {}
 local lights: { string } = {}
 local cables: { string } = {}
 for i = 1, COUNT do
-    files[i] = `"dim{i}": (name: "dim{i}", ext: "disl", body: r#"return \{ color = settings.color, `
-        .. `brightness = {i} / {COUNT} * (if feed.low then {LOW} else 1) }"#),`
+    files[i] = `"dim{i}": (name: "dim{i}", ext: "disl", body: r##"return \{ again_s = 5, `
+        .. `color = if (beat or 0) % 2 == 0 then "{WARM}" else "{GREEN}", `
+        .. `brightness = {i} / {COUNT} * (if feed.low then {LOW} else 1) }"##),`
     lights[i] = `({FIRST + i - 1}, 1, "light", \{ "mount": "north", "file.dim{i}": true, "program.look": "dim{i}" }),`
 end
 for x = BOX_X, FIRST + COUNT do
@@ -304,10 +305,10 @@ t.world(
     levels: [
         (
             rows: [
-                "##############################",
-                "#............................#",
-                "#G...o.........o.........o...#",
-                "##############################",
+                "######################################################################",
+                "#....................................................................#",
+                "#G...o.........o.........o.........o.........o.........o.........o...#",
+                "######################################################################",
             ],
             structures: [
                 (4, 2, "player_spawn"),
@@ -326,12 +327,15 @@ t.world(
 )
 t.join()
 t.run_seconds(6)
-local function all_burn(share: number, when: string)
-    for i = 1, COUNT do
+local function all_burn(share: number, when: string, count: number): ()
+    for i = 1, count do
         near(light(FIRST + i - 1).power, i / COUNT * share, when .. ", light " .. i)
     end
 end
-all_burn(1, "on the mains")
+all_burn(1, "on the mains", COUNT)
+for i = 1, COUNT do
+    assert(light(FIRST + i - 1).color == GREEN, "the first beat reached light " .. i)
+end
 
 power.remove({ { 1, 2 } }, {})
 local brightest = FIRST + COUNT - 1
@@ -347,7 +351,9 @@ for _ = 1, 6 * t.tick_hz() do
 end
 assert(first, "the box told its lights")
 t.run_ticks(3)
-all_burn(LOW, "with the box low")
+all_burn(LOW, "with the box low", 25)
+t.run_ticks(3)
+all_burn(LOW, "through the last page", COUNT)
 assert(#t.script_errors() == 0, "no handler ran dry")
 
 t.set_store_charge(BOX_X, 2, 0.10)

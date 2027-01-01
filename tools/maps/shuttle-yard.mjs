@@ -71,10 +71,44 @@ const levels = new Map();
 for (let z = LOWEST; z <= TOP; z++) {
   levels.set(z, {
     rows: Array.from({ length: HEIGHT }, () => Array(WIDTH).fill(GROUND)),
+    tagged_areas: [],
     structures: [], machines: [], items: [], painted: [], conduits: [], cycle: [],
   });
 }
 const at = (z) => levels.get(z);
+const rectSpans = (x0, y0, x1, y1) =>
+  Array.from({ length: y1 - y0 + 1 }, (_, i) => ({ y: y0 + i, x0, x1 }));
+const maskSpans = (x0, y0, x1, y1, pred) => {
+  const spans = [];
+  for (let y = y0; y <= y1; y++) {
+    let start = -1;
+    for (let x = x0; x <= x1; x++) {
+      if (pred(x, y)) {
+        if (start < 0) start = x;
+      } else if (start >= 0) {
+        spans.push({ y, x0: start, x1: x - 1 });
+        start = -1;
+      }
+    }
+    if (start >= 0) spans.push({ y, x0: start, x1 });
+  }
+  return spans;
+};
+const normalizeSpans = (spans) => {
+  const sorted = spans
+    .map(({ y, x0, x1 }) => ({ y, x0, x1 }))
+    .sort((a, b) => a.y - b.y || a.x0 - b.x0 || a.x1 - b.x1);
+  const out = [];
+  for (const span of sorted) {
+    const prev = out[out.length - 1];
+    if (prev && prev.y === span.y && span.x0 <= prev.x1 + 1) {
+      prev.x1 = Math.max(prev.x1, span.x1);
+    } else {
+      out.push(span);
+    }
+  }
+  return out;
+};
 const fill = (z, x0, y0, x1, y1, glyph) => {
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) at(z).rows[y][x] = glyph;
 };
@@ -120,6 +154,15 @@ for (const berth of BERTHS) {
     }
     const reference = (level) => `(x: ${gate.x}, y: ${gate.y}, z: ${level})`;
     sites.push([`${site}_${berth.letter}`, reference(z), volume, reference(z - 1), south ? "South" : "North"]);
+    if (surface) {
+      at(0).tagged_areas.push({
+        key: `apron_${berth.letter}`,
+        nameKey: `lunatic/tfs:area.apron_${berth.letter}.name`,
+        priority: -5,
+        spans: rectSpans(x0, y, x1, y + height - 1),
+        tags: ["exterior"],
+      });
+    }
   }
 }
 
@@ -138,6 +181,18 @@ function pier(gate, bow) {
   for (let y = room + 1; y < y1; y++) for (let x = x0 + 3; x < x1; x++) breathable(0, x, y);
   place(0, x0 + 1, y1 - 1, "floodlight");
   place(0, x1 - 1, y1 - 1, "floodlight");
+  at(0).tagged_areas.push({
+    key: "south_pier",
+    nameKey: "lunatic/tfs:area.south_pier.name",
+    priority: 10,
+    spans: [
+      ...rectSpans(x0 + 1, bow - 1, x0 + 2, y1 - 1),
+      ...rectSpans(x0 + 1, room + 1, x1 - 1, y1 - 1),
+    ],
+    tags: ["room"],
+    kind: "room",
+    fields: { department: "general" },
+  });
 }
 const breathable = (z, x, y) => at(z).painted.push(`(${x}, ${y}, "hall_air")`);
 function concourse(z, bow, title) {
@@ -180,6 +235,15 @@ function concourse(z, bow, title) {
       `"mount": "north", "line1": "${berth.line1}", "line2": "${title[berth.letter]}"`);
   }
   for (const x of [13, 14, 17, 18]) place(z, x, bow - 3, "shuttle_seat");
+  at(z).tagged_areas.push({
+    key: z === 0 ? "ground_concourse" : "upper_concourse",
+    nameKey: z === 0 ? "lunatic/tfs:area.ground_concourse.name" : "lunatic/tfs:area.upper_concourse.name",
+    priority: 10,
+    spans: rectSpans(HALL.x0 + 1, top + 1, HALL.x1 - 1, bow - 2),
+    tags: ["room"],
+    kind: "room",
+    fields: { department: "general" },
+  });
 }
 concourse(2, 9, { a: "TO THE SURFACE", b: "TO THE SURFACE" });
 concourse(0, 30, { a: "ARRIVALS", b: "DEPARTURES" });
@@ -196,6 +260,13 @@ for (const stop of ["apron", "terminal"]) {
   const [y0, y1] = turns === 2 ? [y - OIL.height + 1, y] : [y, y + OIL.height - 1];
   if (z === 0) {
     for (let row = y0; row <= y1; row++) for (let column = x - half; column <= x + half; column++) pads.add(`${column},${row}`);
+    at(0).tagged_areas.push({
+      key: "apron_c",
+      nameKey: "lunatic/tfs:area.apron_c.name",
+      priority: -5,
+      spans: rectSpans(x - half, y0, x + half, y1),
+      tags: ["exterior"],
+    });
   } else {
     fill(z - 1, x - half, y0, x + half, y1, GLASS);
     for (const layer of [z, z + 1]) fill(layer, x - half, y0, x + half, y1, OPEN);
@@ -224,6 +295,27 @@ passage(2, 44, 4, 50, 7);
 oilGate(2, 8, 47, 48);
 place(2, 34, 6, "floodlight");
 place(2, 44, 4, "floodlight");
+at(0).tagged_areas.push({
+  key: "oil_passage_ground",
+  nameKey: "lunatic/tfs:area.oil_passage_ground.name",
+  priority: 10,
+  spans: rectSpans(34, 45, 51, 46),
+  tags: ["room"],
+  kind: "room",
+  fields: { department: "supply" },
+});
+at(2).tagged_areas.push({
+  key: "oil_passage_upper",
+  nameKey: "lunatic/tfs:area.oil_passage_upper.name",
+  priority: 10,
+  spans: [
+    ...rectSpans(26, 5, 43, 6),
+    ...rectSpans(44, 4, 50, 7),
+  ],
+  tags: ["room"],
+  kind: "room",
+  fields: { department: "supply" },
+});
 
 // The way outside: a two-door lock in the east wall, with the gear for the
 // cold beside it.
@@ -235,6 +327,15 @@ place(0, LOCK.inner, LOCK.y, "airlock.glass");
 place(0, LOCK.outer, LOCK.y, "airlock.glass");
 at(0).cycle.push(`(${LOCK.inner}, ${LOCK.y}, East)`, `(${LOCK.outer}, ${LOCK.y}, West)`);
 for (let x = LOCK.inner; x <= LOCK.outer; x++) breathable(0, x, LOCK.y);
+at(0).tagged_areas.push({
+  key: "east_airlock",
+  nameKey: "lunatic/tfs:area.east_airlock.name",
+  priority: 10,
+  spans: rectSpans(LOCK.inner, LOCK.y, LOCK.outer, LOCK.y),
+  tags: ["room"],
+  kind: "room",
+  fields: { department: "general" },
+});
 // The generator that feeds the hall's lights feeds the lock too.
 cableColumn(0, LOCK.inner - 1, 25, LOCK.y, "l2");
 cableRow(0, LOCK.inner, LOCK.outer, LOCK.y, "l2");
@@ -278,8 +379,34 @@ for (let y = FIELD.y0; y <= FIELD.y1; y++) {
     if (at(0).rows[y][x] === GROUND && !pads.has(`${x},${y}`)) at(0).painted.push(`(${x}, ${y}, "snowfield")`);
   }
 }
+at(0).tagged_areas.push({
+  key: "snowfield",
+  nameKey: "lunatic/tfs:area.snowfield.name",
+  priority: -10,
+  spans: maskSpans(FIELD.x0, FIELD.y0, FIELD.x1, FIELD.y1, (x, y) => at(0).rows[y][x] === GROUND),
+  tags: ["exterior"],
+});
 
 const q = (s) => JSON.stringify(s);
+const byBytes = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+const formatTaggedArea = ({ key, nameKey, priority = 0, spans = [], tags = [], kind, fields = {} }) => {
+  const parts = [`key: ${q(key)}`, `name: (key: ${q(nameKey)})`];
+  if (priority !== 0) parts.push(`priority: ${priority}`);
+  const normSpans = normalizeSpans(spans);
+  if (normSpans.length > 0) {
+    parts.push(`spans: [${normSpans.map(({ y, x0, x1 }) => `(y: ${y}, x0: ${x0}, x1: ${x1})`).join(", ")}]`);
+  }
+  const normTags = [...new Set(tags)].sort(byBytes);
+  if (normTags.length > 0) parts.push(`tags: [${normTags.map(q).join(", ")}]`);
+  if (kind !== undefined) parts.push(`kind: ${q(kind)}`);
+  const fieldEntries = Object.entries(fields).sort(([a], [b]) => byBytes(a, b));
+  if (fieldEntries.length > 0) {
+    parts.push(`fields: {${fieldEntries.map(([k, v]) => `${q(k)}: ${q(v)}`).join(", ")}}`);
+  }
+  return `(${parts.join(", ")})`;
+};
+const taggedAreasBlock = (areas) =>
+  block("tagged_areas", [...areas].sort((a, b) => byBytes(a.key, b.key)).map(formatTaggedArea), 1);
 const wrap = (entries, indent, per) => {
   const lines = [];
   for (let i = 0; i < entries.length; i += per) lines.push(`${indent}${entries.slice(i, i + per).join(", ")},`);
@@ -329,6 +456,7 @@ const out = [
     "            rows: [",
     ...level.rows.map((r) => `                ${q(r.join(""))},`),
     "            ],",
+    ...taggedAreasBlock(level.tagged_areas),
     ...block("structures", level.structures, 1),
     ...block("machines", level.machines, 1),
     ...block("items", level.items, 3),

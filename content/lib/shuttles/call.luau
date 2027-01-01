@@ -38,34 +38,33 @@ local function sight(hull: berths.Hull, deck: berths.Frame, ways_out: { TileAddr
     return if hole and state and not state.exposed and apart(hole, at) <= BESIDE_TILES then hole else side
 end
 
--- One line for each person. `deck` is how the ship lies now, on whatever map.
-function call.give(hull: berths.Hull, deck: berths.Frame, placement: string, leaving: boolean, seconds: number): ()
+-- One line per person near the current deck. False leaves everyone untold.
+function call.give(hull: berths.Hull, deck: berths.Frame, placement: string, leaving: boolean, seconds: number): boolean
     local center = berths.middle(hull, deck)
-    if not center then
-        return
+    local nearby = if center then berths.nearby_bodies(hull, center, if leaving then BESIDE_TILES else 0) else nil
+    if not nearby then
+        return false
     end
     local ways_out = if leaving then holes.find(deck.gate.instance, placement) else {}
     local open = if #ways_out > 0 then "_open" else ""
     local time = { time = sim.qty(seconds // 1, "s", { decimals = 0 }) }
-    local reach = berths.reach(hull) + (if leaving then BESIDE_TILES else 0)
-    for up = 0, 1 do
-        local middle = sim.map_tile(center, center.x, center.y, center.z + up)
-        for _, body in if middle then sim.query.range(middle, reach, { kind = "body" }) else {} do
-            local at = body.tile
-            if not at or not middle or at.z ~= middle.z or sim.tag.has({ entity = body, tag = observe.BODY_TAG }) then
-                continue
-            end
-            if berths.under_either(hull, deck, at) then
-                local line = if leaving then "leaving" .. open else "landing"
-                sim.message.send({ recipient = body, message = sim.msg(call.MESSAGES .. line, time) })
-            elseif leaving and up == 0 then
-                local seen_at = sight(hull, deck, ways_out, at)
-                if seen_at then
-                    sim.message.send({ recipient = body, message = sim.msg(call.MESSAGES .. "beside" .. open, time), seen_at = seen_at })
-                end
+    local level = deck.gate.z
+    for _, body in nearby do
+        local at = body.tile
+        if not at or sim.tag.has({ entity = body, tag = observe.BODY_TAG }) then
+            continue
+        end
+        if berths.under_either(hull, deck, at) then
+            local line = if leaving then "leaving" .. open else "landing"
+            sim.message.send({ recipient = body, message = sim.msg(call.MESSAGES .. line, time) })
+        elseif leaving and at.z == level then
+            local seen_at = sight(hull, deck, ways_out, at)
+            if seen_at then
+                sim.message.send({ recipient = body, message = sim.msg(call.MESSAGES .. "beside" .. open, time), seen_at = seen_at })
             end
         end
     end
+    return true
 end
 
 return table.freeze(call)

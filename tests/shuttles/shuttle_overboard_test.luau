@@ -71,10 +71,12 @@ local early, rider, porter = t.join(), t.join(), t.join()
 place(early, 7, 7)
 place(rider, 7, 8)
 place(porter, 7, 9)
-crate_at(7, 10, 2)
+local cargo = crate_at(7, 10, 2)
 t.run_ticks(2)
 -- Lockers fill all the ground that a first look would find beyond the edge.
 fill(5, 9, 47, 49, 0)
+-- No terminal fallback for the crate. It must get its look at the ground.
+fill(5, 9, 3, 5, 2)
 t.pull(porter, 7, 10, assert(t.target_at(porter, 7, 10, "crate")))
 bench.crossing(20)
 local hatch_x, hatch_y = bench.aloft(GATE_X, GATE_Y)
@@ -103,6 +105,7 @@ assert(body.posture == "lying" and body.health < body.max_health, "hurt and floo
 local porter_fell = walks_out(porter, 3)
 assert(porter_fell.mind and porter_fell.fate == "fell")
 local crate = until_overboard(4, 1)
+assert(crate.who == cargo and crate.fate == "fell" and crate.ship == "courier", "the towed crate lands")
 assert(not crate.mind and crate.z == porter_fell.z)
 assert(math.abs(crate.x - porter_fell.x) <= 2 and math.abs(crate.y - porter_fell.y) <= 2, "beside each other")
 

@@ -115,7 +115,7 @@ export async function withWatchdog(label, timeoutMs, work) {
 export async function startDev(deps, runDir, tag, { mode, mapRel, playtest = false, scratch = null }) {
   const apiSecret = randomBytes(32).toString("hex");
   const apiKeys = join(runDir, `keys-${tag}.txt`);
-  await writeFile(apiKeys, `k ${createHash("sha256").update(apiSecret).digest("hex")}\n`, { mode: 0o600 });
+  await writeFile(apiKeys, `k ${createHash("sha256").update(apiSecret).digest("hex")} read,ledger\n`, { mode: 0o600 });
   const auditDir = join(runDir, `audit-${tag}`);
   await mkdir(auditDir, { recursive: true });
   const env = { ...process.env, LUNATIC_PACK: deps.PACK };
@@ -301,7 +301,7 @@ export async function openGui(deps, chrome, { gatewayOrigin, apiOrigin, apiSecre
       };
     })()`,
   });
-  await cdp.call("Page.navigate", { url: `${gatewayOrigin}/?session-trace` });
+  await cdp.call("Page.navigate", { url: `${gatewayOrigin}/?join&session-trace` });
   await deps.joinFromTitle(cdp, apiOrigin, apiSecret);
   await waitForBoxKey(deps, cdp, /./, "the first pack layout");
   return { cdp, errors, warnings };

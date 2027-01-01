@@ -303,11 +303,6 @@ if sim ~= nil then
         return { move_cost = { add = wade_add + stagger_s } }
     end
 
-    local function on_move_cross_done(ev: MoveCrossDonePayload): ()
-        map_boot.on_cross_done(ev)
-        climbing.on_cross_done(ev)
-    end
-
     local function on_interaction_act(
         ev: InteractionActPayload
     ): boolean | { replaced: boolean }
@@ -466,7 +461,7 @@ if sim ~= nil then
         def:handle("move.cross", { kind = "contribute" }, on_move_cross)
         def:handle("move.cross", { kind = "veto" }, climbing.on_cross_veto)
         def:handle("move.ledge_bump", { kind = "react", route = "bump" }, climbing.on_ledge_bump)
-        def:handle("move.cross.done", { kind = "react" }, on_move_cross_done)
+        def:handle("move.cross.done", { kind = "react" }, climbing.on_cross_done)
         def:handle("motion.land.done", { kind = "react", route = "land" }, map_boot.on_land_done)
         def:handle("interaction.drag", { kind = "replace", route = "drag" }, body_drag.on_drag)
         def:handle("interaction.act", { kind = "replace", route = "act" }, on_interaction_act)

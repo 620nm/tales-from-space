@@ -9,6 +9,11 @@ local tray = require("@lib/closets/tray")
 
 local closing = {}
 
+type GatherAnswer = { take: { Handle } } | { canceled: boolean }
+
+-- Leave room for one more candidate and a refusal even on a crowded tile.
+local CLOSE_SPARE = 0.01
+
 -- The body a close in flight is meant to take in, per container, and who
 -- closes it: only that actor's close honors the entry. The body may stand
 -- beside the container (tg moves it onto the turf first, `closets.dm:1016-1018`);
@@ -61,19 +66,30 @@ function closing.expect(container: Handle, actor: Handle, body: Handle): boolean
 end
 
 -- What stands where a close takes from: the container's own tile, then its
--- tray's (`lib/closets/tray.luau`; tg's `close_loc`, `morgue.dm:156`), each
--- with whether it lies on the tray.
-type Candidate = { entity: Handle, on_tray: boolean }
-local function candidates(container: Handle): { Candidate }
-	local found: { Candidate } = {}
-	for _, entity in sim.query.range(assert(container.tile), 0, {}) do
-		found[#found + 1] = { entity = entity, on_tray = false }
-	end
+-- tray's (`lib/closets/tray.luau`; tg's `close_loc`, `morgue.dm:156`).
+-- Both groups must be complete in this decision, even if one has no rows.
+local function candidates(container: Handle): { ThingGroup }?
+	local centers: { TileAddress | Handle | vector } = { assert(container.tile) }
 	local tray_tile = tray.tile(container)
 	if tray_tile ~= nil then
-		for _, entity in sim.query.range(tray_tile, 0, {}) do
-			found[#found + 1] = { entity = entity, on_tray = true }
+		centers[2] = tray_tile
+	end
+	local page = sim.query.things({
+		centers = centers,
+		shape = { circle = { radius = 0 } },
+		filter = { placement = "placed" },
+	})
+	local groups = page.groups
+	if page.cut_short or page.next_cursor or groups == nil then
+		return nil
+	end
+	local found: { ThingGroup } = {}
+	for index = 1, #centers do
+		local group = groups[index]
+		if group == nil then
+			return nil
 		end
+		found[index] = group
 	end
 	return found
 end
@@ -97,7 +113,18 @@ end
 local function refusal(container: Handle, actor: Handle, riders_leave: boolean): (string?, string?)
 	local entrant = pending_entrant(container, actor)
 	local horizontal = is_horizontal(container)
-	for _, candidate in sim.query.range(assert(container.tile), 0, {}) do
+	local occupants = sim.query.things({
+		center = assert(container.tile),
+		shape = { circle = { radius = 0 } },
+		filter = { placement = "placed" },
+	})
+	if occupants.cut_short or occupants.next_cursor then
+		return "lunatic/tfs:lib.closets.open_blocked", nil
+	end
+	for _, candidate in occupants.rows do
+		if sim.headroom() < CLOSE_SPARE then
+			return "lunatic/tfs:lib.closets.open_blocked", nil
+		end
 		if candidate ~= container then
 			local candidate_proto = candidate.prototype
 			if data.family_of(candidate_proto) ~= nil then
@@ -133,11 +160,11 @@ function closing.tell_refusal(actor: Handle, container: Handle, riders_leave: bo
 end
 
 function closing.veto(ev: ContainerClosingPayload)
-	local key = refusal(ev.subject, ev.actor, false)
-	if key ~= nil then
+	local canceled = ev.canceled or refusal(ev.subject, ev.actor, false) ~= nil
+	if canceled then
 		forget_entrant(ev.subject)
 	end
-	return { canceled = key ~= nil }
+	return { canceled = canceled }
 end
 
 -- A body plan needs a size within tg's insertion limit (`closets.dm:575-592`).
@@ -150,7 +177,7 @@ end
 -- holder tile in turf order (`closets.dm:521-531,563,575-608`), then the tray.
 -- The entrant and tray bodies (`morgue.dm:157-167`) may stand.
 -- `veto` or `on_closed` spends the entry so the veto can still see it.
-function closing.gather(ev: ContainerClosingPayload)
+function closing.gather(ev: ContainerClosingPayload): GatherAnswer
 	local container: Handle = ev.subject
 	local entrant = pending_entrant(container, ev.actor)
 	local held_contents: { Handle } = container.contents or {}
@@ -175,27 +202,37 @@ function closing.gather(ev: ContainerClosingPayload)
 		end
 	end
 	local horizontal = is_horizontal(container)
-	for _, place in candidates(container) do
-		local candidate = place.entity
-		if candidate ~= container and candidate ~= entrant then
+	local places = candidates(container)
+	if places == nil then
+		return { canceled = true }
+	end
+	for index, place in places do
+		for _, candidate in place.rows do
 			if total >= data.item_capacity then
 				break
 			end
-			if data.family_of(candidate.prototype) == nil then
-				local readout = sim.body.read(candidate)
-				if readout ~= nil then
-					if bodies < data.body_capacity
-						and body_fits(readout)
-						and (place.on_tray or not (horizontal and readout.posture ~= "lying"))
-					then
-						take[#take + 1] = candidate
-						bodies += 1
-						total += 1
-					end
-				elseif candidate.kind == "item" then
+			if sim.headroom() < CLOSE_SPARE then
+				return { canceled = true }
+			end
+			if candidate == container
+				or candidate == entrant
+				or data.family_of(candidate.prototype) ~= nil
+			then
+				continue
+			end
+			local readout = sim.body.read(candidate)
+			if readout ~= nil then
+				if bodies < data.body_capacity
+					and body_fits(readout)
+					and (index == 2 or not horizontal or readout.posture == "lying")
+				then
 					take[#take + 1] = candidate
+					bodies += 1
 					total += 1
 				end
+			elseif candidate.kind == "item" then
+				take[#take + 1] = candidate
+				total += 1
 			end
 		end
 	end

@@ -6,6 +6,7 @@
 --   tick 4 (steam_exhaust): expel steam + condensate onto open exhaust tile,
 --                           subtract extracted Rankine work from exhaust
 --                           energy (First Law), and publish watts + RPM.
+local areas = require("@lib/areas")
 local blast = require("@lib/blast")
 local radio = require("@lib/radio")
 local turbine = require("@lib/power/turbine")
@@ -174,14 +175,22 @@ local function wear(rotor: Handle, record: RunRecord, intake_k: number, max_k: n
     record.alarm_tick = now + sim.ticks(cooldown)
     local integrity = record_lib.integrity(damage)
     if integrity > 0 then
+        local integrity_qty = sim.qty(integrity, "percent", { decimals = 2 })
+        local at = rotor.tile
+        local room = if at ~= nil then areas.name(at) else nil
+        local text = if room ~= nil
+            then sim.msg(record_lib.MESSAGE .. "damage_alarm_in_area", {
+                integrity = integrity_qty,
+                area = room,
+            })
+            else sim.msg(record_lib.MESSAGE .. "damage_alarm", {
+                integrity = integrity_qty,
+            })
         sim.radio.say({
             speaker = rotor,
             channel = ALARM_CHANNEL,
-            text = sim.msg(record_lib.MESSAGE .. "damage_alarm", {
-                integrity = sim.qty(integrity, "percent", { decimals = 2 }),
-            }),
+            text = text,
         })
-        local at = rotor.tile
         if at ~= nil then
             sim.sound.play({ sound = ALARM_SOUND, at = at })
         end
@@ -191,10 +200,14 @@ local function wear(rotor: Handle, record: RunRecord, intake_k: number, max_k: n
     record_lib.halt(rotor, record)
     local at = rotor.tile
     if at ~= nil then
+        local room = areas.name(at)
+        local message = if room ~= nil
+            then sim.msg(record_lib.MESSAGE .. "failed_in_area", { area = room })
+            else sim.msg(record_lib.MESSAGE .. "failed", {})
         sim.message.broadcast({
             at = at,
             radius = FAILURE_RADIUS,
-            message = sim.msg(record_lib.MESSAGE .. "failed", {}),
+            message = message,
         })
         blast.apply(at, size, "steam_turbine")
         blast.cast(at, size)

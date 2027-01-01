@@ -279,6 +279,7 @@ t.world(
                 "#Gao..#",
                 "#######",
             ],
+            items: [(2, 2, "headset")],
             structures: [(3, 2, "player_spawn", { "jobs": "medic" }), (3, 1, "player_spawn", { "jobs": "assistant" }), (2, 1, "cadaver_chamber"), (2, 3, "apn")],
             conduits: [
                 (x: 1, y: 3, conduit: "power", channel: "l2", kind: "cable", facing: 15),
@@ -307,6 +308,7 @@ local bay = assert(t.target_at(orderly, 2, 1, "cadaver_chamber"))
 t.click(orderly, 2, 1, bay)
 t.tick()
 assert(assert(t.structure_at(2, 1)).state == "open", "the chamber stands open")
+assert(has(t.items_at(2, 2), "headset"), "the extended tray has a headset")
 
 -- Nothing lands in the tick the drag arrives.
 t.sounds(orderly)
@@ -318,6 +320,10 @@ assert(cx == 3 and cy == 1, "two ticks in, the body has not moved")
 t.run_ticks(clock.deadline_ticks(4.0) + 3)
 assert(assert(t.structure_at(2, 1)).state == "closed", "the chamber shuts on them")
 assert(#t.bodies_at(3, 1) == 0, "a stowed body has no tile at all")
+assert(
+    #t.items_at(2, 2) == 0 and #t.items_at(2, 1) == 0,
+    "the same close takes the tray contents with the entrant"
+)
 assert(t.body_id(stuffed) ~= nil, "the body still exists")
 assert(assert(t.body(stuffed)).posture == "lying", "and was knocked down going in")
 

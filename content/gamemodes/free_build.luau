@@ -1,3 +1,4 @@
+local admission = require("@lib/rounds/admission")
 local admission_record = require("@lib/crew/admission_record")
 local afterlife = require("@lib/rounds/afterlife")
 local brace = require("@lib/brace")
@@ -14,15 +15,9 @@ local shift = require("@lib/shift")
 local station_ai = require("@lib/station_ai/console")
 local vending = require("@lib/vending")
 
--- Development construction playground: a connection owns one disposable
--- body and supplies never run out.
---
--- The shift is the same hour the station gets. A sandbox whose map never
--- refreshed would be a sandbox nobody could reset, and a mode whose
--- rules were an exception to the pack's would be a second answer to when
--- a round ends (`content/lib/shift.luau`).
+-- A connection owns one disposable body and supplies never run out.
+-- The configured shift starts when the map opens, even if nobody joins.
 local shift_rules = {
-    shift_minutes = 60,
     grace_seconds = 30,
     -- Seconds of shift REMAINING at each warning.
     warnings = { 600, 300, 60 },
@@ -76,6 +71,7 @@ if sim ~= nil then
         prototype = content.id,
     })
 
+    admission.install(behavior)
     admission_record.install(behavior)
     map_boot.install(behavior)
     level_crossing.install(behavior)

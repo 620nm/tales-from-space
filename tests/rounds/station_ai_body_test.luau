@@ -48,10 +48,19 @@ assert(x == 4 and y == 1, "the station AI core vetoes movement")
 room([==[
     (2, 1, "apn", { "device_link_1": "network_card" }),
     (2, 1, "player_spawn", { "jobs": "ai" }),
+    (3, 1, "player_spawn", { "jobs": "ai" }),
 ]==])
 local apn_ai = t.join("ai")
 x, y = t.pos(apn_ai)
-assert(x == 2 and y == 1, "the marked APN hosts the station AI at round start")
+assert(x == 2 and y == 1, "a second marked site with no box leaves the APN as the sole host")
+
+-- An interrupted scan can also deliver zero rows. Only a completed scan
+-- lets the allocator rule a second site out.
+local hosts = t.content_module("station_ai/hosts")
+local site_candidates = hosts.site_candidates :: (ThingPage) -> { unknown }?
+local empty = site_candidates({ rows = {}, cut_short = false })
+assert(empty and #empty == 0, "the marked tile is known to be empty")
+assert(site_candidates({ rows = {}, cut_short = true }) == nil, "an interrupted site is unresolved")
 
 -- A saved draft can still rank AI first on a map without a valid core.
 local function expect_crew(structures: string, reason: string): ()
@@ -93,3 +102,10 @@ expect_crew([==[
     (4, 1, "access_point", { "device_link_1": "network_card", "mount": "south" }),
     (4, 1, "player_spawn", { "jobs": "ai" }),
 ]==], "two fitted boxes on the marked tile make the core ambiguous")
+
+expect_crew([==[
+    (2, 1, "apn", { "device_link_1": "network_card" }),
+    (2, 1, "player_spawn", { "jobs": "ai" }),
+    (4, 1, "access_point", { "device_link_1": "network_card" }),
+    (4, 1, "player_spawn", { "jobs": "ai" }),
+]==], "a second marked site with its own fitted box rules out the first host")

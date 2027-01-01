@@ -2,6 +2,7 @@
 -- console each point at it. So a route holds wherever the ship is. What is
 -- aboard is found by its cell in the ship's own design, and what stands at a
 -- berth from that berth's gate and the way the ship lies there.
+local areas = require("@lib/areas")
 local ship_maps = require("@lib/shuttles/ship_maps")
 
 local berths = {}
@@ -259,44 +260,61 @@ function berths.set_away(panel: Handle, away: boolean): ()
     sim.field.patch({ entity = panel, key = berths.SERVICE, fields = { away = away } })
 end
 
+-- Every console, oldest first. An interrupted survey cannot establish that a
+-- trip is unclaimed, a berth is free, or a service is unique.
+local function consoles(instance: MapInstance?): { Handle }?
+    local page = sim.query.things({
+        shape = if instance then { instance = instance } else { world = true },
+        filter = { prototype = "berth_console" },
+        order = "oldest",
+    })
+    return if page.next_cursor or page.cut_short then nil else page.rows
+end
+
 -- The one console of a berth on this map. Two would each keep a trip.
-local function console_at(instance: MapInstance, site: string): Handle?
-    local controls = sim.query.entities({ prototype = "berth_console", instance = instance, limit = 12 })
+local function console_at(controls: { Handle }?, site: string): (Handle?, boolean)
+    if not controls then
+        return nil, false
+    end
     local found: Handle? = nil
-    for _, control in controls.entities do
+    for _, control in controls do
         if control.state == site then
             if found then
-                return nil
+                return nil, true
             end
             found = control
         end
     end
-    return if controls.next_cursor == nil then found else nil
+    return found, true
 end
 
 -- The map that has the berth `site`, for a panel whose own trip is lost: the
 -- one with a console of that service, else the round's join map.
-function berths.home(site: string): MapInstance?
+function berths.home(site: string): (MapInstance?, boolean)
     local _, letter = split(site)
-    for _, console in sim.query.entities({ prototype = "berth_console", limit = 32 }).entities do
+    local controls = consoles(nil)
+    if not controls then
+        return nil, false
+    end
+    for _, console in controls do
         local _, served = split(console.state)
         local tile = console.tile
         if tile and served and served == letter then
-            return tile.instance
+            return tile.instance, true
         end
     end
-    return sim.join_instance()
+    return sim.join_instance(), true
 end
 
 -- The service whose berth `site` is, and which of its two.
-function berths.landed(at: TileAddress, site: string): (Route?, Flight?, Stop?)
+function berths.landed(at: TileAddress, site: string): (Route?, Flight?, Stop?, boolean)
     local stop = split(site)
-    local console = if stop then console_at(at.instance, site) else nil
-    local route, flight = read_trip(console)
-    if route and stop then
-        return route, flight, stop
+    if not stop then
+        return nil, nil, nil, true
     end
-    return nil, nil, nil
+    local console, surveyed = console_at(consoles(at.instance), site)
+    local route, flight = read_trip(console)
+    return route, flight, if route then stop else nil, surveyed
 end
 
 -- The placement that flies to a site such as "apron_a".
@@ -473,14 +491,23 @@ function berths.measure(route: Route, flight: Flight): ()
     sim.field.patch({ entity = route.ground, key = berths.FIELD, fields = { grown = true } })
 end
 
-local function fixture(tile: TileAddress?, prototype: string): Handle?
+local function fixture(tile: TileAddress?, prototype: string): (Handle?, boolean)
     if tile then
-        local matches = sim.query.range(tile, 0, { prototype = prototype })
-        if #matches == 1 and matches[1].tile == tile then
-            return matches[1]
+        local matches = sim.query.things({
+            center = tile,
+            shape = { circle = { radius = 0 } },
+            filter = { placement = "placed", prototype = prototype },
+            limit = 2,
+        })
+        if #matches.rows == 2 then
+            return nil, true
+        elseif matches.cut_short or matches.next_cursor then
+            return nil, false
+        elseif #matches.rows == 1 and matches.rows[1].tile == tile then
+            return matches.rows[1], true
         end
     end
-    return nil
+    return nil, true
 end
 
 -- A search of `reach` tiles round the middle covers the whole outline.
@@ -490,6 +517,19 @@ end
 
 function berths.reach(hull: Hull): number
     return hull.half_width + hull.length // 2
+end
+
+-- One circle per level. Tile order puts the deck before the roof on this map.
+-- Nil means the crew list is incomplete.
+function berths.nearby_bodies(hull: Hull, center: TileAddress, extra_tiles: number?): { Handle }?
+    local roof = sim.map_tile(center, center.x, center.y, center.z + 1)
+    local page = sim.query.things({
+        centers = if roof then { center, roof } else { center },
+        merge = true,
+        shape = { circle = { radius = berths.reach(hull) + (extra_tiles or 0) } },
+        filter = { placement = "placed", kind = "body" },
+    })
+    return if page.cut_short or page.next_cursor then nil else page.rows
 end
 
 -- How far a tile is to starboard of the gate and toward the stern, or nil when
@@ -539,21 +579,21 @@ function berths.carry(hull: Hull, from: Frame, to: Frame, at: TileAddress): Tile
     return if floor and up == 1 then sim.map_tile(floor, floor.x, floor.y, floor.z + 1) else floor
 end
 
--- The kept trip candidates on this map, in query order.
-local function kept_on(instance: MapInstance): { Handle }
-    return sim.query.entities({ prototype = "berth_console", instance = instance, limit = 12 }).entities
-end
-
-function berths.serving(instance: MapInstance, placement: string): (Route?, Flight?)
-    for _, console in kept_on(instance) do
+-- The last result distinguishes a missing trip from an incomplete survey.
+function berths.serving(instance: MapInstance, placement: string): (Route?, Flight?, boolean)
+    local controls = consoles(instance)
+    if not controls then
+        return nil, nil, false
+    end
+    for _, console in controls do
         if berths.keeps_trip(console) then
             local route, flight = read_trip(console)
             if route and route.placement == placement then
-                return route, flight
+                return route, flight, true
             end
         end
     end
-    return nil, nil
+    return nil, nil, true
 end
 
 -- The trip of the ship that is coming down on the map of `at`. What it pushes
@@ -567,31 +607,40 @@ function berths.landing(at: TileAddress, placement: string): (Route?, Flight?)
     return nil, nil
 end
 
-function berths.tank(route: Route, flight: Flight, stop: Stop): Handle?
+function berths.tank(route: Route, flight: Flight, stop: Stop): (Handle?, boolean)
     local pad = berths.pad(route, flight, stop)
-    return if pad then fixture(berths.at(pad, 0, -1), "stationary_tank") else nil
+    return fixture(if pad then berths.at(pad, 0, -1) else nil, "stationary_tank")
 end
 
 -- A console stands to starboard of its gate fixture, a gangway door or a tank,
 -- and outside the hull. Which side that is tells how a ship lies here.
-local function survey(console: Handle): Frame?
+local function survey(console: Handle): (Frame?, boolean)
     local at = console.tile
     local found: Frame? = nil
     if not at then
-        return nil
+        return nil, true
     end
     for _, aft in AFT do
         local beside = sim.map_tile(at, at.x - aft.y, at.y + aft.x, at.z)
-        local door = if beside then sim.door.at(beside) else nil
-        if beside and ((door and door.subject.prototype == "airlock") or fixture(beside, "stationary_tank")) then
-            local gate = sim.map_tile(at, beside.x + aft.x, beside.y + aft.y, at.z)
-            if found or not gate then
-                return nil
-            end
-            found = { gate = gate, aft_x = aft.x, aft_y = aft.y }
+        if not beside then
+            continue
         end
+        local door = sim.door.at(beside)
+        if not door or door.subject.prototype ~= "airlock" then
+            local tank, surveyed = fixture(beside, "stationary_tank")
+            if not surveyed then
+                return nil, false
+            elseif not tank then
+                continue
+            end
+        end
+        local gate = sim.map_tile(at, beside.x + aft.x, beside.y + aft.y, at.z)
+        if found or not gate then
+            return nil, true
+        end
+        found = { gate = gate, aft_x = aft.x, aft_y = aft.y }
     end
-    return found
+    return found, true
 end
 
 -- The largest ship a berth of this service may be given.
@@ -625,15 +674,27 @@ end
 
 -- What is taken on this map: every berth of every service, whether or not a ship
 -- is there, and every ship that lies somewhere, by the letter of its service.
-function berths.taken(instance: MapInstance): { Taken }
+function berths.taken(instance: MapInstance): { Taken }?
+    local controls = consoles(instance)
+    if not controls then
+        return nil
+    end
     local found: { Taken } = {}
-    for _, console in kept_on(instance) do
+    for _, console in controls do
         if berths.keeps_trip(console) then
             local route, flight = read_trip(console)
             if route then
-                local pads = if flight
-                    then { berths.pad(route, flight, "apron"), berths.pad(route, flight, "terminal") } :: { Frame }
-                    else { survey(route.ground) } :: { Frame }
+                local pads: { Frame } = {}
+                if flight then
+                    pads = { berths.pad(route, flight, "apron"), berths.pad(route, flight, "terminal") } :: { Frame }
+                else
+                    local pad, surveyed = survey(route.ground)
+                    if not surveyed then
+                        return nil
+                    elseif pad then
+                        pads[1] = pad
+                    end
+                end
                 for _, pad in pads do
                     found[#found + 1] = {
                         letter = route.letter,
@@ -656,19 +717,22 @@ function berths.taken(instance: MapInstance): { Taken }
 end
 
 -- The service whose ship lies on a berth of `route`, where it keeps others out.
-function berths.squatter(route: Route): string?
+function berths.squatter(route: Route): (string?, boolean)
     local at = route.ground.tile
-    local all = if at then berths.taken(at.instance) else {}
+    local all = if at then berths.taken(at.instance) else nil
+    if not all then
+        return nil, false
+    end
     for _, pad in all do
         if not pad.ship and pad.letter == route.letter then
             for _, other in all do
                 if other.ship and other.letter ~= route.letter and berths.meet(pad.ground, other.ground) then
-                    return other.letter
+                    return other.letter, true
                 end
             end
         end
     end
-    return nil
+    return nil, true
 end
 
 -- Whether a ship lying like this has the console at its side.
@@ -677,27 +741,27 @@ local function meets(console: Handle?, deck: Frame): boolean
     return console ~= nil and beside ~= nil and console.tile == beside
 end
 
--- Which ship has its panel here, by the tag its design carries on that tile
+-- Which ship has its panel here, by the area its design carries on that tile
 -- (content/regions/). What people build onto a ship cannot change it.
 local function ship_at(panel: TileAddress, letter: string): Hull?
-    local tags = sim.area_tags(panel)
+    local covering = areas.at(panel)
     for _, hull in if letter == "c" then OIL else PASSENGER do
-        if table.find(tags, "ship_" .. hull.ship) then
-            return hull
+        local wanted_tag = "ship_" .. hull.ship
+        for _, area in covering do
+            if area.fields.hull == hull.ship or table.find(area.tags, wanted_tag) ~= nil then
+                return hull
+            end
         end
     end
     return nil
 end
 
 -- The ship that flies this service, if it lies on this map, and its panel.
-local function find_ship(instance: MapInstance, route: Route): (Hull?, Handle?)
+local function find_ship(instance: MapInstance, route: Route): (Hull?, Handle?, boolean)
     local at = berths.cell(instance, route.placement, PANEL_ACROSS, PANEL_ALONG)
-    local panel = fixture(at, "flight_panel")
+    local panel, surveyed = fixture(at, "flight_panel")
     local hull = if at and panel then ship_at(at, route.letter) else nil
-    if hull then
-        return hull, panel
-    end
-    return nil, nil
+    return hull, if hull then panel else nil, surveyed
 end
 
 -- Whether the service of `console` has its ship on this map and no console at
@@ -715,7 +779,11 @@ function berths.unattended(console: Handle): boolean
     if not deck then
         return false
     end
-    for _, other in sim.query.entities({ prototype = "berth_console", instance = at.instance, limit = 12 }).entities do
+    local controls = consoles(at.instance)
+    if not controls then
+        return false
+    end
+    for _, other in controls do
         local _, served = split(other.state)
         if served == letter and meets(other, deck) then
             return false
@@ -738,33 +806,40 @@ function berths.ship_of(panel: Handle): (Hull?, string?, string?)
     return nil, nil, nil
 end
 
-function berths.panel_of(instance: MapInstance, placement: string): Handle?
+function berths.panel_of(instance: MapInstance, placement: string): (Handle?, boolean)
     return fixture(berths.cell(instance, placement, PANEL_ACROSS, PANEL_ALONG), "flight_panel")
 end
 
--- Reads the actual placement, including a map saved after a previous trip.
-function berths.commission(route: Route): Flight?
+-- A passenger check can reuse the console list that established its apron.
+local function commission(route: Route, controls: { Handle }?): (Flight?, boolean)
     local at = route.ground.tile
     if not at then
-        return nil
+        return nil, true
     end
-    local ship, panel = find_ship(at.instance, route)
+    local ship, panel, identified = find_ship(at.instance, route)
     local deck = if ship then frame_of(at.instance, route.placement) else nil
     if not ship or not panel or not deck then
-        return nil
+        return nil, identified
     end
-    local hold = if ship == TANKER then fixture(deck.gate, "shuttle_hold") else nil
-    if ship == TANKER and not hold then
-        return nil
+    local hold: Handle? = nil
+    if ship == TANKER then
+        local tank, surveyed = fixture(deck.gate, "shuttle_hold")
+        if not tank then
+            return nil, surveyed
+        end
+        hold = tank
     end
     local hatch = sim.door.at(deck.gate)
-    local upper = console_at(at.instance, berths.destination(route, "terminal"))
+    local upper, surveyed = console_at(controls or consoles(at.instance), berths.destination(route, "terminal"))
+    if not surveyed then
+        return nil, false
+    end
     local stop: Stop? = if meets(route.ground, deck)
         then "apron"
         elseif meets(upper, deck) then "terminal"
         else nil
     if not stop then
-        return nil
+        return nil, true
     end
     local flight: Flight = {
         phase = "ready",
@@ -784,40 +859,71 @@ function berths.commission(route: Route): Flight?
     }
     for _, berth in { "apron", "terminal" } :: { Stop } do
         local console = if berth == "apron" then route.ground else upper
-        local pad = if berth == stop then deck elseif console then survey(console) else nil
+        local pad = if berth == stop then deck else nil
+        if not pad and console then
+            local found, complete = survey(console)
+            if not complete then
+                return nil, false
+            end
+            pad = found
+        end
         if pad then
             set_pad(flight, berth, pad)
         end
     end
-    return flight
+    return flight, true
+end
+
+-- Read the actual placement, including a map saved after a previous trip.
+-- A false second result asks the console to try again.
+function berths.commission(route: Route): (Flight?, boolean)
+    return commission(route, nil)
 end
 
 -- Before admitting passengers, verify a unique console and a gangway at both
 -- ends. Commissioning reads the occupied pad from the ship, so check that door
 -- against the observed bow as well. Nothing is installed by this query.
-function berths.passenger_service(instance: MapInstance, placement: string): (Route?, Flight?)
-    local route, kept = berths.serving(instance, placement)
-    if not route or route.letter == "c" or console_at(instance, berths.destination(route, "apron")) ~= route.ground then
-        return nil, nil
+function berths.passenger_service(instance: MapInstance, placement: string): (Route?, Flight?, boolean)
+    local controls = consoles(instance)
+    if not controls then
+        return nil, nil, false
     end
-    local flight = berths.commission(route)
+    local ground: Handle? = nil
+    for letter, service in PLACEMENTS do
+        if service == placement and letter ~= "c" then
+            ground = console_at(controls, "apron_" .. letter)
+            break
+        end
+    end
+    local route, kept = read_trip(ground)
+    if not route then
+        return nil, nil, true
+    end
+    local flight, commissioned = commission(route, controls)
     if not flight or not flight.apron or not flight.terminal or not flight.upper then
-        return nil, nil
+        return nil, nil, commissioned
     end
     route.upper = sim.resolve(flight.upper)
     local berth = berths.dock(route, flight.at)
-    local door = if berth then survey(berth) else nil
+    if not berth then
+        return nil, nil, true
+    end
+    local door, surveyed = survey(berth)
+    if not door then
+        return nil, nil, surveyed
+    end
     local bow = berths.pad(route, flight, flight.at)
-    if not door or not bow or door.gate ~= bow.gate or berths.turns(door) ~= berths.turns(bow) then
-        return nil, nil
+    if not bow or door.gate ~= bow.gate or berths.turns(door) ~= berths.turns(bow) then
+        return nil, nil, true
     end
     flight.serial = if kept then kept.serial else 0
-    return route, flight
+    return route, flight, true
 end
 
-function berths.scheduled_service(instance: MapInstance, placement: string): boolean
-    local route = berths.passenger_service(instance, placement)
-    return route ~= nil
+-- Only a completed survey can rule out a scheduled service.
+function berths.scheduled_service(instance: MapInstance, placement: string): boolean?
+    local route, _, surveyed = berths.passenger_service(instance, placement)
+    return if surveyed then route ~= nil else nil
 end
 
 -- A ship that has come down shows how its berth lies.

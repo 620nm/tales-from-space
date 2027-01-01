@@ -50,7 +50,9 @@ function turbine_run.messages(): { MessageRow }
         rows[#rows + 1] = row(name, {})
     end
     rows[#rows + 1] = row("failed", {})
+    rows[#rows + 1] = row("failed_in_area", { "area" })
     rows[#rows + 1] = row("damage_alarm", { "integrity" })
+    rows[#rows + 1] = row("damage_alarm_in_area", { "integrity", "area" })
     return rows
 end
 

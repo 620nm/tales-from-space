@@ -25,6 +25,7 @@ local CANOPY_INIT_FIELD = "lunatic/tfs:ripley_canopy_init"
 local DESTROYED_FIELD = "lunatic/tfs:ripley_destroyed"
 local MSG_UNLOAD_BLOCKED = "lunatic/tfs:lib.ripley.unload_blocked"
 local RIPLEY_TAG = "lunatic/tfs:ripley_exosuit"
+local CANOPY_PAGE = 64
 
 local CARGO_DROP_OFFSETS: { landing.Offset } = table.freeze({
     table.freeze({ x = 0, y = 0 }),
@@ -354,20 +355,21 @@ local function ensure_clamp(vehicle: Handle, _actor: Handle): ()
 end
 
 local function setup_all_ripleys(): ()
-    local cursor: number? = nil
-    while true do
-        local page = sim.query.entities({ tag = RIPLEY_TAG, after = cursor })
-        local entities = page.entities
-        for i = 1, #entities do
-            local ent = entities[i]
-            if ent ~= nil and ent.alive then
-                ensure_canopy(ent)
-            end
+    local page = sim.query.things({
+        shape = { world = true },
+        filter = { all_tags = { RIPLEY_TAG } },
+        order = "oldest",
+        limit = CANOPY_PAGE,
+    })
+    while not page.cut_short do
+        for _, vehicle in page.rows do
+            ensure_canopy(vehicle)
         end
-        if page.next_cursor == nil then
-            break
+        local cursor = page.next_cursor
+        if cursor == nil then
+            return
         end
-        cursor = page.next_cursor
+        page = sim.query.things({ after = cursor, limit = CANOPY_PAGE })
     end
 end
 

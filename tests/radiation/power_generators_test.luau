@@ -93,7 +93,7 @@ t.world(
     levels: [
         (
             tagged_areas: [
-                (bounds: (min: (x: 3, y: 3), max: (x: 3, y: 3)), tags: ["radiation_shelter"]),
+                (key: "operator_shelter", name: (key: "lunatic/tfs:area.radiation_shelter.name"), spans: [(y: 3, x0: 3, x1: 3)], tags: ["radiation_shelter"]),
             ],
             rows: [
                 "#######",

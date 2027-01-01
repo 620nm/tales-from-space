@@ -66,9 +66,10 @@ The job uses eligible authored points first. If none is walkable,
 `rounds/fallback_spawn.luau` pages through vacant ground on that same
 instance. It skips every marked tile, requires breathable air free of
 standard air alarm hazards, and prefers a tile with a walkable exit.
-The search keeps a cursor for a retry when it reaches the handler's fuel
-budget. A private retry by the same player on matching map bounds keeps
-only the offset and checks the new tiles. With no safe tile the player waits.
+If fuel runs low, the search saves the local tile offset for a retry.
+The next attempt checks current vacancies from that offset. A private
+repost can reuse it only for the same player, starting tile and map bounds.
+With no safe tile the player waits.
 
 On a direct lobby start the allocator skips blocked choices and reserves
 distinct unmarked tiles before assigning this job. An extra player waits
@@ -84,7 +85,8 @@ Both boxes default to that card when `device_link_1` is omitted. Leave
 This explicit marker is required even on a map with just one network box.
 The `silicon` category alone cannot select a host. Two marked host tiles or
 two fitted boxes sharing the marked tile make the choice ambiguous and
-exclude the AI. These rules also apply to late entry and Playtest.
+exclude the AI. Every marked site must finish its scan before a single
+host can qualify. These rules also apply to late entry and Playtest.
 See [Station AI](STATION-AI.md) for the console and network.
 
 ### Arrivals
@@ -162,3 +164,26 @@ entity.
 This is the same seam used by other map-authored structures, so future locker
 loadouts and marker-specific setup remain content behavior. Per-tick scans and
 encounter simulation stay in the engine's generic mechanisms.
+
+## Tagged areas and seams
+
+Maps and ship regions declare named zones with `tagged_areas` (see the engine's
+`docs/mapping/tagged-areas.md`). `content/area_tags.luau` registers the pack's
+area tags (`room`, `exterior`, `ship`, `ship_courier`, `ship_liner`,
+`ship_tanker`, `seam`, `seam_east`, `seam_west`, `seam_landing_east`,
+`seam_landing_west`, `radiation_shelter`), typed area kinds (`room` with
+`department`, `ship` with `hull`, `seam` with `target`/`landing`), and the
+`radiation_shelter` rule that blocks 100% of external storm radiation.
+
+Room display names use localized `lunatic/tfs:area.<slug>.name` catalog keys in
+`locale/en.json`. Scripts query covering zones through `content/lib/areas.luau`
+(`at`, `primary`, `name`, `has_tag`, `tags`, `first_tile`), which prefers
+non-`seam` rooms so alarms, firelocks, crew records and ledger rows report the
+room name cleanly.
+
+Cross-instance map seams use `seam_east`/`seam_west` tagged areas. `main.luau`
+calls `map_boot.register_seams()` to bind `area.enter.done` for walking bodies,
+transferring them to the target map's landing tag (`seam_landing_west`/
+`seam_landing_east` or the area's `target`/`landing` fields); falls onto a seam
+skip mid-air transfer and cross on touchdown via `motion.land.done`
+(`map_boot.on_land_done`).

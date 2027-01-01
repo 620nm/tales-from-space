@@ -82,7 +82,7 @@ async function typeKeyDown(cdp, text) {
 async function startDev(runDir, tag, mode, mapRel) {
   const apiSecret = randomBytes(32).toString("hex");
   const apiKeys = join(runDir, `keys-${tag}.txt`);
-  await writeFile(apiKeys, `k ${createHash("sha256").update(apiSecret).digest("hex")}\n`, { mode: 0o600 });
+  await writeFile(apiKeys, `k ${createHash("sha256").update(apiSecret).digest("hex")} read,ledger\n`, { mode: 0o600 });
   const auditDir = join(runDir, `audit-${tag}`);
   await mkdir(auditDir, { recursive: true });
   const env = { ...process.env, LUNATIC_PACK: PACK };

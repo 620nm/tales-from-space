@@ -9,6 +9,7 @@ local cargo = require("@lib/shuttles/cargo")
 local course = require("@lib/shuttles/course")
 local doors = require("@lib/shuttles/doors")
 local engines = require("@lib/shuttles/engines")
+local flight_wakes = require("@lib/shuttles/flight_wakes")
 local jolt = require("@lib/shuttles/jolt")
 local keeper = require("@lib/shuttles/keeper")
 local landing_move = require("@lib/shuttles/landing_move")
@@ -36,7 +37,7 @@ dispatch.GANGWAY = "gangway"
 dispatch.COMMIT = "commit"
 dispatch.SKY = "sky"
 dispatch.SHED = "shed"
--- People aboard hear that it leaves or lands, and before a launch those beside it.
+-- People aboard and beside the ship hear that it leaves.
 dispatch.CALL = "call"
 dispatch.APPROACH = "approach"
 -- A ship on its way home from elsewhere has climbed, and crosses.
@@ -51,16 +52,12 @@ dispatch.BROKE = "broke"
 -- over it.
 local SPOT_TRIES = 4
 local SPOT_RETRY_SECONDS = 0.25
-local LIFTOFF = "liftoff"
-local TOUCHDOWN = "touchdown"
-local function wake(scope: Handle?, serial: number, delay: number, key: string?): boolean
-    return scope ~= nil and sim.timer.schedule({
-        scope = scope,
-        id = dispatch.TIMER,
-        key = key or "trip",
-        delay_seconds = delay,
-        payload = { serial = serial },
-    }) == nil
+
+local function wake(scope: Handle?, serial: number, delay: number, key: string?, launch_tick: number?): boolean
+    return scope ~= nil and flight_wakes.schedule({
+        scope = scope, id = dispatch.TIMER, key = key or flight_wakes.TRIP,
+        delay_seconds = delay, payload = { serial = serial, launch = launch_tick },
+    })
 end
 
 dispatch.wake = wake
@@ -100,42 +97,59 @@ local function steer(route: Route, flight: Flight, target: Stop): ()
     end
 end
 
-local function depart(route: Route, flight: Flight, stop: Stop, delay: number): ()
+local function depart(route: Route, flight: Flight, stop: Stop, delay: number): boolean
     steer(route, flight, berths.onward(flight, stop))
     flight.seal_looks = 0
     flight.crushed = {}
     flight.tries = 0
-    if advance(route, flight, "boarding", math.max(sim.seconds(1), delay - timings.SEAL_SECONDS), nil) then
-        local start = math.max(delay - timings.BEGIN_SOUND_SECONDS, timings.CUE_SECONDS)
-        wake(berths.voice(route, flight, stop), flight.serial, start, engines.BEGIN)
-        wake(route.ground, flight.serial, start, dispatch.CALL)
+    if not advance(route, flight, "boarding", math.max(sim.seconds(1), delay - timings.SEAL_SECONDS), nil) then
+        return false
     end
+    -- The trip can carry both deadlines alone. Give exact wakes priority over
+    -- cues and later door checks, which can fall on the same tick.
+    local launch, landing = flight.launch_tick, flight.land_tick
+    if launch then
+        wake(route.ground, launch, delay, flight_wakes.LIFTOFF)
+    end
+    if landing then
+        wake(route.ground, landing, passengers.remaining(landing), flight_wakes.TOUCHDOWN)
+    end
+    local start = math.max(delay - timings.BEGIN_SOUND_SECONDS, timings.CUE_SECONDS)
+    wake(berths.voice(route, flight, stop), flight.serial, start, engines.BEGIN)
+    wake(route.ground, flight.serial, start, dispatch.CALL, launch or sim.tick() + sim.ticks(delay))
+    return true
 end
 
--- What is heard, seen and felt before a landing `clock` seconds from now, the same
--- at a berth and at a spot. No ship lands without the full warning.
-local function announce(route: Route, flight: Flight, clock: number): ()
+-- Only a completed warning starts the countdown and commits the keeper.
+local function countdown(route: Route, flight: Flight, clock: number, pulse: number): ()
     local voice = berths.voice(route, flight, flight.target)
     local soonest = sim.seconds(1)
-    local until_warned = math.max(soonest, clock - timings.LANDING_WARNING_SECONDS)
-    if flight.warned then
-        wake(voice, flight.serial, soonest, warning.PULSE)
-    else
-        wake(voice, flight.serial, until_warned, warning.START)
-        wake(route.ground, flight.serial, until_warned, dispatch.CALL)
-    end
+    keeper.keep(route, flight, true, clock)
+    wake(voice, flight.serial, pulse, warning.PULSE)
     wake(route.ground, flight.serial, math.max(soonest, clock - timings.LANDING_BLAST_SECONDS), blast.LANDING)
     -- The people aboard are on another map and hear their own copy.
     local arrival = math.max(soonest, clock - timings.ARRIVE_SOUND_SECONDS)
     wake(voice, flight.serial, arrival, engines.ARRIVE)
-    wake(route.ground, flight.serial, 2 * timings.CUE_SECONDS, dispatch.DOORS)
     local panel = sim.resolve(flight.panel)
     wake(panel, flight.serial, arrival, engines.ARRIVE)
-    if flight.target == "spot" or flight.warned then
-        keeper.keep(route, flight, true, clock)
+end
+
+-- With no spare timer slot the admitted trip itself carries the survey.
+local function warn_after(route: Route, flight: Flight, delay: number): ()
+    if not wake(route.ground, flight.serial, delay, dispatch.COMMIT) then
+        wake(route.ground, flight.serial, delay)
+    end
+end
+
+local function announce(route: Route, flight: Flight, clock: number): ()
+    wake(route.ground, flight.serial, 2 * timings.CUE_SECONDS, dispatch.DOORS)
+    if flight.warned then
+        berths.measure(route, flight)
+        countdown(route, flight, clock, sim.seconds(1))
     else
+        local until_warned = math.max(sim.seconds(1), clock - timings.LANDING_WARNING_SECONDS)
         keeper.keep(route, flight, false, until_warned)
-        wake(route.ground, flight.serial, until_warned, dispatch.COMMIT)
+        warn_after(route, flight, until_warned)
     end
 end
 
@@ -145,18 +159,59 @@ function dispatch.call(ev: TimerFirePayload): ()
     if not route or not flight or flight.serial ~= ev.payload.serial then
         return
     end
-    local leaving = berths.stop(route, flight) ~= "transit"
     local deck = berths.deck(route, flight)
-    if deck then
-        local seconds = if leaving then timings.BEGIN_SOUND_SECONDS else timings.LANDING_WARNING_SECONDS
-        call.give(berths.hull(flight), deck, route.placement, leaving, seconds)
+    -- A boarding timer may cover only the next segment of the wait.
+    local launch: number = ev.payload.launch
+    local seconds = math.min(timings.BEGIN_SOUND_SECONDS, math.ceil(passengers.remaining(launch)))
+    if deck and not call.give(berths.hull(flight), deck, route.placement, true, seconds) then
+        wake(route.ground, flight.serial, sim.seconds(1), dispatch.CALL, launch)
     end
+end
+
+-- Both surveys must finish together. A live trip can wake early and carry
+-- the remaining time itself. Only a spent trip needs another timer here.
+local function commit(route: Route, flight: Flight): ()
+    if flight.warned or flight.at ~= "transit" or flight.move_from
+        or (flight.phase ~= "flying" and flight.descent ~= "down") then
+        return
+    end
+    berths.measure(route, flight)
+    if not warning.trip(route, flight, flight.target) then
+        warn_after(route, flight, timings.EXPECT_SECONDS)
+        return
+    end
+    local clock = timings.LANDING_WARNING_SECONDS
+    if not sim.timer.remaining({ scope = route.ground, id = dispatch.TIMER, key = flight_wakes.TRIP }) then
+        wake(route.ground, flight.serial, clock)
+    end
+    local ticks = sim.ticks(clock)
+    local earliest = sim.tick() + ticks
+    local landing = flight.land_tick
+    flight.land_tick = if landing and landing > earliest then landing else earliest
+    if flight.descent == "down" then
+        -- The helm holds the ship over the spot. Reach it one tick before
+        -- the trip removes the flight map, even after a delayed survey.
+        local deck, spot = berths.deck(route, flight), flight.spot
+        if deck and spot then
+            sim.chart.drive({
+                guest = deck.gate.instance,
+                seconds = sim.seconds(math.max(1, ticks - 1)),
+                height = spot.z - deck.gate.z,
+                contact = "pass",
+            })
+        end
+    elseif landing and landing < earliest then
+        wake(route.ground, earliest, clock, flight_wakes.TOUCHDOWN)
+    end
+    flight.warned = true
+    save(route, flight)
+    countdown(route, flight, clock, timings.MARKING_PULSE_SECONDS)
 end
 
 function dispatch.commit(ev: TimerFirePayload): ()
     local route, flight = berths.editable_trip(ev.scope_entity)
-    if route and flight and flight.serial == ev.payload.serial then
-        keeper.keep(route, flight, true, timings.LANDING_WARNING_SECONDS)
+    if route and route.ground == ev.scope_entity and flight and flight.serial == ev.payload.serial then
+        commit(route, flight)
     end
 end
 
@@ -231,6 +286,7 @@ end
 -- Keeps a ship where it hangs, in the hands of whoever steers it. The hatch is
 -- kept shut however long that is.
 local function hang(route: Route, flight: Flight, reason: string?): boolean
+    flight.land_tick = nil
     if not advance(route, flight, dispatch.HELM, nil, reason) then
         return false
     end
@@ -266,6 +322,7 @@ local function forget_spot(route: Route, flight: Flight): ()
     if flight.target == "spot" then
         blast.stop(route, flight, "spot")
         flight.target = flight.home or "apron"
+        flight.land_tick = nil
         flight.warned = false
         leave_spot(route, flight)
     end
@@ -285,81 +342,105 @@ end
 
 -- Unlocks a ship that has come to rest. While the gate has no power its doors
 -- stay bolted until it returns.
-local function park(route: Route, flight: Flight): ()
+local function park(route: Route, flight: Flight): boolean
     local result = doors.release(doors.leaves(route, flight, { flight.target }))
     if result == "clear" then
-        advance(route, flight, "ready", nil, nil)
+        return advance(route, flight, "ready", nil, nil)
     elseif result == "power" then
-        advance(route, flight, "power", timings.DOOR_RETRY_SECONDS, nil)
-    else
-        advance(route, flight, "hatches", timings.BOLT_SECONDS, nil)
+        return advance(route, flight, "power", timings.DOOR_RETRY_SECONDS, nil)
     end
+    return advance(route, flight, "hatches", timings.BOLT_SECONDS, nil)
 end
 
--- Only the berth timer issues moves and requests flight maps. Its own
--- completion handlers settle the receipts, including the initial reposition.
-function dispatch.start_shift(first_spawn_tick: number): ()
-    passengers.prepare()
-    local arrivals, inbound = passengers.service("arrivals")
-    if arrivals and inbound then
-        inbound.shift_tick = first_spawn_tick
-        local landing = first_spawn_tick + sim.ticks(timings.LANDING_SECONDS)
-        inbound.land_tick = landing
-        wake(arrivals.ground, landing, passengers.remaining(landing), TOUCHDOWN)
-        steer(arrivals, inbound, "apron")
-        passengers.warn(arrivals, inbound, passengers.remaining(landing))
-        advance(arrivals, inbound, "boarding", sim.seconds(1), nil)
+-- Reserve the trip before announcing it or requesting another timer. A
+-- round-scoped retry has no actor, so its console gives the opening warning.
+local function board_service(route: Route, flight: Flight, anchored: boolean): boolean
+    if not wake(route.ground, flight.serial + 1, sim.seconds(1)) then
+        return false
     end
-    local departures, liner = passengers.service("departures")
-    if departures and liner then
-        liner.shift_tick = first_spawn_tick
-        wake(departures.ground, 0, sim.seconds(1), dispatch.SKY)
-        if liner.at == "apron" then
-            liner.staging = true
-            steer(departures, liner, "terminal")
-            advance(departures, liner, "boarding", sim.seconds(1), nil)
-        else
-            park(departures, liner)
+    if route.letter == "a" then
+        if anchored and not warning.trip(route, flight, "apron") then
+            sim.timer.cancel({ scope = route.ground, id = dispatch.TIMER, key = flight_wakes.TRIP })
+            return false
         end
+        steer(route, flight, "apron")
+        if anchored then
+            flight.warned = true
+            local clock = timings.LANDING_WARNING_SECONDS
+            local landing = sim.tick() + sim.ticks(clock)
+            flight.land_tick = landing
+            wake(route.ground, landing, clock, flight_wakes.TOUCHDOWN)
+        end
+    else
+        flight.staging = true
+        steer(route, flight, "terminal")
     end
+    return advance(route, flight, "boarding", nil, nil)
+end
+
+-- Nil leaves this service on the mode's retry clock with the original spawn.
+function dispatch.start_service(placement: string, first_spawn_tick: number, joining: boolean): boolean?
+    local instance = sim.join_instance()
+    if not instance then
+        return false
+    end
+    local route, flight, surveyed = berths.passenger_service(instance, placement)
+    if not route or not flight then
+        return if surveyed then false else nil
+    end
+    flight.shift_tick = first_spawn_tick
+    local arrivals = placement == "arrivals"
+    if not arrivals and flight.at ~= "apron" then
+        if not park(route, flight) then
+            return nil
+        end
+    elseif not board_service(route, flight, joining) then
+        return nil
+    end
+    berths.link(route, flight)
+    if not arrivals then
+        wake(route.ground, 0, sim.seconds(1), dispatch.SKY)
+    end
+    return true
 end
 
 -- The shift timer wakes this service before each launch. Hatches and engine
 -- cues count back from the original clock, including at fractional tick rates.
-function dispatch.shift_event(key: string): ()
+-- As for start_service, nil retries and false means there is no trip to start.
+function dispatch.shift_event(key: string, times: timings.DepartureTimes): boolean?
     local instance = sim.join_instance()
     if not instance then
-        return
+        return false
     end
-    local route, kept = berths.serving(instance, "departures")
+    local route, kept, surveyed = berths.serving(instance, "departures")
     if not route or not kept or not kept.shift_tick then
-        return
+        return if surveyed then false else nil
     end
     local flight = table.clone(kept)
+    -- An overdue shift wake can race the initial move to the terminal.
+    if flight.staging then
+        return nil
+    end
     local stop = berths.stop(route, flight)
     local launch: number
     if key == "departures_inbound" and stop == "terminal" and not flight.move_from then
-        local landing = kept.shift_tick + sim.ticks(timings.DEPARTURES_DOCK_SECONDS)
+        local landing = kept.shift_tick + sim.ticks(times.dock_seconds)
         flight.land_tick = landing
-        wake(route.ground, landing, passengers.remaining(landing), TOUCHDOWN)
         launch = landing - sim.ticks(timings.TAKEOFF_SECONDS + timings.LANDING_SECONDS)
     elseif key == "departures_outbound" and (stop == "apron" or (stop == "transit" and flight.target == "apron")) then
-        launch = kept.shift_tick + sim.ticks(timings.DEPARTURES_LEAVE_SECONDS)
+        launch = kept.shift_tick + sim.ticks(times.leave_seconds)
+    elseif key == "departures_outbound" and stop == "terminal" then
+        return nil
     else
-        return
+        return false
     end
     flight.staging = nil
     flight.launch_tick = launch
-    -- Equal-tick timers run in issue order. Reserve the launch before the
-    -- final door checks and the next round of passengers' breathing timers.
-    local delay = passengers.remaining(launch)
-    wake(route.ground, launch, delay, LIFTOFF)
     if stop == "transit" or flight.move_from then
-        -- A blocked approach can still arrive inside the boarding window.
-        save(route, flight)
-    else
-        depart(route, flight, stop, delay)
+        -- A blocked approach starts boarding with this deadline when it docks.
+        return save(route, flight) or nil
     end
+    return depart(route, flight, stop, passengers.remaining(launch)) or nil
 end
 
 -- Asks for the ship's own map until it is there. Asked again each time, so a map
@@ -456,8 +537,11 @@ end
 
 local function commission(route: Route): ()
     seek_sky(route)
-    local flight = berths.commission(route)
-    if not flight then
+    local flight, surveyed = berths.commission(route)
+    if not surveyed then
+        wake(route.ground, 0, timings.EXPECT_SECONDS)
+        return
+    elseif not flight then
         return
     end
     route.upper = if flight.upper then sim.resolve(flight.upper) else nil
@@ -492,6 +576,7 @@ local function divert(route: Route, flight: Flight): ()
         warning.unmark(pad, berths.hull(flight))
     end
     blast.stop(route, flight, flight.target)
+    flight.land_tick = nil
     steer(route, flight, berths.onward(flight, flight.target))
     fly(route, flight, "diverted", true)
 end
@@ -553,9 +638,11 @@ local function transfer(route: Route, flight: Flight, stop: Stop): ()
         depart(route, flight, stop, timings.IGNITION_SECONDS)
         return
     end
-    -- An unanswered stroke is asked for again.
-    local tank = berths.tank(route, flight, stop)
-    if
+    -- Retry an unfinished survey without issuing a stroke or waiting for a receipt.
+    local tank, surveyed = berths.tank(route, flight, stop)
+    if not surveyed then
+        advance(route, flight, flight.phase, timings.RETRY_SECONDS, nil)
+    elseif
         tank
         and advance(route, flight, flight.phase, timings.RETRY_SECONDS, nil)
         and cargo.pump(hold, tank, loading, flight.serial, hold_liters)
@@ -578,8 +665,8 @@ local function move(route: Route, flight: Flight, stop: Stop, sky: MapInstance?)
         flight.land_tick = nil
     end
     if not landing and not sky and not flight.staging then
-        seek_sky(route)
         advance(route, flight, "no_sky", timings.SKY_SECONDS, nil)
+        seek_sky(route)
         return
     end
     local spot = if landing and flight.target == "spot" then berths.pad(route, flight, "spot") else nil
@@ -643,6 +730,7 @@ local function refused(route: Route, flight: Flight, stop: Stop, reason: string)
         if flight.tries >= limit then
             divert(route, flight)
         else
+            flight.land_tick = sim.tick() + sim.ticks(timings.RETRY_SECONDS)
             advance(route, flight, "blocked", timings.RETRY_SECONDS, reason)
         end
         return
@@ -682,6 +770,9 @@ function dispatch.approach(ev: TimerFirePayload): ()
             local left = passengers.remaining(flight.land_tick)
             if route.letter ~= "a" then
                 course.approach(lies, pad)
+                -- B may have missed its approach while still staging. Its
+                -- warning starts here at the earliest, even past its dock time.
+                left = math.max(left, timings.LANDING_WARNING_SECONDS)
             end
             course.descend(lies, left)
         else
@@ -700,17 +791,11 @@ local function launch(route: Route, flight: Flight, stop: Stop): ()
         return
     end
     local arriving = route.letter == "a" and flight.land_tick ~= nil
-    if arriving and flight.phase == "boarding" then
-        local at = route.ground.tile
-        if at then
-            warning.call(at, route.letter)
-        end
-    end
     local sky, availability = ship_maps.of(route.letter)
     if not sky then
         flight.seal_looks = 0
-        seek_sky(route, availability)
         advance(route, flight, "no_sky", timings.SKY_SECONDS, nil)
+        seek_sky(route, availability)
         return
     end
     local launch_tick = flight.launch_tick
@@ -731,9 +816,12 @@ local function launch(route: Route, flight: Flight, stop: Stop): ()
         move(route, flight, stop, sky)
         return
     end
-    flight.seal_looks = look
     local leaves = doors.leaves(route, flight, { stop })
-    doors.sweep(leaves, flight)
+    if doors.sweep(leaves, flight) == nil then
+        advance(route, flight, "hatches", wait, nil)
+        return
+    end
+    flight.seal_looks = look
     doors.secure(leaves)
     advance(route, flight, "hatches", wait, nil)
 end
@@ -750,19 +838,24 @@ function dispatch.fire(ev: TimerFirePayload): ()
         end
         return
     end
-    -- A deadline is identified by its absolute tick, independent of the door
-    -- check serial. The regular trip timer remains a fallback on refusal.
-    if ev.key == LIFTOFF or ev.key == TOUCHDOWN then
-        local landing = ev.key == TOUCHDOWN
-        local deadline = if landing then flight.land_tick else flight.launch_tick
-        if deadline ~= ev.payload.serial or flight.move_from or landing ~= (flight.at == "transit") then
+    if not flight_wakes.matches(ev, flight) then
+        return
+    end
+    -- An early touchdown segment can run before launch. Check position
+    -- only when the whole wait ends.
+    if ev.key == flight_wakes.LIFTOFF or ev.key == flight_wakes.TOUCHDOWN then
+        if flight.move_from or (ev.key == flight_wakes.TOUCHDOWN) ~= (flight.at == "transit") then
             return
         end
-    elseif flight.serial ~= ev.payload.serial then
-        return
     end
     if flight.phase == dispatch.EXPECTING then
         first_trip(route, flight)
+        return
+    elseif flight.phase == "boarding" and flight.shift_tick and route.letter == "a"
+        and flight.target == "apron" and not flight.warned then
+        if not board_service(route, flight, true) then
+            wake(ground, ev.payload.serial, timings.EXPECT_SECONDS)
+        end
         return
     end
     receipts.clear(route.ground)
@@ -781,7 +874,13 @@ function dispatch.fire(ev: TimerFirePayload): ()
     elseif move_from then
         refused(route, flight, stop, "unanswered")
     elseif stop == "transit" then
-        move(route, flight, stop, nil)
+        if not flight.warned then
+            commit(route, flight)
+        elseif flight.land_tick and sim.tick() < flight.land_tick then
+            wake(ground, flight.serial, passengers.remaining(flight.land_tick))
+        else
+            move(route, flight, stop, nil)
+        end
     elseif flight.phase == "loading" or flight.phase == "unloading" then
         transfer(route, flight, stop)
     elseif stop == flight.target and not flight.land_tick then
@@ -819,7 +918,11 @@ function dispatch.doors(ev: TimerFirePayload): ()
     local exiting = flight.shift_tick and route.letter == "a" and flight.target == "terminal"
     local leaves = if exiting then doors.leaves(route, flight, { "terminal" })
         else doors.leaves(route, flight, { "apron", "terminal", "spot" })
-    if doors.sweep(leaves, flight) then
+    local swept = doors.sweep(leaves, flight)
+    if swept == nil then
+        wake(route.ground, flight.serial, timings.DOOR_RETRY_SECONDS, dispatch.DOORS)
+        return
+    elseif swept then
         save(route, flight)
     end
     local wait = doors.secure(leaves)

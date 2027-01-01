@@ -1,3 +1,4 @@
+local areas = require("@lib/areas")
 local cell_gear = require("@lib/cell_gear")
 local blast = require("@lib/blast")
 local blood_identity = require("@lib/blood_identity")
@@ -13,6 +14,7 @@ local disinfection = require("@lib/medical/disinfection")
 local dock = require("@lib/dock")
 local door_crush = require("@lib/door_crush")
 local electrocution = require("@lib/electrocution")
+local endpoints = require("@lib/rounds/endpoints")
 local fall = require("@lib/fall")
 local freezer_watch = require("@lib/closets/freezer_watch")
 local ignition = require("@lib/ignition")
@@ -21,6 +23,7 @@ local iv_flow = require("@lib/medical/iv_flow")
 local iv_line = require("@lib/medical/iv_line")
 local latch_orders = require("@lib/closets/latch_orders")
 local liquid_splash = require("@lib/liquid_splash")
+local map_boot = require("@lib/map_boot")
 local matter_examine = require("@lib/matter_examine")
 local mind_resume = require("@lib/crew/mind_resume")
 local preserved_organ = require("@lib/medical/preserved_organ")
@@ -214,13 +217,13 @@ sim.handle("round.end", { kind = "react" }, function()
     crew_record.on_round_end()
 end)
 
-local function tally(key: string)
-    return function(_ev)
+local function tally(key: string): (ev: MatterIgnitionDonePayload | MatterExtinguishedDonePayload) -> ()
+    return function(ev: MatterIgnitionDonePayload | MatterExtinguishedDonePayload)
         local count = (fire_counts[key] or 0) + 1
         fire_counts[key] = count
         sim.ledger.record({
             kind = "lunatic/tfs:fire_count",
-            fields = { kind = key, count = count },
+            fields = { kind = key, count = count, area = areas.name(ev.at) },
         })
     end
 end
@@ -299,16 +302,13 @@ local disinfection_sweep = sim.define("sweep", disinfection.SWEEP_ID, {
 })
 disinfection_sweep:handle("sweep.page", { kind = "react" }, disinfection.on_sweep_page)
 
--- The shift clock's own words and round-scoped timers. `content/lib/shift.luau`
--- is the policy and every `gamemodes/` file declares the numbers; what lives
--- here is what the pack DECLARES rather than what it decides.
---
--- Each line is one finished sentence with its values passed in, never a
--- fragment another site frames (docs/LOCALIZATION.md §5). The last
--- minute gets its own line rather than a plural carrying a one. What
--- each one SAYS is in `locale/<tag>.json` beside every other word this
--- pack has; declared here because the shift's keys are the pack's own
--- vocabulary whether or not a language renders them.
+-- Both modes use the same authority routes and announcement identity.
+sim.define("message", "lunatic/tfs:lib.rounds.announcement", { placeholders = { "text" } })
+sim.handle("http.request", { kind = "react" }, endpoints.on_request)
+
+-- Settings supply the shift duration. Each mode chooses the warnings and
+-- grace period. The shift clock owns the round timers (lib/shift.luau).
+sim.define("message", "lunatic/tfs:departure_approach", { placeholders = {} })
 sim.define("message", "lunatic/tfs:departure_notice", { placeholders = {} })
 sim.define("message", "lunatic/tfs:shift_warning", { placeholders = { "minutes" } })
 sim.define("message", "lunatic/tfs:shift_final_minute", { placeholders = {} })
@@ -326,6 +326,7 @@ shift_end_timer:handle("timer.fire", { kind = "react" }, shift.on_timer_fire)
 
 -- Breathing, internals, and inhalation (`content/lib/breathing.luau`).
 breathing.register()
+map_boot.register_seams()
 surgery.register()
 radiation_decon.register()
 radiation_fire_emit.register()

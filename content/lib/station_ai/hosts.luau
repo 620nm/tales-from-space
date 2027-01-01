@@ -25,10 +25,25 @@ local function matches(box: Handle, scope: Scope): boolean
     return false
 end
 
-function hosts.boxes(scope: Scope): { Handle }
+-- Only a complete site scan can establish that a box or body stands alone.
+-- An empty list proves absence. Nil leaves the site unresolved.
+function hosts.site_candidates(page: ThingPage): { Handle }?
+    return if page.cut_short or page.next_cursor ~= nil then nil else page.rows
+end
+
+local function collect_boxes(scope: Scope, tile: TileAddress?): { Handle }?
     local boxes: { Handle } = {}
     for _, prototype in NETWORK_BOXES do
-        for _, box in sim.query.all(prototype) do
+        local page = sim.query.things({
+            center = tile,
+            shape = if tile then { circle = { radius = 0 } } else nil,
+            filter = { prototype = prototype, placement = if tile then "placed" else "either" },
+        })
+        local candidates = hosts.site_candidates(page)
+        if candidates == nil then
+            return nil
+        end
+        for _, box in candidates do
             if matches(box, scope) then
                 boxes[#boxes + 1] = box
             end
@@ -37,23 +52,18 @@ function hosts.boxes(scope: Scope): { Handle }
     return boxes
 end
 
--- Filter at the tile so neither other maps nor piles of unrelated items
--- can push a host out of the bounded spatial result.
-function hosts.fitted_at(tile: TileAddress): { Handle }
-    local boxes: { Handle } = {}
-    for _, prototype in NETWORK_BOXES do
-        for _, box in sim.query.range(tile, 0, { prototype = prototype }) do
-            if matches(box, "fitted") then
-                boxes[#boxes + 1] = box
-            end
-        end
-    end
-    return boxes
+function hosts.boxes(scope: Scope): { Handle }
+    -- Commission no shell when either family may still contain a rival.
+    return collect_boxes(scope, nil) or {}
+end
+
+function hosts.fitted_at(tile: TileAddress): { Handle }?
+    return collect_boxes("fitted", tile)
 end
 
 function hosts.sole_box(tile: TileAddress): Handle?
     local boxes = hosts.fitted_at(tile)
-    return if #boxes == 1 then boxes[1] else nil
+    return if boxes and #boxes == 1 then boxes[1] else nil
 end
 
 -- Return the live online hub `LinkState` for an `access_point` or `apn`, or nil.
@@ -105,7 +115,16 @@ function hosts.hosted_ai(box: Handle?): (Handle?, Mind?)
     if tile == nil or hosts.sole_box(tile) ~= box then
         return nil, nil
     end
-    for _, candidate in sim.query.range(tile, 0, {}) do
+    local page = sim.query.things({
+        center = tile,
+        shape = { circle = { radius = 0 } },
+        filter = { kind = "body", placement = "placed" },
+    })
+    local candidates = hosts.site_candidates(page)
+    if candidates == nil then
+        return nil, nil
+    end
+    for _, candidate in candidates do
         local ai_body, ai_mind = hosts.is_live_station_ai(candidate)
         if ai_body ~= nil and ai_mind ~= nil then
             return ai_body, ai_mind

@@ -225,18 +225,8 @@ end
 local function build_view(
     player: Player,
     key: string,
-    counts: { [string]: number },
-    shared_role_rows: { CrewRoleRow }?
+    role_rows: { CrewRoleRow }
 ): JsonObjectInput
-    local role_rows = shared_role_rows
-    if role_rows == nil then
-        local available = map_markers.available_roles(sim.join_instance())
-        -- A private reply can see a change between two public snapshots.
-        if not same_by_role(last_available, available) then
-            last_available = nil
-        end
-        role_rows = build_role_rows(counts, available)
-    end
     local note = notes[key]
     return {
         kind = "crew",
@@ -254,9 +244,8 @@ end
 local function send_screen(
     player: Player,
     key: string,
-    counts: { [string]: number },
     opening: boolean,
-    shared_role_rows: { CrewRoleRow }?
+    role_rows: { CrewRoleRow }
 ): ()
     -- Declared in every state so a press is never undeclared (R9).
     if opening then
@@ -264,25 +253,55 @@ local function send_screen(
             participant = player,
             channel = join_board.CHANNEL,
             title = sim.msg("lunatic/tfs:ui.crew.title", {}),
-            view = build_view(player, key, counts, shared_role_rows),
+            view = build_view(player, key, role_rows),
             actions = { [join_board.ACTION] = JOIN_INPUT_MAX },
         })
     else
         ui.update_participant({
             participant = player,
             channel = join_board.CHANNEL,
-            view = build_view(player, key, counts, shared_role_rows),
+            view = build_view(player, key, role_rows),
             actions = { [join_board.ACTION] = JOIN_INPUT_MAX },
         })
     end
+end
+
+-- An interrupted scan has only the query's return reserve. Leave any
+-- private note queued and force a new snapshot on the next clock.
+local function defer_refresh(): ()
+    last_counts = nil
+    last_available = nil
+end
+
+local function private_screen(
+    player: Player,
+    key: string,
+    counts: { [string]: number },
+    opening: boolean,
+    available: { [string]: boolean }?
+): boolean
+    local offered = available or map_markers.available_roles(sim.join_instance())
+    if not offered then
+        defer_refresh()
+        if opening then
+            -- Later updates need an open participant document.
+            send_screen(player, key, true, {})
+        end
+        return false
+    end
+    -- A private reply can see a change between two public snapshots.
+    if not same_by_role(last_available, offered) then
+        last_available = nil
+    end
+    send_screen(player, key, opening, build_role_rows(counts, offered))
+    return true
 end
 
 local function push_all(
     counts: { [string]: number },
     existing_minds: { Mind }?,
     available: { [string]: boolean }?
-): ()
-    last_counts = counts
+): boolean
     local minds = existing_minds or sim.query.minds({ current = true })
     local role_rows: { CrewRoleRow }? = nil
     for _, mind in minds do
@@ -292,42 +311,56 @@ local function push_all(
         end
         local key = player.key
         if participants[key] then
-            if role_rows == nil then
+            local rows: { CrewRoleRow }
+            if role_rows then
+                rows = role_rows
+            else
                 local offered = available or map_markers.available_roles(sim.join_instance())
+                if not offered then
+                    defer_refresh()
+                    return false
+                end
                 last_available = offered
-                role_rows = build_role_rows(counts, offered)
+                rows = build_role_rows(counts, offered)
+                role_rows = rows
             end
-            send_screen(player, key, counts, false, role_rows)
+            send_screen(player, key, false, rows)
         end
     end
+    last_counts = counts
+    return true
 end
 
 -- Only a connected participant without a body can see the board. Share
 -- one marker scan across everyone waiting, even when no claims remain.
-local function refresh_openings(counts: { [string]: number }, existing_minds: { Mind }?): ()
+local function refresh_openings(counts: { [string]: number }, existing_minds: { Mind }?): boolean
     if next(participants) == nil then
-        return
+        return true
     end
     local minds = existing_minds or sim.query.minds({ current = true })
     for _, mind in minds do
         local player = mind.player
         if player and player.body == nil and player.mind == mind and participants[player.key] then
             local available = map_markers.available_roles(sim.join_instance())
-            if not same_by_role(last_available, available) then
-                push_all(counts, minds, available)
+            if not available then
+                return false
             end
-            return
+            if not same_by_role(last_available, available) then
+                return push_all(counts, minds, available)
+            end
+            return true
         end
     end
+    return true
 end
 
 local function refresh_if_changed_with(
     minds: { Mind }?,
     settled: { string }?,
     known_counts: { [string]: number }?
-): ()
+): boolean
     if not active then
-        return
+        return true
     end
     local counts: { [string]: number }
     if known_counts ~= nil then
@@ -335,27 +368,37 @@ local function refresh_if_changed_with(
     else
         local ok, current = pcall(current_counts, minds, settled, nil)
         if not ok then
-            return
+            return false
         end
         counts = current
     end
     if not same_by_role(last_counts, counts) then
-        push_all(counts, minds)
+        return push_all(counts, minds)
     elseif minds and (settled == nil or #settled < #minds) then
-        refresh_openings(counts, minds)
+        return refresh_openings(counts, minds)
     end
+    return true
 end
 
 function join_board.refresh_if_changed(): ()
     refresh_if_changed_with(nil, nil, nil)
 end
 
-local function reply_player(player: Player, status: string, counts: { [string]: number }?): ()
-    local key = player.key
+local function note_reply(key: string, status: string): ()
     replies[key] = (replies[key] or 0) + 1
     notes[key] = status
+end
+
+local function reply_player(
+    player: Player,
+    status: string,
+    counts: { [string]: number }?,
+    available: { [string]: boolean }?
+): ()
+    local key = player.key
+    note_reply(key, status)
     local snapshot = counts or last_counts or current_counts()
-    send_screen(player, key, snapshot, false, nil)
+    private_screen(player, key, snapshot, false, available)
 end
 
 local function on_participant_join(ev: ParticipantJoinDonePayload): ()
@@ -364,7 +407,7 @@ local function on_participant_join(ev: ParticipantJoinDonePayload): ()
     participants[key] = true
     local counts = last_counts or current_counts()
     last_counts = counts
-    send_screen(player, key, counts, true, nil)
+    private_screen(player, key, counts, true, nil)
 end
 
 local function on_round_bootstrap(): ()
@@ -492,11 +535,14 @@ local function on_action(ev: UiActionPayload): ()
     end
     -- A stale or forged choice must still qualify on this map before
     -- an arrivals deck can offer a place.
-    local tile = if map_markers.role_available(role_id, sim.join_instance())
-        then map_markers.late_player_spawn(role_id, "crew")
-        else nil
+    local tile, available = map_markers.late_player_spawn(role_id, "crew")
+    if not available then
+        note_reply(key, "no_spawn_point")
+        defer_refresh()
+        return
+    end
     if tile == nil then
-        reply_player(player, "no_spawn_point", counts or current_counts())
+        reply_player(player, "no_spawn_point", counts or current_counts(), available)
         return
     end
     local draft = player.draft
@@ -530,7 +576,7 @@ local function on_body_spawned(ev: EntitySpawnDonePayload): ()
             then "no_spawn_point"
             else "spawn_refused"
         if player ~= nil then
-            pcall(reply_player, player, status, nil)
+            pcall(reply_player, player, status, nil, nil)
         end
         return
     end
@@ -551,7 +597,7 @@ local function on_body_spawned(ev: EntitySpawnDonePayload): ()
     if player ~= nil then
         local key = player.key
         notes[key] = nil
-        send_screen(player, key, current_counts(), false, nil)
+        private_screen(player, key, current_counts(), false, nil)
     end
 end
 
@@ -559,7 +605,8 @@ function join_board.install_body(behavior: Definition): ()
     behavior:handle("entity.spawn.done", { kind = "react" }, on_body_spawned)
 end
 
--- Return current holders in census order for the mode's next clock consumer.
+-- Return holders in census order. Nil tells the mode to stop this clock
+-- handler when the round is inactive or the board survey was interrupted.
 function join_board.on_second(_ev: ClockSecondPayload, tracked_role: string): { Mind }?
     if not is_playing() then
         return nil
@@ -572,8 +619,7 @@ function join_board.on_second(_ev: ClockSecondPayload, tracked_role: string): { 
         and next(cooldown_drops) == nil
         and published ~= nil and counts_are_zero(published)
     then
-        refresh_openings(published, nil)
-        return {}
+        return if refresh_openings(published, nil) then {} else nil
     end
     local minds = sim.query.minds({ current = true })
     local holders: { Mind } = {}
@@ -638,7 +684,10 @@ function join_board.on_second(_ev: ClockSecondPayload, tracked_role: string): { 
                 if participants[key] then
                     notes[key] = "cooldown"
                     counts = counts or current_counts(minds, settled)
-                    pcall(send_screen, player, key, assert(counts), false, nil)
+                    local ok, sent = pcall(private_screen, player, key, assert(counts), false, nil)
+                    if not ok or not sent then
+                        return nil
+                    end
                 end
                 remaining -= 1
                 if remaining == 0 then
@@ -648,8 +697,7 @@ function join_board.on_second(_ev: ClockSecondPayload, tracked_role: string): { 
         end
         table.clear(cooldown_drops)
     end
-    refresh_if_changed_with(minds, settled, counts)
-    return holders
+    return if refresh_if_changed_with(minds, settled, counts) then holders else nil
 end
 
 function join_board.install_roles(behavior: Definition): ()

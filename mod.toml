@@ -38,6 +38,7 @@ native_edges = [
     "lifecycle.level_crossing",
     "lifecycle.structure_replace",
     "lifecycle.body_spawn",
+    "lifecycle.participant_admit",
     "lifecycle.participant_mind_needed",
     "lifecycle.participant_join",
     "lifecycle.player_join",
@@ -69,6 +70,7 @@ native_edges = [
     "lifecycle.round_end",
     "lifecycle.round_allocate",
     "lifecycle.round_bootstrap",
+    "http.request",
     "staff.action",
     "maps.lifecycle",
     "maps.entity_transfer",
@@ -114,6 +116,7 @@ native_edges = [
     "radiation.dose",
     "film.transfer",
     "radiation.decay_onset",
+    "area.crossing",
 ]
 
 [paths]
@@ -175,6 +178,8 @@ prototype_handlers = true
 global_handlers = true
 notify_audience = true
 notify_private = true
+# Both modes check admission before a participant takes a seat.
+participant_control = true
 # The transceiver hosts guest scripts: its `carry` program slot compiles
 # and runs player-authored .disl files (content/lib/program_slot.luau).
 disl_host = true

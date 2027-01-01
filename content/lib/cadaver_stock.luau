@@ -56,20 +56,44 @@ local function roll(count: number): number
     return math.min(count, math.floor(sim.random(STREAM) * count) + 1)
 end
 
-local function closed_chambers(instance: MapInstance): { Handle }
-    local closed: { Handle } = {}
-    for _, chamber in sim.query.all(CHAMBER) do
+type Chamber = { entity: Handle, x: number, y: number, order: number }
+
+-- Seeded chamber draws run by absolute column, then row, newest first on a tie.
+local function closed_chambers(instance: MapInstance): { Chamber }
+    local chambers = sim.query.things({
+        shape = { instance = instance },
+        filter = { prototype = CHAMBER, placement = "placed" },
+        order = "oldest",
+    })
+    local closed: { Chamber } = {}
+    if chambers.cut_short then
+        return closed
+    end
+    for index, chamber in chambers.rows do
         local at = chamber.tile
         if
             at ~= nil
-            and at.instance == instance
             and chamber.prototype == CHAMBER
             and chamber.state == closet_data.closed_state
             and #(chamber.contents or {}) == 0
         then
-            closed[#closed + 1] = chamber
+            closed[#closed + 1] = {
+                entity = chamber,
+                x = at.absolute_x,
+                y = at.absolute_y,
+                order = index,
+            }
         end
     end
+    table.sort(closed, function(left: Chamber, right: Chamber): boolean
+        if left.x ~= right.x then
+            return left.x < right.x
+        end
+        if left.y ~= right.y then
+            return left.y < right.y
+        end
+        return left.order > right.order
+    end)
     return closed
 end
 
@@ -96,7 +120,7 @@ function cadaver_stock.stock(instance: MapInstance): ()
     local reuse = #chambers < BODY_COUNT
     for _ = 1, BODY_COUNT do
         local index = roll(#chambers)
-        local chamber = chambers[index]
+        local chamber = chambers[index].entity
         if not reuse then
             table.remove(chambers, index)
         end

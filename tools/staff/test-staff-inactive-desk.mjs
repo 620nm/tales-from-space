@@ -18,7 +18,10 @@ const output = await build({
     resolveDir: fileURLToPath(new URL("../../ui", import.meta.url)),
     loader: "ts",
   },
-  alias: { "@lunatic/ui": resolve(engine, "pack-ui/sdk/index.ts") },
+  alias: {
+    "@lunatic/ui": resolve(engine, "pack-ui/sdk/index.ts"),
+    "@lunatic/pack-ui/staff-settings": resolve(engine, "pack-ui/sdk/staff-settings.ts"),
+  },
   bundle: true,
   format: "esm",
   platform: "node",
@@ -83,11 +86,12 @@ function inactiveDeskView(extraPayload = {}) {
   };
 }
 
-test("inactive desk forces durable cases workspace and omits live tab and exit control", () => {
-  const view = inactiveDeskView();
+test("inactive desk forces durable cases workspace and omits live controls", () => {
+  const view = inactiveDeskView({ settings_available: true });
   const tree = ui.render(view);
 
   assert.equal(findNode(tree, "staff/workspace-nav/live"), null);
+  assert.equal(findNode(tree, "staff/workspace-nav/settings"), null);
   assert.equal(findNode(tree, "staff/header/exit"), null);
   // The desk is opaque so the HUD's lobby beneath never reads through.
   assert(tree.class.includes("staff-shell-desk"));

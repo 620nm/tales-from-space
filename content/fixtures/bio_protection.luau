@@ -47,12 +47,16 @@ if sim ~= nil then
         )
 
         local nearby_internals_user = false
-        for _, candidate in sim.query.range(actor.tile, 3, {}) do
-            if candidate ~= actor and sim.body.read(candidate) ~= nil then
-                if airborne.uses_internals(candidate) then
-                    assert(airborne.body_source_is_blocked(candidate), "the active internals body cannot emit")
-                    nearby_internals_user = true
-                end
+        local nearby = sim.query.things({
+            center = actor,
+            shape = { circle = { radius = 3 } },
+            filter = { placement = "placed", kind = "body" },
+        })
+        assert(not nearby.cut_short, "the probe checks every nearby body")
+        for _, candidate in nearby.rows do
+            if candidate ~= actor and airborne.uses_internals(candidate) then
+                assert(airborne.body_source_is_blocked(candidate), "the active internals body cannot emit")
+                nearby_internals_user = true
             end
         end
         assert(nearby_internals_user, "a nearby carried tank has an accepted active-supply receipt")

@@ -34,7 +34,11 @@
                 " #___# ",
                 " _____ ",
             ],
-            tagged_areas: [(bounds: (min: (x: 2, y: 3), max: (x: 2, y: 3)), tags: ["ship_courier"])],
+            tagged_areas: [
+                (key: "cabin", name: (key: "lunatic/tfs:area.courier_cabin.name"), priority: 10, spans: [(y: 0, x0: 3, x1: 3), (y: 1, x0: 3, x1: 3), (y: 2, x0: 3, x1: 3), (y: 3, x0: 1, x1: 5), (y: 4, x0: 1, x1: 5), (y: 5, x0: 1, x1: 5), (y: 6, x0: 1, x1: 5), (y: 7, x0: 1, x1: 5)], tags: ["room", "ship"], kind: "ship", fields: {"hull": "courier"}),
+                (key: "engines", name: (key: "lunatic/tfs:area.courier_engines.name"), priority: 10, spans: [(y: 9, x0: 2, x1: 4), (y: 10, x0: 1, x1: 5)], tags: ["room", "ship"], kind: "ship", fields: {"hull": "courier"}),
+                (key: "helm", name: (key: "lunatic/tfs:area.courier_helm.name"), priority: 20, spans: [(y: 3, x0: 2, x1: 2)], tags: ["ship", "ship_courier"], kind: "ship", fields: {"hull": "courier"}),
+            ],
             painted: [
                 (3, 0, "breathable_air"),
                 (3, 1, "breathable_air"),

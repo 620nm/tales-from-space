@@ -1,6 +1,7 @@
 -- What a ship does to whoever and whatever it comes down on. The engine pushes
 -- them out from under the hull and reports each; this decides who dies.
 -- tgstation/code/modules/shuttle/mobile_port/shuttle_move_callbacks.dm:20-46.
+local areas = require("@lib/areas")
 local berths = require("@lib/shuttles/berths")
 local body_ops = require("@lib/body_ops")
 local timings = require("@lib/shuttles/timings")
@@ -125,6 +126,7 @@ local function kill(body: Handle, at: TileAddress, blow: Blow): ()
             site = blow.site,
             sent_by = crush.sender(blow),
             sender_name = blow.sender_name,
+            area = areas.name(at),
         },
     })
     body_ops.gib(body, {

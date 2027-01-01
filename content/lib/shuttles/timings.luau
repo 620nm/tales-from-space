@@ -3,6 +3,14 @@
 -- tgstation/code/__DEFINES/shuttles.dm.
 local timings = {}
 
+-- Simulation seconds from first crew spawn, including the two staging wakes.
+export type DepartureTimes = {
+    inbound_seconds: number,
+    dock_seconds: number,
+    outbound_seconds: number,
+    leave_seconds: number,
+}
+
 -- The two legs of a flight, along the paths of content/regions/motions.ron. The
 -- landing lasts at least as long as its warning.
 timings.TAKEOFF_SECONDS = 5
@@ -50,14 +58,36 @@ timings.SHED_SECONDS = 0.25
 timings.BOLT_SECONDS = 0.25
 -- One pump stroke of the tanker.
 timings.STROKE_SECONDS = 1.5
--- Station passengers count from the first spawn. Service A starts with the
--- landing leg. B comes down and leaves on these two marks of the shift.
-timings.DEPARTURES_DOCK_SECONDS = 55 * 60
-timings.DEPARTURES_LEAVE_SECONDS = 58 * 60
+-- B normally boards for three minutes and leaves two minutes before shift end.
+-- The five-minute arrival notice replaces the matching shift warning.
+local DOCK_BEFORE_END_SECONDS = 5 * 60
+local LEAVE_BEFORE_END_SECONDS = 2 * 60
+timings.NOTICE_BEFORE_END_SECONDS = DOCK_BEFORE_END_SECONDS + 5 * 60
+local INBOUND_LEAD_SECONDS = 20
+local OUTBOUND_LEAD_SECONDS = 10
 -- How often a scheduled ship looks for the first person in the round.
 timings.EXPECT_SECONDS = 1
 -- First departure of each scheduled service after that person is in.
 local FIRST_DEPARTURE_SECONDS: { [string]: number } = { a = 9, c = 19 }
 timings.FIRST_DEPARTURE_SECONDS = table.freeze(FIRST_DEPARTURE_SECONDS)
+
+-- Even the shortest shift leaves one launch cue for initial staging and
+-- another for boarding before the next wake. Neither flight is shortened.
+function timings.departures(total_seconds: number): DepartureTimes
+    local dock = math.max(
+        total_seconds - DOCK_BEFORE_END_SECONDS,
+        INBOUND_LEAD_SECONDS + timings.BEGIN_SOUND_SECONDS
+    )
+    local leave = math.max(
+        total_seconds - LEAVE_BEFORE_END_SECONDS,
+        dock + OUTBOUND_LEAD_SECONDS + timings.BEGIN_SOUND_SECONDS
+    )
+    return {
+        inbound_seconds = dock - INBOUND_LEAD_SECONDS,
+        dock_seconds = dock,
+        outbound_seconds = leave - OUTBOUND_LEAD_SECONDS,
+        leave_seconds = leave,
+    }
+end
 
 return table.freeze(timings)

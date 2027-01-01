@@ -69,12 +69,21 @@ function landing.tile(origin: TileAddress, dx: number, dy: number): TileAddress?
     return if edge_open(near, far) then far else nil
 end
 
+local function clear_of(at: TileAddress, kind: EntityKind): boolean
+    return sim.query.things({
+        center = at,
+        shape = { circle = { radius = 0 } },
+        filter = { kind = kind, placement = "placed" },
+        mode = "any",
+    }).any == false
+end
+
 local function is_clear(at: TileAddress): boolean
     local solid = sim.solid_at(at, "walk")
     if solid ~= nil and solid.blocking then
         return false
     end
-    return #sim.query.range(at, 0, { kind = "body" }) == 0 and #sim.query.range(at, 0, { kind = "structure" }) == 0
+    return clear_of(at, "body") and clear_of(at, "structure")
 end
 
 -- The first clear tile among `offsets` from `first` on, else the first one a way

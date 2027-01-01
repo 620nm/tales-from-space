@@ -94,7 +94,12 @@ local function send(actor: Handle, key: string): ()
 end
 
 local function part_at(tile: TileAddress, prototype: string): Handle?
-    for _, candidate in sim.query.range(tile, 0, { prototype = prototype }) do
+    -- A family query includes variants. The assembly requires the exact part.
+    for _, candidate in sim.query.things({
+        center = tile,
+        shape = { circle = { radius = 0 } },
+        filter = { prototype = prototype, placement = "placed" },
+    }).rows do
         if candidate.alive and candidate.prototype == prototype then
             return candidate
         end
@@ -341,7 +346,11 @@ local function refresh_around(part: Handle): ()
     end
     local previous_center: TileAddress? = nil
     local previous_ready = false
-    for _, near in sim.query.range(tile, REFRESH_TILES, {}) do
+    for _, near in sim.query.things({
+        center = tile,
+        shape = { circle = { radius = REFRESH_TILES } },
+        filter = { placement = "placed" },
+    }).rows do
         if near.alive then
             previous_center, previous_ready = mark(near, previous_center, previous_ready)
         end

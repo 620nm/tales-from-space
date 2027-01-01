@@ -1,22 +1,23 @@
 -- Test-only entrypoint for the copied pack's observer lens proofs.
 local observe = require("@lib/observation/observe_production")
 local ui_label = require("@lib/ui_label")
+local observe_anchors = require("@lib/observer_lens_fixture/observe_anchors")
+local selected_viewer = require("@lib/observer_lens_fixture/selected_viewer_handler")
+local clear_concealed = require("@lib/observer_lens_fixture/clear_concealed_handler")
+local prior_join = require("@lib/observer_lens_fixture/prior_join_handler")
 
-require("@lib/observer_lens_fixture/observe_anchors").attach(
-    observe,
-    sim,
-    require("@lib/observer_lens_fixture/selected_viewer_handler"),
-    require("@lib/observer_lens_fixture/clear_concealed_handler"),
-    require("@lib/observer_lens_fixture/prior_join_handler")
-)
+local attach: (any, any, any, any, any) -> () = observe_anchors.attach
+local observe_any: any = observe
+local sim_any: any = sim
+attach(observe_any, sim_any, selected_viewer, clear_concealed, prior_join)
 
 local CHANNEL = "observer_gate"
-local install = observe.install
+local install: (Definition) -> () = observe.install
 
 function observe.install(behavior: Definition): ()
     install(behavior)
     behavior:handle("participant.join.done", { kind = "react" }, function(ev: ParticipantJoinDonePayload)
-        if #sim.query.all("pump") ~= 1 then
+        if sim.query.things({ filter = { prototype = "pump" }, mode = "count" }).count ~= 1 then
             return
         end
         ui.open_participant({

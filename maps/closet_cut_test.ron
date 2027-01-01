@@ -5,6 +5,9 @@
     },
     levels: [(
         rows: [".."],
+        tagged_areas: [
+            (key: "test_room", name: (key: "lunatic/tfs:area.test_room.name"), priority: 10, spans: [(y: 0, x0: 0, x1: 1)], tags: ["room"], kind: "room"),
+        ],
         structures: [(1, 0, "player_spawn", { "fallback": true })],
     )],
     roof: [

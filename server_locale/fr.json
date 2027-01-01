@@ -1,5 +1,9 @@
 {
   "engine.door.refused": "Accès refusé.",
   "engine.door.unpowered": "Les moteurs du sas sont morts.",
-  "engine.radio.none": "Vous n'avez pas de radio ; vous le dites à voix haute."
+  "engine.radio.none": "Vous n'avez pas de radio ; vous le dites à voix haute.",
+  "lunatic/tfs:lib.admission.allowlist": "Ce profil ne figure pas sur la liste des profils autorisés.",
+  "lunatic/tfs:lib.admission.closed": "Ce serveur n’accepte pas de nouvelles connexions.",
+  "lunatic/tfs:lib.admission.full": "Le serveur est complet. Réessayez plus tard.",
+  "lunatic/tfs:lib.rounds.announcement": "Annonce de l’équipe — {text}"
 }

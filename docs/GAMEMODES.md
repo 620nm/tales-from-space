@@ -14,7 +14,7 @@ spells only `neutral`, and everything below is a name this pack invented.
 | Preparation | 120-second setup; Assistant fallback when opted in | Immediate start |
 | Joining | Crew screen (`lib/crew/join_board.luau`) | Body spawns on connection |
 | Spawn gear | Chosen role's kit (`content/kits/*.luau`) | `engineer` kit (`content/kits/engineer.luau`), without a role claim |
-| Disconnecting | Body persists for reconnect | Body and carried inventory despawn, and reconnect spawns a new body |
+| Ordinary disconnect | Body persists for reconnect | Body and carried inventory despawn, and reconnect spawns a new body |
 | Incapacitation | Respawn offered on a dead body (`round.respawn`, `"inanimate"` via `lib/rounds/respawn.luau`) | Respawn offered in critical state or death (`round.respawn`, `"uncontrollable"` via `lib/rounds/respawn.luau`) |
 | Respawning | Returns to the lobby on a fresh Mind | Seats a new body at once |
 | Body destroyed outright | A card says by what, and offers the crew screen or a look round (`lib/rounds/afterlife.luau`) | The same card offers a new body with the mode's kit, or a look round |
@@ -22,12 +22,19 @@ spells only `neutral`, and everything below is a name this pack invented.
 | Vending | Roundstart quantities deplete | Every shelf remains stocked forever |
 | Sky | Rolled (below) | Rolled (below) |
 | Playtesting | — | Default mode for standalone editor playtest (`playtest = true`) |
-| Shift | One hour | One hour — the same hour |
+| Shift starts | First crew spawn | Round start |
 
-Space Station is the home for imported station systems and the station shift
-itself. Free Build is a development construction playground; its rules exist to
-shorten the edit/test loop, not to become exceptions inside station gameplay,
-which is why it runs the same hour and the same map refresh.
+Select `mode` in the [server launch file](OPERATORS.md#first-launch).
+Free Build shortens the construction and testing loop while keeping the
+same shift length and map refresh as Space Station.
+
+## Connection admission
+
+Both modes install `content/lib/rounds/admission.luau`. The server checks
+[join rules and capacity](OPERATORS.md#join-and-shift-settings) before
+assigning a Mind, offering jobs or spawning a body. The welcome goes to
+the joining Mind privately. [Staff removal](STAFF.md#participant-access)
+preserves the Mind and body in either mode.
 
 ## Preparation
 
@@ -47,7 +54,7 @@ cohort waits for changed choices (`no_assignments`) instead of starting empty.
 engine's `docs/rounds/preparation.md` and `docs/rounds/allocation.md`.
 
 `free_build` omits `preparation`, retaining immediate connection spawn.
-Preparation does not spend the shift hour (`clock.second` starts at `playing`).
+Preparation takes no shift time (`clock.second` starts at `playing`).
 Reference: `code/controllers/subsystem/ticker.dm:44,134` and `job.dm:557`.
 
 ## Dead chat
@@ -111,9 +118,9 @@ the mode or kit there is nothing to seat.
 
 ## The shift
 
-Both modes use [the shift clock](gamemodes/shift.md). Space Station starts
-the hour at the first crew spawn and schedules [passenger flights](SHUTTLES.md)
-on maps with equipped berths.
+Both modes use [the shift clock](gamemodes/shift.md). Space Station schedules
+[passenger flights](SHUTTLES.md) on maps with equipped berths. Changing
+`lunatic/tfs:shift_minutes` leaves the current timetable intact.
 
 ## Skies
 

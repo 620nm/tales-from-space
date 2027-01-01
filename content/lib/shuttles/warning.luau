@@ -1,11 +1,13 @@
--- What the ground says and shows before a ship comes down on it, at a berth or
--- anywhere else. Each step runs at whatever speaks for the place (berths.voice).
+-- The pad and the cabin hear one warning. Only then can a trip count down.
 local observe = require("@lib/observation/observe")
 local berths = require("@lib/shuttles/berths")
+local call = require("@lib/shuttles/call")
+local flight_wakes = require("@lib/shuttles/flight_wakes")
+local passengers = require("@lib/shuttles/passengers")
 local timings = require("@lib/shuttles/timings")
 
 local warning = {}
-warning.START = "warning"
+type Service = { read letter: string, read placement: string }
 warning.PULSE = "marking"
 warning.MESSAGES = "lunatic/tfs:lib.shuttle.approach_"
 warning.CLEAR_PAD = "lunatic/tfs:lib.shuttle.clear_pad"
@@ -26,23 +28,14 @@ table.freeze(MARKS)
 -- level up, where the roof comes down. They may be out of sight of the gate, and
 -- a wall does not stop a loudspeaker. A beacon speaks and is not told, and
 -- nothing lands on an observer.
-local function clear_pad(speaker: Handle?, pad: berths.Frame, hull: berths.Hull): number
-    local center = berths.middle(hull, pad)
-    if not center then
-        return 0
-    end
+local function clear_pad(speaker: Handle?, pad: berths.Frame, hull: berths.Hull, nearby: { Handle }): number
     local told = 0
-    for up = 0, 1 do
-        local middle = sim.map_tile(center, center.x, center.y, center.z + up)
-        if middle then
-            for _, body in sim.query.range(middle, berths.reach(hull), { kind = "body" }) do
-                local at = body.tile
-                local ghost = sim.tag.has({ entity = body, tag = observe.BODY_TAG })
-                if at and body ~= speaker and not ghost and at.z == middle.z and berths.under_either(hull, pad, at) then
-                    sim.message.send({ recipient = body, message = sim.msg(warning.CLEAR_PAD, {}) })
-                    told += 1
-                end
-            end
+    for _, body in nearby do
+        local at = body.tile
+        local ghost = sim.tag.has({ entity = body, tag = observe.BODY_TAG })
+        if at and body ~= speaker and not ghost and berths.under_either(hull, pad, at) then
+            sim.message.send({ recipient = body, message = sim.msg(warning.CLEAR_PAD, {}) })
+            told += 1
         end
     end
     return told
@@ -72,37 +65,49 @@ function warning.unmark(pad: berths.Frame, hull: berths.Hull): ()
     end
 end
 
-local function call(at: TileAddress, name: string): ()
+-- Run at an entity or a player. The public call and outline require an anchor.
+-- Survey the pad first. The cabin call completes its own survey before sending
+-- anything. On either interruption the caller retries both in a fresh handler.
+function warning.give(
+    speaker: Handle?, service: Service, site: string, pad: berths.Frame, deck: berths.Frame, hull: berths.Hull
+): boolean
+    local center = berths.middle(hull, pad)
+    local nearby = if center then berths.nearby_bodies(hull, center) else nil
+    local seconds = timings.LANDING_WARNING_SECONDS
+    if not nearby or not call.give(hull, deck, service.placement, false, seconds) then
+        return false
+    end
+    local name = if site == "spot_" .. service.letter then hull.ship else service.letter
     sim.message.broadcast({
-        at = at,
+        at = (if speaker and speaker.prototype ~= berths.BEACON then speaker.tile else nil) or pad.gate,
         radius = HEARD_TILES,
         message = sim.msg(warning.MESSAGES .. name, {
-            time = sim.qty(timings.LANDING_WARNING_SECONDS, "s", { decimals = 0 }),
+            time = sim.qty(seconds, "s", { decimals = 0 }),
         }),
     })
-end
-
--- Tells whoever is under the ship, and writes it down. `console` is what speaks for
--- the place, unless that is lost.
-function warning.record(console: Handle?, placement: string, site: string, pad: berths.Frame, hull: berths.Hull): ()
+    local told = clear_pad(speaker, pad, hull, nearby)
     sim.ledger.record({
         kind = warning.LEDGER_KIND,
-        fields = { console = console, placement = placement, site = site, on_pad = clear_pad(console, pad, hull) },
+        fields = { console = speaker, placement = service.placement, site = site, on_pad = told },
     })
+    warning.mark(pad, hull, timings.MARKING_PULSE_SECONDS, seconds)
+    return true
 end
 
--- What is heard, for a place whose console is lost. It runs at the beacon that is
--- laid there instead (keeper.luau).
-function warning.call(at: TileAddress, letter: string): ()
-    call(at, letter)
+function warning.trip(route: berths.Route, flight: berths.Flight, target: berths.Stop): boolean
+    local pad, deck = berths.pad(route, flight, target), berths.deck(route, flight)
+    if not pad or not deck then
+        return false
+    end
+    local voice = berths.voice(route, flight, target)
+    return warning.give(voice, route, berths.destination(route, target), pad, deck, berths.hull(flight))
 end
 
 -- The outline repeats until the ship has left the air.
 function warning.fire(ev: TimerFirePayload): ()
     local console = ev.scope_entity
-    local tile = if console then console.tile else nil
     local route, flight = berths.editable_trip(console)
-    if not console or not tile or not route or not flight or berths.voice(route, flight, flight.target) ~= console then
+    if not console or not route or not flight or not flight.warned or berths.voice(route, flight, flight.target) ~= console then
         return
     end
     local pad = berths.pad(route, flight, flight.target)
@@ -112,15 +117,12 @@ function warning.fire(ev: TimerFirePayload): ()
     if not pad or berths.stop(route, flight) ~= "transit" or (flight.phase == "helm" and flight.descent ~= "down") then
         return
     end
-    if ev.key == warning.START then
-        call(tile, if flight.target == "spot" then hull.ship else route.letter)
-        warning.record(console, route.placement, berths.destination(route, flight.target), pad, hull)
-        sim.field.patch({ entity = route.ground, key = berths.FIELD, fields = { warned = true } })
-    end
-    -- The trip's own timer says when.
-    local left = sim.timer.remaining({ scope = route.ground, id = berths.TIMER, key = "trip" })
+    -- Use the next landing attempt, even if its timer is shorter. A spot's
+    -- brief retries fit in one timer and carry no landing deadline.
+    local left = if flight.land_tick then passengers.remaining(flight.land_tick)
+        else sim.timer.remaining({ scope = route.ground, id = berths.TIMER, key = flight_wakes.TRIP })
     warning.mark(pad, hull, timings.MARKING_PULSE_SECONDS, left)
-    sim.timer.schedule({
+    flight_wakes.schedule({
         scope = console,
         id = berths.TIMER,
         key = warning.PULSE,

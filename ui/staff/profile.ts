@@ -53,8 +53,8 @@ function ownerActions(session: StaffSession, view: ProfileView): UiNode | null {
   return Section("staff/profile/permissions", S.STATUS, [
     textNode("staff/profile/permissions/hint", view.profile.role, "staff-muted"),
     Stack("staff/profile/permissions/actions", [
-      staffPress("staff/profile/permissions/grant", S.GRANT_STAFF, session, recordsRequest("grant", { profile: view.profile.id, grant: "staff" }), { variant: "primary" }),
-      staffPress("staff/profile/permissions/revoke", S.REVOKE_STAFF, session, recordsRequest("revoke", { profile: view.profile.id, grant: "staff" }), { variant: "ghost" }),
+      staffPress("staff/profile/permissions/grant", S.GRANT_CONTROL, session, recordsRequest("grant", { profile: view.profile.id, grant: "control" }), { variant: "primary" }),
+      staffPress("staff/profile/permissions/revoke", S.REVOKE_CONTROL, session, recordsRequest("revoke", { profile: view.profile.id, grant: "control" }), { variant: "ghost" }),
     ], { cls: ["staff-action-row"], gap: 5 }),
   ]);
 }

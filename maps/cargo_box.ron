@@ -48,6 +48,9 @@
                 "                ",
                 "                ",
             ],
+            tagged_areas: [
+                (key: "cargo_dock", name: (key: "lunatic/tfs:area.cargo_dock.name"), priority: 10, spans: [(y: 5, x0: 9, x1: 12), (y: 6, x0: 9, x1: 12), (y: 7, x0: 9, x1: 12), (y: 8, x0: 9, x1: 12), (y: 9, x0: 9, x1: 12)], tags: ["room"], kind: "room", fields: {"department": "supply"}),
+            ],
             structures: [
                 (9, 8, "player_spawn", { "fallback": true }),
                 (11, 5, "apn", { "mount": "north" }),
@@ -117,6 +120,10 @@
                         "##...##",
                         "##___##",
                         " _____ ",
+                    ],
+                    tagged_areas: [
+                        (key: "cargo_hold", name: (key: "lunatic/tfs:area.cargo_hold.name"), priority: 10, spans: [(y: 1, x0: 1, x1: 5), (y: 2, x0: 1, x1: 5), (y: 3, x0: 1, x1: 6), (y: 4, x0: 1, x1: 6), (y: 5, x0: 1, x1: 5), (y: 6, x0: 1, x1: 6), (y: 7, x0: 1, x1: 6), (y: 8, x0: 1, x1: 5), (y: 9, x0: 2, x1: 4)], tags: ["room", "ship"], kind: "ship", fields: {"hull": "cargo"}),
+                        (key: "engines", name: (key: "lunatic/tfs:area.cargo_shuttle_engines.name"), priority: 10, spans: [(y: 10, x0: 2, x1: 4), (y: 11, x0: 1, x1: 5)], tags: ["room", "ship"], kind: "ship", fields: {"hull": "cargo"}),
                     ],
                     painted: [
                         (2, 10, "vacuum"), (3, 10, "vacuum"), (4, 10, "vacuum"),

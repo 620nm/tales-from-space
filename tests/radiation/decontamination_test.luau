@@ -452,8 +452,8 @@ assert(#t.script_errors() == 0, "contaminated feed bench finished with zero scri
 -- ---------------------------------------------------------------------------
 -- 3. SHOWERING BESIDE A STRONG GAMMA SOURCE DOES NOT PAUSE OR REDUCE DOSE.
 -- ---------------------------------------------------------------------------
-t.world(
-    [==[(
+local function shower_room(valve: "on" | "off", wrenches: number): string
+    return [==[(
     name: "shower dose non-pause bench",
     needs: ["gravity"],
     environment: (gravity_m_s2: Exact(9.80665)),
@@ -479,10 +479,11 @@ t.world(
             ],
             structures: [
                 (2, 1, "player_spawn"),
-                (2, 1, "shower", { "mount": "north", "pipe": "east", "channel": "l3" }),
+                (2, 1, "shower", "]==] .. valve .. [==[", { "mount": "north", "pipe": "east", "channel": "l3" }),
                 (5, 1, "connector_port", { "pipe": "west" }),
                 (5, 1, "dewar", { "blend": "clean_water" }),
             ],
+            items: []==] .. string.rep('(2, 1, "wrench"),', wrenches) .. [==[],
             conduits: [
                 (x: 3, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
                 (x: 4, y: 1, conduit: "pipe", channel: "l3", kind: "standard", facing: 15),
@@ -496,10 +497,10 @@ t.world(
         ".......",
         ".......",
     ],
-)]==],
-    0,
-    "free_build"
-)
+)]==]
+end
+
+t.world(shower_room("off", 0), 0, "free_build")
 t.set_round_flag("lunatic/tfs:breathing", false)
 
 local exposed = t.join()
@@ -549,6 +550,29 @@ assert(
         .. tostring(dose_on.burden_sv)
 )
 assert(#t.script_errors() == 0, "shower dose bench finished with zero script errors")
+
+-- A full tile census can still exceed the number of washes a cycle can
+-- commit. The shower must wait without spending water or losing its timer.
+-- Start open because the tools obscure the valve in the player's view.
+t.world(shower_room("on", 4094), 0, "free_build")
+t.set_round_flag("lunatic/tfs:breathing", false)
+local cleaner = t.join()
+t.run_seconds(1.5)
+local supply = conduit_matter.liquid(3, 1)
+assert(supply and (supply.water or 0) > 0, "water reaches the crowded shower")
+assert(#t.items_at(2, 1) >= 4094, "the tools are on the shower tile")
+assert(assert(t.structure_at(2, 1)).state == "on", "the crowded shower starts open")
+t.run_seconds(1)
+assert(not has_sound(t.sounds(cleaner), "shower_loop"), "a deferred spray stays silent")
+assert(room_water_l(2, 1) == 0, "an oversized wash leaves the water in the line")
+local scheduled = 0
+for _, row in t.ledger_rows("TimerScheduled") do
+    if row.timer == "lunatic/tfs:shower_cycle" then
+        scheduled += 1
+    end
+end
+assert(scheduled >= 3, "the shower retries both deferred sprays")
+assert(#t.script_errors() == 0, "the crowded shower keeps its timer without script errors")
 
 -- ---------------------------------------------------------------------------
 -- 4. MOP + `space_cleaner` (0.95) VS PLAIN `water` (0.80) AND `mop_bucket`

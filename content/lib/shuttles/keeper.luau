@@ -12,8 +12,10 @@ local course = require("@lib/shuttles/course")
 local crush = require("@lib/shuttles/crush")
 local doors = require("@lib/shuttles/doors")
 local engines = require("@lib/shuttles/engines")
+local flight_wakes = require("@lib/shuttles/flight_wakes")
 local landing_move = require("@lib/shuttles/landing_move")
 local loose = require("@lib/shuttles/loose")
+local passengers = require("@lib/shuttles/passengers")
 local ship_maps = require("@lib/shuttles/ship_maps")
 local timings = require("@lib/shuttles/timings")
 local warning = require("@lib/shuttles/warning")
@@ -23,7 +25,7 @@ keeper.TIMER = "lunatic/tfs:shuttle_keeper"
 -- Every two seconds of a landing people were warned of, a look at whether its
 -- console still stands. If not, a beacon has to lie there.
 keeper.PULSES = "lunatic/tfs:shuttle_keeper_pulse"
--- At that beacon: what the console would show, sound and blow.
+-- At that beacon: repeat the outline and start the landing blast.
 keeper.SPEAK = "kept_warning"
 -- Before the letter in the token of a beacon that the keeper laid.
 local LAID = "kept_"
@@ -47,8 +49,9 @@ type Landing = {
     home_pad: berths.Pad,
     spot: boolean,
     warned: boolean,
-    -- Nobody has called the landing out yet.
-    uncalled: boolean?,
+    -- The whole countdown, even when the round timer carries only part of it.
+    due_tick: number?,
+    beacon_at: TileAddress?,
     tries: number,
     sender: string?,
     sender_name: string?,
@@ -58,6 +61,9 @@ type Landing = {
     leaving: number?,
     -- Where its bow stands, once the ship is down.
     down: TileAddress?,
+    -- A delayed panel survey must neither hold the doors shut nor reopen them.
+    panel_pending: boolean?,
+    door_retries: number?,
 }
 
 -- By the letter of the service: the landing its timer stands for, which is more
@@ -67,34 +73,32 @@ local asked: { [string]: { request: RequestId, landing: Landing, lay: berths.Fra
 
 local function arm(landing: Landing, seconds: number): ()
     kept[landing.letter] = landing
-    sim.timer.schedule({
+    landing.due_tick = if landing.warned then sim.tick() + sim.ticks(seconds) else nil
+    flight_wakes.schedule({
         scope = "round",
         id = keeper.TIMER,
         key = landing.letter,
         delay_seconds = seconds,
         payload = nil,
-    })
+    }, landing.due_tick)
 end
 
 local function pulse_after(letter: string, seconds: number): ()
-    sim.timer.schedule({ scope = "round", id = keeper.PULSES, key = letter, delay_seconds = seconds, payload = nil })
+    flight_wakes.schedule({ scope = "round", id = keeper.PULSES, key = letter, delay_seconds = seconds, payload = nil })
 end
 
 local function plain(pad: berths.Frame): berths.Pad
     return { x = pad.gate.x, y = pad.gate.y, z = pad.gate.z, turns = berths.turns(pad) }
 end
 
--- Writes down how this trip ends: `warned`, that it lands `seconds` from now, or
--- else that people are to be warned then. Until they are it ends at a berth.
+-- A warned flight carries the measured hull and lands in `seconds`.
+-- Otherwise the warning is due then, with a berth as the fallback.
 function keeper.keep(route: berths.Route, flight: berths.Flight, warned: boolean, seconds: number): ()
     local home: berths.Stop = if flight.target == "spot" then flight.home or "apron" else flight.target
     local stop: berths.Stop = if warned then flight.target else home
     local pad, home_pad = berths.pad(route, flight, stop), berths.pad(route, flight, home)
     if not pad or not home_pad then
         return
-    end
-    if warned then
-        berths.measure(route, flight)
     end
     arm({
         letter = route.letter,
@@ -118,13 +122,17 @@ function keeper.keep(route: berths.Route, flight: berths.Flight, warned: boolean
 end
 
 -- The ship's own map while the ship is on it, and the map it flies over.
-local function aloft(landing: Landing): (MapInstance?, MapInstance?)
+local function aloft(landing: Landing): (MapInstance?, MapInstance?, boolean)
     local sky = ship_maps.of(landing.letter)
     if not sky or not berths.lies(sky, landing.placement) then
-        return nil, nil
+        return nil, nil, true
     end
     local pose = sim.chart.pose({ guest = sky })
-    return sky, if pose then pose.base else berths.home(landing.home)
+    if pose then
+        return sky, pose.base, true
+    end
+    local base, surveyed = berths.home(landing.home)
+    return sky, base, surveyed
 end
 
 local function pad_of(landing: Landing, base: MapInstance): berths.Frame?
@@ -134,62 +142,96 @@ local function pad_of(landing: Landing, base: MapInstance): berths.Frame?
     return if at then berths.frame(at, pad.turns) else nil
 end
 
--- What the lost console would have done ten seconds before the landing.
-local function warn(landing: Landing, sky: MapInstance, base: MapInstance): ()
-    local pad, lies = pad_of(landing, base), berths.lies(sky, landing.placement)
-    landing.warned, landing.uncalled = true, true
-    landing.grown = landing.grown or berths.outgrown(sky, landing.placement, berths.hull_of(landing.ship))
+-- The round timer has no location. Only the beacon can give the whole
+-- warning, including the public call and the first visible outline.
+local function warn(beacon: Handle, landing: Landing, pad: berths.Frame): boolean
+    local sky, base = aloft(landing)
+    if not sky or not base or base ~= pad.gate.instance then
+        return false
+    end
+    local route, flight, surveyed = berths.serving(base, landing.placement)
+    if not surveyed or (route and flight) then
+        return false
+    end
+    local lies = berths.lies(sky, landing.placement)
+    local grown = landing.grown or berths.outgrown(sky, landing.placement, berths.hull_of(landing.ship))
+    local hull = berths.hull_of(landing.ship, grown)
+    if not lies or not warning.give(beacon, landing, landing.site, pad, lies, hull) then
+        return false
+    end
+    landing.warned, landing.grown = true, grown
     arm(landing, timings.LANDING_WARNING_SECONDS)
-    pulse_after(landing.letter, timings.CUE_SECONDS)
-    if pad and lies then
-        course.landing(lies, pad)
-        call.give(berths.hull_of(landing.ship, landing.grown), lies, landing.placement, false, timings.LANDING_WARNING_SECONDS)
-        warning.record(nil, landing.placement, landing.site, pad, berths.hull_of(landing.ship, landing.grown))
+    pulse_after(landing.letter, timings.MARKING_PULSE_SECONDS)
+    course.landing(lies, pad)
+    return true
+end
+
+local function beacons(at: TileAddress): ThingPage
+    return sim.query.things({
+        center = at,
+        shape = { circle = { radius = 0 } },
+        filter = { placement = "placed", kind = "body", prototype = berths.BEACON },
+    })
+end
+
+-- A beacon needs a floor even when the gate has lost its own. It still
+-- calls from the gate and shows the outline in the middle of the pad.
+local function lay_beacon(landing: Landing, pad: berths.Frame): ()
+    local gate = pad.gate
+    local state = sim.tile_state(gate)
+    local at = if state and state.support then gate else sim.query.tiles({
+        center = gate,
+        shape = { circle = { radius = berths.reach(berths.hull_of(landing.ship, landing.grown)) } },
+        filter = { walkable = true },
+        mode = "nearest",
+    }).nearest
+    landing.beacon_at = at
+    if at then
+        sim.body.spawn({ plan = berths.BEACON, at = at, token = LAID .. landing.letter })
     end
 end
 
-local function beacons(at: TileAddress): { Handle }
-    local found: { Handle } = {}
-    for _, body in sim.query.range(at, 0, { kind = "body" }) do
-        local read = sim.body.read(body)
-        found[#found + 1] = if read and read.plan == berths.BEACON then body else nil
-    end
-    return found
-end
-
--- A timer of the round stands nowhere to be seen or heard. That takes a beacon, and
--- another one when it is lost.
+-- Keep a beacon at the pad for the repeating outline and the blast.
 function keeper.pulse(ev: TimerFirePayload): ()
     local letter = ev.key
     local landing = if letter then kept[letter] else nil
-    if not letter or not landing or not landing.warned or landing.down then
+    if not letter or not landing or not landing.warned or landing.down or flight_wakes.waiting(ev) then
         return
     end
-    local sky, base = aloft(landing)
+    local sky, base, surveyed = aloft(landing)
+    if not surveyed then
+        pulse_after(letter, timings.MARKING_PULSE_SECONDS)
+        return
+    end
     local pad = if sky and base then pad_of(landing, base) else nil
     if not base or not pad then
         return
     end
     pulse_after(letter, timings.MARKING_PULSE_SECONDS)
-    local route, flight = berths.serving(base, landing.placement)
-    if route and flight then
+    local route, flight, complete = berths.serving(base, landing.placement)
+    if not complete or (route and flight) then
         return
     end
     -- One that the lost console had laid at a spot has nothing more to say.
-    for _, old in beacons(pad.gate) do
+    local existing = beacons(landing.beacon_at or pad.gate)
+    if existing.cut_short or existing.next_cursor then
+        return
+    end
+    for _, old in existing.rows do
         if sim.timer.remaining({ scope = old, id = berths.TIMER, key = keeper.SPEAK }) then
             return
         end
         sim.entity.despawn({ entity = old })
     end
-    sim.body.spawn({ plan = berths.BEACON, at = pad.gate, token = LAID .. letter })
+    lay_beacon(landing, pad)
 end
 
 local function speak_after(beacon: Handle, seconds: number): ()
-    sim.timer.schedule({ scope = beacon, id = berths.TIMER, key = keeper.SPEAK, delay_seconds = seconds, payload = { serial = 0 } })
+    flight_wakes.schedule({ scope = beacon, id = berths.TIMER, key = keeper.SPEAK, delay_seconds = seconds, payload = { serial = 0 } })
 end
 
--- Whether this is a beacon of the keeper's, which then speaks at once.
+-- The first beacon completes both surveys. A replacement only takes over
+-- the next pulse of a landing that has already been announced.
 function keeper.laid(beacon: Handle, token: string): boolean
     if string.sub(token, 1, #LAID) ~= LAID then
         return false
@@ -197,15 +239,14 @@ function keeper.laid(beacon: Handle, token: string): boolean
     local letter = string.sub(token, #LAID + 1)
     local landing, at = kept[letter], beacon.tile
     local pad = if landing and at then pad_of(landing, at.instance) else nil
-    if not landing or not at or not pad or pad.gate ~= at then
+    if not landing or landing.down or not at or not pad or landing.beacon_at ~= at
+        or (not landing.warned and not warn(beacon, landing, pad)) then
         sim.entity.despawn({ entity = beacon })
         return true
     end
-    if landing.uncalled then
-        landing.uncalled = nil
-        warning.call(at, letter)
-    end
-    speak_after(beacon, timings.CUE_SECONDS)
+    local left = if landing.due_tick then passengers.remaining(landing.due_tick) else 0
+    local next_pulse = left - timings.LANDING_WARNING_SECONDS + timings.MARKING_PULSE_SECONDS
+    speak_after(beacon, math.max(timings.CUE_SECONDS, next_pulse))
     return true
 end
 
@@ -216,10 +257,10 @@ function keeper.speak(ev: TimerFirePayload): ()
     if not beacon or not at then
         return
     end
-    for letter, landing in kept do
+    for _, landing in kept do
         local pad = pad_of(landing, at.instance)
-        local left = sim.timer.remaining({ scope = "round", id = keeper.TIMER, key = letter })
-        if pad and pad.gate == at and left and landing.warned and not landing.down then
+        if pad and landing.beacon_at == at and landing.due_tick and landing.warned and not landing.down then
+            local left = passengers.remaining(landing.due_tick)
             local hull = berths.hull_of(landing.ship, landing.grown)
             speak_after(beacon, timings.MARKING_PULSE_SECONDS)
             warning.mark(pad, hull, timings.MARKING_PULSE_SECONDS, left)
@@ -234,9 +275,14 @@ function keeper.speak(ev: TimerFirePayload): ()
 end
 
 -- Ends all of that at a place.
-local function silence(pad: berths.Frame): ()
+local function silence(landing: Landing, pad: berths.Frame): ()
     blast.still(pad)
-    for _, beacon in beacons(pad.gate) do
+    local existing = beacons(landing.beacon_at or pad.gate)
+    landing.beacon_at = nil
+    if existing.cut_short or existing.next_cursor then
+        return
+    end
+    for _, beacon in existing.rows do
         sim.entity.despawn({ entity = beacon })
     end
 end
@@ -262,12 +308,29 @@ local function order(landing: Landing, sky: MapInstance, base: MapInstance): ()
     asked[landing.letter] = { request = request, landing = landing, lay = lay }
 end
 
+local function update_panel(landing: Landing, base: MapInstance): ()
+    local panel, surveyed = berths.panel_of(base, landing.placement)
+    landing.panel_pending = not surveyed
+    if panel then
+        berths.set_away(panel, landing.spot)
+    end
+end
+
 -- The people aboard come out, though nobody keeps the trip any more.
 local function free(landing: Landing, gate: TileAddress): ()
     local pad = berths.lies(gate.instance, landing.placement)
     kept[landing.letter] = nil
-    if pad and doors.release(doors.at(pad)) ~= "clear" and landing.tries < DOOR_TRIES then
-        landing.tries += 1
+    if not pad or pad.gate ~= gate then
+        return
+    end
+    local retries = landing.door_retries
+    if retries then
+        landing.door_retries = if doors.release(doors.at(pad)) ~= "clear" and retries > 0 then retries - 1 else nil
+    end
+    if landing.panel_pending then
+        update_panel(landing, gate.instance)
+    end
+    if landing.door_retries or landing.panel_pending then
         arm(landing, timings.DOOR_RETRY_SECONDS)
     end
 end
@@ -277,12 +340,9 @@ local function landed(landing: Landing, base: MapInstance): ()
     if not pad then
         return
     end
-    silence(pad)
-    local panel = berths.panel_of(base, landing.placement)
-    if panel then
-        berths.set_away(panel, landing.spot)
-    end
-    landing.down, landing.tries = pad.gate, 0
+    silence(landing, pad)
+    update_panel(landing, base)
+    landing.down, landing.door_retries = pad.gate, DOOR_TRIES
     arm(landing, timings.BOLT_SECONDS)
 end
 
@@ -296,15 +356,16 @@ function keeper.send_home(panel: Handle, actor: Handle): boolean
         return false
     end
     local under_way = kept[letter]
-    if under_way and under_way.leaving then
+    if under_way and under_way.panel_pending then
+        return false
+    elseif under_way and under_way.leaving then
         return true
     end
     local lies = berths.lies(at.instance, placement)
-    if not lies then
+    if not lies or not call.give(hull, lies, placement, true, timings.IGNITION_SECONDS) then
         return false
     end
     engines.play(engines.BEGIN, at)
-    call.give(hull, lies, placement, true, timings.IGNITION_SECONDS)
     arm({
         letter = letter,
         placement = placement,
@@ -364,7 +425,10 @@ local function leave(landing: Landing, look: number, gate: TileAddress): ()
     local wait = timings.SEAL_LOOKS[look]
     if wait then
         local leaves = doors.at(lies)
-        doors.sweep(leaves, landing)
+        if doors.sweep(leaves, landing) == nil then
+            arm(landing, timings.DOOR_RETRY_SECONDS)
+            return
+        end
         doors.secure(leaves)
         landing.leaving = look + 1
         arm(landing, wait)
@@ -379,7 +443,7 @@ end
 
 function keeper.fire(ev: TimerFirePayload): ()
     local landing = if ev.key then kept[ev.key] else nil
-    if not landing then
+    if not landing or flight_wakes.waiting(ev) then
         return
     elseif landing.down then
         if landing.leaving then
@@ -389,14 +453,19 @@ function keeper.fire(ev: TimerFirePayload): ()
         end
         return
     end
-    local sky, over = aloft(landing)
-    local base = over or berths.home(landing.home)
+    local sky, base, surveyed = aloft(landing)
+    if not sky then
+        base, surveyed = berths.home(landing.home)
+    end
     local route: berths.Route? = nil
     local flight: berths.Flight? = nil
     if base then
-        route, flight = berths.serving(base, landing.placement)
+        route, flight, surveyed = berths.serving(base, landing.placement)
     end
-    if not sky or not base then
+    if not surveyed then
+        -- The console may still own this trip. Keep our watch until we know.
+        arm(landing, timings.RETRY_SECONDS)
+    elseif not sky or not base then
         -- It is down. Without a console nobody but the keeper lets the people out,
         -- and the answer that says so can be lost.
         kept[landing.letter] = nil
@@ -407,7 +476,12 @@ function keeper.fire(ev: TimerFirePayload): ()
     elseif route and flight then
         keeper.keep(route, flight, false, timings.RETRY_SECONDS)
     elseif not landing.warned then
-        warn(landing, sky, base)
+        -- A failed spawn or interrupted survey leaves this retry in place.
+        arm(landing, timings.EXPECT_SECONDS)
+        local pad = pad_of(landing, base)
+        if pad then
+            lay_beacon(landing, pad)
+        end
     else
         order(landing, sky, base)
     end
@@ -454,7 +528,7 @@ function keeper.moved(ev: MapsMoveRegionDonePayload): ()
             local _, base = aloft(landing)
             local pad = if base then pad_of(landing, base) else nil
             if pad then
-                silence(pad)
+                silence(landing, pad)
             end
             landing.spot, landing.warned = false, false
             landing.site, landing.pad = landing.home, landing.home_pad

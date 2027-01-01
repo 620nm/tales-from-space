@@ -10,6 +10,7 @@ permissions = [
     "global_handlers",
     "notify_audience",
     "notify_private",
+    "participant_control",
     "map_lifecycle",
     "entity_transfer",
     "radio_transmit",

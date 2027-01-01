@@ -27,6 +27,7 @@ linked below rather than duplicated here.
 | **Pilot** | A mob operating another body (seated in a vehicle or mech cockpit, or driving an android shell remotely). The pilot keeps its own Mind and body. | Possession (which moves the Mind). Shuttle helm steering uses "pilot" in a flight sense in `docs/SHUTTLES.md`. |
 | **Heatmap** | A named layered scalar field declared under `content/heatmaps/*.luau`, shared across NPCs. | An omniscient target list. |
 | **Grant** | A per-NPC capability override (`grants = { ... }`) such as `sight_through_walls`, denied by default and ledgered on use or denial. A possessing player never inherits it. | A staff grant word or a mod `[permissions]` key. |
+| **Area / Room** | A map- or region-authored `tagged_areas` zone declared with tags and kinds from `content/area_tags.luau` and queried via `content/lib/areas.luau` (see the engine's `docs/mapping/tagged-areas.md`). | A hard-coded tile rectangle or an engine fixture tag. |
 
 ## Homonyms
 

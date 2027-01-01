@@ -5,6 +5,7 @@
 -- Pure at module load (no top-level `sim.*` calls); `uranium_and_leak.register()`
 -- binds entity fields, messages, behaviors, staff action, and global handlers
 -- from `content/main.luau`.
+local areas = require("@lib/areas")
 
 local uranium_and_leak = {}
 
@@ -51,6 +52,7 @@ local MSG_BARREL_RUPTURED = MSG_PREFIX .. "barrel_ruptured"
 local MSG_BARREL_EXAMINE_INTACT = MSG_PREFIX .. "barrel_examine_intact"
 local MSG_BARREL_EXAMINE_BROKEN = MSG_PREFIX .. "barrel_examine_broken"
 local MSG_LEAK_ALERT = MSG_PREFIX .. "leak_alert"
+local MSG_LEAK_ALERT_IN_AREA = MSG_PREFIX .. "leak_alert_in_area"
 local MSG_LEAK_REPAIRED = MSG_PREFIX .. "leak_repaired"
 local MSG_LEAK_EXAMINE = MSG_PREFIX .. "leak_examine"
 local MSG_WELDER_UNLIT = MSG_PREFIX .. "welder_unlit"
@@ -371,13 +373,20 @@ local function handle_leak_staff_action(ev: StaffActionPayload): StaffResult
         key = uranium_and_leak.LEAK_FIELD,
         value = true,
     })
+    local room = areas.name(target)
+    local alert_msg = if room ~= nil
+        then sim.msg(MSG_LEAK_ALERT_IN_AREA, {
+            machine = entity_label(target),
+            area = room,
+        })
+        else sim.msg(MSG_LEAK_ALERT, {
+            machine = entity_label(target),
+        })
     sim.message.notify({
         audience = AUDIENCE,
         sender = "Charter Command",
         channel = "Common",
-        message = sim.msg(MSG_LEAK_ALERT, {
-            machine = entity_label(target),
-        }),
+        message = alert_msg,
     })
     return true
 end
@@ -461,6 +470,7 @@ function uranium_and_leak.register(): ()
         sim.define("message", ZERO_PLACEHOLDER_MESSAGES[i], { placeholders = {} })
     end
     sim.define("message", MSG_LEAK_ALERT, { placeholders = { "machine" } })
+    sim.define("message", MSG_LEAK_ALERT_IN_AREA, { placeholders = { "machine", "area" } })
     sim.define("message", MSG_LEAK_REPAIRED, { placeholders = { "machine" } })
 
     sim.define("entity_field", uranium_and_leak.LEAK_FIELD, {
