@@ -1,6 +1,7 @@
 -- Editor declaration: the pack's single editor surface and the prototypes it
 -- previews and parameterizes. Contract: docs/mapping/editor-declarations.md
 -- in the engine checkout.
+local airlock_paints = require("@lib/access/airlock_paints")
 local requirement_words = require("@lib/access/requirement_words")
 local layout = require("@lib/editor/layout")
 local programs = require("@lib/editor/programs")
@@ -32,7 +33,15 @@ type PropRow = {
 type SideSet = { set: string, dir: string }
 type DoorWhen = { paint: string?, open: boolean?, bolted: boolean? }
 type PreviewRule = { when: DoorWhen?, layers: { string }, direction: string? }
-type PresetDecl = { id: string, label: string, properties: { [string]: PropValue } }
+type PresetDecl = {
+    id: string,
+    label: string,
+    kind_id: string?,
+    kind_label: string?,
+    paint_id: string?,
+    paint_label: string?,
+    properties: { [string]: PropValue },
+}
 type PrototypeDecl = {
     kind: string,
     id: string,
@@ -46,7 +55,6 @@ type PrototypeDecl = {
     keywords: { string }?,
     summary: { string }?,
 }
-type DoorFamily = { paint: string, door: string, bolt: string, solid_only: boolean? }
 type AirlockSpec = { id: string, paint: string, access: string, keywords: { string } }
 type WindoorSpec = { id: string, variant_of: string?, keywords: { string } }
 type DirectionalWindowSpec = { id: string, sprite: string, variant_of: string?, keywords: { string } }
@@ -117,27 +125,12 @@ local SIDES: { string } = { "north", "south", "east", "west" }
 local PIPE_CHANNELS: { string } = { "l1", "l2", "l3", "l4", "l5" }
 local PORT_MODE_WORDS: { string } = { "input", "output", "bidirectional", "ignore" }
 local SERVICE_FACTOR_WORDS: { string } = { "1", "5", "9" }
-local AIRLOCK_PAINTS: { string } = {
-    "public",
-    "public_glass",
-    "engineering",
-    "engineering_glass",
-    "interior",
-    "interior_glass",
-    "titanium",
-}
+local AIRLOCK_PAINTS: { string } = airlock_paints.paint_ids()
 local WIDE_AIRLOCK_PAINTS: { string } = { "interior" }
 -- A windoor's two paints are its two hands; its face takes one of four edges.
 local WINDOOR_HANDS: { string } = { "left", "right" }
 local DOOR_FACINGS: { string } = { "south", "west", "north", "east" }
 local DOOR_SUFFIX: { [string]: string } = { south = "s", west = "w", north = "n", east = "e" }
-
-local DOOR_FAMILIES: { DoorFamily } = {
-    { paint = "engineering", door = "door_eng", bolt = "door_bolt_lights" },
-    { paint = "interior", door = "door_int", bolt = "door_int_bolt_lights" },
-    { paint = "public", door = "door", bolt = "door_bolt_lights" },
-    { paint = "titanium", door = "door_titanium", bolt = "door_titanium_bolt_lights", solid_only = true },
-}
 
 local function flag_row(key: string, label: string, group: string?, default: boolean?): PropRow
     local initial: PropValue? = default
@@ -353,24 +346,6 @@ local function scrubber_properties(channel: string, running: boolean, whole_air:
     }
 end
 
--- First match wins, so the most specific condition leads each family.
-local function airlock_previews(): { PreviewRule }
-    local previews: { PreviewRule } = {}
-    for _, family in DOOR_FAMILIES do
-        local door, paint = family.door, family.paint
-        if not family.solid_only then
-            local glass_paint = paint .. "_glass"
-            previews[#previews + 1] = { when = { paint = glass_paint, open = true }, layers = { door .. "_glass_open" } }
-            previews[#previews + 1] = { when = { paint = glass_paint, bolted = true }, layers = { door .. "_glass", family.bolt } }
-            previews[#previews + 1] = { when = { paint = glass_paint }, layers = { door .. "_glass" } }
-        end
-        previews[#previews + 1] = { when = { paint = paint, open = true }, layers = { door .. "_open" } }
-        previews[#previews + 1] = { when = { paint = paint, bolted = true }, layers = { door, family.bolt } }
-        previews[#previews + 1] = { when = { paint = paint }, layers = { door } }
-    end
-    return previews
-end
-
 -- Every hand, edge and rest the art draws (assets/sprites/14-windoor.ron).
 local function windoor_previews(prefix: string): { PreviewRule }
     local previews: { PreviewRule } = {}
@@ -460,7 +435,8 @@ local AIRLOCK_SPECS: { AirlockSpec } = {
 for _, spec in AIRLOCK_SPECS do
     local row_keywords: { string }? = spec.keywords
     local row_properties: { PropRow }? = airlock_properties(spec.paint, spec.access)
-    local row_previews: { PreviewRule }? = airlock_previews()
+    local row_previews: { PreviewRule }? = airlock_paints.editor_previews()
+    local row_presets: { PresetDecl }? = if spec.id == "airlock" then airlock_paints.editor_presets() else nil
     add_proto({
         kind = "structure",
         id = spec.id,
@@ -470,6 +446,7 @@ for _, spec in AIRLOCK_SPECS do
         summary = { "name", "access", "paint", "bolted" },
         properties = row_properties,
         previews = row_previews,
+        presets = row_presets,
     })
 end
 

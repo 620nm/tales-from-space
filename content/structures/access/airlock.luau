@@ -25,6 +25,7 @@
 -- cuts the frame out with a welder; both are construction steps waiting
 -- on a door-assembly entry, and until then the leaf is furniture the
 -- station came with.
+local airlock_paints = require("@lib/access/airlock_paints")
 local ordinary_use = { ["not"] = { fact = "held.proto", value = "doorjack" } }
 
 return {
@@ -131,82 +132,7 @@ return {
     },
     link = { device_link_interface = true, role = "endpoint", class = "atmos" },
     category = "power",
-    paints = {
-        -- The station's own, and the default: a placement that names no
-        -- livery gets this one. tg's /obj/machinery/door/airlock
-        -- (station/public.dmi).
-        {
-            id = "public",
-            closed = "door",
-            lamps = { bolted = "door_bolt_lights" },
-            open = "door_open",
-            opening = "door_opening",
-            closing = "door_closing",
-        },
-        {
-            id = "public_glass",
-            closed_occupancy = { "glass" },
-            closed = "door_glass",
-            lamps = { bolted = "door_bolt_lights" },
-            open = "door_glass_open",
-            opening = "door_glass_opening",
-            closing = "door_glass_closing",
-        },
-        -- Engineering's stripes (station/engineering.dmi). The paint is
-        -- a LIVERY and nothing else: what stops somebody walking
-        -- through is `access`, said separately, because a striped door
-        -- nobody locked is a thing a station has.
-        {
-            id = "engineering",
-            closed = "door_eng",
-            lamps = { bolted = "door_bolt_lights" },
-            open = "door_eng_open",
-            opening = "door_eng_opening",
-            closing = "door_eng_closing",
-        },
-        {
-            id = "engineering_glass",
-            closed_occupancy = { "glass" },
-            closed = "door_eng_glass",
-            lamps = { bolted = "door_bolt_lights" },
-            open = "door_eng_glass_open",
-            opening = "door_eng_glass_opening",
-            closing = "door_eng_glass_closing",
-        },
-        -- tg's titanium shuttle airlock
-        -- (`code/game/machinery/doors/airlock.dm:2246-2251`), with
-        -- the shuttle sheet's matching bolt-light overlay.
-        {
-            id = "titanium",
-            closed = "door_titanium",
-            lamps = { bolted = "door_titanium_bolt_lights" },
-            open = "door_titanium_open",
-            opening = "door_titanium_opening",
-            closing = "door_titanium_closing",
-        },
-        -- The interior leaf, for a doorway inside the hull rather than
-        -- one onto a maintenance shaft: two tall panes over the height
-        -- of the door instead of the station livery's letterbox slot.
-        -- tg's /obj/machinery/door/airlock/public
-        -- (code/game/machinery/doors/airlock.dm:2274-2283).
-        {
-            id = "interior",
-            closed = "door_int",
-            lamps = { bolted = "door_int_bolt_lights" },
-            open = "door_int_open",
-            opening = "door_int_opening",
-            closing = "door_int_closing",
-        },
-        {
-            id = "interior_glass",
-            closed_occupancy = { "glass" },
-            closed = "door_int_glass",
-            lamps = { bolted = "door_int_bolt_lights" },
-            open = "door_int_glass_open",
-            opening = "door_int_glass_opening",
-            closing = "door_int_glass_closing",
-        },
-    },
+    paints = airlock_paints.structure_paints(),
     examine = {
         flavor = "A powered leaf on a track. It opens for anyone it "
             .. "recognizes and shuts itself behind them.",

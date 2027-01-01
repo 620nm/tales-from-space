@@ -20,6 +20,12 @@ const art = {
   engineering_glass: ["door_eng_glass", "door_bolt_lights"],
   interior: ["door_int", "door_int_bolt_lights"],
   interior_glass: ["door_int_glass", "door_int_bolt_lights"],
+  security: ["door_security", "door_bolt_lights"],
+  security_glass: ["door_security_glass", "door_bolt_lights"],
+  titanium_glass: ["door_titanium_glass", "door_titanium_bolt_lights"],
+  external_glass: ["door_external_glass", "door_external_bolt_lights"],
+  freezer: ["door_freezer", "door_bolt_lights"],
+  vault: ["door_vault", "door_vault_bolt_lights"],
 };
 function preview(schema, values) {
   return schema.previews.find((rule) => Object.entries(rule.when ?? {}).every(([key, value]) => values[key] === value))?.layers;

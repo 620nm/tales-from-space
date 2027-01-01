@@ -471,3 +471,19 @@ test("tiled floor variants keep their own sprites when exposed", { skip }, () =>
     "space catwalk stays independent without station_base",
   );
 });
+
+test("airlock exposes multi-axis Full-Frame and Glass-Frame presets across all 30 paints", { skip }, () => {
+  const airlock = manifest.prototypes.find((p) => p.kind === "structure" && p.id === "airlock");
+  assert(airlock, "airlock is declared in the editor manifest");
+  assert.equal(airlock.presets?.length, 54, "24 full+glass plus 6 solid-only airlock presets");
+  assert.equal(airlock.previews?.length, 162, "24*6 plus 6*3 airlock preview rules");
+  const kindIds = [...new Set(airlock.presets.map((p) => p.kind_id))];
+  const paintIds = [...new Set(airlock.presets.map((p) => p.paint_id))];
+  assert.deepEqual(kindIds, ["full", "glass"]);
+  assert.equal(paintIds.length, 30, "30 distinct airlock paint families");
+  assert(airlock.presets.some((p) => p.id === "freezer" && p.kind_id === "full"));
+  assert(!airlock.presets.some((p) => p.id === "freezer_glass"));
+  assert(airlock.presets.some((p) => p.id === "vault" && p.kind_id === "full"));
+  assert(!airlock.presets.some((p) => p.id === "vault_glass"));
+  assert(airlock.presets.some((p) => p.id === "titanium_glass" && p.kind_id === "glass"));
+});
